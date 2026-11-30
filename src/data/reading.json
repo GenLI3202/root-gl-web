@@ -1,11 +1,11 @@
 {
-  "syncedThrough": 1795787195,
+  "syncedThrough": 1795989910,
   "stats": {
-    "totalSeconds": 2339796,
-    "readDays": 1120,
-    "booksRead": 167,
+    "totalSeconds": 2343397,
+    "readDays": 1121,
+    "booksRead": 169,
     "booksFinished": 49,
-    "notes": 2730,
+    "notes": 2741,
     "years": [
       {
         "year": 2019,
@@ -37,7 +37,7 @@
       },
       {
         "year": 2026,
-        "seconds": 287845
+        "seconds": 291446
       }
     ],
     "hours": [
@@ -57,8 +57,8 @@
       120306,
       106200,
       86084,
-      78205,
-      97293,
+      78215,
+      97306,
       136756,
       147768,
       129012,
