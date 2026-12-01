@@ -147,7 +147,12 @@ interface IdentityTag {
   label: string;
   title: string;
   href: string;
+  /** a page outside the site shell (the training room): load it as a new document */
+  reload?: boolean;
 }
+
+/** The training room sends its back link here, so the visitor returns to this locale's home page */
+const trainingHref = `/training/?back=${encodeURIComponent(localizeUrl("/", locale))}`;
 
 const IDENTITY_TAGS: Record<Locale, IdentityTag[]> = {
   en: [
@@ -155,18 +160,33 @@ const IDENTITY_TAGS: Record<Locale, IdentityTag[]> = {
     { icon: "bike", label: "Cyclist", title: "Across Cycling Club Munich", href: "/hobbies/cycling/" },
     { icon: "book", label: "Reader", title: "Sci-fi, Wuxia, Literature", href: "/hobbies/reading/" },
     { icon: "guitar", label: "Guitar", title: "Acoustic guitar", href: "/hobbies/guitar/" },
+    {
+      icon: "dumbbell",
+      label: "Training room",
+      title: "Follow-along strength sessions",
+      href: trainingHref,
+      reload: true,
+    },
   ],
   zh: [
     { icon: "bolt", label: "能源研究", title: "能源系统优化", href: "/zh/about/" },
     { icon: "bike", label: "骑行者", title: "Across骑行俱乐部慕尼黑", href: "/zh/hobbies/cycling/" },
     { icon: "book", label: "读书人", title: "科幻、武侠、文学", href: "/zh/hobbies/reading/" },
     { icon: "guitar", label: "吉他", title: "民谣木吉他", href: "/zh/hobbies/guitar/" },
+    { icon: "dumbbell", label: "训练室", title: "跟练力量课", href: trainingHref, reload: true },
   ],
   de: [
     { icon: "bolt", label: "Energieforschung", title: "Energiesystemoptimierung", href: "/de/about/" },
     { icon: "bike", label: "Radfahrer", title: "Across Cycling Club München", href: "/de/hobbies/cycling/" },
     { icon: "book", label: "Leser", title: "Sci-Fi, Wuxia, Literatur", href: "/de/hobbies/reading/" },
     { icon: "guitar", label: "Gitarre", title: "Akustikgitarre", href: "/de/hobbies/guitar/" },
+    {
+      icon: "dumbbell",
+      label: "Trainingsraum",
+      title: "Krafttraining zum Mitmachen",
+      href: trainingHref,
+      reload: true,
+    },
   ],
 };
 
@@ -211,8 +231,8 @@ function isExternal(href: string): boolean {
     <MunichClock locale={locale} />
 
     <div class="hero-tags">
-      {IDENTITY_TAGS[locale].map(({ icon, label, title, href }) => (
-        <a class="identity-tag" href={href} title={title}>
+      {IDENTITY_TAGS[locale].map(({ icon, label, title, href, reload }) => (
+        <a class="identity-tag" href={href} title={title} data-astro-reload={reload}>
           <HandIcon name={icon} size={16} />
           {label}
         </a>
