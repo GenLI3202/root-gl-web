@@ -2,6 +2,7 @@
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingSessionCard from "@/components/TrainingSessionCard.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import TrainingPicker from "@/components/TrainingPicker.astro";
 import Bi from "@/components/Bi.astro";
 import {
   ALL_SESSIONS,
@@ -13,8 +14,8 @@ import {
 } from "@/data/training-sessions";
 
 /**
- * The training room: pick a session. The page lists the weekly plan, the sport sessions and the
- * body-area ones.
+ * The training room: pick a session. The picker on top narrows the cards to one sport or body
+ * area; unfiltered, the page lists the weekly plan, the sport sessions and the body-area ones.
  * Reached through the dumbbell on the cycling page and the tag on the home page.
  */
 const today = TRAINING_SESSIONS.find((s) => s.id === TODAY_SESSION);
@@ -47,12 +48,16 @@ const SPORT_SECTIONS = [
       </p>
     </header>
 
+    <TrainingPicker />
+
     {today && (
       <section class="today-slot" aria-labelledby="today-h" data-today-slot>
         <h2 id="today-h" class="sr-only"><Bi text={{ zh: "今天的训练", en: "Today's session" }} /></h2>
         <TrainingSessionCard session={today} today own="cycling" />
       </section>
     )}
+
+    <div class="grid" data-results hidden></div>
 
     <div class="sections" data-sections>
       <section aria-labelledby="all-h">

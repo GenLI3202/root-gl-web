@@ -1,0 +1,356 @@
+---
+import Bi from "@/components/Bi.astro";
+import { AREA_FILTERS, SPORT_FILTERS, type TrainingFilter } from "@/data/training-sessions";
+
+/**
+ * The training room's picker: one row of choices (all, a sport, or "by area", which opens a second
+ * row with the body areas). One choice is active at a time. It filters the session cards on the
+ * page by their data attributes (TrainingSessionCard.astro) and lists the matches in one grid: for
+ * a sport the sessions written for it first, for an area the ones that train only that area. The
+ * choice lives in the URL hash, so it survives a reload and comes back with the follow-along
+ * page's link to the room.
+ *
+ * The page provides three hooks: `[data-sections]` around the unfiltered sections,
+ * `[data-results]` for the filtered grid and `[data-today-slot]` for today's large card, which
+ * gives way to its small twin in the results. Without JavaScript the picker stays hidden and the
+ * page shows every section.
+ */
+const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
+---
+
+<section
+  class="picker"
+  aria-labelledby="pick-h"
+  data-picker
+  data-first-area={AREA_FILTERS[0].key}
+  hidden
+>
+  <h2 id="pick-h" class="pick-title">
+    <Bi text={{ zh: "今天练什么？", en: "What's on today?" }} />
+  </h2>
+
+  <div class="pick-row" role="group" aria-labelledby="pick-h">
+    <button class="chip" type="button" data-pick="all" aria-pressed="true">
+      <Bi text={{ zh: "全部", en: "All" }} /><b data-count></b>
+    </button>
+    {
+      SPORT_FILTERS.map((f) => (
+        <button class="chip" type="button" data-pick={f.key} aria-pressed="false">
+          <Bi text={f.name} />
+          <b data-count />
+        </button>
+      ))
+    }
+    <button
+      class="chip"
+      type="button"
+      data-open-areas
+      aria-expanded="false"
+      aria-controls="pick-areas"
+    >
+      <Bi text={{ zh: "按部位", en: "By area" }} />
+      <span class="caret" aria-hidden="true">▾</span>
+    </button>
+  </div>
+
+  <div
+    id="pick-areas"
+    class="pick-row areas"
+    role="group"
+    aria-label="按部位 · By area"
+    data-areas
+    hidden
+  >
+    {
+      AREA_FILTERS.map((f) => (
+        <button class="chip small" type="button" data-pick={f.key} aria-pressed="false">
+          <Bi text={f.name} />
+          <b data-count />
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="result-head" data-result-head hidden>
+    <h2 class="result-title" aria-live="polite">
+      {
+        choices.map((c) => (
+          <span data-title={c.key} hidden>
+            <Bi text={c.name} />
+          </span>
+        ))
+      }
+      <span data-result-count></span><span data-l="zh" lang="zh-CN"> 节</span>
+    </h2>
+    {
+      choices.map((c) => (
+        <p class="result-note" data-note={c.key} hidden>
+          <Bi text={c.note} />
+        </p>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .picker[hidden] {
+    display: none;
+  }
+
+  .pick-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .pick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.5rem;
+  }
+
+  .pick-row[hidden] {
+    display: none;
+  }
+
+  .pick-row.areas {
+    padding: 0.8rem;
+    border: 3px dashed var(--train-ink);
+    border-radius: 22px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-cream);
+    color: var(--train-ink);
+    font: inherit;
+    font-weight: 900;
+    font-size: 1.05rem;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--train-ink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease,
+      background 0.12s ease,
+      color 0.12s ease;
+  }
+
+  .chip.small {
+    padding-inline: 0.85rem;
+    font-size: 0.95rem;
+  }
+
+  .chip b {
+    font-size: 0.8rem;
+    font-weight: 800;
+    opacity: 0.6;
+  }
+
+  .caret {
+    display: inline-block;
+    font-size: 0.8em;
+    transition: transform 0.15s ease;
+  }
+
+  .chip[aria-expanded="true"] .caret {
+    transform: rotate(180deg);
+  }
+
+  .chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--train-ink);
+  }
+
+  .chip:active,
+  .chip[aria-pressed="true"],
+  .chip[aria-expanded="true"] {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--train-ink);
+  }
+
+  .chip[aria-pressed="true"] {
+    background: var(--train-ink);
+    color: var(--train-lime);
+  }
+
+  .chip[aria-expanded="true"] {
+    background: var(--train-lav);
+  }
+
+  .chip:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 4px;
+  }
+
+  .result-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding-top: 0.4rem;
+  }
+
+  .result-head[hidden] {
+    display: none;
+  }
+
+  .result-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  .result-note {
+    margin: 0;
+    max-width: 44rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 560px) {
+    .chip {
+      padding-inline: 0.8rem;
+      font-size: 0.98rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chip,
+    .caret {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const STORE = "training-pick";
+
+  const picker = document.querySelector<HTMLElement>("[data-picker]");
+  const sections = document.querySelector<HTMLElement>("[data-sections]");
+  const results = document.querySelector<HTMLElement>("[data-results]");
+  const todaySlot = document.querySelector<HTMLElement>("[data-today-slot]");
+
+  if (picker && sections && results) {
+    const head = picker.querySelector<HTMLElement>("[data-result-head]")!;
+    const countEl = picker.querySelector<HTMLElement>("[data-result-count]")!;
+    const areaRow = picker.querySelector<HTMLElement>("[data-areas]")!;
+    const areaToggle = picker.querySelector<HTMLButtonElement>("[data-open-areas]")!;
+    const pickButtons = [...picker.querySelectorAll<HTMLButtonElement>("[data-pick]")];
+    const cards = [...sections.querySelectorAll<HTMLElement>("[data-session]")];
+    const homes = cards.map((card) => card.parentElement!);
+    const picks = new Set(pickButtons.map((button) => button.dataset.pick!));
+    const areaButtons = [...areaRow.querySelectorAll<HTMLElement>("[data-pick]")];
+    const areas = new Set(areaButtons.map((button) => button.dataset.pick!));
+    const firstArea = picker.dataset.firstArea!;
+
+    const words = (card: HTMLElement, key: "sports" | "areas"): string[] =>
+      (card.dataset[key] ?? "").split(" ");
+    const matches = (card: HTMLElement, pick: string): boolean =>
+      pick === "all" || words(card, "sports").includes(pick) || words(card, "areas").includes(pick);
+    const count = (pick: string): number => cards.filter((card) => matches(card, pick)).length;
+    const each = (selector: string, run: (el: HTMLElement) => void): void =>
+      picker.querySelectorAll<HTMLElement>(selector).forEach(run);
+
+    /** a session listed under a sport it suits but was not written for */
+    const borrowed = (card: HTMLElement, pick: string): boolean =>
+      words(card, "sports").includes(pick) && card.dataset.own !== pick;
+
+    /** result order: for a sport its own sessions first, for an area the most specific ones */
+    const rank = (card: HTMLElement, pick: string): number => {
+      if (!areas.has(pick)) return Number(borrowed(card, pick));
+      return card.dataset.own ? words(card, "areas").length : 0;
+    };
+
+    function render(pick: string): void {
+      const filtered = pick !== "all";
+      const shown = cards.filter((card) => matches(card, pick));
+
+      pickButtons.forEach((button) => {
+        const key = button.dataset.pick!;
+        button.setAttribute("aria-pressed", String(key === pick));
+        button.querySelector("[data-count]")!.textContent = String(count(key));
+      });
+      const open = areas.has(pick);
+      areaRow.hidden = !open;
+      areaToggle.setAttribute("aria-expanded", String(open));
+
+      /* cards go back to their sections first, then the matches move into the one result grid */
+      cards.forEach((card, i) => homes[i].appendChild(card));
+      cards.forEach((card) => {
+        card.querySelector<HTMLElement>("[data-also]")!.hidden = !borrowed(card, pick);
+      });
+      if (filtered) {
+        [...shown]
+          .sort((a, b) => rank(a, pick) - rank(b, pick))
+          .forEach((card) => results!.appendChild(card));
+      }
+      sections!.hidden = filtered;
+      results!.hidden = !filtered;
+      if (todaySlot) todaySlot.hidden = filtered;
+
+      head.hidden = !filtered;
+      each("[data-title]", (el) => (el.hidden = el.dataset.title !== pick));
+      each("[data-note]", (el) => (el.hidden = el.dataset.note !== pick));
+      countEl.textContent = ` · ${shown.length}`;
+    }
+
+    function choose(pick: string): void {
+      const url = pick === "all" ? location.pathname + location.search : `#${pick}`;
+      history.replaceState(null, "", url);
+      try {
+        sessionStorage.setItem(STORE, pick);
+      } catch {
+        /* private mode: the choice still holds for this page */
+      }
+      render(pick);
+    }
+
+    const read = (text: string | null): string => {
+      const key = (text ?? "").replace(/^#/, "");
+      return picks.has(key) ? key : "all";
+    };
+
+    /* coming back from a follow-along page: the room shows the choice it was left with */
+    let current = read(location.hash);
+    if (!location.hash && document.referrer.includes("/training/")) {
+      try {
+        current = read(sessionStorage.getItem(STORE));
+      } catch {
+        current = "all";
+      }
+    }
+
+    pickButtons.forEach((button) =>
+      button.addEventListener("click", () => {
+        const key = button.dataset.pick!;
+        /* a second tap on a sport goes back to everything; an area stays until another choice */
+        current = key === current && !areas.has(key) ? "all" : key;
+        choose(current);
+      })
+    );
+    areaToggle.addEventListener("click", () => {
+      current = areas.has(current) ? "all" : firstArea;
+      choose(current);
+    });
+    window.addEventListener("hashchange", () => {
+      current = read(location.hash);
+      choose(current);
+    });
+
+    picker.hidden = false;
+    choose(current);
+  }
+</script>
