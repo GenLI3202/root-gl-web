@@ -2,19 +2,37 @@
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingSessionCard from "@/components/TrainingSessionCard.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import TrainingPicker from "@/components/TrainingPicker.astro";
 import Bi from "@/components/Bi.astro";
-import { FOCUS_SESSIONS, TRAINING_SESSIONS, TODAY_SESSION } from "@/data/training-sessions";
+import {
+  ALL_SESSIONS,
+  FOCUS_SESSIONS,
+  SPORT_SESSIONS,
+  TRAINING_SESSIONS,
+  TODAY_SESSION,
+  type TrainingSport,
+} from "@/data/training-sessions";
 
-/** The training room: pick a session theme. Reached only through the dumbbell on the cycling page. */
+/**
+ * The training room: pick a session. The picker on top narrows the cards to one sport or body
+ * area; unfiltered, the page lists the weekly plan, the sport sessions and the body-area ones.
+ * Reached through the dumbbell on the cycling page and the tag on the home page.
+ */
 const today = TRAINING_SESSIONS.find((s) => s.id === TODAY_SESSION);
-const others = TRAINING_SESSIONS.filter((s) => s.id !== TODAY_SESSION);
+const bySport = (sport: TrainingSport) => SPORT_SESSIONS.filter((s) => s.sports[0] === sport);
+const SPORT_SECTIONS = [
+  { id: "hoop-h", title: { zh: "篮球", en: "Basketball" }, sessions: bySport("basketball") },
+  { id: "rock-h", title: { zh: "抱石", en: "Bouldering" }, sessions: bySport("bouldering") },
+];
 ---
 
 <TrainingLayout title={{ zh: "训练室", en: "Training room" }}>
   <main class="room">
     <div class="top-row">
       <a class="back" href="/hobbies/cycling/" data-back>
-        ← <Bi text={{ zh: "回到骑行", en: "Back to cycling" }} />
+        ←
+        <span data-back-to="cycling"><Bi text={{ zh: "回到骑行", en: "Back to cycling" }} /></span>
+        <span data-back-to="home" hidden><Bi text={{ zh: "回到首页", en: "Back home" }} /></span>
       </a>
       <TrainingLangSwitch />
     </div>
@@ -23,56 +41,92 @@ const others = TRAINING_SESSIONS.filter((s) => s.id !== TODAY_SESSION);
       <p>
         <Bi
           text={{
-            zh: "选一个主题：九节周期课，外加四节专项课，都能跟练。",
-            en: "Pick a theme: nine plan sessions and four focused ones, all ready to follow along.",
+            zh: `${ALL_SESSIONS.length} 节课。挑一节，点开就跟练。`,
+            en: `${ALL_SESSIONS.length} sessions. Pick one and follow along.`,
           }}
         />
       </p>
     </header>
 
+    <TrainingPicker />
+
     {today && (
-      <section class="today-slot" aria-labelledby="today-h">
+      <section class="today-slot" aria-labelledby="today-h" data-today-slot>
         <h2 id="today-h" class="sr-only"><Bi text={{ zh: "今天的训练", en: "Today's session" }} /></h2>
-        <TrainingSessionCard session={today} today />
+        <TrainingSessionCard session={today} today own="cycling" />
       </section>
     )}
 
-    <section aria-labelledby="all-h">
-      <h2 id="all-h" class="all-title">
-        <Bi
-          text={{
-            zh: `全部主题 · ${TRAINING_SESSIONS.length} 种`,
-            en: `All themes · ${TRAINING_SESSIONS.length}`,
-          }}
-        />
-      </h2>
-      <div class="grid">
-        {others.map((s) => <TrainingSessionCard session={s} />)}
-      </div>
-    </section>
+    <div class="grid" data-results hidden></div>
 
-    <section aria-labelledby="focus-h">
-      <h2 id="focus-h" class="all-title">
-        <Bi text={{ zh: `专项 · ${FOCUS_SESSIONS.length} 种`, en: `Focused · ${FOCUS_SESSIONS.length}` }} />
-      </h2>
-      <p class="section-note">
-        <Bi
-          text={{
-            zh: "不在每周计划里：哪里想补练哪里，轻松骑完或单独做都行，一周 2–3 次就够。",
-            en: "Not part of the weekly plan: train the area you want, after an easy ride or on its own, 2–3 times a week.",
-          }}
-        />
-      </p>
-      <div class="grid">
-        {FOCUS_SESSIONS.map((s) => <TrainingSessionCard session={s} moves />)}
-      </div>
-    </section>
+    <div class="sections" data-sections>
+      <section aria-labelledby="all-h">
+        <h2 id="all-h" class="all-title">
+          <Bi
+            text={{
+              zh: `骑行 · 周期课 · ${TRAINING_SESSIONS.length} 节`,
+              en: `Cycling · plan · ${TRAINING_SESSIONS.length}`,
+            }}
+          />
+        </h2>
+        <p class="section-note">
+          <Bi
+            text={{
+              zh: "周计划里的力量课，按训练阶段轮换。",
+              en: "The strength sessions of the weekly plan, rotating with the training phase.",
+            }}
+          />
+        </p>
+        <div class="grid">
+          {
+            TRAINING_SESSIONS.map((s) => (
+              <TrainingSessionCard session={s} own="cycling" today={s === today} compact moves />
+            ))
+          }
+        </div>
+      </section>
+
+      {
+        SPORT_SECTIONS.map(({ id, title, sessions }) => (
+          <section aria-labelledby={id}>
+            <h2 id={id} class="all-title">
+              <Bi text={{ zh: `${title.zh} · ${sessions.length} 节`, en: `${title.en} · ${sessions.length}` }} />
+            </h2>
+            <div class="grid">
+              {sessions.map((s) => <TrainingSessionCard session={s} own={s.sports[0]} moves />)}
+            </div>
+          </section>
+        ))
+      }
+
+      <section aria-labelledby="focus-h">
+        <h2 id="focus-h" class="all-title">
+          <Bi
+            text={{
+              zh: `部位专项 · ${FOCUS_SESSIONS.length} 节`,
+              en: `Focused by area · ${FOCUS_SESSIONS.length}`,
+            }}
+          />
+        </h2>
+        <p class="section-note">
+          <Bi
+            text={{
+              zh: "不在每周计划里：哪里想补练哪里，轻松骑完或单独做都行，一周 2–3 次就够。",
+              en: "Not part of the weekly plan: train the area you want, after an easy ride or on its own, 2–3 times a week.",
+            }}
+          />
+        </p>
+        <div class="grid">
+          {FOCUS_SESSIONS.map((s) => <TrainingSessionCard session={s} moves />)}
+        </div>
+      </section>
+    </div>
 
     <p class="foot">
       <Bi
         text={{
-          zh: "周期课来自每周训练规划里的 9 种力量课模板，按 Friel 与 Doyle 的周期安排；专项课的动作按 Doyle 第 7–11 章和肌电研究挑选。",
-          en: "The plan sessions are the nine strength templates of my weekly training plan, periodized after Friel and Doyle; the focused ones pick their moves from Doyle ch. 7–11 and EMG studies.",
+          zh: "周期课来自每周训练规划里的 9 种力量课模板，按 Friel 与 Doyle 的周期安排；部位专项课的动作按 Doyle 第 7–11 章和肌电研究挑选；篮球和抱石课的依据写在各自跟练页的参考文献里。",
+          en: "The plan sessions are the nine strength templates of my weekly training plan, periodized after Friel and Doyle; the body-area ones pick their moves from Doyle ch. 7–11 and EMG studies; the basketball and bouldering ones list their sources on each follow-along page.",
         }}
       />
     </p>
@@ -80,12 +134,26 @@ const others = TRAINING_SESSIONS.filter((s) => s.id !== TODAY_SESSION);
 </TrainingLayout>
 
 <script>
-  /* return to the cycling page in the language the visitor came from */
-  const back = new URLSearchParams(window.location.search).get("back");
+  /* return to the page the visitor came from (the cycling page or the home page, in their language) */
+  function stored(): string | null {
+    try {
+      return sessionStorage.getItem("training-back");
+    } catch {
+      return null;
+    }
+  }
+
+  const back = new URLSearchParams(window.location.search).get("back") ?? stored();
   const link = document.querySelector<HTMLAnchorElement>("[data-back]");
   if (link && back && back.startsWith("/") && !back.startsWith("//")) {
     link.href = back;
-    sessionStorage.setItem("training-back", back);
+    const to = back.includes("/hobbies/") ? "cycling" : "home";
+    link.querySelectorAll<HTMLElement>("[data-back-to]").forEach((el) => (el.hidden = el.dataset.backTo !== to));
+    try {
+      sessionStorage.setItem("training-back", back);
+    } catch {
+      /* private mode: the link still works on this page */
+    }
   }
 </script>
 
@@ -145,6 +213,23 @@ const others = TRAINING_SESSIONS.filter((s) => s.id !== TODAY_SESSION);
 
   .today-slot {
     max-width: 760px;
+  }
+
+  .today-slot[hidden],
+  .sections[hidden],
+  .grid[hidden] {
+    display: none;
+  }
+
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+  }
+
+  /* today's session sits large on top; its small twin only shows among the picker's results */
+  .sections :global([data-twin]) {
+    display: none;
   }
 
   .all-title {
