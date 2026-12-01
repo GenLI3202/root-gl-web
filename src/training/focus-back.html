@@ -1397,17 +1397,32 @@
     }
   }
   function play(k, v = 0.6, rate = 1) {
-    if (!sound || !ac || !SFX[k]) return false;
+    if (!sound || !ac || !SFX[k] || audioHeld) return false;
     const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = SFX[k]; src.playbackRate.value = rate; g.gain.value = v;
     src.connect(g).connect(ac.destination); src.start(); return true;
   }
-  function chirp() { if (!sound || !ac) return; [0, 0.12].forEach((d) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d;
+  function chirp() { if (!sound || !ac || audioHeld) return; [0, 0.12].forEach((d) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d;
     o.type = "sine"; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(3600, t + 0.07); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.1); }); }
   /* sound: beeps from WebAudio, words from speechSynthesis; both need the first tap */
   let ac = null;
+  /* a pause holds the sound as well as the picture: the audio clock is suspended, so a line that is being said stops
+     mid-word and carries on from there on ▶; a line asked for during the pause (skip, redo, the list) waits for ▶,
+     and nothing new sounds until then */
+  let audioHeld = false, heldLine = null, ttsLine = null;
+  const paused = () => started && !playing && !done;
+  function syncAudio() {
+    const hold = paused();
+    if (hold === audioHeld && (!ac || (ac.state === "running") === !hold)) return;
+    audioHeld = hold;
+    try { if (ac) (hold ? ac.suspend() : ac.resume()).catch(() => {}); } catch (_) {}
+    if (hold) {
+      /* the device voice cannot be frozen reliably (Android Chrome ignores pause()): stop it and say the line again on ▶ */
+      try { if (TTS && ttsLine && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); heldLine = heldLine || ttsLine; } } catch (_) {}
+    } else if (heldLine) { const line = heldLine; heldLine = null; say(line); }
+  }
   function beep(f, d = 0.09, v = 0.18) {
-    if (!sound || !ac) return;
+    if (!sound || !ac || audioHeld) return;
     const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.type = "triangle";
     g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
     o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d + 0.02);
@@ -1428,6 +1443,7 @@
   }
   if (TTS) { pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickVoice); }
   function speakNow(text) {
+    ttsLine = text;
     utter = new SpeechSynthesisUtterance(text);           /* kept in a variable: Android Chrome drops collected utterances */
     utter.lang = isEn() ? "en-US" : "zh-CN"; if (voice) utter.voice = voice;
     utter.rate = 0.95; utter.pitch = 0.9; utter.volume = 0.8;
@@ -1466,7 +1482,10 @@
   /* cutting in on a line that is still playing: a quick fade instead of a hard stop */
   function voxStop() {
     const now = ac ? ac.currentTime : 0;
-    voxSrc.forEach(({ src, g }) => { try { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.08); src.stop(now + 0.09); } catch (_) {} });
+    voxSrc.forEach(({ src, g }) => { try {
+      if (audioHeld) { g.disconnect(); src.stop(); }        /* the audio clock stands still: a fade would only play after ▶ */
+      else { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.08); src.stop(now + 0.09); }
+    } catch (_) {} });
     voxSrc = [];
   }
   function voxSay(text) {
@@ -1491,8 +1510,9 @@
   /* a line that comes while the sprite is still decoding waits for it, unless a newer line has replaced it */
   function say(text) {
     if (!sound) return;
+    if (paused()) { ++sayId; voxStop(); try { if (TTS) speechSynthesis.cancel(); } catch (_) {} heldLine = text; return; }
     const id = ++sayId, v = VOXES[LANG];
-    if (v && !v.buf) { v.ready.then(() => { if (id === sayId && sound) speak(text); }); return; }
+    if (v && !v.buf) { v.ready.then(() => { if (id === sayId && sound) { if (paused()) heldLine = text; else speak(text); } }); return; }
     speak(text);
   }
   function speak(text) {
@@ -1509,7 +1529,7 @@
   }
   let lock = null;
   async function wake() { try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => (lock = null)); } } catch (_) {} }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (ac && ac.state !== "running") ac.resume().catch(() => {}); if (playing) wake(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (ac && ac.state !== "running" && !audioHeld) ac.resume().catch(() => {}); if (playing) wake(); } });
 
   function enter() {
     save(); renderList();
@@ -1522,7 +1542,7 @@
       : `休息${g.dur}秒` + (g.next !== g.ex ? `，下一个，${EX[g.next].name}` : ""));
   }
   function go(n) {
-    if (n >= SEG.length) { done = true; playing = false; celeb = Math.floor(Math.random() * CELEBS.length); doneAt = clock; play("win", 0.7); say(isEn() ? "All done. Protein within three hours." : "全部完成。三小时内补点蛋白。"); try { localStorage.removeItem(KEY); } catch (_) {} renderList(); return; }
+    if (n >= SEG.length) { done = true; playing = false; heldLine = null; syncAudio(); celeb = Math.floor(Math.random() * CELEBS.length); doneAt = clock; play("win", 0.7); say(isEn() ? "All done. Protein within three hours." : "全部完成。三小时内补点蛋白。"); try { localStorage.removeItem(KEY); } catch (_) {} renderList(); return; }
     done = false; idx = Math.max(0, n); T = 0; enter();
   }
 
@@ -1652,14 +1672,14 @@
 
   /* ── controls ── */
   function toggle() {
-    if (done) { started = true; idx = 0; T = 0; done = false; playing = true; enter(); return; }
+    if (done) { started = true; idx = 0; T = 0; done = false; playing = true; syncAudio(); enter(); return; }
     /* "playback" keeps iOS beeps audible with the ring/silent switch on (Safari 17+) */
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); loadSfx(); loadVox(LANG); } catch (_) {} }
-    else if (ac.state !== "running") ac.resume().catch(() => {});
     unlockTts();
-    if (!started) { started = true; playing = true; T = 0; enter(); wake(); return; }
+    if (!started) { started = true; playing = true; T = 0; syncAudio(); enter(); wake(); return; }
     playing = !playing; if (playing) wake();
+    syncAudio();
   }
   $("#play").onclick = toggle;
   /* full screen: the player element goes full screen; without the API (iPhone Safari) or when the browser refuses
@@ -1691,12 +1711,12 @@
   $("#stage").addEventListener("click", (ev) => { if (player.classList.contains("fs") && !done && !ev.target.closest("button")) toggle(); });
   $("#back").onclick = () => { T = Math.max(0, T - 5); };
   $("#redo").onclick = () => { if (SEG[idx].type === "work") go(idx - 1); else T = 0; };
-  $("#skip").onclick = () => { if (!started) { started = true; playing = false; } go(idx + 1); };
+  $("#skip").onclick = () => { if (!started) { started = true; playing = false; syncAudio(); } go(idx + 1); };
   const critBtn = $("#crit"), paintCrit = () => critBtn.setAttribute("aria-pressed", critOn);
   critBtn.onclick = () => { critOn = !critOn; nextCrit = Math.max(nextCrit, clock + 2); paintCrit(); try { localStorage.setItem("aa-critters", critOn ? "1" : "0"); } catch (_) {} };
   paintCrit();
   $("#mist").onclick = (ev) => { mistake = !mistake; ev.currentTarget.setAttribute("aria-pressed", mistake); };
-  $("#snd").onclick = (ev) => { sound = !sound; ev.currentTarget.setAttribute("aria-pressed", sound); if (!sound) { voxStop(); try { speechSynthesis.cancel(); } catch (_) {} } };
+  $("#snd").onclick = (ev) => { sound = !sound; ev.currentTarget.setAttribute("aria-pressed", sound); if (!sound) { heldLine = null; voxStop(); try { speechSynthesis.cancel(); } catch (_) {} } };
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => { view = b.dataset.v; document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
   document.addEventListener("keydown", (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;      /* leave Cmd/Ctrl+F, Alt+← and friends to the browser */
@@ -1721,7 +1741,7 @@
   $("#lang").onclick = () => {
     LANG = isEn() ? "zh" : "en";
     try { localStorage.setItem(LANG_KEY, LANG); } catch (_) {}
-    voxStop(); try { speechSynthesis.cancel(); } catch (_) {}
+    heldLine = null; voxStop(); try { speechSynthesis.cancel(); } catch (_) {}
     applyLang(); renderList(); draw();
   };
   applyLang();
