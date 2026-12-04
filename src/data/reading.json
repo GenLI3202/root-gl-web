@@ -1,8 +1,8 @@
 {
-  "syncedThrough": 1796251334,
+  "syncedThrough": 1796324573,
   "stats": {
-    "totalSeconds": 2344962,
-    "readDays": 1123,
+    "totalSeconds": 2345274,
+    "readDays": 1124,
     "booksRead": 169,
     "booksFinished": 49,
     "notes": 2742,
@@ -37,11 +37,11 @@
       },
       {
         "year": 2026,
-        "seconds": 293011
+        "seconds": 293323
       }
     ],
     "hours": [
-      79634,
+      79902,
       60035,
       35853,
       19052,
@@ -52,8 +52,8 @@
       57396,
       75515,
       77083,
-      83002,
-      102813,
+      83007,
+      102819,
       120909,
       106316,
       86084,
@@ -64,7 +64,7 @@
       129020,
       112932,
       107164,
-      102284
+      102482
     ],
     "hoursTimeZone": "Europe/Berlin"
   },
