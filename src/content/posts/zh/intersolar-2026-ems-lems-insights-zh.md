@@ -155,13 +155,3 @@ Tesla Powerwall 的 session 提醒我：规模本身会改变控制架构。一�
 实际建议可以说得很简单，但实现并不容易：EMS/LEMS 应该面向并网受限的共址场站来设计，而不只是面向独立电池。
 
 这意味着从一开始就要考虑 topology-aware dispatch、hybrid control、BMS-informed constraints 和 edge/cloud coordination。电池仍然是核心资产，但它已经不是全部问题。
-
-<figure>
-  <img
-    src="/images/posts/intersolar-2026/ems-lems-capability-clusters.png"
-    alt="EMS/LEMS 能力矩阵，覆盖拓扑、混合控制、边缘云协同、多资产控制、BMS 调度、市场接口和开放集成。"
-  />
-  <figcaption>
-    实用的 EMS/LEMS roadmap 应从拓扑、混合控制、BMS 约束和边缘/云协同开始。
-  </figcaption>
-</figure>

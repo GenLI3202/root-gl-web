@@ -244,14 +244,3 @@ grid-constrained co-located sites, not just for standalone batteries.
 That means topology-aware dispatch, hybrid control, BMS-informed constraints, and
 edge/cloud coordination from the beginning. The battery is still central, but it is no
 longer the whole story.
-
-<figure>
-  <img
-    src="/images/posts/intersolar-2026/ems-lems-capability-clusters.png"
-    alt="Capability matrix for EMS and LEMS architecture across topology, hybrid control, edge cloud coordination, multi-asset control, BMS dispatch, market interface, and open integration."
-  />
-  <figcaption>
-    A practical EMS/LEMS roadmap starts with topology, hybrid control, BMS constraints,
-    and edge/cloud coordination.
-  </figcaption>
-</figure>
