@@ -1,0 +1,423 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import Bi from "@/components/Bi.astro";
+import { VENUES, type TrainingText } from "@/data/training-sessions";
+import { EQUIPMENT, MUSCLE_MAP, TRAINING_MOVES } from "@/data/training-moves";
+import { lessonFor } from "@/data/training-lessons";
+
+/**
+ * The move library: every move of the follow-along library, filtered by muscle group, kit, venue
+ * and difficulty (one choice per row). Each card opens the move's own page, where it loops. The
+ * filters work on the cards' data attributes; without JavaScript every card shows.
+ */
+interface FilterRow {
+  key: "group" | "kit" | "venue" | "level";
+  name: TrainingText;
+  options: { value: string; name: TrainingText }[];
+}
+
+const LEVELS: TrainingText[] = [
+  { zh: "", en: "", de: "" },
+  { zh: "轻松", en: "Easy", de: "Leicht" },
+  { zh: "适中", en: "Moderate", de: "Mittel" },
+  { zh: "吃力", en: "Hard", de: "Schwer" },
+  { zh: "硬核", en: "Brutal", de: "Brutal" },
+];
+const used = <T,>(values: T[]): Set<T> => new Set(values);
+const kits = used(TRAINING_MOVES.flatMap((m) => m.equipment));
+const venues = used(TRAINING_MOVES.flatMap((m) => m.venues));
+const levels = used(TRAINING_MOVES.map((m) => m.level).filter((l) => l !== undefined));
+const ROWS: FilterRow[] = [
+  {
+    key: "group",
+    name: { zh: "肌群", en: "Muscles", de: "Muskelgruppe" },
+    options: MUSCLE_MAP.groups.map((g) => ({ value: g.id, name: g })),
+  },
+  {
+    key: "kit",
+    name: { zh: "器械", en: "Kit", de: "Geräte" },
+    options: Object.entries(EQUIPMENT)
+      .filter(([k]) => kits.has(k))
+      .map(([k, name]) => ({ value: k, name })),
+  },
+  {
+    key: "venue",
+    name: { zh: "场馆", en: "Venue", de: "Ort" },
+    options: VENUES.filter((v) => venues.has(v.key)).map((v) => ({ value: v.key, name: v.name })),
+  },
+  {
+    key: "level",
+    name: { zh: "难度", en: "Difficulty", de: "Schwierigkeit" },
+    options: [1, 2, 3, 4].filter((n) => levels.has(n as 1)).map((n) => ({ value: String(n), name: LEVELS[n] })),
+  },
+];
+const groupName = new Map(MUSCLE_MAP.groups.map((g) => [g.id, g]));
+---
+
+<TrainingLayout title={{ zh: "动作库 · 训练室", en: "Move library · Training room", de: "Übungsbibliothek · Trainingsraum" }}>
+  <main class="lib">
+    <div class="top-row">
+      <a class="back" href="/training/">← <Bi text={{ zh: "回到训练室", en: "Back to the room", de: "Zurück zum Trainingsraum" }} /></a>
+      <TrainingLangSwitch />
+    </div>
+    <header class="head">
+      <h1><Bi text={{ zh: "动作库", en: "Move library", de: "Übungsbibliothek" }} /></h1>
+      <p>
+        <Bi
+          text={{
+            zh: `训练室里的 ${TRAINING_MOVES.length} 个动作。点开一个，小人会循环做给你看，还有要点、常见错误和出处。`,
+            en: `The room's ${TRAINING_MOVES.length} moves. Open one to watch it loop, with its cues, common mistakes and sources.`,
+            de: `Die ${TRAINING_MOVES.length} Übungen des Trainingsraums. Öffne eine, dann läuft sie in Schleife, mit Hinweisen, typischen Fehlern und Quellen.`,
+          }}
+        />
+      </p>
+      <a class="to-atlas" href="/training/atlas/"><Bi text={{ zh: "按肌肉找 →", en: "Find by muscle →", de: "Nach Muskel suchen →" }} /></a>
+    </header>
+
+    <div class="filters" data-filters>
+      {
+        ROWS.map((row) => (
+          <div class="row" role="group" aria-labelledby={`row-${row.key}`}>
+            <span class="row-name" id={`row-${row.key}`}>
+              <Bi text={row.name} />
+            </span>
+            <button type="button" class="chip" data-filter={row.key} data-value="" aria-pressed="true">
+              <Bi text={{ zh: "全部", en: "All", de: "Alle" }} />
+            </button>
+            {row.options.map((o) => (
+              <button type="button" class="chip" data-filter={row.key} data-value={o.value} aria-pressed="false">
+                <Bi text={o.name} />
+              </button>
+            ))}
+          </div>
+        ))
+      }
+      <p class="count" aria-live="polite">
+        <span data-l="zh">显示 <b data-count>{TRAINING_MOVES.length}</b> 个动作</span>
+        <span data-l="en">Showing <b data-count>{TRAINING_MOVES.length}</b> moves</span>
+        <span data-l="de"><b data-count>{TRAINING_MOVES.length}</b> Übungen</span>
+      </p>
+    </div>
+
+    <ul class="cards">
+      {
+        TRAINING_MOVES.map((m) => (
+          <li
+            data-move={m.id}
+            data-group={m.groups.join(" ")}
+            data-kit={m.equipment.join(" ")}
+            data-venue={m.venues.join(" ")}
+            data-level={m.level ?? ""}
+          >
+            <a class="card" href={`/training/moves/${m.slug}/`}>
+              <span class="name">
+                <Bi text={m.name} />
+              </span>
+              {m.muscles.main && (
+                <span class="muscles">
+                  <b>
+                    <Bi text={m.muscles.main} />
+                  </b>
+                  {m.muscles.also.length > 0 && (
+                    <span class="also">
+                      <span data-l="zh">{" · " + m.muscles.also.map((x) => x.zh).join("、")}</span>
+                      <span data-l="en">{" · " + m.muscles.also.map((x) => x.en).join(", ")}</span>
+                      <span data-l="de">{" · " + m.muscles.also.map((x) => x.de).join(", ")}</span>
+                    </span>
+                  )}
+                </span>
+              )}
+              <span class="tags">
+                {lessonFor(m.id) && (
+                  <span class="tag lesson">
+                    <Bi text={{ zh: "技术课", en: "Lesson", de: "Lektion" }} />
+                  </span>
+                )}
+                {m.groups.map((g) => groupName.get(g)).filter(Boolean).map((g) => (
+                  <span class="tag group">
+                    <Bi text={g!} />
+                  </span>
+                ))}
+                {m.equipment.map((k) => (
+                  <span class="tag">
+                    <Bi text={EQUIPMENT[k] ?? { zh: k, en: k, de: k }} />
+                  </span>
+                ))}
+                {m.level && (
+                  <span class="tag level">
+                    <span class="level-name">
+                      <Bi text={LEVELS[m.level]} />
+                    </span>
+                    {[1, 2, 3, 4].map((n) => <i class:list={{ on: n <= m.level! }} aria-hidden="true" />)}
+                  </span>
+                )}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="empty" data-empty hidden>
+      <Bi text={{ zh: "没有同时满足这几个条件的动作。", en: "No move matches all of these.", de: "Keine Übung erfüllt alle diese Bedingungen." }} />
+    </p>
+  </main>
+</TrainingLayout>
+
+<script>
+  /* one choice per row; a card shows when it matches every row's choice */
+  type Row = "group" | "kit" | "venue" | "level";
+  const chosen: Record<Row, string> = { group: "", kit: "", venue: "", level: "" };
+  const chips = [...document.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-move]")];
+  const counts = document.querySelectorAll<HTMLElement>("[data-count]");
+  const empty = document.querySelector<HTMLElement>("[data-empty]");
+
+  function apply(): void {
+    let shown = 0;
+    for (const card of cards) {
+      const ok = (Object.keys(chosen) as Row[]).every(
+        (row) => !chosen[row] || (card.dataset[row] ?? "").split(" ").includes(chosen[row]),
+      );
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    counts.forEach((c) => (c.textContent = String(shown)));
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  chips.forEach((chip) =>
+    chip.addEventListener("click", () => {
+      const row = chip.dataset.filter as Row;
+      chosen[row] = chip.dataset.value ?? "";
+      chips
+        .filter((c) => c.dataset.filter === row)
+        .forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+      apply();
+    }),
+  );
+</script>
+
+<style>
+  .lib {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-block: 1.4rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .back,
+  .to-atlas {
+    color: var(--train-ink);
+    font-family: var(--font-hand);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .back:hover,
+  .to-atlas:hover {
+    text-decoration: underline wavy;
+  }
+
+  .head h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 8vw, 4.6rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+  }
+
+  .head p {
+    max-width: 44rem;
+    margin: 0.6rem 0 0.4rem;
+    font-weight: 700;
+  }
+
+  .filters {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .row-name {
+    min-width: 4.5em;
+    font-weight: 900;
+  }
+
+  .chip {
+    padding: 0.2rem 0.8rem;
+    border: 2px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-cream);
+    color: var(--train-ink);
+    font: inherit;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    box-shadow: 0 3px 0 var(--train-ink);
+    transform: translateY(-1px);
+  }
+
+  .chip[aria-pressed="true"] {
+    background: var(--train-ink);
+    color: var(--train-lime);
+  }
+
+  .chip:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 3px;
+  }
+
+  .count {
+    margin: 0.2rem 0 0;
+    font-weight: 700;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards li[hidden],
+  .empty[hidden] {
+    display: none;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    height: 100%;
+    padding: 0.85rem 1rem 0.9rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 20px;
+    background: var(--train-cream);
+    color: var(--train-ink);
+    text-decoration: none;
+    box-shadow: 0 5px 0 var(--train-ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 0 var(--train-ink);
+  }
+
+  .card:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--train-ink);
+  }
+
+  .card:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 4px;
+  }
+
+  .name {
+    font-size: 1.15rem;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .muscles {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .muscles b {
+    /* 60% orange keeps the main muscle orange and over 4.5:1 on the cream card */
+    color: color-mix(in srgb, var(--train-orange) 60%, var(--train-ink));
+    font-weight: 900;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: auto;
+  }
+
+  /* the room's ink, not the site-wide tag grey, which is too faint on these tints */
+  .tag {
+    padding: 0.05rem 0.55rem;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--train-lav) 45%, var(--train-cream));
+    color: var(--train-ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  .tag.lesson {
+    background: var(--train-lime);
+    border: 2px solid var(--train-ink);
+  }
+
+  .tag.group {
+    background: var(--train-lime);
+  }
+
+  .tag.level {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: none;
+  }
+
+  /* the level's name, for screen readers: clipped, not display:none, so the link's name includes it */
+  .level-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tag.level i {
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--train-ink);
+    border-radius: 50%;
+  }
+
+  .tag.level i.on {
+    background: var(--train-ink);
+  }
+
+  .empty {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .chip {
+      transition: none;
+    }
+  }
+</style>

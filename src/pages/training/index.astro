@@ -1,58 +1,80 @@
 ---
+import TrainingName from "@/components/TrainingName.astro";
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingSessionCard from "@/components/TrainingSessionCard.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
 import TrainingPicker from "@/components/TrainingPicker.astro";
+import TrainingPlan from "@/components/TrainingPlan.astro";
+import TrainingSplits from "@/components/TrainingSplits.astro";
+import TrainingLessonRow from "@/components/TrainingLessonRow.astro";
+import TrainingWeek from "@/components/TrainingWeek.astro";
 import Bi from "@/components/Bi.astro";
 import {
   ALL_SESSIONS,
+  COURT_SESSIONS,
   FOCUS_SESSIONS,
+  IRON_SESSIONS,
+  ROCK_GYM_SESSIONS,
   SPORT_SESSIONS,
   TRAINING_SESSIONS,
   TODAY_SESSION,
+  VENUES,
   type TrainingSport,
 } from "@/data/training-sessions";
 
 /**
- * The training room: pick a session. The picker on top narrows the cards to one sport or body
- * area; unfiltered, the page lists the weekly plan, the sport sessions and the body-area ones.
+ * The training room: four venues (cycling strength, climbing gym, court, iron gym), then a session.
+ * The week planner on top keeps the visitor's own week (TrainingWeek). The picker opens one
+ * venue or one body area; unfiltered, the page lists the weekly plan,
+ * each venue's sessions (with its four-week plan) and the body-area ones.
  * Reached through the dumbbell on the cycling page and the tag on the home page.
  */
 const today = TRAINING_SESSIONS.find((s) => s.id === TODAY_SESSION);
 const bySport = (sport: TrainingSport) => SPORT_SESSIONS.filter((s) => s.sports[0] === sport);
+const venue = (key: TrainingSport) => VENUES.find((v) => v.key === key)!;
 const SPORT_SECTIONS = [
-  { id: "hoop-h", title: { zh: "篮球", en: "Basketball" }, sessions: bySport("basketball") },
-  { id: "rock-h", title: { zh: "抱石", en: "Bouldering" }, sessions: bySport("bouldering") },
+  { id: "rock-h", venue: venue("bouldering"), sessions: [...ROCK_GYM_SESSIONS, ...bySport("bouldering")] },
+  { id: "hoop-h", venue: venue("basketball"), sessions: [...COURT_SESSIONS, ...bySport("basketball")] },
+  { id: "iron-h", venue: venue("iron"), sessions: IRON_SESSIONS },
 ];
 ---
 
-<TrainingLayout title={{ zh: "训练室", en: "Training room" }}>
+<TrainingLayout title={{ zh: "训练室", en: "Training room", de: "Trainingsraum" }}>
   <main class="room">
     <div class="top-row">
       <a class="back" href="/hobbies/cycling/" data-back>
         ←
-        <span data-back-to="cycling"><Bi text={{ zh: "回到骑行", en: "Back to cycling" }} /></span>
-        <span data-back-to="home" hidden><Bi text={{ zh: "回到首页", en: "Back home" }} /></span>
+        <span data-back-to="cycling"><Bi text={{ zh: "回到骑行", en: "Back to cycling", de: "Zurück zum Radfahren" }} /></span>
+        <span data-back-to="home" hidden><Bi text={{ zh: "回到首页", en: "Back home", de: "Zurück zur Startseite" }} /></span>
+        <span data-back-to="page" hidden><Bi text={{ zh: "回到网站", en: "Back to the site", de: "Zurück zur Website" }} /></span>
       </a>
       <TrainingLangSwitch />
     </div>
     <header class="room-head">
-      <h1><Bi text={{ zh: "训练室", en: "Training room" }} /></h1>
+      <h1><Bi text={{ zh: "训练室", en: "Training room", de: "Trainingsraum" }} /></h1>
       <p>
         <Bi
           text={{
-            zh: `${ALL_SESSIONS.length} 节课。挑一节，点开就跟练。`,
-            en: `${ALL_SESSIONS.length} sessions. Pick one and follow along.`,
+            zh: `四个场馆，${ALL_SESSIONS.length} 节课。挑一节，点开就跟练。`,
+            en: `Four venues, ${ALL_SESSIONS.length} sessions. Pick one and follow along.`,
+            de: `Vier Trainingsorte, ${ALL_SESSIONS.length} Einheiten. Such dir eine aus und mach mit.`,
           }}
         />
       </p>
+      <nav class="shelf" aria-labelledby="shelf-name">
+        <TrainingName id="shelf-name" text={{ zh: "动作库与肌肉图谱", en: "Moves and muscles", de: "Übungen und Muskeln" }} />
+        <a href="/training/moves/"><Bi text={{ zh: "动作库 →", en: "Move library →", de: "Übungsbibliothek →" }} /></a>
+        <a href="/training/atlas/"><Bi text={{ zh: "肌肉图谱 →", en: "Muscle atlas →", de: "Muskelatlas →" }} /></a>
+      </nav>
     </header>
+
+    <TrainingWeek />
 
     <TrainingPicker />
 
     {today && (
       <section class="today-slot" aria-labelledby="today-h" data-today-slot>
-        <h2 id="today-h" class="sr-only"><Bi text={{ zh: "今天的训练", en: "Today's session" }} /></h2>
+        <h2 id="today-h" class="sr-only"><Bi text={{ zh: "今天的训练", en: "Today's session", de: "Das Training heute" }} /></h2>
         <TrainingSessionCard session={today} today own="cycling" />
       </section>
     )}
@@ -64,8 +86,9 @@ const SPORT_SECTIONS = [
         <h2 id="all-h" class="all-title">
           <Bi
             text={{
-              zh: `骑行 · 周期课 · ${TRAINING_SESSIONS.length} 节`,
-              en: `Cycling · plan · ${TRAINING_SESSIONS.length}`,
+              zh: `骑行力量 · 周期课 · ${TRAINING_SESSIONS.length} 节`,
+              en: `Cycling strength · plan · ${TRAINING_SESSIONS.length}`,
+              de: `Kraft fürs Radfahren · Plan · ${TRAINING_SESSIONS.length}`,
             }}
           />
         </h2>
@@ -74,6 +97,7 @@ const SPORT_SECTIONS = [
             text={{
               zh: "周计划里的力量课，按训练阶段轮换。",
               en: "The strength sessions of the weekly plan, rotating with the training phase.",
+              de: "Die Krafteinheiten des Wochenplans, im Wechsel nach Trainingsphase.",
             }}
           />
         </p>
@@ -84,17 +108,30 @@ const SPORT_SECTIONS = [
             ))
           }
         </div>
+        <TrainingLessonRow venue="cycling" />
       </section>
 
       {
-        SPORT_SECTIONS.map(({ id, title, sessions }) => (
-          <section aria-labelledby={id}>
+        SPORT_SECTIONS.map(({ id, venue: v, sessions }) => (
+          <section aria-labelledby={id} data-venue-section={v.key}>
             <h2 id={id} class="all-title">
-              <Bi text={{ zh: `${title.zh} · ${sessions.length} 节`, en: `${title.en} · ${sessions.length}` }} />
+              <Bi
+                text={{
+                  zh: `${v.name.zh} · ${sessions.length} 节`,
+                  en: `${v.name.en} · ${sessions.length}`,
+                  de: `${v.name.de} · ${sessions.length}`,
+                }}
+              />
             </h2>
+            <p class="section-note">
+              <Bi text={v.note} />
+            </p>
             <div class="grid">
               {sessions.map((s) => <TrainingSessionCard session={s} own={s.sports[0]} moves />)}
             </div>
+            <TrainingLessonRow venue={v.key} />
+            {v.plan && <TrainingPlan id={v.plan} />}
+            {v.key === "iron" && <TrainingSplits />}
           </section>
         ))
       }
@@ -105,6 +142,7 @@ const SPORT_SECTIONS = [
             text={{
               zh: `部位专项 · ${FOCUS_SESSIONS.length} 节`,
               en: `Focused by area · ${FOCUS_SESSIONS.length}`,
+              de: `Schwerpunkt nach Körperbereich · ${FOCUS_SESSIONS.length}`,
             }}
           />
         </h2>
@@ -113,6 +151,7 @@ const SPORT_SECTIONS = [
             text={{
               zh: "不在每周计划里：哪里想补练哪里，轻松骑完或单独做都行，一周 2–3 次就够。",
               en: "Not part of the weekly plan: train the area you want, after an easy ride or on its own, 2–3 times a week.",
+              de: "Nicht im Wochenplan: Trainiere den Bereich, den du willst, nach einer lockeren Ausfahrt oder für sich allein, 2–3 Mal pro Woche reichen.",
             }}
           />
         </p>
@@ -125,8 +164,9 @@ const SPORT_SECTIONS = [
     <p class="foot">
       <Bi
         text={{
-          zh: "周期课来自每周训练规划里的 9 种力量课模板，按 Friel 与 Doyle 的周期安排；部位专项课的动作按 Doyle 第 7–11 章和肌电研究挑选；篮球和抱石课的依据写在各自跟练页的参考文献里。",
-          en: "The plan sessions are the nine strength templates of my weekly training plan, periodized after Friel and Doyle; the body-area ones pick their moves from Doyle ch. 7–11 and EMG studies; the basketball and bouldering ones list their sources on each follow-along page.",
+          zh: "周期课来自每周训练规划里的 9 种力量课模板，按 Friel 与 Doyle 的周期安排；部位专项课的动作按 Doyle 第 7–11 章和肌电研究挑选；岩馆、球场和铁馆课的依据写在各自跟练页的参考文献里，四周计划是实践安排，不是研究里的方案。",
+          en: "The plan sessions are the nine strength templates of my weekly training plan, periodized after Friel and Doyle; the body-area ones pick their moves from Doyle ch. 7–11 and EMG studies; the climbing-gym, court and iron-gym ones list their sources on each follow-along page, and the four-week plans are a practical schedule, not a protocol from a study.",
+          de: "Die Planeinheiten sind die 9 Krafteinheiten meines Wochentrainingsplans, periodisiert nach Friel und Doyle; die Einheiten für einzelne Körperbereiche wählen ihre Übungen aus Doyle Kap. 7–11 und EMG-Studien; bei den Einheiten für Kletterhalle, Basketballplatz und Kraftraum stehen die Quellen auf der jeweiligen Mitmachen-Seite, und die Vierwochenpläne sind ein praktischer Zeitplan, kein Protokoll aus einer Studie.",
         }}
       />
     </p>
@@ -134,7 +174,11 @@ const SPORT_SECTIONS = [
 </TrainingLayout>
 
 <script>
-  /* return to the page the visitor came from (the cycling page or the home page, in their language) */
+  import { sitePath } from "@/data/training-back";
+  /* return to the page the visitor came from (the layout keeps it in sessionStorage); with none,
+     go to the cycling page in the room's language */
+  const CYCLING = { zh: "/zh/hobbies/cycling/", en: "/hobbies/cycling/", de: "/de/hobbies/cycling/" } as const;
+
   function stored(): string | null {
     try {
       return sessionStorage.getItem("training-back");
@@ -143,17 +187,20 @@ const SPORT_SECTIONS = [
     }
   }
 
-  const back = new URLSearchParams(window.location.search).get("back") ?? stored();
-  const link = document.querySelector<HTMLAnchorElement>("[data-back]");
-  if (link && back && back.startsWith("/") && !back.startsWith("//")) {
-    link.href = back;
-    const to = back.includes("/hobbies/") ? "cycling" : "home";
+  function place(link: HTMLAnchorElement): void {
+    const given = new URLSearchParams(window.location.search).get("back") ?? stored();
+    const back = sitePath(given, window.location.origin);
+    const lang = document.documentElement.dataset.trainLang as keyof typeof CYCLING | undefined;
+    link.href = back ?? CYCLING[lang ?? "en"] ?? CYCLING.en;
+    const path = back ?? "/hobbies/";
+    const to = path.includes("/hobbies/") ? "cycling" : /^\/((zh|de)\/)?(#.*)?$/.test(path) ? "home" : "page";
     link.querySelectorAll<HTMLElement>("[data-back-to]").forEach((el) => (el.hidden = el.dataset.backTo !== to));
-    try {
-      sessionStorage.setItem("training-back", back);
-    } catch {
-      /* private mode: the link still works on this page */
-    }
+  }
+
+  const link = document.querySelector<HTMLAnchorElement>("[data-back]");
+  if (link) {
+    place(link);
+    window.addEventListener("training-lang", () => place(link));
   }
 </script>
 
@@ -209,6 +256,26 @@ const SPORT_SECTIONS = [
     margin: 0.6rem 0 0;
     font-size: 1.05rem;
     font-weight: 700;
+  }
+
+  .shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .shelf a {
+    color: var(--train-ink);
+    font-family: var(--font-hand);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .shelf a:hover,
+  .shelf a:focus-visible {
+    text-decoration: underline wavy;
   }
 
   .today-slot {

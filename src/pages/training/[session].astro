@@ -4,11 +4,13 @@ import Bi from "@/components/Bi.astro";
 import { ALL_SESSIONS } from "@/data/training-sessions";
 
 /**
- * One follow-along page per session theme. The apps are self-contained pages built in the
- * scientific-training repo and copied in verbatim, together with their voice sprites:
- * `python3 docs/app/follow/build.py --site <gen-web>/src/training --voice <gen-web>/public/training/voice`.
+ * One follow-along page per session theme. The pages are small fragments built in the
+ * scientific-training repo on one shared, cached runtime (engine, style and sound effects under
+ * public/training/runtime/, named by content hash), together with the voice sprites and a manifest:
+ * `python3 docs/app/follow/build.py --site <gen-web>/src/training --public <gen-web>/public/training`.
  * Edit them there and rebuild, so both stay in sync. Each app has its own language switch and
- * shares the room's choice (see TrainingLayout).
+ * shares the room's choice (see TrainingLayout). Each set that runs to its end and the end of the
+ * session go into the browser-local training log (training-log.ts), unless the visitor paused it.
  */
 const APPS = import.meta.glob<string>("/src/training/*.html", { query: "?raw", import: "default", eager: true });
 
@@ -25,12 +27,63 @@ const app = APPS[`/src/training/${slug}.html`];
 if (!app) throw new Error(`missing src/training/${slug}.html for ${session.id}`);
 ---
 
-<TrainingLayout title={{ zh: `${session.name.zh} · 训练室`, en: `${session.name.en} · Training room` }}>
-  <a class="to-room" href="/training/">← <Bi text={{ zh: "选主题", en: "All themes" }} /></a>
+<TrainingLayout
+  title={{
+    zh: `${session.name.zh} · 训练室`,
+    en: `${session.name.en} · Training room`,
+    de: `${session.name.de} · Trainingsraum`,
+  }}
+>
+  <a class="to-room" href="/training/">← <Bi text={{ zh: "选主题", en: "All themes", de: "Alle Themen" }} /></a>
   <Fragment set:html={app} />
+  <p class="log-note">
+    <Bi
+      text={{
+        zh: "做完的每一组会记进这个浏览器里的训练日志，不上传，也不离开这台设备。",
+        en: "Each set you finish goes into a training log kept in this browser. Nothing is uploaded or leaves this device.",
+        de: "Jeder fertige Satz landet in einem Trainingstagebuch in diesem Browser. Nichts wird hochgeladen oder verlässt dieses Gerät.",
+      }}
+    />
+    <a href="/training/log/"><Bi text={{ zh: "看日志 →", en: "See the log →", de: "Zum Tagebuch →" }} /></a>
+  </p>
 </TrainingLayout>
 
+<script>
+  import { readLog, readLogOff, recordDone, recordSet, writeLog } from "@/data/training-log";
+
+  interface SetDetail {
+    session: string;
+    ex: string;
+    set: number;
+  }
+
+  window.addEventListener("follow-set", (e) => {
+    const d = (e as CustomEvent<SetDetail>).detail;
+    if (!d || readLogOff()) return;
+    writeLog(recordSet(readLog(), d.session, d.ex, d.set, Date.now()));
+  });
+  window.addEventListener("follow-done", (e) => {
+    const d = (e as CustomEvent<{ session: string }>).detail;
+    if (!d || readLogOff()) return;
+    writeLog(recordDone(readLog(), d.session, Date.now()));
+  });
+</script>
+
 <style>
+  .log-note {
+    max-width: 60rem;
+    margin: 1rem auto 1.5rem;
+    padding: 0 max(16px, env(safe-area-inset-left, 0px));
+    color: var(--train-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .log-note a {
+    color: var(--train-ink);
+    font-weight: 800;
+  }
+
   .to-room {
     display: inline-block;
     margin: 12px 0 0 max(16px, env(safe-area-inset-left, 0px));

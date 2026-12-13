@@ -22,6 +22,10 @@
 
   /* Accent — Cycling Red */
   --accent:       #E63946;
+  /* the accent as small text in the training room */
+  --accent-text:  #C8202D;
+  /* the training room's sticker type */
+  --train-font:   var(--font-cjk);
   --accent-soft:  rgba(230, 57, 70, 0.08);
   --accent-hover: #C1121F;
   --on-accent:    #FFFFFF;
@@ -225,6 +229,7 @@
   --fg-muted:     #A39D91;
 
   --accent:       #FF6B6B;
+  --accent-text:  #FF6B6B;
   --accent-soft:  rgba(255, 107, 107, 0.12);
   --accent-hover: #FF8F8F;
 

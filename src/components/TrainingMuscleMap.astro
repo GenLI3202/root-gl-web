@@ -1,0 +1,158 @@
+---
+import TrainingName from "@/components/TrainingName.astro";
+import { trainingId } from "@/data/training-ids";
+import type { TrainingText } from "@/data/training-sessions";
+import { MUSCLE_MAP } from "@/data/training-moves";
+
+/**
+ * The front/back muscle map the follow-along player draws in its corner, at any size: the same
+ * shapes (docs/app/follow/src/muscles.json, via the manifest), each path drawn for the figure's
+ * left half and mirrored for the right. `main` regions are orange, `also` regions paler. With
+ * `links`, every region is a link to `#m-<region>` carrying data-region, for the atlas.
+ */
+interface Props {
+  main?: string[];
+  also?: string[];
+  links?: boolean;
+  /** the map's name, in the room's language */
+  label: TrainingText;
+  class?: string;
+}
+
+const { main = [], also = [], links = false, label, class: className } = Astro.props;
+const nameId = trainingId("map-name");
+/* with links, each region link takes its name from a hidden TrainingName in the room's language */
+const regionIds = new Map(MUSCLE_MAP.regions.map((r) => [r.id, trainingId(`region-${r.id}`)]));
+const [w, h] = MUSCLE_MAP.box;
+const MIRROR = `matrix(-1 0 0 1 ${w} 0)`;
+const SIDES = [
+  { key: "front", dx: 0, zh: "正面", en: "Front", de: "Vorne" },
+  { key: "back", dx: w + 10, zh: "背面", en: "Back", de: "Hinten" },
+] as const;
+const tone = (id: string): string => (main.includes(id) ? "main" : also.includes(id) ? "also" : "");
+---
+
+<TrainingName id={nameId} text={label} />
+{links && MUSCLE_MAP.regions.map((r) => <TrainingName id={regionIds.get(r.id)!} text={r} />)}
+<svg
+  class:list={["muscle-map", className, { links }]}
+  viewBox={`-4 0 ${2 * w + 14} ${h + 16}`}
+  role={links ? "group" : "img"}
+  aria-labelledby={nameId}
+>
+  {
+    SIDES.map((side) => (
+      <g transform={`translate(${side.dx} 0)`}>
+        <path class="edge" d={MUSCLE_MAP.outline} />
+        <path class="edge" d={MUSCLE_MAP.outline} transform={MIRROR} />
+        <path class="body" d={MUSCLE_MAP.outline} />
+        <path class="body" d={MUSCLE_MAP.outline} transform={MIRROR} />
+        <circle class="head" cx={MUSCLE_MAP.head[0]} cy={MUSCLE_MAP.head[1]} r={MUSCLE_MAP.head[2]} />
+        {MUSCLE_MAP.regions
+          .filter((r) => r[side.key])
+          .map((r) =>
+            links ? (
+              <a href={`#m-${r.id}`} data-region={r.id} aria-labelledby={regionIds.get(r.id)}>
+                <title>{r.en}</title>
+                <path class:list={["region", tone(r.id)]} d={r[side.key]} />
+                <path class:list={["region", tone(r.id)]} d={r[side.key]} transform={MIRROR} />
+              </a>
+            ) : (
+              <g>
+                <path class:list={["region", tone(r.id)]} d={r[side.key]} />
+                <path class:list={["region", tone(r.id)]} d={r[side.key]} transform={MIRROR} />
+              </g>
+            ),
+          )}
+        <text class="side" x={w / 2} y={h + 12} text-anchor="middle">
+          <tspan data-l="zh">{side.zh}</tspan>
+          <tspan data-l="en">{side.en}</tspan>
+          <tspan data-l="de">{side.de}</tspan>
+        </text>
+      </g>
+    ))
+  }
+</svg>
+
+<script>
+  /* the hover tooltip (<title>) of each region link follows the room's language too */
+  function syncTitles(): void {
+    const lang = document.documentElement.dataset.trainLang ?? "en";
+    for (const a of document.querySelectorAll<SVGAElement>("svg.muscle-map a[data-region]")) {
+      const name = document.getElementById(a.getAttribute("aria-labelledby") ?? "");
+      const text = name?.querySelector(`[data-l="${lang}"]`)?.textContent;
+      const title = a.querySelector("title");
+      if (title && text) title.textContent = text;
+    }
+  }
+  syncTitles();
+  window.addEventListener("training-lang", syncTitles);
+</script>
+
+<style>
+  .muscle-map {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .edge {
+    fill: var(--train-cream);
+    stroke: var(--train-ink);
+    stroke-width: 3.6;
+  }
+
+  .body,
+  .head {
+    fill: var(--train-cream);
+  }
+
+  /* a cream stroke on the fill covers the seam where the mirrored halves meet */
+  .body {
+    stroke: var(--train-cream);
+    stroke-width: 2;
+  }
+
+  .head {
+    stroke: var(--train-ink);
+    stroke-width: 1.6;
+  }
+
+  .region {
+    fill: color-mix(in srgb, var(--train-lav) 30%, var(--train-cream));
+    transition: fill 0.15s;
+  }
+
+  .region.also {
+    fill: color-mix(in srgb, var(--train-orange) 45%, var(--train-cream));
+  }
+
+  .region.main {
+    fill: var(--train-orange);
+  }
+
+  .side {
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    fill: var(--train-muted);
+  }
+
+  .links a {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .links a:hover .region {
+    fill: color-mix(in srgb, var(--train-orange) 60%, var(--train-cream));
+  }
+
+  .links a:focus-visible .region {
+    stroke: var(--train-ink);
+    stroke-width: 1.4;
+  }
+
+  .links a[aria-current="true"] .region {
+    fill: var(--train-orange);
+  }
+</style>

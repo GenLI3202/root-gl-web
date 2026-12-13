@@ -1,0 +1,358 @@
+---
+import Bi from "@/components/Bi.astro";
+import type { TrainingMove } from "@/data/training-moves";
+import type { TrainingLesson } from "@/data/training-lessons";
+import type { TrainingText } from "@/data/training-sessions";
+
+/**
+ * A move's technique lesson, under its follow-along player. Step cards: the set-up, then one per
+ * phase of the looping preview. The engine announces the phase on show ("follow-phase") and its
+ * card lights up; a tap holds the preview on that phase ("follow-hold-phase"), a second tap lets it
+ * loop. Mistake cards: a tap makes the player draw that mistake as a ghost in the view that shows
+ * it best ("follow-show-mistake"), and the player's own 易错点 button keeps the cards in step
+ * ("follow-mistake"). On a phone the stage scrolls back into sight when a card changes it.
+ */
+interface Props {
+  lesson: TrainingLesson;
+  move: TrainingMove;
+}
+
+const { lesson, move } = Astro.props;
+const phaseIndex = (zh: string | null): number => (zh ? move.phases.findIndex((p) => p.zh === zh) : -1);
+const phaseName = (zh: string | null): TrainingText | undefined => move.phases.find((p) => p.zh === zh);
+const mistakeName = (zh: string): TrainingText => move.mistakes.find((m) => m.zh === zh) ?? { zh, en: zh, de: zh };
+const synced = lesson.steps.some((s) => s.phase);
+---
+
+<section class="lesson" id="lesson" aria-labelledby="lesson-h" data-lesson={move.id}>
+  <header class="lesson-head">
+    <h2 id="lesson-h"><Bi text={{ zh: "技术课 · 分步看", en: "Technique, step by step", de: "Technik Schritt für Schritt" }} /></h2>
+    <p class="how">
+      {
+        synced ? (
+          <Bi
+            text={{
+              zh: "步骤卡跟着上面的动画走。点一张卡，动画就停在那一步；再点一下，接着循环。点一个错误，上面会用虚影把它画出来。",
+              en: "The step cards follow the animation above. Tap a card to hold the animation on that step; tap it again to let it loop. Tap a mistake to see it drawn as a ghost above.",
+              de: "Die Schrittkarten laufen mit der Animation oben mit. Tippe auf eine Karte, um die Animation bei diesem Schritt anzuhalten; tippe erneut, damit sie weiterläuft. Tippe auf einen Fehler, um ihn oben als Geisterbild zu sehen.",
+            }}
+          />
+        ) : (
+          <Bi
+            text={{
+              zh: "这是一个静止的悬挂动作，按顺序看这几步。点一个错误，上面会用虚影把它画出来。",
+              en: "This is a static hang: read the steps in order. Tap a mistake to see it drawn as a ghost above.",
+              de: "Das ist ein statisches Hängen: Lies die Schritte der Reihe nach. Tippe auf einen Fehler, um ihn oben als Geisterbild zu sehen.",
+            }}
+          />
+        )
+      }
+      <Bi
+        text={{
+          zh: "两个画面是两个视角，手机上用画面下方的按钮切换。",
+          en: " The two pictures are two views; on a phone, switch with the buttons under the picture.",
+          de: " Die beiden Bilder zeigen zwei Ansichten; am Handy wechselst du mit den Knöpfen unter dem Bild.",
+        }}
+      />
+    </p>
+  </header>
+
+  <ol class="steps" role="list">
+    <li class="step setup">
+      <span class="step-no">0</span>
+      <b class="step-name"><Bi text={{ zh: "开始之前", en: "Before you start", de: "Vor dem Start" }} /></b>
+      <p><Bi text={lesson.setup} /></p>
+    </li>
+    {
+      lesson.steps.map((s, i) => {
+        const name = phaseName(s.phase);
+        return s.phase ? (
+          <li>
+            <button
+              type="button"
+              class="step"
+              data-step={phaseIndex(s.phase)}
+              data-phase={s.phase}
+              aria-pressed="false"
+            >
+              <span class="step-no">{i + 1}</span>
+              <b class="step-name">{name && <Bi text={name} />}</b>
+              <span class="step-text">
+                <Bi text={s.text} />
+              </span>
+              <span class="held" aria-hidden="true">
+                ❚❚
+              </span>
+            </button>
+          </li>
+        ) : (
+          <li class="step">
+            <span class="step-no">{i + 1}</span>
+            <p>
+              <Bi text={s.text} />
+            </p>
+          </li>
+        );
+      })
+    }
+  </ol>
+
+  <h3 class="fixes-h"><Bi text={{ zh: "三个常见错误", en: "Three common mistakes", de: "Drei typische Fehler" }} /></h3>
+  <ul class="fixes" role="list">
+    {
+      lesson.fixes.map((f, i) => (
+        <li>
+          <button type="button" class="fix" data-fix={i} aria-pressed="false">
+            <b class="fix-name">
+              <Bi text={mistakeName(f.mistake)} />
+            </b>
+            <span class="why">
+              <Bi text={f.why} />
+            </span>
+            <span class="cure">
+              <b>
+                <Bi text={{ zh: "改：", en: "Fix: ", de: "Besser: " }} />
+              </b>
+              <Bi text={f.fix} />
+            </span>
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  interface PhaseDetail {
+    move: string;
+    phase: string | null;
+  }
+
+  interface MistakeDetail {
+    move: string;
+    i: number;
+  }
+
+  const root = document.querySelector<HTMLElement>("[data-lesson]");
+  if (root) {
+    const move = root.dataset.lesson;
+    const steps = [...root.querySelectorAll<HTMLButtonElement>("button[data-step]")];
+    const fixes = [...root.querySelectorAll<HTMLButtonElement>("button[data-fix]")];
+    const stage = document.querySelector<HTMLElement>(".player-host #stage");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let held = -1;
+
+    /* bring the stage into sight when a card below it changes what it shows */
+    const showStage = (): void => {
+      if (!stage) return;
+      const r = stage.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > window.innerHeight - 60) {
+        stage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      }
+    };
+
+    window.addEventListener("follow-phase", (ev) => {
+      const d = (ev as CustomEvent<PhaseDetail>).detail;
+      if (d.move !== move) return;
+      steps.forEach((b) => {
+        const on = b.dataset.phase === d.phase;
+        b.classList.toggle("on", on);
+        if (on) b.setAttribute("aria-current", "step");
+        else b.removeAttribute("aria-current");
+      });
+    });
+
+    window.addEventListener("follow-mistake", (ev) => {
+      const d = (ev as CustomEvent<MistakeDetail>).detail;
+      if (d.move !== move) return;
+      fixes.forEach((b, i) => b.setAttribute("aria-pressed", String(i === d.i)));
+    });
+
+    steps.forEach((b) =>
+      b.addEventListener("click", () => {
+        const i = Number(b.dataset.step);
+        held = held === i ? -1 : i;
+        steps.forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.step) === held)));
+        window.dispatchEvent(new CustomEvent("follow-hold-phase", { detail: held }));
+        if (held >= 0) showStage();
+      }),
+    );
+
+    fixes.forEach((b, i) =>
+      b.addEventListener("click", () => {
+        const on = b.getAttribute("aria-pressed") === "true";
+        window.dispatchEvent(new CustomEvent("follow-show-mistake", { detail: on ? -1 : i }));
+        if (!on) showStage();
+      }),
+    );
+  }
+</script>
+
+<style>
+  .lesson {
+    max-width: 1180px;
+    margin: 0.4rem auto 1rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    scroll-margin-top: 12px;
+  }
+
+  .lesson-head h2 {
+    margin: 0 0 0.3rem;
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+
+  .how {
+    max-width: 62ch;
+    margin: 0 0 0.8rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .steps,
+  .fixes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
+    gap: 0.7rem;
+    margin: 0 0 1.1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fixes {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  }
+
+  .steps > li,
+  .fixes > li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .step,
+  .fix {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.8rem 0.9rem 0.9rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 18px;
+    background: var(--train-cream);
+    color: var(--train-ink);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: 0 4px 0 var(--train-ink);
+    transition:
+      background 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .step p {
+    margin: 0;
+  }
+
+  button.step,
+  .fix {
+    cursor: pointer;
+  }
+
+  button.step:hover,
+  .fix:hover {
+    transform: translateY(-2px);
+  }
+
+  button.step:focus-visible,
+  .fix:focus-visible {
+    outline: 3px solid var(--train-ink);
+    outline-offset: 3px;
+  }
+
+  button.step:active,
+  .fix:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--train-ink);
+  }
+
+  .setup {
+    background: color-mix(in srgb, var(--train-lav) 35%, var(--train-cream));
+  }
+
+  /* the phase on show in the animation */
+  button.step.on {
+    background: var(--train-lime);
+  }
+
+  /* the phase the animation is held on */
+  button.step[aria-pressed="true"] {
+    background: var(--train-ink);
+    color: var(--train-lime);
+  }
+
+  .step-no {
+    display: inline-grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.85rem;
+    font-weight: 900;
+  }
+
+  .step-name {
+    font-size: 1.05rem;
+    font-weight: 900;
+  }
+
+  .held {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.8rem;
+    display: none;
+    font-size: 0.8rem;
+  }
+
+  button.step[aria-pressed="true"] .held {
+    display: block;
+  }
+
+  .fixes-h {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  .fix-name {
+    color: color-mix(in srgb, var(--train-pink) 35%, var(--train-ink));
+    font-weight: 900;
+  }
+
+  .fix[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--train-pink) 22%, var(--train-cream));
+  }
+
+  .why {
+    color: var(--train-muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step,
+    .fix {
+      transition: none;
+    }
+
+    button.step:hover,
+    .fix:hover,
+    button.step:active,
+    .fix:active {
+      transform: none;
+    }
+  }
+</style>

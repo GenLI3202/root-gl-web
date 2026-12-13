@@ -1,0 +1,101 @@
+---
+import { trainingId } from "@/data/training-ids";
+import Bi from "@/components/Bi.astro";
+import { lessonsFor } from "@/data/training-lessons";
+import { TRAINING_MOVES } from "@/data/training-moves";
+import type { TrainingSport } from "@/data/training-sessions";
+
+/**
+ * A venue's technique lessons as a row of links: each opens the move's page at its lesson, where
+ * the step cards follow the animation and the mistake cards draw each mistake.
+ */
+interface Props {
+  venue: TrainingSport;
+}
+
+const { venue } = Astro.props;
+const moves = lessonsFor(venue)
+  .map((l) => TRAINING_MOVES.find((m) => m.id === l.move))
+  .filter((m) => m !== undefined);
+const titleId = trainingId("lessons-title");
+---
+
+{
+  moves.length > 0 && (
+    <nav class="lessons" aria-labelledby={titleId} data-lesson-row={venue}>
+      <h3 id={titleId}>
+        <Bi text={{ zh: "技术课 · 关键动作分步讲", en: "Technique lessons · key moves step by step", de: "Techniklektionen · Schlüsselübungen Schritt für Schritt" }} />
+      </h3>
+      <ul role="list">
+        {moves.map((m) => (
+          <li>
+            <a href={`/training/moves/${m.slug}/#lesson`}>
+              <Bi text={m.name} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .lessons {
+    margin: 0.4rem 0 1.2rem;
+  }
+
+  h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+    font-weight: 900;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 0.3rem 0.8rem;
+    border: 2.5px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-cream);
+    box-shadow: 0 3px 0 var(--train-ink);
+    color: var(--train-ink);
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a::before {
+    content: "▸ ";
+    white-space: pre;
+  }
+
+  a:hover {
+    background: var(--train-lime);
+  }
+
+  a:focus-visible {
+    outline: 3px solid var(--train-ink);
+    outline-offset: 3px;
+  }
+
+  a:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--train-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a:active {
+      transform: none;
+    }
+  }
+</style>

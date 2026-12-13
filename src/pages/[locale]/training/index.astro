@@ -1,0 +1,33 @@
+---
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "@/i18n";
+
+/**
+ * /zh/training/ and /de/training/: the training room has a single address, /training/, and
+ * switches language in the page. These forward a visitor who typed or followed the localized
+ * address to the room in that language, with its back link pointing at that locale's home page.
+ */
+export function getStaticPaths(): { params: { locale: Locale } }[] {
+  return SUPPORTED_LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((locale) => ({ params: { locale } }));
+}
+
+const { locale } = Astro.params as { locale: Locale };
+const target = `/training/?lang=${locale}&back=${encodeURIComponent(`/${locale}/`)}`;
+const LABEL: Record<string, string> = { zh: "进训练室", de: "Zum Trainingsraum" };
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <link rel="canonical" href="/training/" />
+    <title>{LABEL[locale] ?? "Training room"}</title>
+    <script is:inline define:vars={{ target }}>
+      location.replace(target);
+    </script>
+  </head>
+  <body>
+    <a href={target}>{LABEL[locale] ?? "Training room"} →</a>
+  </body>
+</html>

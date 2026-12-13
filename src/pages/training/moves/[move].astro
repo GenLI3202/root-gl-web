@@ -1,0 +1,302 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import TrainingMuscleMap from "@/components/TrainingMuscleMap.astro";
+import TrainingLesson from "@/components/TrainingLesson.astro";
+import Bi from "@/components/Bi.astro";
+import type { TrainingLang } from "@/data/training-sessions";
+import { EQUIPMENT, MOVE_REFS, TRAINING_MOVES, type TrainingMove } from "@/data/training-moves";
+import { lessonFor } from "@/data/training-lessons";
+import moveApp from "../../../training/move.html?raw";
+
+/**
+ * One move of the library. The follow-along player (src/training/move.html, built with the
+ * sessions) loops the move named by data-train-move, with its muscle map and the mistakes the
+ * 易错点 button steps through; the runtime writes the move's name into the player's title, and its
+ * EN button switches the room's language. Under it:
+ * a key move's technique lesson (TrainingLesson.astro), then the muscles on a large map, the cue,
+ * the mistakes (listed here only when there is no lesson to explain them), the sources and the
+ * sessions that use it.
+ */
+export function getStaticPaths() {
+  return TRAINING_MOVES.map((move) => ({ params: { move: move.slug }, props: { move } }));
+}
+
+interface Props {
+  move: TrainingMove;
+}
+
+const { move } = Astro.props;
+const lesson = lessonFor(move.id);
+const muscleList = (lang: TrainingLang): string =>
+  [move.muscles.main, ...move.muscles.also].filter(Boolean).map((m) => m![lang]).join(lang === "zh" ? "、" : ", ");
+---
+
+<TrainingLayout
+  title={{
+    zh: `${move.name.zh} · 动作库`,
+    en: `${move.name.en} · Move library`,
+    de: `${move.name.de} · Übungsbibliothek`,
+  }}
+>
+  <a class="to-lib" href="/training/moves/">← <Bi text={{ zh: "动作库", en: "Move library", de: "Übungsbibliothek" }} /></a>
+  <div class="player-host" data-train-move={move.id}>
+    <Fragment set:html={moveApp} />
+  </div>
+
+  {lesson && <TrainingLesson lesson={lesson} move={move} />}
+
+  <main class="about">
+    <section class="card muscles" aria-labelledby="mus-h">
+      <h2 id="mus-h"><Bi text={{ zh: "练到哪里", en: "What it trains", de: "Was es trainiert" }} /></h2>
+      <TrainingMuscleMap
+        main={move.regions.main}
+        also={move.regions.also}
+        label={{ zh: muscleList("zh"), en: muscleList("en"), de: muscleList("de") }}
+        class="map"
+      />
+      <p>
+        {
+          move.muscles.main && (
+            <b class="main-muscle">
+              <Bi text={move.muscles.main} />
+            </b>
+          )
+        }
+        {
+          move.muscles.also.length > 0 && (
+            <span>
+              <span data-l="zh">{" · 协同：" + move.muscles.also.map((m) => m.zh).join("、")}</span>
+              <span data-l="en">{" · helped by " + move.muscles.also.map((m) => m.en).join(", ")}</span>
+              <span data-l="de">{" · unterstützt von " + move.muscles.also.map((m) => m.de).join(", ")}</span>
+            </span>
+          )
+        }
+      </p>
+      <p class="kit">
+        {
+          move.equipment.map((k) => (
+            <span class="tag">
+              <Bi text={EQUIPMENT[k] ?? { zh: k, en: k, de: k }} />
+            </span>
+          ))
+        }
+      </p>
+      <a class="more" href="/training/atlas/"><Bi text={{ zh: "在肌肉图谱里找别的动作 →", en: "More moves in the muscle atlas →", de: "Weitere Übungen im Muskelatlas →" }} /></a>
+    </section>
+
+    <section class="card" aria-labelledby="cue-h">
+      <h2 id="cue-h"><Bi text={{ zh: "要点", en: "Cues", de: "Hinweise" }} /></h2>
+      <p><Bi text={move.cue} /></p>
+      {
+        lesson && (
+          <a class="more" href="#lesson">
+            <Bi text={{ zh: "↑ 分步讲解和三个常见错误", en: "↑ Step by step, with three common mistakes", de: "↑ Schritt für Schritt, mit drei typischen Fehlern" }} />
+          </a>
+        )
+      }
+      {!lesson && <Fragment>
+      <h2><Bi text={{ zh: "常见错误", en: "Common mistakes", de: "Typische Fehler" }} /></h2>
+      <ul class="mistakes">
+        {
+          move.mistakes.map((m) => (
+            <li>
+              <Bi text={m} />
+            </li>
+          ))
+        }
+      </ul>
+      <p class="hint">
+        <Bi
+          text={{
+            zh: "在上面的跟练里按「易错点」，错误的姿势会以虚影叠在正确的上面；有几个错误就按几下切换。",
+            en: "Press Mistakes in the player above to see the wrong form as a ghost over the right one; press again to step through them.",
+            de: "Tippe oben beim Mitmachen auf „Typische Fehler“: Die falsche Haltung erscheint als Geisterbild über der richtigen; tippe erneut, um die Fehler nacheinander durchzugehen.",
+          }}
+        />
+      </p>
+      </Fragment>}
+    </section>
+
+    <section class="card" aria-labelledby="src-h">
+      <h2 id="src-h"><Bi text={{ zh: "出处", en: "Sources", de: "Quellen" }} /></h2>
+      <p><Bi text={move.src} /></p>
+      {
+        move.refs.length > 0 && (
+          <ol class="refs">
+            {move.refs.map((r) => (
+              <li>
+                <span class="rid">[{r}]</span> <Fragment set:html={MOVE_REFS[r]} />
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </section>
+
+    {
+      move.sessions.length > 0 && (
+        <section class="card" aria-labelledby="ses-h">
+          <h2 id="ses-h">
+            <Bi text={{ zh: "哪几节课用到它", en: "Sessions that use it", de: "Einheiten mit dieser Übung" }} />
+          </h2>
+          <ul class="sessions">
+            {move.sessions.map((s) => (
+              <li>
+                {s.href ? (
+                  <a href={s.href}>
+                    <Bi text={s.name} />
+                  </a>
+                ) : (
+                  <Bi text={s.name} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </main>
+</TrainingLayout>
+
+<style>
+  .to-lib {
+    display: inline-block;
+    margin: 12px 0 0 max(16px, env(safe-area-inset-left, 0px));
+    color: var(--train-ink);
+    font-family: var(--font-hand);
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .to-lib:hover {
+    text-decoration: underline wavy;
+  }
+
+  /* the player's title holds the move's name (written by the runtime), a size up from a session's */
+  .player-host :global(.top h1) {
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    font-weight: 900;
+  }
+
+  /* the name, cue and source line under the stage are in the title and the cards below; full screen keeps them */
+  .player-host :global(.player:not(.fs) #name),
+  .player-host :global(.player:not(.fs) #cue),
+  .player-host :global(.player:not(.fs) #src) {
+    display: none;
+  }
+
+  .player-host :global(#prog),
+  .player-host :global(.list),
+  .player-host :global(.notes),
+  .player-host :global(.refs) {
+    display: none;
+  }
+
+  .about {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: 0.4rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .card {
+    padding: 1rem 1.2rem 1.2rem;
+    background: var(--train-cream);
+    border: 3px solid var(--train-ink);
+    border-radius: 22px;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+
+  .card h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  .card p {
+    margin: 0 0 0.8rem;
+  }
+
+  .muscles :global(.map) {
+    max-width: 300px;
+    margin: 0 auto 0.6rem;
+  }
+
+  .main-muscle {
+    /* 60% orange keeps the main muscle orange and over 4.5:1 on the cream card */
+    color: color-mix(in srgb, var(--train-orange) 60%, var(--train-ink));
+  }
+
+  .kit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .tag {
+    padding: 0.05rem 0.6rem;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--train-lav) 45%, var(--train-cream));
+    /* the room's ink; the site-wide .tag grey is too faint on lavender */
+    color: var(--train-ink);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+
+  .more {
+    color: var(--train-ink);
+    font-weight: 800;
+  }
+
+  .mistakes {
+    margin: 0 0 0.8rem;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .mistakes li {
+    margin-bottom: 0.3rem;
+    color: color-mix(in srgb, var(--train-pink) 35%, var(--train-ink));
+    font-weight: 800;
+  }
+
+  .hint {
+    font-size: 0.85rem;
+    color: var(--train-muted);
+  }
+
+  .refs {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .refs li {
+    margin-bottom: 0.45rem;
+    overflow-wrap: anywhere;
+  }
+
+  .rid {
+    font-weight: 900;
+  }
+
+  .refs :global(a),
+  .sessions a {
+    color: var(--train-ink);
+  }
+
+  .sessions {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-weight: 800;
+  }
+</style>

@@ -1,5 +1,5 @@
 ---
-import type { Bilingual, TrainingSession, TrainingSport } from "@/data/training-sessions";
+import type { TrainingText, TrainingSession, TrainingSport } from "@/data/training-sessions";
 import Bi from "@/components/Bi.astro";
 
 /**
@@ -22,12 +22,12 @@ interface Props {
 const { session, today = false, compact = false, moves = today && !compact, own } = Astro.props;
 const ready = Boolean(session.href);
 const Tag = ready ? "a" : "div";
-const LEVELS: Bilingual[] = [
-  { zh: "", en: "" },
-  { zh: "轻松", en: "Easy" },
-  { zh: "适中", en: "Moderate" },
-  { zh: "吃力", en: "Hard" },
-  { zh: "硬核", en: "Brutal" },
+const LEVELS: TrainingText[] = [
+  { zh: "", en: "", de: "" },
+  { zh: "轻松", en: "Easy", de: "Leicht" },
+  { zh: "适中", en: "Moderate", de: "Mittel" },
+  { zh: "吃力", en: "Hard", de: "Schwer" },
+  { zh: "硬核", en: "Brutal", de: "Brutal" },
 ];
 const level = LEVELS[session.level];
 ---
@@ -42,14 +42,14 @@ const level = LEVELS[session.level];
   data-own={own ?? ""}
   data-twin={today && compact ? "" : undefined}
 >
-  <span class="sticker also" data-also hidden><Bi text={{ zh: "也适合", en: "Also fits" }} /></span>
-  {today && <span class="sticker"><Bi text={{ zh: "今天", en: "Today" }} /></span>}
-  {!ready && <span class="sticker idle-sticker"><Bi text={{ zh: "待开发", en: "Coming soon" }} /></span>}
+  <span class="sticker also" data-also hidden><Bi text={{ zh: "也适合", en: "Also fits", de: "Passt auch" }} /></span>
+  {today && <span class="sticker"><Bi text={{ zh: "今天", en: "Today", de: "Heute" }} /></span>}
+  {!ready && <span class="sticker idle-sticker"><Bi text={{ zh: "待开发", en: "Coming soon", de: "Kommt bald" }} /></span>}
   <span class="plan"><Bi text={session.plan} /></span>
   <h2 class="name"><Bi text={session.name} /></h2>
   <ul class="tags" role="list">
     <li class="tag time">
-      <Bi text={{ zh: `${session.minutes} 分钟`, en: `${session.minutes} min` }} />
+      <Bi text={{ zh: `${session.minutes} 分钟`, en: `${session.minutes} min`, de: `${session.minutes} min` }} />
     </li>
     <li class="tag level">
       <span class="dots" aria-hidden="true">
@@ -67,12 +67,13 @@ const level = LEVELS[session.level];
           text={{
             zh: session.exercises.map((e) => e.zh).join(" · "),
             en: session.exercises.map((e) => e.en).join(" · "),
+            de: session.exercises.map((e) => e.de).join(" · "),
           }}
         />
       </p>
     )
   }
-  {ready && <span class="go" aria-hidden="true"><Bi text={{ zh: "开练 →", en: "Start →" }} /></span>}
+  {ready && <span class="go" aria-hidden="true"><Bi text={{ zh: "开练 →", en: "Start →", de: "Los →" }} /></span>}
 </Tag>
 
 <style>
@@ -178,6 +179,7 @@ const level = LEVELS[session.level];
     list-style: none;
   }
 
+  /* the room's ink, not the site-wide tag grey, which is too faint on lavender */
   .tag {
     display: inline-flex;
     align-items: center;
@@ -185,6 +187,7 @@ const level = LEVELS[session.level];
     padding: 3px 10px;
     border: 2px solid var(--train-ink);
     border-radius: 99px;
+    color: var(--train-ink);
     font-size: 0.8rem;
     font-weight: 800;
     white-space: nowrap;
@@ -197,6 +200,15 @@ const level = LEVELS[session.level];
 
   .tag.focus {
     background: var(--train-lav);
+  }
+
+  /* the kit list and muscle names can run long (German names a squat rack "Kniebeugenständer"): they wrap
+     inside the card */
+  .tag.gear,
+  .tag.focus {
+    max-width: 100%;
+    border-radius: 14px;
+    white-space: normal;
   }
 
   .dots {

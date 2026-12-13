@@ -1,0 +1,88 @@
+<link rel="stylesheet" href="/training/runtime/follow-42a07cfe30.css">
+
+<div class="wrap" data-lang="zh">
+  <div class="top">
+    <h1><span lang="zh">指力板 · 岩馆·指力</span><span lang="en">Fingerboard · Climbing gym · fingers</span><span lang="de">Griffbrett · Kletterhalle · Finger</span></h1>
+    <div class="top-r">
+      <span class="stick" id="prog">4 个动作 · 约 22 分钟</span>
+      <button class="tg lang" id="lang" aria-label="Switch to English">EN</button>
+    </div>
+  </div>
+  <div class="player" id="player">
+  <div class="toolbar">
+    <div class="ctl">
+      <button class="cb" id="back" aria-label="后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒">−5s</button>
+      <button class="cb" id="redo" aria-label="重做这一组" title="重做这一组" data-ta="重做这一组">↺</button>
+      <button class="cb main" id="play" aria-label="开始">▶</button>
+      <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
+    </div>
+    <div class="ctl opts">
+      <button class="tg" id="snd" aria-pressed="true" data-t="声音">声音</button>
+      <button class="tg" id="mist" aria-pressed="false" data-t="易错点">易错点</button>
+      <button class="tg" id="crit" aria-pressed="false" data-t="小捣乱">小捣乱</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"><button data-v="main" aria-pressed="true" data-t="45° 俯视">45° 俯视</button><button data-v="alt" aria-pressed="false" data-t="另一面">另一面</button></div>
+  <div class="stage" id="stage" data-view="main" data-paused="已暂停">
+    <div class="panel main"><svg id="v0" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l0">从上方 45° 看</span></div>
+    <div class="panel alt"><svg id="v1" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l1"></span></div>
+    <span class="stick phase" id="phase" data-t="预览">预览</span>
+    <div class="rep" id="rep"></div>
+    <div class="big" id="secs"></div>
+    <div class="nextup" id="nextup"></div>
+    <div class="dir" id="dir"></div>
+    <div class="count" id="count"></div>
+    <svg class="mmap" id="mmap" viewBox="-4 0 214 222" role="img" aria-label=""></svg>
+    <div class="pip" id="pip" hidden><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
+    <button class="fsb" id="fs" aria-pressed="false" aria-label="全屏" title="F"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="out" d="M7 2v5H2M13 2v5h5M18 13h-5v5M2 13h5v5"/></svg><span>全屏</span></button>
+  </div>
+  <div class="bar">
+    <div class="nm"><div class="nmrow"><h2 id="name">大把手悬挂</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p></div>
+    <div class="tempo" id="tempo"></div>
+  </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="notes">
+    <p lang="zh">每组留 1–2 次余力（RIR 1–2），不练到力竭；技术走样就停。每个动作的第 1 组可以做轻一点。</p>
+    <p lang="en">Leave 1–2 reps in reserve each set (RIR 1–2); don't train to failure, and stop when your form slips. The first set of each exercise can be a little lighter.</p>
+    <p lang="de">Lass in jedem Satz 1–2 Wiederholungen in Reserve (RIR 1–2); trainiere nicht bis zum Muskelversagen und hör auf, wenn die Technik nachlässt. Der erste Satz jeder Übung darf etwas leichter sein.</p>
+    <p lang="zh">练后 3 小时内补 10–25 g 优质蛋白：2 个鸡蛋，或 250 ml 牛奶，或一份酸奶。</p>
+    <p lang="en">Within 3 hours of training, get 10–25 g of good protein: 2 eggs, 250 ml of milk, or a yogurt.</p>
+    <p lang="de">Nimm innerhalb von 3 Stunden nach dem Training 10–25 g hochwertiges Eiweiß zu dir: 2 Eier, 250 ml Milch oder einen Joghurt.</p>
+    <p lang="zh">课表里这节的组间休息是 180 秒；页面在组与组之间只留 10 秒过渡，需要喘口气就按暂停。</p>
+    <p lang="en">The plan's rest between sets here is 180 s; the page only leaves a 10 s transition between sets, so press pause if you need a longer breather.</p>
+    <p lang="de">Die Satzpause laut Plan beträgt hier 180 s; die Seite lässt zwischen den Sätzen nur 10 s Übergang, drück also auf Pause, wenn du länger verschnaufen willst.</p>
+    <p lang="zh">岩馆课：连同攀岩本身一周练 3–4 天就够，别天天上墙又天天加练。「上墙之前」放在攀岩开始前，其余几节放在爬完之后或单独一天（这是实践安排，没有文献依据）。攀岩的伤以手指最多、肩其次 [R46][R47]：肩、肘或手指疼就停，第二天还疼就休息到不疼再练。</p>
+    <p lang="en">Climbing-gym sessions: counting the climbing itself, 3–4 days a week is plenty; don't climb and add extra work every day. Do "Before the wall" right before you climb and the others after climbing or on a day of their own (a practical choice, not backed by a study). Climbing injuries hit the fingers most and the shoulders next [R46][R47]: stop if a shoulder, elbow or finger hurts, and if it still hurts the next day, rest until it doesn't.</p>
+    <p lang="de">Kletterhallen-Einheiten: Das Klettern mitgerechnet reichen 3–4 Tage pro Woche; klettere nicht jeden Tag und häng nicht jeden Tag Zusatztraining an. „Vor der Wand“ machst du direkt vor dem Klettern, die anderen nach dem Klettern oder an einem eigenen Tag (eine praktische Entscheidung, nicht durch eine Studie belegt). Kletterverletzungen betreffen am häufigsten die Finger, danach die Schultern [R46][R47]: Hör auf, wenn Schulter, Ellbogen oder Finger schmerzen, und wenn es am nächsten Tag noch wehtut, ruh dich aus, bis es nicht mehr wehtut.</p>
+    <p lang="zh">指力课有门槛，下面几条都满足再练（这是攀岩教练的常见建议，不是研究结论）：攀岩至少一年；满 18 岁；最近一个月手指没有伤；大把手能稳稳挂 3 组、每组 20 秒。保守起步：选一条能挂 15 秒以上的边只挂 10 秒，一周最多 2 次，两次之间至少隔 48 小时，每周最多加一点难度。按最大指力的 80–100% 练 4 周，最大指力提高了，60% 没有 [R52]；抓边时屈指肌腱对 A2 滑车的压力最大 [R53]，滑车伤是攀岩最常见的伤 [R54]。停练规则：手指根部或手掌疼、听到或感到“啪”的一声、第二天手指肿或僵，马上停；有“啪”声或肿胀去看医生。没有指力板就换成不悬挂提拉。</p>
+    <p lang="en">Finger training has a gate: start only when all of these hold (common advice from climbing coaches, not a study finding): at least a year of climbing; 18 or older; no finger injury in the past month; 3 steady 20-second hangs on jugs. Start conservatively: pick an edge you could hang 15 s or more and hang only 10 s, at most twice a week with at least 48 hours between, adding at most a little difficulty each week. Four weeks at 80–100% of maximal finger strength raised maximal strength, 60% did not [R52]; on edges the flexor tendons load the A2 pulley most [R53], and pulley injuries are the most common climbing injury [R54]. Stop rules: pain at the base of a finger or in the palm, a pop you hear or feel, or a swollen or stiff finger the next day means stop at once; after a pop or with swelling, see a doctor. No fingerboard? Do the no-hang lift instead.</p>
+    <p lang="de">Fingertraining hat eine Voraussetzung: Fang erst an, wenn alles Folgende zutrifft (übliche Empfehlung von Klettertrainern, kein Studienergebnis): mindestens ein Jahr Klettererfahrung; 18 oder älter; im letzten Monat keine Fingerverletzung; 3 stabile Hänge von je 20 Sekunden an großen Griffen. Starte vorsichtig: Wähl eine Leiste, an der du 15 s oder länger hängen könntest, und häng nur 10 s, höchstens zweimal pro Woche mit mindestens 48 Stunden Abstand, und steigere die Schwierigkeit pro Woche höchstens ein wenig. Vier Wochen bei 80–100 % der maximalen Fingerkraft steigerten die Maximalkraft, 60 % nicht [R52]; an Leisten belasten die Beugesehnen das A2-Ringband am stärksten [R53], und Ringbandverletzungen sind die häufigste Kletterverletzung [R54]. Abbruchregeln: Schmerzen am Fingeransatz oder in der Handfläche, ein „Knack“, den du hörst oder spürst, oder ein geschwollener oder steifer Finger am nächsten Tag heißt: sofort aufhören; nach einem „Knack“ oder bei Schwellung geh zum Arzt. Kein Griffbrett? Mach stattdessen den Zug ohne Hängen.</p>
+    <p lang="zh">节奏写法 3/2/1 = 离心 3 秒 / 停 2 秒 / 向心 1 秒（Doyle 第 11 章）。先抬起的动作（鸟狗、臀桥、划船这类）先做向心，再停，再慢慢放回。键盘：空格 暂停，← 后退 5 秒，→ 下一段，R 重做，M 易错点，F 全屏。</p>
+    <p lang="en">Tempo 3/2/1 = 3 s eccentric / 2 s pause / 1 s concentric (Doyle ch. 11). Moves that start with a lift (bird dog, bridge, rows and the like) do the concentric first, then the pause, then lower slowly. Keys: Space pause, ← back 5 s, → next part, R redo, M mistakes, F full screen.</p>
+    <p lang="de">Tempo 3/2/1 = 3 s exzentrisch / 2 s Pause / 1 s konzentrisch (Doyle Kap. 11). Bei Übungen, die mit einem Anheben beginnen (Bird Dog, Glute Bridge, Rudern und Ähnliches), kommt zuerst der konzentrische Teil, dann die Pause, dann langsam absenken. Tasten: Leertaste Pause, ← 5 s zurück, → nächster Abschnitt, R wiederholen, M Typische Fehler, F Vollbild.</p>
+  </div>
+  <section class="refs" aria-labelledby="refs-h">
+    <h3 id="refs-h" data-t="参考文献">参考文献</h3>
+    <p class="refs-note" lang="zh">页面里的 [R11] 等标号对应下表。标"只读到摘要"的结论只依据论文摘要。肌电数据来自 20–30 人的实验室样本，说明哪块肌肉在工作，不是训练处方。</p>
+    <p class="refs-note" lang="en">Tags such as [R11] on the page point to this list. Claims marked "abstract only" rest on the abstract alone. The EMG data come from lab samples of 20–30 people: they show which muscles work, not a training prescription.</p>
+    <p class="refs-note" lang="de">Kürzel wie [R11] auf der Seite verweisen auf diese Liste. Aussagen mit dem Vermerk „nur Abstract gelesen“ stützen sich allein auf die Zusammenfassung der Studie. Die EMG-Daten stammen aus Laborstichproben von 20–30 Personen: Sie zeigen, welche Muskeln arbeiten, sind aber keine Trainingsvorgabe.</p>
+    <ol>
+      <li><span class="rid">[Doyle]</span> Doyle K, Schmitz E. <i>Weight Training for Cyclists</i>. 2nd ed. Boulder, CO: VeloPress; 2008. ISBN 978-1-934030-29-5. Ch. 6–11.</li>
+      <li><span class="rid">[R45]</span> Vigouroux L, Goislard de Monsabert B, Berton E. Estimation of hand and wrist muscle capacities in rock climbers. <i>Eur J Appl Physiol</i>. 2015;115(5):947-957. doi:<a href="https://doi.org/10.1007/s00421-014-3076-6" target="_blank" rel="noopener">10.1007/s00421-014-3076-6</a></li>
+      <li><span class="rid">[R46]</span> Schöffl V, Popp D, Küpper T, Schöffl I. Injury trends in rock climbers: evaluation of a case series of 911 injuries between 2009 and 2012. <i>Wilderness Environ Med</i>. 2015;26(1):62-67. doi:<a href="https://doi.org/10.1016/j.wem.2014.08.013" target="_blank" rel="noopener">10.1016/j.wem.2014.08.013</a></li>
+      <li><span class="rid">[R47]</span> Grønhaug G. Self-reported chronic injuries in climbing: who gets injured when? <i>BMJ Open Sport Exerc Med</i>. 2018;4(1):e000406. doi:<a href="https://doi.org/10.1136/bmjsem-2018-000406" target="_blank" rel="noopener">10.1136/bmjsem-2018-000406</a></li>
+      <li><span class="rid">[R50]</span> Medernach JP, Kleinöder H, Lötzerich HH. Fingerboard in competitive bouldering: training effects on grip strength and endurance. <i>J Strength Cond Res</i>. 2015;29(8):2286-2295. doi:<a href="https://doi.org/10.1519/JSC.0000000000000873" target="_blank" rel="noopener">10.1519/JSC.0000000000000873</a></li>
+      <li><span class="rid">[R51]</span> López-Rivera E, González-Badillo JJ. The effects of two maximum grip strength training methods using the same effort duration and different edge depth on grip endurance in elite climbers. <i>Sports Technol</i>. 2012;5(3-4):100-110. doi:<a href="https://doi.org/10.1080/19346182.2012.716061" target="_blank" rel="noopener">10.1080/19346182.2012.716061</a></li>
+      <li><span class="rid">[R52]</span> Devise M, Lechaptois C, Berton E, Vigouroux L. Effects of different hangboard training intensities on finger grip strength, stamina, and endurance. <i>Front Sports Act Living</i>. 2022;4:862782. doi:<a href="https://doi.org/10.3389/fspor.2022.862782" target="_blank" rel="noopener">10.3389/fspor.2022.862782</a></li>
+      <li><span class="rid">[R53]</span> Schweizer A. Biomechanical properties of the crimp grip position in rock climbers. <i>J Biomech</i>. 2001;34(2):217-223. doi:<a href="https://doi.org/10.1016/S0021-9290(00)00184-6" target="_blank" rel="noopener">10.1016/S0021-9290(00)00184-6</a></li>
+      <li><span class="rid">[R54]</span> Schöffl V, Hochholzer T, Winkelmann HP, Strecker W. Pulley injuries in rock climbers. <i>Wilderness Environ Med</i>. 2003;14(2):94-100. doi:<a href="https://doi.org/10.1580/1080-6032(2003)014[0094:PIIRC]2.0.CO;2" target="_blank" rel="noopener">10.1580/1080-6032(2003)014[0094:PIIRC]2.0.CO;2</a></li>
+    </ol>
+    <p class="refs-note" lang="zh">音效：Freesound 上的 CC0 素材，编号 243748、538149、521645、583142、333916、459341、172631、320139、411462。</p>
+    <p class="refs-note" lang="en">Sound effects: CC0 clips from Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+    <p class="refs-note" lang="de">Soundeffekte: CC0-Aufnahmen von Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+  </section>
+</div>
+
+<script type="application/json" id="follow-session">{"id": "ROCK_FINGER", "key": "follow-rock-finger-progress", "theme": "指力板", "label": "岩馆·指力", "items": [{"ex": "jug_hang", "sets": 2, "hold": 15}, {"ex": "half_crimp_hang", "sets": 3, "hold": 10, "fallback": "不悬挂提拉", "need": "hangboard"}, {"ex": "repeaters", "sets": 2, "reps": 6, "fallback": "不悬挂提拉", "need": "hangboard"}, {"ex": "finger_extension", "sets": 2, "reps": 15}]}</script>
+<script src="/training/runtime/follow-6b810f404b.js" defer></script>

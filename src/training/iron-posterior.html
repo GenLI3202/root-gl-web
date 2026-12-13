@@ -1,0 +1,102 @@
+<link rel="stylesheet" href="/training/runtime/follow-42a07cfe30.css">
+
+<div class="wrap" data-lang="zh">
+  <div class="top">
+    <h1><span lang="zh">后链 · 铁馆·髋铰链</span><span lang="en">Posterior chain · Iron gym · hinge</span><span lang="de">Hintere Kette · Kraftraum · Hip Hinge</span></h1>
+    <div class="top-r">
+      <span class="stick" id="prog">4 个动作 · 约 26 分钟</span>
+      <button class="tg lang" id="lang" aria-label="Switch to English">EN</button>
+    </div>
+  </div>
+  <div class="player" id="player">
+  <div class="toolbar">
+    <div class="ctl">
+      <button class="cb" id="back" aria-label="后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒">−5s</button>
+      <button class="cb" id="redo" aria-label="重做这一组" title="重做这一组" data-ta="重做这一组">↺</button>
+      <button class="cb main" id="play" aria-label="开始">▶</button>
+      <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
+    </div>
+    <div class="ctl opts">
+      <button class="tg" id="snd" aria-pressed="true" data-t="声音">声音</button>
+      <button class="tg" id="mist" aria-pressed="false" data-t="易错点">易错点</button>
+      <button class="tg" id="crit" aria-pressed="false" data-t="小捣乱">小捣乱</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"><button data-v="main" aria-pressed="true" data-t="45° 俯视">45° 俯视</button><button data-v="alt" aria-pressed="false" data-t="另一面">另一面</button></div>
+  <div class="stage" id="stage" data-view="main" data-paused="已暂停">
+    <div class="panel main"><svg id="v0" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l0">从上方 45° 看</span></div>
+    <div class="panel alt"><svg id="v1" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l1"></span></div>
+    <span class="stick phase" id="phase" data-t="预览">预览</span>
+    <div class="rep" id="rep"></div>
+    <div class="big" id="secs"></div>
+    <div class="nextup" id="nextup"></div>
+    <div class="dir" id="dir"></div>
+    <div class="count" id="count"></div>
+    <svg class="mmap" id="mmap" viewBox="-4 0 214 222" role="img" aria-label=""></svg>
+    <div class="pip" id="pip" hidden><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
+    <button class="fsb" id="fs" aria-pressed="false" aria-label="全屏" title="F"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="out" d="M7 2v5H2M13 2v5h5M18 13h-5v5M2 13h5v5"/></svg><span>全屏</span></button>
+  </div>
+  <div class="bar">
+    <div class="nm"><div class="nmrow"><h2 id="name">硬拉</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p></div>
+    <div class="tempo" id="tempo"></div>
+  </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="notes">
+    <p lang="zh">每组留 1–2 次余力（RIR 1–2），不练到力竭；技术走样就停。每个动作的第 1 组可以做轻一点。</p>
+    <p lang="en">Leave 1–2 reps in reserve each set (RIR 1–2); don't train to failure, and stop when your form slips. The first set of each exercise can be a little lighter.</p>
+    <p lang="de">Lass in jedem Satz 1–2 Wiederholungen in Reserve (RIR 1–2); trainiere nicht bis zum Muskelversagen und hör auf, wenn die Technik nachlässt. Der erste Satz jeder Übung darf etwas leichter sein.</p>
+    <p lang="zh">练后 3 小时内补 10–25 g 优质蛋白：2 个鸡蛋，或 250 ml 牛奶，或一份酸奶。</p>
+    <p lang="en">Within 3 hours of training, get 10–25 g of good protein: 2 eggs, 250 ml of milk, or a yogurt.</p>
+    <p lang="de">Nimm innerhalb von 3 Stunden nach dem Training 10–25 g hochwertiges Eiweiß zu dir: 2 Eier, 250 ml Milch oder einen Joghurt.</p>
+    <p lang="zh">课表里这节的组间休息是 60–150 秒；页面在组与组之间只留 10 秒过渡，需要喘口气就按暂停。</p>
+    <p lang="en">The plan's rest between sets here is 60–150 s; the page only leaves a 10 s transition between sets, so press pause if you need a longer breather.</p>
+    <p lang="de">Die Satzpause laut Plan beträgt hier 60–150 s; die Seite lässt zwischen den Sätzen nur 10 s Übergang, drück also auf Pause, wenn du länger verschnaufen willst.</p>
+    <p lang="zh">铁馆课按肌群分。每个动作都写了家里只有哑铃时换成什么（页面上「没有杠铃就换成…」）。每组停在还能再做 1–3 次的地方，不必做到力竭：做到力竭和停在力竭前，肌肉长得差不多 [R73]，离力竭越近长得稍多一点 [R74]；“还剩 1–3 次”是常用做法，研究没有给出最好的数字。重量选能做够规定次数的：每组 6 到 30 多次之间肌肉都能长，重的更涨力量 [R75][R76]。大动作组间歇 2 分钟左右，其余 45–90 秒：歇 60 秒以上肌肉长得稍多，超过 90 秒差别就不明显了 [R77]。</p>
+    <p lang="en">Iron-gym sessions go by muscle group. Every move says what to do with only dumbbells at home ("no barbell? do … instead" on the page). End each set with 1–3 reps left; failure isn't needed: training to failure and stopping short build about the same muscle [R73], and ending closer to failure builds a little more [R74]. "1–3 reps left" is common practice; the studies give no best number. Pick a weight you can do the reps with: muscle grows anywhere from about 6 to 30-plus reps a set, and heavier sets build more strength [R75][R76]. Rest about 2 minutes after the big lifts and 45–90 s after the rest: resting over 60 s builds a little more muscle, and past 90 s the difference fades [R77].</p>
+    <p lang="de">Die Kraftraum-Einheiten sind nach Muskelgruppen aufgeteilt. Bei jeder Übung steht, was du zu Hause nur mit Kurzhanteln machst (auf der Seite: „Keine Langhantel? Nimm stattdessen …“). Beende jeden Satz mit 1–3 Wiederholungen in Reserve; Muskelversagen ist nicht nötig: Training bis zum Muskelversagen und knapp davor aufhören bauen etwa gleich viel Muskeln auf [R73], und je näher am Muskelversagen, desto etwas mehr Aufbau [R74]. „1–3 Wiederholungen übrig“ ist übliche Praxis; die Studien nennen keine beste Zahl. Wähl ein Gewicht, mit dem du die Wiederholungen schaffst: Muskeln wachsen bei etwa 6 bis über 30 Wiederholungen pro Satz, und schwerere Sätze bauen mehr Kraft auf [R75][R76]. Pause etwa 2 Minuten nach den großen Übungen und 45–90 s nach den übrigen: Mehr als 60 s Pause bringt etwas mehr Muskelaufbau, über 90 s verschwindet der Unterschied [R77].</p>
+    <p lang="zh">一周怎么排：每块肌肉一周练 2 次比 1 次稍好 [R71]；总组数一样时练几次差别不大 [R72]，分化和全身练效果相近，挑排得进你一周的那种 [R78]。每周组数越多长得越多 [R70]，刚开始练先做一半组数。和骑车一起练：骑车对增肌的干扰比跑步小 [R80]，大重量力量训练还能让骑行更省力 [R81]。第 4 周减量是为了缓一缓疲劳：一项研究里停练一周没有多长肌肉，下肢力量还少涨了一些 [R79]，所以减量周照常练、只是少做。</p>
+    <p lang="en">Fitting it into a week: training a muscle twice a week is a little better than once [R71]; with the same total sets, how many days makes little difference [R72], and splits and full-body routines do about the same, so pick what fits your week [R78]. More weekly sets bring more growth [R70]; start with half the sets. With cycling: riding interferes less with muscle growth than running [R80], and heavy strength work makes riding more economical [R81]. The week-4 ease-off is for fatigue: in one study a week off added no muscle and cost some lower-body strength [R79], so keep training that week, just less.</p>
+    <p lang="de">So passt es in die Woche: Einen Muskel zweimal pro Woche zu trainieren ist etwas besser als einmal [R71]; bei gleicher Gesamtsatzzahl macht die Zahl der Tage kaum einen Unterschied [R72], und Splits und Ganzkörpertraining wirken etwa gleich, such dir also aus, was in deine Woche passt [R78]. Mehr Sätze pro Woche bringen mehr Wachstum [R70]; fang mit der halben Satzzahl an. Zusammen mit Radfahren: Radfahren stört das Muskelwachstum weniger als Laufen [R80], und schweres Krafttraining macht das Radfahren sparsamer [R81]. Die Entlastung in Woche 4 dient der Erholung von der Ermüdung: In einer Studie brachte eine Woche Pause keinen Muskelzuwachs, und der Kraftzuwachs in den Beinen fiel etwas geringer aus [R79]; trainiere in dieser Woche also weiter, nur weniger.</p>
+    <p lang="zh">谁该降阶或先别做：没练过杠铃的，先用家里版本或空杠把动作做熟再加重量。腰、肩、膝、肘、腕有伤或正在疼的，先问医生或物理治疗师：举重类运动整体受伤率不高，伤多在这几处 [R82]。动作里出现尖锐的疼或发麻，或者第二天关节肿，就停下这个动作（常识性的安全规则，没有直接的研究）。</p>
+    <p lang="en">Who should scale back or wait: if you've never lifted a barbell, learn the moves with the home version or an empty bar before adding weight. With an injured or painful lower back, shoulder, knee, elbow or wrist, ask a doctor or physiotherapist first: injury rates in the weight-training sports are low, and the injuries that happen cluster there [R82]. Stop a move at sharp pain or numbness, or if a joint is swollen the next day (a common-sense rule, not backed by a specific study).</p>
+    <p lang="de">Wer kürzertreten oder warten sollte: Wenn du noch nie eine Langhantel gehoben hast, lerne die Bewegungen mit der Version für zu Hause oder mit der leeren Stange, bevor du Gewicht auflegst. Bei verletztem oder schmerzendem unterem Rücken, Schultern, Knien, Ellbogen oder Handgelenken frag zuerst einen Arzt oder Physiotherapeuten: Die Verletzungsrate bei Kraftsportarten ist niedrig, und die Verletzungen, die passieren, häufen sich dort [R82]. Brich eine Übung bei stechendem Schmerz oder Taubheit ab oder wenn ein Gelenk am nächsten Tag geschwollen ist (eine Regel des gesunden Menschenverstands, nicht durch eine bestimmte Studie belegt).</p>
+    <p lang="zh">硬拉和罗马尼亚硬拉：杠贴着腿上下，离身体越近越好 [R86]；背弓不住、杠离开腿，就降重量。</p>
+    <p lang="en">Deadlift and Romanian deadlift: keep the bar against the legs, the closer the better [R86]; if the back rounds or the bar drifts off the legs, take weight off.</p>
+    <p lang="de">Kreuzheben und Rumänisches Kreuzheben: Halte die Stange an den Beinen, je näher, desto besser [R86]; wenn der Rücken rund wird oder die Stange sich von den Beinen löst, nimm Gewicht raus.</p>
+    <p lang="zh">节奏写法 3/2/1 = 离心 3 秒 / 停 2 秒 / 向心 1 秒（Doyle 第 11 章）。先抬起的动作（鸟狗、臀桥、划船这类）先做向心，再停，再慢慢放回。键盘：空格 暂停，← 后退 5 秒，→ 下一段，R 重做，M 易错点，F 全屏。</p>
+    <p lang="en">Tempo 3/2/1 = 3 s eccentric / 2 s pause / 1 s concentric (Doyle ch. 11). Moves that start with a lift (bird dog, bridge, rows and the like) do the concentric first, then the pause, then lower slowly. Keys: Space pause, ← back 5 s, → next part, R redo, M mistakes, F full screen.</p>
+    <p lang="de">Tempo 3/2/1 = 3 s exzentrisch / 2 s Pause / 1 s konzentrisch (Doyle Kap. 11). Bei Übungen, die mit einem Anheben beginnen (Bird Dog, Glute Bridge, Rudern und Ähnliches), kommt zuerst der konzentrische Teil, dann die Pause, dann langsam absenken. Tasten: Leertaste Pause, ← 5 s zurück, → nächster Abschnitt, R wiederholen, M Typische Fehler, F Vollbild.</p>
+  </div>
+  <section class="refs" aria-labelledby="refs-h">
+    <h3 id="refs-h" data-t="参考文献">参考文献</h3>
+    <p class="refs-note" lang="zh">页面里的 [R11] 等标号对应下表。标"只读到摘要"的结论只依据论文摘要。肌电数据来自 20–30 人的实验室样本，说明哪块肌肉在工作，不是训练处方。</p>
+    <p class="refs-note" lang="en">Tags such as [R11] on the page point to this list. Claims marked "abstract only" rest on the abstract alone. The EMG data come from lab samples of 20–30 people: they show which muscles work, not a training prescription.</p>
+    <p class="refs-note" lang="de">Kürzel wie [R11] auf der Seite verweisen auf diese Liste. Aussagen mit dem Vermerk „nur Abstract gelesen“ stützen sich allein auf die Zusammenfassung der Studie. Die EMG-Daten stammen aus Laborstichproben von 20–30 Personen: Sie zeigen, welche Muskeln arbeiten, sind aber keine Trainingsvorgabe.</p>
+    <ol>
+      <li><span class="rid">[Doyle]</span> Doyle K, Schmitz E. <i>Weight Training for Cyclists</i>. 2nd ed. Boulder, CO: VeloPress; 2008. ISBN 978-1-934030-29-5. Ch. 6–11.</li>
+      <li><span class="rid">[R07]</span> Martín-Fuentes I, Oliva-Lozano JM, Muyor JM. Electromyographic activity in deadlift exercise and its variants. A systematic review. <i>PLoS One</i>. 2020;15(2):e0229507. doi:<a href="https://doi.org/10.1371/journal.pone.0229507" target="_blank" rel="noopener">10.1371/journal.pone.0229507</a></li>
+      <li><span class="rid">[R08]</span> Coratella G, Tornatore G, Longo S, Esposito F, Cè E. An electromyographic analysis of Romanian, step-Romanian, and stiff-leg deadlift: implication for resistance training. <i>Int J Environ Res Public Health</i>. 2022;19(3):1903. doi:<a href="https://doi.org/10.3390/ijerph19031903" target="_blank" rel="noopener">10.3390/ijerph19031903</a></li>
+      <li><span class="rid">[R70]</span> Schoenfeld BJ, Ogborn D, Krieger JW. Dose-response relationship between weekly resistance training volume and increases in muscle mass: a systematic review and meta-analysis. <i>J Sports Sci</i>. 2017;35(11):1073-1082. doi:<a href="https://doi.org/10.1080/02640414.2016.1210197" target="_blank" rel="noopener">10.1080/02640414.2016.1210197</a></li>
+      <li><span class="rid">[R71]</span> Schoenfeld BJ, Ogborn D, Krieger JW. Effects of resistance training frequency on measures of muscle hypertrophy: a systematic review and meta-analysis. <i>Sports Med</i>. 2016;46(11):1689-1697. doi:<a href="https://doi.org/10.1007/s40279-016-0543-8" target="_blank" rel="noopener">10.1007/s40279-016-0543-8</a></li>
+      <li><span class="rid">[R72]</span> Schoenfeld BJ, Grgic J, Krieger J. How many times per week should a muscle be trained to maximize muscle hypertrophy? A systematic review and meta-analysis of studies examining the effects of resistance training frequency. <i>J Sports Sci</i>. 2019;37(11):1286-1295. doi:<a href="https://doi.org/10.1080/02640414.2018.1555906" target="_blank" rel="noopener">10.1080/02640414.2018.1555906</a></li>
+      <li><span class="rid">[R73]</span> Refalo MC, Helms ER, Trexler ET, Hamilton DL, Fyfe JJ. Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy: a systematic review with meta-analysis. <i>Sports Med</i>. 2023;53(3):649-665. doi:<a href="https://doi.org/10.1007/s40279-022-01784-y" target="_blank" rel="noopener">10.1007/s40279-022-01784-y</a></li>
+      <li><span class="rid">[R74]</span> Robinson ZP, Pelland JC, Remmert JF, et al. Exploring the dose-response relationship between estimated resistance training proximity to failure, strength gain, and muscle hypertrophy: a series of meta-regressions. <i>Sports Med</i>. 2024;54(9):2209-2231. doi:<a href="https://doi.org/10.1007/s40279-024-02069-2" target="_blank" rel="noopener">10.1007/s40279-024-02069-2</a></li>
+      <li><span class="rid">[R75]</span> Schoenfeld BJ, Grgic J, Ogborn D, Krieger JW. Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis. <i>J Strength Cond Res</i>. 2017;31(12):3508-3523. doi:<a href="https://doi.org/10.1519/JSC.0000000000002200" target="_blank" rel="noopener">10.1519/JSC.0000000000002200</a></li>
+      <li><span class="rid">[R76]</span> Lopez P, Radaelli R, Taaffe DR, et al. Resistance training load effects on muscle hypertrophy and strength gain: systematic review and network meta-analysis. <i>Med Sci Sports Exerc</i>. 2021;53(6):1206-1216. doi:<a href="https://doi.org/10.1249/MSS.0000000000002585" target="_blank" rel="noopener">10.1249/MSS.0000000000002585</a></li>
+      <li><span class="rid">[R77]</span> Singer A, Wolf M, Generoso L, et al. Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy. <i>Front Sports Act Living</i>. 2024;6:1429789. doi:<a href="https://doi.org/10.3389/fspor.2024.1429789" target="_blank" rel="noopener">10.3389/fspor.2024.1429789</a></li>
+      <li><span class="rid">[R78]</span> Ramos-Campo DJ, Benito-Peinado PJ, Andreu-Caravaca L, Rojo-Tirado MA, Rubio-Arias JÁ. Efficacy of split versus full-body resistance training on strength and muscle growth: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2024;38(7):1330-1340. doi:<a href="https://doi.org/10.1519/JSC.0000000000004774" target="_blank" rel="noopener">10.1519/JSC.0000000000004774</a></li>
+      <li><span class="rid">[R79]</span> Coleman M, Burke R, Augustin F, et al. Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. <i>PeerJ</i>. 2024;12:e16777. doi:<a href="https://doi.org/10.7717/peerj.16777" target="_blank" rel="noopener">10.7717/peerj.16777</a></li>
+      <li><span class="rid">[R80]</span> Wilson JM, Marin PJ, Rhea MR, Wilson SM, Loenneke JP, Anderson JC. Concurrent training: a meta-analysis examining interference of aerobic and resistance exercises. <i>J Strength Cond Res</i>. 2012;26(8):2293-2307. doi:<a href="https://doi.org/10.1519/JSC.0b013e31823a3e2d" target="_blank" rel="noopener">10.1519/JSC.0b013e31823a3e2d</a></li>
+      <li><span class="rid">[R81]</span> Rønnestad BR, Mujika I. Optimizing strength training for running and cycling endurance performance: a review. <i>Scand J Med Sci Sports</i>. 2014;24(4):603-612. doi:<a href="https://doi.org/10.1111/sms.12104" target="_blank" rel="noopener">10.1111/sms.12104</a></li>
+      <li><span class="rid">[R82]</span> Keogh JWL, Winwood PW. The epidemiology of injuries across the weight-training sports. <i>Sports Med</i>. 2017;47(3):479-501. doi:<a href="https://doi.org/10.1007/s40279-016-0575-0" target="_blank" rel="noopener">10.1007/s40279-016-0575-0</a></li>
+      <li><span class="rid">[R86]</span> Escamilla RF, Lowry TM, Osbahr DC, Speer KP. Biomechanical analysis of the deadlift during the 1999 Special Olympics World Games. <i>Med Sci Sports Exerc</i>. 2001;33(8):1345-1353. doi:<a href="https://doi.org/10.1097/00005768-200108000-00016" target="_blank" rel="noopener">10.1097/00005768-200108000-00016</a></li>
+    </ol>
+    <p class="refs-note" lang="zh">音效：Freesound 上的 CC0 素材，编号 243748、538149、521645、583142、333916、459341、172631、320139、411462。</p>
+    <p class="refs-note" lang="en">Sound effects: CC0 clips from Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+    <p class="refs-note" lang="de">Soundeffekte: CC0-Aufnahmen von Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+  </section>
+</div>
+
+<script type="application/json" id="follow-session">{"id": "IRON_POSTERIOR", "key": "follow-iron-posterior-progress", "theme": "后链", "label": "铁馆·髋铰链", "items": [{"ex": "deadlift", "sets": 3, "reps": 5, "tempo": "2/0/1", "fallback": "罗马尼亚硬拉", "need": "barbell"}, {"ex": "barbell_rdl", "sets": 2, "reps": 8, "tempo": "3/0/1", "fallback": "罗马尼亚硬拉", "need": "barbell"}, {"ex": "back_extension", "sets": 2, "reps": 12, "tempo": "1/1/2", "fallback": "俯卧眼镜蛇", "need": "roman"}, {"ex": "cable_pull_through", "sets": 2, "reps": 12, "tempo": "1/2/2", "fallback": "臀桥", "need": "cable"}]}</script>
+<script src="/training/runtime/follow-6b810f404b.js" defer></script>

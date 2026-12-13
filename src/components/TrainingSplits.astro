@@ -1,0 +1,234 @@
+---
+import { trainingId } from "@/data/training-ids";
+import Bi from "@/components/Bi.astro";
+import { sessionTheme } from "@/data/training-manifest";
+import { ALL_SESSIONS } from "@/data/training-sessions";
+import { MUSCLE_MAP } from "@/data/training-moves";
+import { TRAINING_SPLITS, weeklySets } from "@/data/training-splits";
+
+/**
+ * The iron gym's weekly splits: each split's training days with their sessions (linked to the
+ * follow-along pages), then one table of the direct weekly sets each split gives every muscle group.
+ */
+const hrefOf = new Map(ALL_SESSIONS.map((s) => [s.id, s.href]));
+const SETS = TRAINING_SPLITS.map((split) => ({ split, sets: weeklySets(split) }));
+const titleId = trainingId("splits-title");
+---
+
+{
+  TRAINING_SPLITS.length > 0 && (
+    <section class="splits" aria-labelledby={titleId}>
+      <h3 class="title" id={titleId}>
+        <Bi text={{ zh: "怎么排进一周", en: "Fitting it into a week", de: "So passt es in die Woche" }} />
+      </h3>
+      <div class="cards">
+        {TRAINING_SPLITS.map((split) => (
+          <article class="split" data-split={split.id}>
+            <h4>
+              <Bi text={split.title} />
+            </h4>
+            <p class="intro">
+              <Bi text={split.intro} />
+            </p>
+            <ol class="days">
+              {split.days.map((day) => (
+                <li>
+                  <span class="day">
+                    <Bi text={day.label} />
+                  </span>
+                  {day.sessions.map((id) => {
+                    const theme = sessionTheme(id) ?? { zh: id, en: id, de: id };
+                    const href = hrefOf.get(id);
+                    return href ? (
+                      <a class="chip" href={href}>
+                        <Bi text={theme} />
+                      </a>
+                    ) : (
+                      <span class="chip">
+                        <Bi text={theme} />
+                      </span>
+                    );
+                  })}
+                </li>
+              ))}
+            </ol>
+          </article>
+        ))}
+      </div>
+
+      <div class="table-wrap">
+        <table class="sets">
+          <caption>
+            <Bi text={{ zh: "每周每个肌群的组数", en: "Weekly sets per muscle group", de: "Sätze pro Muskelgruppe und Woche" }} />
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <Bi text={{ zh: "肌群", en: "Group", de: "Muskelgruppe" }} />
+              </th>
+              {SETS.map(({ split }) => (
+                <th scope="col">
+                  <Bi text={split.title} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {MUSCLE_MAP.groups.map((g) => (
+              <tr>
+                <th scope="row">
+                  <Bi text={g} />
+                </th>
+                {SETS.map(({ sets }) => (
+                  <td class:list={{ low: sets[g.id] < 6 }}>{sets[g.id]}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        <Bi
+          text={{
+            zh: "按每个动作列出的主练肌肉算组数：划船算背、不算手臂，硬拉算臀、不算腘绳肌。每周组数越多长得越多，10 组左右是常用的起点；同样的总组数，分几天练、分化还是全身练，效果差不多，挑排得进你一周的那种。依据在各节课跟练页的参考文献里。",
+            en: "Each set counts for the main muscle its move lists: a row for the back, not the arms; a deadlift for the glutes, not the hamstrings. More weekly sets bring more growth, and about 10 is a common start; for the same total, how many days and split or full body make little difference, so pick the one that fits your week. The sources are on each session's follow-along page.",
+            de: "Jeder Satz zählt für den Hauptmuskel, den die Übung nennt: Rudern für den Rücken, nicht für die Arme; Kreuzheben für das Gesäß, nicht für die hinteren Oberschenkelmuskeln. Mehr Sätze pro Woche bringen mehr Wachstum, etwa 10 sind ein üblicher Start; bei gleicher Gesamtzahl macht es kaum einen Unterschied, auf wie viele Tage du verteilst und ob du im Split oder im ganzen Körper trainierst, such dir also, was in deine Woche passt. Die Quellen stehen auf der Mitmachen-Seite jeder Einheit.",
+          }}
+        />
+      </p>
+    </section>
+  )
+}
+
+<style>
+  .splits {
+    margin-top: 1.4rem;
+  }
+
+  .title {
+    margin: 0 0 0.8rem;
+    font-family: inherit;
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 1rem;
+  }
+
+  .split {
+    padding: 0.9rem 1rem 1rem;
+    border: 3px dashed var(--train-ink);
+    border-radius: 20px;
+    background: var(--train-cream);
+  }
+
+  .split h4 {
+    margin: 0 0 0.3rem;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 900;
+  }
+
+  .intro {
+    margin: 0 0 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .days {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .days li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .day {
+    min-width: 4.2em;
+    font-size: 0.8rem;
+    font-weight: 900;
+  }
+
+  .chip {
+    padding: 0.08rem 0.6rem;
+    border: 2px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-lav);
+    color: var(--train-ink);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  a.chip:hover {
+    box-shadow: 0 3px 0 var(--train-ink);
+  }
+
+  a.chip:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 2px;
+  }
+
+  .table-wrap {
+    margin-top: 1rem;
+    overflow-x: auto;
+  }
+
+  .sets {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--train-cream);
+    border: 3px solid var(--train-ink);
+    font-size: 0.88rem;
+  }
+
+  .sets caption {
+    margin-bottom: 0.4rem;
+    text-align: left;
+    font-weight: 900;
+  }
+
+  .sets th,
+  .sets td {
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--train-ink) 20%, transparent);
+    text-align: center;
+  }
+
+  .sets th[scope="row"] {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .sets thead th {
+    min-width: 6.5em;
+    border-bottom: 3px solid var(--train-ink);
+    font-weight: 900;
+  }
+
+  .sets td {
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sets td.low {
+    color: var(--train-muted);
+    font-weight: 600;
+  }
+
+  .note {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+</style>

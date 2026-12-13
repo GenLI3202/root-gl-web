@@ -1,18 +1,23 @@
 ---
 import "@/styles/global.css";
-import type { Bilingual } from "@/data/training-sessions";
+import type { TrainingText } from "@/data/training-sessions";
 
 /**
  * Document shell for the training room. It stands apart from the site: no nav, no footer,
- * the lime training palette in both themes, and kept out of search results.
+ * the lime training palette in both themes, and kept out of search results. Type comes from the
+ * design system's self-hosted fonts (global.css), so the room makes no third-party font request.
  *
- * The room speaks Chinese or English. The language sits on <html data-train-lang>, set before the
- * first paint: the visitor's last choice, else the language of the cycling page they came from
- * (the `back` link), else Chinese. Text written with <Bi> shows only the active language. The
- * follow-along app reads the same choice and serves its voice sprites from /training/voice/.
+ * The room has one address per page and speaks Chinese, English or German, switched in the page.
+ * The language sits on <html data-train-lang>, set before the first paint. A visitor arriving from
+ * the site gets the language of the page they came from: `?lang=`, else the `back` link, else the
+ * referring page's path (/zh/…, /de/…, or English). Reloads, back/forward and moves inside the room
+ * keep the last choice; a first visit with nothing to go on follows the browser's languages,
+ * else English. The choice is stored where the follow-along app reads it (localStorage
+ * `training-lang`), and the page the visitor came from in sessionStorage `training-back`. Text
+ * written with <Bi> shows only the active language. The app serves its voice from /training/voice/.
  */
 interface Props {
-  title: Bilingual;
+  title: TrainingText;
 }
 
 const { title } = Astro.props;
@@ -26,27 +31,59 @@ const { title } = Astro.props;
     <meta name="robots" content="noindex, nofollow" />
     <title>{title.zh}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Noto+Sans+SC:wght@500;700;900&display=swap"
-    />
+    <meta name="theme-color" content="#d4ff3f" />
     <script is:inline define:vars={{ titles: title }}>
       (() => {
-        const ok = (v) => (v === "zh" || v === "en" ? v : null);
-        let lang = null;
-        try {
-          lang = ok(localStorage.getItem("training-lang"));
-        } catch (_) {}
-        if (!lang) {
-          let back = new URLSearchParams(location.search).get("back") || "";
+        const ok = (v) => (v === "zh" || v === "en" || v === "de" ? v : null);
+        const ofPath = (path) => (path.startsWith("/zh/") ? "zh" : path.startsWith("/de/") ? "de" : "en");
+        const get = (store, key) => {
           try {
-            back = back || sessionStorage.getItem("training-back") || "";
+            return window[store].getItem(key);
+          } catch (_) {
+            return null;
+          }
+        };
+        const set = (store, key, value) => {
+          try {
+            window[store].setItem(key, value);
           } catch (_) {}
-          lang = back && !back.startsWith("/zh/") ? "en" : "zh";
+        };
+        const q = new URLSearchParams(location.search);
+        let fresh = true;
+        try {
+          const nav = performance.getEntriesByType("navigation")[0];
+          fresh = !nav || nav.type === "navigate";
+        } catch (_) {}
+        let lang = null;
+        if (fresh) {
+          /* kept as given: the room checks it (sitePath in training-back.ts) before it becomes a link */
+          const given = q.get("back");
+          let from = given && given.length <= 300 ? given : null;
+          if (!from && document.referrer) {
+            try {
+              const r = new URL(document.referrer);
+              if (r.origin === location.origin && !r.pathname.startsWith("/training/")) from = r.pathname + r.hash;
+            } catch (_) {}
+          }
+          if (from) set("sessionStorage", "training-back", from);
+          lang = ok(q.get("lang")) || (from ? ofPath(from) : null);
+        }
+        lang = lang || ok(get("localStorage", "training-lang"));
+        for (const l of lang ? [] : navigator.languages || [navigator.language]) {
+          lang = ok(String(l).slice(0, 2).toLowerCase());
+          if (lang) break;
+        }
+        lang = lang || "en";
+        set("localStorage", "training-lang", lang);
+        if (q.has("lang")) {
+          /* applied once: a reload after switching in the room keeps the switch */
+          q.delete("lang");
+          const rest = q.toString();
+          history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
         }
         const root = document.documentElement;
         root.dataset.trainLang = lang;
-        root.lang = lang === "en" ? "en" : "zh-CN";
+        root.lang = { zh: "zh-CN", en: "en", de: "de" }[lang];
         document.title = titles[lang];
         window.FOLLOW_VOICE = "/training/voice/";
         window.addEventListener("training-lang", (ev) => (document.title = titles[ev.detail] || document.title));
@@ -64,8 +101,11 @@ const { title } = Astro.props;
     min-height: 100vh;
     background: var(--train-lime);
     color: var(--train-ink);
-    font-family: "Bricolage Grotesque", "Noto Sans SC", -apple-system, "PingFang SC", sans-serif;
+    font-family: var(--train-font);
     -webkit-font-smoothing: antialiased;
+    /* the follow-along runtime's own type token, pointed at the site's self-hosted fonts */
+    --font: var(--train-font);
+    --hand: var(--font-hand);
   }
 
   body.training-room::before {
@@ -77,8 +117,15 @@ const { title } = Astro.props;
     font-family: inherit;
   }
 
-  html[data-train-lang="en"] [data-l="zh"],
-  html:not([data-train-lang="en"]) [data-l="en"] {
+  html:is([data-train-lang="en"], [data-train-lang="de"]) [data-l="zh"],
+  html:not([data-train-lang="en"]) [data-l="en"],
+  html:not([data-train-lang="de"]) [data-l="de"] {
     display: none !important;
+  }
+
+  /* German compounds are long: let them break at syllables on narrow cards */
+  html[data-train-lang="de"] body.training-room {
+    hyphens: auto;
+    -webkit-hyphens: auto;
   }
 </style>

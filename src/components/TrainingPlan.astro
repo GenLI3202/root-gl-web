@@ -1,0 +1,179 @@
+---
+import Bi from "@/components/Bi.astro";
+import { ALL_SESSIONS } from "@/data/training-sessions";
+import { sessionTheme, venuePlan } from "@/data/training-manifest";
+import { trainingId } from "@/data/training-ids";
+
+/**
+ * A venue's four-week plan, from the manifest ([plan.<id>] in the planner's strength.toml): one
+ * sticker per week with its focus, the sessions it uses (links to their follow-along pages) and a
+ * line on how to fit them in. The room shows it under the venue's sessions and when the venue is
+ * picked (TrainingPicker.astro).
+ */
+interface Props {
+  id: string;
+}
+
+const plan = venuePlan(Astro.props.id);
+if (!plan) throw new Error(`no plan ${Astro.props.id} in src/training/manifest.json`);
+const hrefOf = (sid: string): string | undefined => ALL_SESSIONS.find((s) => s.id === sid)?.href;
+/* the plan shows twice on the room page (under the venue and in the picker) */
+const titleId = trainingId("plan-title");
+---
+
+<section class="plan" aria-labelledby={titleId} data-venue-plan={plan.id}>
+  <h3 class="plan-title" id={titleId}><Bi text={plan.title} /></h3>
+  <p class="plan-intro"><Bi text={plan.intro} /></p>
+  <ol class="weeks" role="list">
+    {
+      plan.weeks.map((week, i) => (
+        <li class="week">
+          <span class="week-no">
+            <Bi text={{ zh: `第 ${i + 1} 周`, en: `Week ${i + 1}`, de: `Woche ${i + 1}` }} />
+          </span>
+          <b class="week-focus">
+            <Bi text={week.focus} />
+          </b>
+          <ul class="week-sessions" role="list">
+            {week.sessions.map((sid) => {
+              const theme = sessionTheme(sid);
+              const href = hrefOf(sid);
+              return (
+                <li>
+                  {theme && href ? (
+                    <a href={href}>
+                      <Bi text={theme} />
+                    </a>
+                  ) : (
+                    sid
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p class="week-note">
+            <Bi text={week.note} />
+          </p>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .plan {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+  }
+
+  .plan-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .plan-intro {
+    margin: 0;
+    max-width: 44rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .weeks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 1rem;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .week {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.2rem 1rem 1rem;
+    border: 3px dashed var(--train-ink);
+    border-radius: 20px;
+    background: var(--train-cream);
+  }
+
+  .week:nth-child(even) {
+    transform: rotate(0.6deg);
+  }
+
+  .week:nth-child(odd) {
+    transform: rotate(-0.5deg);
+  }
+
+  .week-no {
+    position: absolute;
+    top: -14px;
+    left: 14px;
+    padding: 2px 12px;
+    border: 3px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-lime);
+    font-size: 0.85rem;
+    font-weight: 900;
+    transform: rotate(-3deg);
+  }
+
+  .week-focus {
+    font-size: 1.15rem;
+    font-weight: 900;
+  }
+
+  .week-sessions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .week-sessions a {
+    display: inline-flex;
+    padding: 3px 10px;
+    border: 2px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-lav);
+    color: var(--train-ink);
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-decoration: none;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .week-sessions a:hover,
+  .week-sessions a:focus-visible {
+    background: var(--train-ink);
+    color: var(--train-lime);
+  }
+
+  .week-sessions a:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 2px;
+  }
+
+  .week-note {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .week {
+      transform: none !important;
+    }
+  }
+</style>

@@ -1,6 +1,7 @@
 ---
 /**
- * The training room's language switch: one sticker button that offers the other language.
+ * The training room's language switch: one sticker button that offers the next language
+ * (中文 → EN → DE → 中文).
  * It flips <html data-train-lang>, remembers the choice for the follow-along pages and tells
  * listeners through a "training-lang" window event.
  */
@@ -8,7 +9,8 @@
 
 <button class="lang-switch" type="button" data-lang-switch>
   <span data-l="zh">EN</span>
-  <span data-l="en" lang="zh-CN">中文</span>
+  <span data-l="en">DE</span>
+  <span data-l="de" lang="zh-CN">中文</span>
 </button>
 
 <style>
@@ -49,17 +51,27 @@
 </style>
 
 <script>
-  type TrainingLang = "zh" | "en";
+  type TrainingLang = "zh" | "en" | "de";
 
-  const LABEL: Record<TrainingLang, string> = { zh: "Switch to English", en: "切换到中文" };
+  /* 中文 → EN → DE → 中文: the button names the language it switches to */
+  const NEXT: Record<TrainingLang, TrainingLang> = { zh: "en", en: "de", de: "zh" };
+  const LABEL: Record<TrainingLang, string> = {
+    zh: "Switch to English",
+    en: "Auf Deutsch umschalten",
+    de: "切换到中文",
+  };
+  const HTML_LANG: Record<TrainingLang, string> = { zh: "zh-CN", en: "en", de: "de" };
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-lang-switch]");
-  const current = (): TrainingLang => (document.documentElement.dataset.trainLang === "en" ? "en" : "zh");
+  const current = (): TrainingLang => {
+    const v = document.documentElement.dataset.trainLang;
+    return v === "en" || v === "de" ? v : "zh";
+  };
   const paintLabels = (): void => buttons.forEach((b) => b.setAttribute("aria-label", LABEL[current()]));
 
   function setLang(lang: TrainingLang): void {
     const root = document.documentElement;
     root.dataset.trainLang = lang;
-    root.lang = lang === "en" ? "en" : "zh-CN";
+    root.lang = HTML_LANG[lang];
     try {
       localStorage.setItem("training-lang", lang);
     } catch {
@@ -69,6 +81,6 @@
     window.dispatchEvent(new CustomEvent("training-lang", { detail: lang }));
   }
 
-  buttons.forEach((btn) => btn.addEventListener("click", () => setLang(current() === "en" ? "zh" : "en")));
+  buttons.forEach((btn) => btn.addEventListener("click", () => setLang(NEXT[current()])));
   paintLabels();
 </script>

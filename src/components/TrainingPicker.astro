@@ -1,11 +1,23 @@
 ---
+import TrainingName from "@/components/TrainingName.astro";
 import Bi from "@/components/Bi.astro";
-import { AREA_FILTERS, SPORT_FILTERS, type TrainingFilter } from "@/data/training-sessions";
+import TrainingPlan from "@/components/TrainingPlan.astro";
+import TrainingSplits from "@/components/TrainingSplits.astro";
+import TrainingLessonRow from "@/components/TrainingLessonRow.astro";
+import {
+  AREA_FILTERS,
+  SPORT_FILTERS,
+  VENUES,
+  type TrainingFilter,
+  type TrainingVenueKey,
+} from "@/data/training-sessions";
 
 /**
- * The training room's picker: one row of choices (all, a sport, or "by area", which opens a second
- * row with the body areas). One choice is active at a time. It filters the session cards on the
- * page by their data attributes (TrainingSessionCard.astro) and lists the matches in one grid: for
+ * The training room's picker: the four venues as doors (a shut door for a venue that has no
+ * sessions yet), then "all" and "by area", which opens a row with the body areas. One choice is
+ * active at a time; a venue shows its technique lessons, a venue with a four-week plan shows it
+ * above its sessions, and the iron gym adds its weekly splits. It filters the session cards on the page by their data attributes
+ * (TrainingSessionCard.astro) and lists the matches in one grid: for
  * a sport the sessions written for it first, for an area the ones that train only that area. The
  * choice lives in the URL hash, so it survives a reload and comes back with the follow-along
  * page's link to the room.
@@ -16,6 +28,18 @@ import { AREA_FILTERS, SPORT_FILTERS, type TrainingFilter } from "@/data/trainin
  * page shows every section.
  */
 const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
+
+/** pen-drawn door signs, one per venue (48 × 32, stroked in the ink colour) */
+const SIGNS: Record<TrainingVenueKey, string> = {
+  cycling:
+    '<circle cx="11" cy="21" r="8"/><circle cx="37" cy="21" r="8"/><path d="M11 21 L19 9 H31 L37 21 M19 9 L25 21 H11 M31 9 L29 5 H25"/>',
+  bouldering:
+    '<path d="M7 23 C5 15 11 7 19 6 C25 5 28 9 33 9 C40 9 44 15 41 21 C38 27 30 25 24 27 C17 29 9 29 7 23 Z"/><circle cx="25" cy="17" r="3.4"/><path d="M12 21 C14 18 15 15 14 12"/>',
+  basketball:
+    '<circle cx="24" cy="16" r="13"/><path d="M11 16 H37 M24 3 V29 M14 6 C20 11 20 21 14 26 M34 6 C28 11 28 21 34 26"/>',
+  iron: '<path d="M6 16 H42"/><rect x="9" y="7" width="5" height="18" rx="1.5"/><rect x="34" y="7" width="5" height="18" rx="1.5"/><rect x="4" y="10" width="5" height="12" rx="1.5"/><rect x="39" y="10" width="5" height="12" rx="1.5"/>',
+};
+const planned = VENUES.filter((v) => v.open && v.plan);
 ---
 
 <section
@@ -26,21 +50,43 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
   hidden
 >
   <h2 id="pick-h" class="pick-title">
-    <Bi text={{ zh: "今天练什么？", en: "What's on today?" }} />
+    <Bi text={{ zh: "今天练什么？", en: "What's on today?", de: "Was steht heute an?" }} />
   </h2>
+
+  <TrainingName id="doors-name" text={{ zh: "场馆", en: "Venues", de: "Orte" }} />
+  <div class="doors" role="group" aria-labelledby="doors-name">
+    {
+      VENUES.map((v) =>
+        v.open ? (
+          <button class="door" type="button" data-pick={v.key} data-venue={v.key} aria-pressed="false">
+            <svg class="sign" viewBox="0 0 48 32" aria-hidden="true" set:html={SIGNS[v.key]} />
+            <span class="door-name">
+              <Bi text={v.name} />
+            </span>
+            <b class="door-count">
+              <span data-count />
+              <Bi text={{ zh: " 节", en: " sessions", de: " Einheiten" }} />
+            </b>
+          </button>
+        ) : (
+          <div class="door shut" data-venue={v.key} aria-disabled="true">
+            <svg class="sign" viewBox="0 0 48 32" aria-hidden="true" set:html={SIGNS[v.key]} />
+            <span class="door-name">
+              <Bi text={v.name} />
+            </span>
+            <b class="door-count">
+              <Bi text={{ zh: "即将开门", en: "Opening soon", de: "Öffnet bald" }} />
+            </b>
+          </div>
+        ),
+      )
+    }
+  </div>
 
   <div class="pick-row" role="group" aria-labelledby="pick-h">
     <button class="chip" type="button" data-pick="all" aria-pressed="true">
-      <Bi text={{ zh: "全部", en: "All" }} /><b data-count></b>
+      <Bi text={{ zh: "全部", en: "All", de: "Alle" }} /><b data-count></b>
     </button>
-    {
-      SPORT_FILTERS.map((f) => (
-        <button class="chip" type="button" data-pick={f.key} aria-pressed="false">
-          <Bi text={f.name} />
-          <b data-count />
-        </button>
-      ))
-    }
     <button
       class="chip"
       type="button"
@@ -48,16 +94,17 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
       aria-expanded="false"
       aria-controls="pick-areas"
     >
-      <Bi text={{ zh: "按部位", en: "By area" }} />
+      <Bi text={{ zh: "按部位", en: "By area", de: "Nach Bereich" }} />
       <span class="caret" aria-hidden="true">▾</span>
     </button>
   </div>
 
+  <TrainingName id="areas-name" text={{ zh: "按部位", en: "By area", de: "Nach Bereich" }} />
   <div
     id="pick-areas"
     class="pick-row areas"
     role="group"
-    aria-label="按部位 · By area"
+    aria-labelledby="areas-name"
     data-areas
     hidden
   >
@@ -89,6 +136,21 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
         </p>
       ))
     }
+    {
+      VENUES.filter((v) => v.open).map((v) => (
+        <div data-lessons={v.key} hidden>
+          <TrainingLessonRow venue={v.key} />
+        </div>
+      ))
+    }
+    {
+      planned.map((v) => (
+        <div data-plan={v.key} hidden>
+          <TrainingPlan id={v.plan!} />
+          {v.key === "iron" && <TrainingSplits />}
+        </div>
+      ))
+    }
   </div>
 </section>
 
@@ -108,6 +170,95 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
     font-size: 1.5rem;
     font-weight: 900;
     letter-spacing: -0.02em;
+  }
+
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .door {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0.8rem 0.9rem 0.9rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 22px 22px 14px 14px;
+    background: var(--train-cream);
+    color: var(--train-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 6px 0 var(--train-ink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease,
+      background 0.12s ease,
+      color 0.12s ease;
+  }
+
+  .door:nth-child(odd) {
+    transform: rotate(-0.8deg);
+  }
+
+  .door:nth-child(even) {
+    transform: rotate(0.7deg);
+  }
+
+  .door .sign {
+    width: 3rem;
+    height: 2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .door-name {
+    font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .door-count {
+    font-size: 0.82rem;
+    font-weight: 800;
+    opacity: 0.7;
+  }
+
+  button.door:hover {
+    transform: translateY(-3px) rotate(-0.6deg);
+    box-shadow: 0 9px 0 var(--train-ink);
+  }
+
+  button.door:active,
+  button.door[aria-pressed="true"] {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--train-ink);
+  }
+
+  button.door[aria-pressed="true"] {
+    background: var(--train-ink);
+    color: var(--train-lime);
+  }
+
+  button.door:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 4px;
+  }
+
+  .door.shut {
+    border-style: dashed;
+    background: transparent;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .pick-row {
@@ -220,6 +371,12 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
     line-height: 1.5;
   }
 
+  @media (max-width: 720px) {
+    .doors {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 560px) {
     .chip {
       padding-inline: 0.8rem;
@@ -229,8 +386,13 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
 
   @media (prefers-reduced-motion: reduce) {
     .chip,
+    .door,
     .caret {
       transition: none;
+    }
+
+    .door {
+      transform: none !important;
     }
   }
 </style>
@@ -304,6 +466,8 @@ const choices: TrainingFilter<string>[] = [...SPORT_FILTERS, ...AREA_FILTERS];
       head.hidden = !filtered;
       each("[data-title]", (el) => (el.hidden = el.dataset.title !== pick));
       each("[data-note]", (el) => (el.hidden = el.dataset.note !== pick));
+      each("[data-plan]", (el) => (el.hidden = el.dataset.plan !== pick));
+      each("[data-lessons]", (el) => (el.hidden = el.dataset.lessons !== pick));
       countEl.textContent = ` · ${shown.length}`;
     }
 

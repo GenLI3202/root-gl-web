@@ -1,0 +1,29 @@
+---
+import Bi from "@/components/Bi.astro";
+import type { TrainingText } from "@/data/training-sessions";
+
+/**
+ * An accessible name in the room's language. Point a landmark or group at it with
+ * aria-labelledby: it is visually hidden but not display:none, so only the active language's
+ * span (the others are hidden by the room's switch) goes into the name.
+ */
+interface Props {
+  id: string;
+  text: TrainingText;
+}
+
+const { id, text } = Astro.props;
+---
+
+<span id={id} class="name"><Bi text={text} /></span>
+
+<style>
+  .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

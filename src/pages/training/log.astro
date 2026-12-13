@@ -1,0 +1,751 @@
+---
+import TrainingName from "@/components/TrainingName.astro";
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import Bi from "@/components/Bi.astro";
+import { ALL_SESSIONS } from "@/data/training-sessions";
+import { sessionTheme, TRAINING_MANIFEST } from "@/data/training-manifest";
+import { MUSCLE_MAP, TRAINING_MOVES } from "@/data/training-moves";
+
+/**
+ * The training log: what the visitor did, read from their own browser (localStorage, see
+ * training-log.ts). Training days this week, weeks in a row, sets per muscle group over the last
+ * four weeks, the sessions themselves, and when an easier week is due. Export to a file, import
+ * one, pause recording, clear it all. Nothing is collected or sent; the page says so first.
+ */
+const NAMES = {
+  sessions: Object.fromEntries(
+    TRAINING_MANIFEST.sessions.map((s) => [
+      s.id,
+      ALL_SESSIONS.find((x) => x.id === s.id)?.name ?? sessionTheme(s.id) ?? { zh: s.id, en: s.id, de: s.id },
+    ]),
+  ),
+  moves: Object.fromEntries(TRAINING_MOVES.map((m) => [m.id, m.name])),
+  groupsOf: Object.fromEntries(TRAINING_MOVES.map((m) => [m.id, m.groups])),
+};
+const WEEKS = 4;
+---
+
+<TrainingLayout title={{ zh: "训练日志 · 训练室", en: "Training log · Training room", de: "Trainingstagebuch · Trainingsraum" }}>
+  <main class="log" data-log-page data-names={JSON.stringify(NAMES)} data-weeks={WEEKS}>
+    <div class="top-row">
+      <a class="back" href="/training/">← <Bi text={{ zh: "回到训练室", en: "Back to the room", de: "Zurück zum Trainingsraum" }} /></a>
+      <TrainingLangSwitch />
+    </div>
+
+    <header class="head">
+      <h1><Bi text={{ zh: "训练日志", en: "Training log", de: "Trainingstagebuch" }} /></h1>
+      <p class="privacy" id="privacy">
+        <Bi
+          text={{
+            zh: "这本日志只存在你这个浏览器里（localStorage）。网站不收集、不上传任何训练记录，也没有账号；换设备或清除浏览器数据，它就没了。想留着，就导出一个文件自己存。",
+            en: "This log lives only in your browser (localStorage). The site collects and uploads none of it, and there are no accounts; on another device, or after clearing your browser data, it is gone. To keep it, export a file and store it yourself.",
+            de: "Dieses Tagebuch liegt nur in deinem Browser (localStorage). Die Website sammelt nichts davon und lädt nichts hoch, Konten gibt es nicht; auf einem anderen Gerät oder nach dem Löschen der Browserdaten ist es weg. Wer es behalten will, exportiert eine Datei und speichert sie selbst.",
+          }}
+        />
+      </p>
+    </header>
+
+    <section class="numbers" aria-labelledby="numbers-name">
+      <TrainingName id="numbers-name" text={{ zh: "本周", en: "This week", de: "Diese Woche" }} />
+      <p class="big">
+        <b data-n="days">0</b>
+        <span><Bi text={{ zh: "本周练的天数", en: "training days this week", de: "Trainingstage diese Woche" }} /></span>
+      </p>
+      <p class="big">
+        <b data-n="weeks">0</b>
+        <span><Bi text={{ zh: "连续练的周数", en: "weeks in a row", de: "Wochen in Folge" }} /></span>
+      </p>
+      <p class="big">
+        <b data-n="sessions">0</b>
+        <span><Bi text={{ zh: "练完的课", en: "sessions finished", de: "beendete Einheiten" }} /></span>
+      </p>
+      <p class="big">
+        <b data-n="sets">0</b>
+        <span><Bi text={{ zh: "做完的组", en: "sets done", de: "geschaffte Sätze" }} /></span>
+      </p>
+    </section>
+
+    <p class="empty" data-empty tabindex="-1">
+      <Bi
+        text={{
+          zh: "还没有记录。在训练室里跟练一节课，做完的每一组都会记在这里。",
+          en: "Nothing yet. Follow a session in the room and each set you finish shows up here.",
+          de: "Noch nichts da. Mach im Trainingsraum eine Einheit mit, dann steht hier jeder geschaffte Satz.",
+        }}
+      />
+      <a href="/training/"><Bi text={{ zh: "去训练室 →", en: "To the room →", de: "Zum Trainingsraum →" }} /></a>
+    </p>
+
+    <section class="block" aria-labelledby="sets-h" data-has-log hidden>
+      <h2 id="sets-h"><Bi text={{ zh: "每周每个肌群的组数", en: "Weekly sets per muscle group", de: "Sätze pro Muskelgruppe und Woche" }} /></h2>
+      <p class="note">
+        <Bi
+          text={{
+            zh: "每一组算给动作主练的肌群，帮着发力的不算，和铁馆分化表的算法一样。",
+            en: "Each set counts for the muscle groups the move targets, not the ones that help: the same count as the iron gym's split table.",
+            de: "Jeder Satz zählt für die Muskelgruppen, die die Übung gezielt trainiert, nicht für die helfenden – so wie in der Split-Tabelle des Kraftraums.",
+          }}
+        />
+      </p>
+      <div class="table-wrap">
+        <table class="sets">
+          <thead>
+            <tr>
+              <th scope="col"><Bi text={{ zh: "肌群", en: "Group", de: "Gruppe" }} /></th>
+              {
+                Array.from({ length: WEEKS }, (_, i) => (
+                  <th scope="col" data-week-col={i}>
+                    {i === 0 ? <Bi text={{ zh: "本周", en: "This week", de: "Diese Woche" }} /> : null}
+                    <span class="date" data-date />
+                  </th>
+                ))
+              }
+            </tr>
+          </thead>
+          <tbody>
+            {
+              MUSCLE_MAP.groups.map((g) => (
+                <tr data-group={g.id}>
+                  <th scope="row">
+                    <Bi text={g} />
+                  </th>
+                  {Array.from({ length: WEEKS }, (_, i) => (
+                    <td data-week-col={i}>–</td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block deload" id="deload" aria-labelledby="deload-h" data-deload-block>
+      <h2 id="deload-h"><Bi text={{ zh: "什么时候练轻一点", en: "When to go easier", de: "Wann es leichter sein darf" }} /></h2>
+      <p class="due" data-deload-due hidden>
+        <Bi
+          text={{
+            zh: "这一轮你已经连着练满三周：按四周一轮，这周可以练轻一点。",
+            en: "You have done three full weeks of this round: in a four-week rhythm, this week can be an easier one.",
+            de: "Drei volle Wochen dieser Runde sind geschafft: Im Vier-Wochen-Rhythmus darf diese Woche leichter sein.",
+          }}
+        />
+      </p>
+      <p>
+        <Bi
+          text={{
+            zh: "按四周一轮来排：每连着练满三周（每周至少两天练完了课），第四周这里和训练室会提醒一句：这一周每节课组数减半，重量不变。场馆的四周计划里，第 4 周就是这样的减量周。这是实践安排，不是研究定论。一项研究让练过力量的人在九周训练中间完全停练一周，结果肌肉没有因此长得更多，下肢力量还比一直练的那组涨得少一些（Coleman 等，2024）。所以这里建议的是练轻一点，而不是停练。身体不舒服、睡不好、关节疼的时候，不必等满三周，随时都可以轻一点或者歇一歇。",
+            en: "The rhythm is four weeks: after every three full weeks in a row (finished sessions on at least two days each), this page and the room suggest that the fourth be an easier week: half the sets in each session, same weights. In the venues' four-week plans, week 4 is such a week. This is a practical rule, not a research finding. In one study, trained people who stopped completely for one week in the middle of nine weeks of training gained no extra muscle from the break, and their lower-body strength rose a little less than in the group that kept going (Coleman et al., 2024). So the suggestion here is to train lighter, not to stop. When you feel unwell, sleep badly or a joint hurts, you need not wait three weeks: go easier or rest whenever you need to.",
+            de: "Der Rhythmus ist vier Wochen: Nach je drei vollen Wochen am Stück (jeweils an mindestens zwei Tagen eine Einheit beendet) schlagen diese Seite und der Trainingsraum für die vierte eine leichtere Woche vor: in jeder Einheit die Hälfte der Sätze, gleiche Gewichte. In den Vier-Wochen-Plänen der Trainingsorte ist Woche 4 eine solche Woche. Das ist eine Faustregel aus der Praxis, kein Forschungsergebnis. In einer Studie setzten Trainierte mitten in neun Trainingswochen eine Woche ganz aus; mehr Muskeln brachte die Pause nicht, und ihre Beinkraft stieg etwas weniger als in der Gruppe, die durchtrainierte (Coleman et al., 2024). Darum heißt der Vorschlag hier: leichter trainieren, nicht aufhören. Wenn du dich krank fühlst, schlecht schläfst oder ein Gelenk schmerzt, musst du nicht drei Wochen warten: Mach leichter oder pausiere, wann immer du es brauchst.",
+          }}
+        />
+      </p>
+      <p class="ref">
+        Coleman M, Burke R, Augustin F, et al. Gaining more from doing less? The effects of a one-week deload period
+        during supervised resistance training on muscular adaptations. <i>PeerJ</i>. 2024;12:e16777.
+        <a href="https://doi.org/10.7717/peerj.16777" rel="noopener">doi:10.7717/peerj.16777</a>
+      </p>
+    </section>
+
+    <section class="block" aria-labelledby="list-h" data-has-log hidden>
+      <h2 id="list-h" tabindex="-1"><Bi text={{ zh: "练过的课", en: "Sessions", de: "Einheiten" }} /></h2>
+      <ol class="entries" data-entries></ol>
+    </section>
+
+    <section class="block tools" aria-labelledby="tools-h">
+      <h2 id="tools-h"><Bi text={{ zh: "导出、导入和清空", en: "Export, import, clear", de: "Exportieren, importieren, leeren" }} /></h2>
+      <div class="buttons">
+        <button type="button" data-export>
+          <Bi text={{ zh: "导出成文件", en: "Export to a file", de: "Als Datei exportieren" }} />
+        </button>
+        <label class="file">
+          <input type="file" accept="application/json,.json" data-import />
+          <Bi text={{ zh: "从文件导入", en: "Import a file", de: "Datei importieren" }} />
+        </label>
+        <button type="button" data-pause>
+          <span data-when="on"><Bi text={{ zh: "暂停记录", en: "Pause recording", de: "Aufzeichnung pausieren" }} /></span>
+          <span data-when="off" hidden><Bi text={{ zh: "恢复记录", en: "Resume recording", de: "Aufzeichnung fortsetzen" }} /></span>
+        </button>
+        <button type="button" class="danger" data-clear>
+          <Bi text={{ zh: "全部清空", en: "Clear everything", de: "Alles löschen" }} />
+        </button>
+      </div>
+      <p class="note" data-paused hidden>
+        <Bi
+          text={{
+            zh: "记录已暂停：跟练照常，只是不再记进日志。",
+            en: "Recording is paused: sessions run as usual, they are just not written to the log.",
+            de: "Aufzeichnung pausiert: Die Einheiten laufen wie gewohnt, nur ohne Eintrag ins Tagebuch.",
+          }}
+        />
+      </p>
+      <p class="note" role="status" data-status></p>
+      <template data-msg="imported"
+        ><Bi text={{ zh: "导入了 {n} 条新记录。", en: "Imported {n} new entries.", de: "{n} neue Einträge importiert." }} /></template
+      >
+      <template data-msg="imported1"
+        ><Bi text={{ zh: "导入了 1 条新记录。", en: "Imported 1 new entry.", de: "1 neuer Eintrag importiert." }} /></template
+      >
+      <template data-msg="bad"
+        ><Bi
+          text={{
+            zh: "这个文件读不出训练记录，日志没有改动。",
+            en: "No training entries could be read from that file; the log is unchanged.",
+            de: "Aus dieser Datei ließen sich keine Einträge lesen; das Tagebuch bleibt unverändert.",
+          }}
+        /></template
+      >
+      <template data-msg="big"
+        ><Bi
+          text={{
+            zh: "这个文件太大了（超过 1 MB），没有导入。",
+            en: "That file is too large (over 1 MB); nothing was imported.",
+            de: "Die Datei ist zu groß (über 1 MB); nichts wurde importiert.",
+          }}
+        /></template
+      >
+      <template data-msg="full"
+        ><Bi
+          text={{
+            zh: "浏览器的存储空间不够，日志没有改动。",
+            en: "The browser's storage is full; the log is unchanged.",
+            de: "Der Speicher des Browsers ist voll; das Tagebuch bleibt unverändert.",
+          }}
+        /></template
+      >
+      <template data-msg="cleared"
+        ><Bi text={{ zh: "日志已清空。", en: "The log is cleared.", de: "Das Tagebuch ist geleert." }} /></template
+      >
+      <template data-msg="confirm"
+        ><Bi
+          text={{
+            zh: "把这个浏览器里的训练日志和周计划进度全部删掉？删掉就找不回来了，除非你导出过文件。",
+            en: "Delete the whole training log and week-plan progress in this browser? It cannot be undone unless you exported a file.",
+            de: "Das ganze Trainingstagebuch und den Wochenplan-Fortschritt in diesem Browser löschen? Ohne exportierte Datei lässt sich das nicht rückgängig machen.",
+          }}
+        /></template
+      >
+      <template data-msg="remove"
+        ><Bi text={{ zh: "删掉这一条", en: "Remove this entry", de: "Diesen Eintrag entfernen" }} /></template
+      >
+      <template data-msg="unfinished"
+        ><Bi text={{ zh: "没练完", en: "not finished", de: "nicht beendet" }} /></template
+      >
+      <template data-msg="sets"
+        ><Bi text={{ zh: "{n} 组", en: "{n} sets", de: "{n} Sätze" }} /></template
+      >
+      <template data-msg="sets1"
+        ><Bi text={{ zh: "1 组", en: "1 set", de: "1 Satz" }} /></template
+      >
+    </section>
+  </main>
+</TrainingLayout>
+
+<script>
+  import {
+    daysInWeek,
+    deloadDue,
+    localDay,
+    mergeLogs,
+    parseLog,
+    readLog,
+    readLogOff,
+    setsIn,
+    setsByGroup,
+    shiftWeek,
+    weekOf,
+    weeksInARow,
+    writeLog,
+    writeLogOff,
+    writeWeek,
+    type LogEntry,
+  } from "@/data/training-log";
+  import type { TrainingText } from "@/data/training-sessions";
+
+  interface Names {
+    sessions: Record<string, TrainingText>;
+    moves: Record<string, TrainingText>;
+    groupsOf: Record<string, string[]>;
+  }
+
+  const page = document.querySelector<HTMLElement>("[data-log-page]");
+  if (page) {
+    const names = JSON.parse(page.dataset.names ?? "{}") as Names;
+    const weeks = Number(page.dataset.weeks ?? "4");
+    const $ = <T extends Element>(sel: string): T => page.querySelector<T>(sel)!;
+    const all = <T extends Element>(sel: string, from: ParentNode = page): T[] => [...from.querySelectorAll<T>(sel)];
+    const LANGS = ["zh", "en", "de"] as const;
+    const LANG_ATTR = { zh: "zh-CN", en: "en", de: "de" };
+
+    /** Three spans, one per language, like Bi: the room's switch shows one of them */
+    const tri = (t: TrainingText | undefined, fallback: string): DocumentFragment => {
+      const f = document.createDocumentFragment();
+      for (const l of LANGS) {
+        const s = document.createElement("span");
+        s.dataset.l = l;
+        s.lang = LANG_ATTR[l];
+        s.textContent = t?.[l] ?? fallback;
+        f.append(s);
+      }
+      return f;
+    };
+    /** A message from a <template>, with {n} filled in */
+    const msg = (key: string, n?: number): DocumentFragment => {
+      const one = n === 1 && page.querySelector(`template[data-msg="${key}1"]`);
+      const t = $<HTMLTemplateElement>(`template[data-msg="${one ? `${key}1` : key}"]`);
+      const f = t.content.cloneNode(true) as DocumentFragment;
+      if (n === undefined) return f;
+      for (const s of all<HTMLElement>("[data-l]", f)) {
+        s.textContent = (s.textContent ?? "").replace("{n}", String(n));
+      }
+      return f;
+    };
+    /** A message in the room's current language, for attributes and dialogs */
+    const inLang = (key: string): string => {
+      const lang = document.documentElement.dataset.trainLang ?? "en";
+      return msg(key).querySelector(`[data-l="${lang}"]`)?.textContent ?? "";
+    };
+    const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
+    const say = (key: string, n?: number): void => {
+      $<HTMLElement>("[data-status]").replaceChildren(msg(key, n));
+    };
+
+    const renderTable = (log: readonly LogEntry[], today: string): void => {
+      const now = weekOf(today);
+      const cols = Array.from({ length: weeks }, (_, k) => shiftWeek(now, -k));
+      const sums = cols.map((m) => setsByGroup(log, m, (ex) => own(names.groupsOf, ex) ?? []));
+      for (const th of all<HTMLElement>("th[data-week-col]")) {
+        const k = Number(th.dataset.weekCol);
+        th.querySelector<HTMLElement>("[data-date]")!.textContent = k === 0 ? "" : cols[k].slice(5).replace("-", "/");
+      }
+      for (const row of all<HTMLElement>("tr[data-group]")) {
+        const g = row.dataset.group!;
+        let any = false;
+        for (const td of all<HTMLElement>("td[data-week-col]", row)) {
+          const n = sums[Number(td.dataset.weekCol)][g] ?? 0;
+          td.textContent = n > 0 ? String(n) : "–";
+          td.classList.toggle("low", n === 0);
+          any ||= n > 0;
+        }
+        row.hidden = !any;
+      }
+    };
+
+    const renderEntries = (log: readonly LogEntry[]): void => {
+      const list = $<HTMLOListElement>("[data-entries]");
+      list.replaceChildren(
+        ...[...log]
+          .sort((a, b) => b.at - a.at)
+          .map((e) => {
+            const li = document.createElement("li");
+            const day = document.createElement("span");
+            day.className = "day";
+            day.textContent = e.day;
+            const name = document.createElement("strong");
+            name.append(tri(own(names.sessions, e.session), e.session));
+            const sets = document.createElement("span");
+            sets.className = "count";
+            sets.append(msg("sets", setsIn(e)));
+            const detail = document.createElement("span");
+            detail.className = "detail";
+            Object.entries(e.sets).forEach(([ex, n], i) => {
+              if (i > 0) detail.append(" · ");
+              detail.append(tri(own(names.moves, ex), ex), ` ×${n}`);
+            });
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "remove";
+            del.textContent = "×";
+            const label = (): string => {
+              const lang = (document.documentElement.dataset.trainLang ?? "en") as "zh" | "en" | "de";
+              return `${inLang("remove")}: ${e.day}, ${own(names.sessions, e.session)?.[lang] ?? e.session}`;
+            };
+            del.setAttribute("aria-label", label());
+            del.title = label();
+            del.addEventListener("click", () => {
+              if (!writeLog(readLog().filter((x) => x.id !== e.id))) say("full");
+              render();
+              /* the list is gone once its last entry is: then the empty message takes the focus */
+              $<HTMLElement>(readLog().length ? "#list-h" : "[data-empty]").focus();
+            });
+            li.append(day, name, sets);
+            if (!e.done) {
+              const open = document.createElement("span");
+              open.className = "open";
+              open.append(msg("unfinished"));
+              li.append(open);
+            }
+            li.append(del, detail);
+            return li;
+          }),
+      );
+    };
+
+    const render = (): void => {
+      const log = readLog();
+      const today = localDay(Date.now());
+      const set = (k: string, n: number): void => {
+        $<HTMLElement>(`[data-n="${k}"]`).textContent = String(n);
+      };
+      set("days", daysInWeek(log, today));
+      set("weeks", weeksInARow(log, today));
+      set("sessions", log.filter((e) => e.done).length);
+      set("sets", log.reduce((s, e) => s + setsIn(e), 0));
+      $<HTMLElement>("[data-empty]").hidden = log.length > 0;
+      for (const b of all<HTMLElement>("[data-has-log]")) b.hidden = log.length === 0;
+      $<HTMLElement>("[data-deload-due]").hidden = !deloadDue(log, today);
+      renderTable(log, today);
+      renderEntries(log);
+      const off = readLogOff();
+      const pause = $<HTMLButtonElement>("[data-pause]");
+      pause.toggleAttribute("data-off", off);
+      $<HTMLElement>('[data-when="on"]').hidden = off;
+      $<HTMLElement>('[data-when="off"]').hidden = !off;
+      $<HTMLElement>("[data-paused]").hidden = !off;
+    };
+
+    $<HTMLButtonElement>("[data-export]").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(readLog(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `training-log-${localDay(Date.now())}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $<HTMLInputElement>("[data-import]").addEventListener("change", async (ev) => {
+      const input = ev.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = "";
+      if (!file) return;
+      if (file.size > 1_000_000) {
+        say("big");
+        return;
+      }
+      let extra: LogEntry[] = [];
+      try {
+        extra = parseLog(JSON.parse(await file.text()));
+      } catch {
+        extra = [];
+      }
+      if (extra.length === 0) {
+        say("bad");
+        return;
+      }
+      const before = readLog();
+      const merged = mergeLogs(before, extra);
+      if (!writeLog(merged)) {
+        say("full");
+        return;
+      }
+      say("imported", merged.length - before.length);
+      render();
+    });
+    $<HTMLButtonElement>("[data-pause]").addEventListener("click", () => {
+      writeLogOff(!readLogOff());
+      render();
+    });
+    $<HTMLButtonElement>("[data-clear]").addEventListener("click", () => {
+      if (!window.confirm(inLang("confirm"))) return;
+      writeLog([]);
+      writeWeek(null);
+      say("cleared");
+      render();
+    });
+    window.addEventListener("training-lang", () => renderEntries(readLog()));
+    /* another tab ran a session or changed the log */
+    window.addEventListener("storage", (e) => {
+      if (e.key === null || e.key.startsWith("training-log")) render();
+    });
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) render();
+    });
+    render();
+  }
+</script>
+
+<style>
+  .log {
+    max-width: 960px;
+    margin: 0 auto;
+    padding-block: 1.4rem 3rem;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .back {
+    color: var(--train-ink);
+    font-family: var(--font-hand);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .back:hover {
+    text-decoration: underline wavy;
+  }
+
+  .head h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 8vw, 4.6rem);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 0.95;
+  }
+
+  .privacy {
+    max-width: 46rem;
+    margin: 0.9rem 0 0;
+    padding: 0.7rem 0.9rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 16px;
+    background: var(--train-cream);
+    font-weight: 700;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: 0.8rem;
+  }
+
+  .big {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 18px;
+    background: var(--train-lav);
+    box-shadow: 0 4px 0 var(--train-ink);
+  }
+
+  .big b {
+    font-size: 2.2rem;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .big span {
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  .empty {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .empty[hidden],
+  .block[hidden],
+  tr[hidden],
+  .note[hidden],
+  .due[hidden] {
+    display: none;
+  }
+
+  .empty a,
+  .ref a {
+    color: var(--train-ink);
+    font-weight: 800;
+  }
+
+  .block h2 {
+    margin: 0 0 0.5rem;
+    font-family: inherit;
+    font-size: 1.25rem;
+    font-weight: 900;
+  }
+
+  .note {
+    margin: 0.4rem 0;
+    color: var(--train-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .note:empty {
+    display: none;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .sets {
+    width: 100%;
+    border-collapse: collapse;
+    border: 3px solid var(--train-ink);
+    background: var(--train-cream);
+    font-size: 0.9rem;
+  }
+
+  .sets th,
+  .sets td {
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1.5px solid color-mix(in srgb, var(--train-ink) 20%, transparent);
+    text-align: center;
+  }
+
+  .sets thead th {
+    border-bottom: 3px solid var(--train-ink);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .sets th[scope="row"] {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .sets td {
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sets td.low {
+    color: var(--train-muted);
+    font-weight: 600;
+  }
+
+  .date {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .deload p {
+    max-width: 46rem;
+    margin: 0.4rem 0;
+    font-weight: 600;
+  }
+
+  .deload .due {
+    padding: 0.5rem 0.75rem;
+    border: 2px dashed var(--train-ink);
+    border-radius: 14px;
+    background: var(--train-lime);
+    font-weight: 800;
+  }
+
+  .ref {
+    color: var(--train-muted);
+    font-size: 0.8rem;
+  }
+
+  .entries {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entries :global(li) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.7rem;
+    padding: 0.55rem 0.8rem;
+    border: 2px solid var(--train-ink);
+    border-radius: 14px;
+    background: var(--train-cream);
+  }
+
+  .entries :global(.day),
+  .entries :global(.count) {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+  }
+
+  .entries :global(.open) {
+    padding: 0 0.45rem;
+    border-radius: 99px;
+    background: var(--train-pink);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+
+  .entries :global(.detail) {
+    flex-basis: 100%;
+    color: var(--train-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .entries :global(.remove) {
+    margin-left: auto;
+    padding: 0 0.45rem;
+    border: 2px solid var(--train-ink);
+    border-radius: 99px;
+    background: none;
+    color: var(--train-ink);
+    font: inherit;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .buttons button,
+  .file {
+    padding: 0.35rem 0.95rem;
+    border: 3px solid var(--train-ink);
+    border-radius: 99px;
+    background: var(--train-lav);
+    color: var(--train-ink);
+    font: inherit;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .buttons button[data-off] {
+    background: var(--train-orange);
+  }
+
+  .buttons .danger {
+    background: var(--train-pink);
+  }
+
+  .buttons button:hover,
+  .file:hover,
+  .entries :global(.remove:hover) {
+    box-shadow: 0 3px 0 var(--train-ink);
+  }
+
+  .file {
+    position: relative;
+  }
+
+  .file input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .file:focus-within,
+  .buttons button:focus-visible,
+  .entries :global(.remove:focus-visible),
+  .log a:focus-visible {
+    outline: 3px dashed var(--train-ink);
+    outline-offset: 2px;
+  }
+
+  [data-when][hidden] {
+    display: none;
+  }
+</style>
