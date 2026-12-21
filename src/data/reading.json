@@ -1,11 +1,11 @@
 {
-  "syncedThrough": 1797633004,
+  "syncedThrough": 1797808723,
   "stats": {
-    "totalSeconds": 2365491,
-    "readDays": 1136,
+    "totalSeconds": 2374750,
+    "readDays": 1137,
     "booksRead": 169,
     "booksFinished": 49,
-    "notes": 2744,
+    "notes": 2746,
     "years": [
       {
         "year": 2019,
@@ -37,7 +37,7 @@
       },
       {
         "year": 2026,
-        "seconds": 313540
+        "seconds": 322799
       }
     ],
     "hours": [
@@ -74,11 +74,11 @@
       "title": "美丽新世界",
       "author": "[英]阿道司·赫胥黎",
       "category": "文学-外国文学",
-      "seconds": 24401,
-      "progress": 55,
+      "seconds": 33623,
+      "progress": 82,
       "finishedAt": null,
-      "lastReadAt": 1797633004,
-      "highlights": 7,
+      "lastReadAt": 1797808723,
+      "highlights": 9,
       "thoughts": 8,
       "link": "https://weread.qq.com/book-detail?type=1&v=d11329d0813abc2dfg011258",
       "titleEn": "Brave New World"
