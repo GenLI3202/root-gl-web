@@ -5,13 +5,12 @@ import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
 import Bi from "@/components/Bi.astro";
 import { ALL_SESSIONS } from "@/data/training-sessions";
 import { sessionTheme, TRAINING_MANIFEST } from "@/data/training-manifest";
-import { MUSCLE_MAP, TRAINING_MOVES } from "@/data/training-moves";
+import { TRAINING_MOVES } from "@/data/training-moves";
 
 /**
  * The training log: what the visitor did, read from their own browser (localStorage, see
- * training-log.ts). Training days this week, weeks in a row, sets per muscle group over the last
- * four weeks, the sessions themselves, and when an easier week is due. Export to a file, import
- * one, pause recording, clear it all. Nothing is collected or sent; the page says so first.
+ * training-log.ts). Training days this week, weeks in a row and the sessions themselves. Export
+ * to a file, import one, pause recording, clear it all. Nothing is collected or sent; the page says so first.
  */
 const NAMES = {
   sessions: Object.fromEntries(
@@ -21,13 +20,11 @@ const NAMES = {
     ]),
   ),
   moves: Object.fromEntries(TRAINING_MOVES.map((m) => [m.id, m.name])),
-  groupsOf: Object.fromEntries(TRAINING_MOVES.map((m) => [m.id, m.groups])),
 };
-const WEEKS = 4;
 ---
 
 <TrainingLayout title={{ zh: "训练日志 · 训练室", en: "Training log · Training room", de: "Trainingstagebuch · Trainingsraum" }}>
-  <main class="log" data-log-page data-names={JSON.stringify(NAMES)} data-weeks={WEEKS}>
+  <main class="log" data-log-page data-names={JSON.stringify(NAMES)}>
     <div class="top-row">
       <a class="back" href="/training/">← <Bi text={{ zh: "回到训练室", en: "Back to the room", de: "Zurück zum Trainingsraum" }} /></a>
       <TrainingLangSwitch />
@@ -76,77 +73,6 @@ const WEEKS = 4;
       />
       <a href="/training/"><Bi text={{ zh: "去训练室 →", en: "To the room →", de: "Zum Trainingsraum →" }} /></a>
     </p>
-
-    <section class="block" aria-labelledby="sets-h" data-has-log hidden>
-      <h2 id="sets-h"><Bi text={{ zh: "每周每个肌群的组数", en: "Weekly sets per muscle group", de: "Sätze pro Muskelgruppe und Woche" }} /></h2>
-      <p class="note">
-        <Bi
-          text={{
-            zh: "每一组算给动作主练的肌群，帮着发力的不算，和铁馆分化表的算法一样。",
-            en: "Each set counts for the muscle groups the move targets, not the ones that help: the same count as the iron gym's split table.",
-            de: "Jeder Satz zählt für die Muskelgruppen, die die Übung gezielt trainiert, nicht für die helfenden – so wie in der Split-Tabelle des Kraftraums.",
-          }}
-        />
-      </p>
-      <div class="table-wrap">
-        <table class="sets">
-          <thead>
-            <tr>
-              <th scope="col"><Bi text={{ zh: "肌群", en: "Group", de: "Gruppe" }} /></th>
-              {
-                Array.from({ length: WEEKS }, (_, i) => (
-                  <th scope="col" data-week-col={i}>
-                    {i === 0 ? <Bi text={{ zh: "本周", en: "This week", de: "Diese Woche" }} /> : null}
-                    <span class="date" data-date />
-                  </th>
-                ))
-              }
-            </tr>
-          </thead>
-          <tbody>
-            {
-              MUSCLE_MAP.groups.map((g) => (
-                <tr data-group={g.id}>
-                  <th scope="row">
-                    <Bi text={g} />
-                  </th>
-                  {Array.from({ length: WEEKS }, (_, i) => (
-                    <td data-week-col={i}>–</td>
-                  ))}
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="block deload" id="deload" aria-labelledby="deload-h" data-deload-block>
-      <h2 id="deload-h"><Bi text={{ zh: "什么时候练轻一点", en: "When to go easier", de: "Wann es leichter sein darf" }} /></h2>
-      <p class="due" data-deload-due hidden>
-        <Bi
-          text={{
-            zh: "这一轮你已经连着练满三周：按四周一轮，这周可以练轻一点。",
-            en: "You have done three full weeks of this round: in a four-week rhythm, this week can be an easier one.",
-            de: "Drei volle Wochen dieser Runde sind geschafft: Im Vier-Wochen-Rhythmus darf diese Woche leichter sein.",
-          }}
-        />
-      </p>
-      <p>
-        <Bi
-          text={{
-            zh: "按四周一轮来排：每连着练满三周（每周至少两天练完了课），第四周这里和训练室会提醒一句：这一周每节课组数减半，重量不变。场馆的四周计划里，第 4 周就是这样的减量周。这是实践安排，不是研究定论。一项研究让练过力量的人在九周训练中间完全停练一周，结果肌肉没有因此长得更多，下肢力量还比一直练的那组涨得少一些（Coleman 等，2024）。所以这里建议的是练轻一点，而不是停练。身体不舒服、睡不好、关节疼的时候，不必等满三周，随时都可以轻一点或者歇一歇。",
-            en: "The rhythm is four weeks: after every three full weeks in a row (finished sessions on at least two days each), this page and the room suggest that the fourth be an easier week: half the sets in each session, same weights. In the venues' four-week plans, week 4 is such a week. This is a practical rule, not a research finding. In one study, trained people who stopped completely for one week in the middle of nine weeks of training gained no extra muscle from the break, and their lower-body strength rose a little less than in the group that kept going (Coleman et al., 2024). So the suggestion here is to train lighter, not to stop. When you feel unwell, sleep badly or a joint hurts, you need not wait three weeks: go easier or rest whenever you need to.",
-            de: "Der Rhythmus ist vier Wochen: Nach je drei vollen Wochen am Stück (jeweils an mindestens zwei Tagen eine Einheit beendet) schlagen diese Seite und der Trainingsraum für die vierte eine leichtere Woche vor: in jeder Einheit die Hälfte der Sätze, gleiche Gewichte. In den Vier-Wochen-Plänen der Trainingsorte ist Woche 4 eine solche Woche. Das ist eine Faustregel aus der Praxis, kein Forschungsergebnis. In einer Studie setzten Trainierte mitten in neun Trainingswochen eine Woche ganz aus; mehr Muskeln brachte die Pause nicht, und ihre Beinkraft stieg etwas weniger als in der Gruppe, die durchtrainierte (Coleman et al., 2024). Darum heißt der Vorschlag hier: leichter trainieren, nicht aufhören. Wenn du dich krank fühlst, schlecht schläfst oder ein Gelenk schmerzt, musst du nicht drei Wochen warten: Mach leichter oder pausiere, wann immer du es brauchst.",
-          }}
-        />
-      </p>
-      <p class="ref">
-        Coleman M, Burke R, Augustin F, et al. Gaining more from doing less? The effects of a one-week deload period
-        during supervised resistance training on muscular adaptations. <i>PeerJ</i>. 2024;12:e16777.
-        <a href="https://doi.org/10.7717/peerj.16777" rel="noopener">doi:10.7717/peerj.16777</a>
-      </p>
-    </section>
 
     <section class="block" aria-labelledby="list-h" data-has-log hidden>
       <h2 id="list-h" tabindex="-1"><Bi text={{ zh: "练过的课", en: "Sessions", de: "Einheiten" }} /></h2>
@@ -245,20 +171,15 @@ const WEEKS = 4;
 <script>
   import {
     daysInWeek,
-    deloadDue,
     localDay,
     mergeLogs,
     parseLog,
     readLog,
     readLogOff,
     setsIn,
-    setsByGroup,
-    shiftWeek,
-    weekOf,
     weeksInARow,
     writeLog,
     writeLogOff,
-    writeWeek,
     type LogEntry,
   } from "@/data/training-log";
   import type { TrainingText } from "@/data/training-sessions";
@@ -266,13 +187,11 @@ const WEEKS = 4;
   interface Names {
     sessions: Record<string, TrainingText>;
     moves: Record<string, TrainingText>;
-    groupsOf: Record<string, string[]>;
   }
 
   const page = document.querySelector<HTMLElement>("[data-log-page]");
   if (page) {
     const names = JSON.parse(page.dataset.names ?? "{}") as Names;
-    const weeks = Number(page.dataset.weeks ?? "4");
     const $ = <T extends Element>(sel: string): T => page.querySelector<T>(sel)!;
     const all = <T extends Element>(sel: string, from: ParentNode = page): T[] => [...from.querySelectorAll<T>(sel)];
     const LANGS = ["zh", "en", "de"] as const;
@@ -309,27 +228,6 @@ const WEEKS = 4;
     const own = <T,>(o: Record<string, T>, k: string): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
     const say = (key: string, n?: number): void => {
       $<HTMLElement>("[data-status]").replaceChildren(msg(key, n));
-    };
-
-    const renderTable = (log: readonly LogEntry[], today: string): void => {
-      const now = weekOf(today);
-      const cols = Array.from({ length: weeks }, (_, k) => shiftWeek(now, -k));
-      const sums = cols.map((m) => setsByGroup(log, m, (ex) => own(names.groupsOf, ex) ?? []));
-      for (const th of all<HTMLElement>("th[data-week-col]")) {
-        const k = Number(th.dataset.weekCol);
-        th.querySelector<HTMLElement>("[data-date]")!.textContent = k === 0 ? "" : cols[k].slice(5).replace("-", "/");
-      }
-      for (const row of all<HTMLElement>("tr[data-group]")) {
-        const g = row.dataset.group!;
-        let any = false;
-        for (const td of all<HTMLElement>("td[data-week-col]", row)) {
-          const n = sums[Number(td.dataset.weekCol)][g] ?? 0;
-          td.textContent = n > 0 ? String(n) : "–";
-          td.classList.toggle("low", n === 0);
-          any ||= n > 0;
-        }
-        row.hidden = !any;
-      }
     };
 
     const renderEntries = (log: readonly LogEntry[]): void => {
@@ -394,8 +292,6 @@ const WEEKS = 4;
       set("sets", log.reduce((s, e) => s + setsIn(e), 0));
       $<HTMLElement>("[data-empty]").hidden = log.length > 0;
       for (const b of all<HTMLElement>("[data-has-log]")) b.hidden = log.length === 0;
-      $<HTMLElement>("[data-deload-due]").hidden = !deloadDue(log, today);
-      renderTable(log, today);
       renderEntries(log);
       const off = readLogOff();
       const pause = $<HTMLButtonElement>("[data-pause]");
@@ -448,7 +344,6 @@ const WEEKS = 4;
     $<HTMLButtonElement>("[data-clear]").addEventListener("click", () => {
       if (!window.confirm(inLang("confirm"))) return;
       writeLog([]);
-      writeWeek(null);
       say("cleared");
       render();
     });
@@ -549,14 +444,11 @@ const WEEKS = 4;
 
   .empty[hidden],
   .block[hidden],
-  tr[hidden],
-  .note[hidden],
-  .due[hidden] {
+  .note[hidden] {
     display: none;
   }
 
-  .empty a,
-  .ref a {
+  .empty a {
     color: var(--train-ink);
     font-weight: 800;
   }
@@ -577,69 +469,6 @@ const WEEKS = 4;
 
   .note:empty {
     display: none;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .sets {
-    width: 100%;
-    border-collapse: collapse;
-    border: 3px solid var(--train-ink);
-    background: var(--train-cream);
-    font-size: 0.9rem;
-  }
-
-  .sets th,
-  .sets td {
-    padding: 0.35rem 0.6rem;
-    border-bottom: 1.5px solid color-mix(in srgb, var(--train-ink) 20%, transparent);
-    text-align: center;
-  }
-
-  .sets thead th {
-    border-bottom: 3px solid var(--train-ink);
-    font-weight: 900;
-    white-space: nowrap;
-  }
-
-  .sets th[scope="row"] {
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  .sets td {
-    font-weight: 900;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sets td.low {
-    color: var(--train-muted);
-    font-weight: 600;
-  }
-
-  .date {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .deload p {
-    max-width: 46rem;
-    margin: 0.4rem 0;
-    font-weight: 600;
-  }
-
-  .deload .due {
-    padding: 0.5rem 0.75rem;
-    border: 2px dashed var(--train-ink);
-    border-radius: 14px;
-    background: var(--train-lime);
-    font-weight: 800;
-  }
-
-  .ref {
-    color: var(--train-muted);
-    font-size: 0.8rem;
   }
 
   .entries {

@@ -1,7 +1,7 @@
 /**
- * The training log and the week planner's state. Both live only in the visitor's browser
- * (localStorage); nothing here is sent anywhere. The functions are pure: they take a log and
- * return a new one, so the session pages, the room and the log page share one set of rules.
+ * The training log. It lives only in the visitor's browser (localStorage); nothing here is sent
+ * anywhere. The functions are pure: they take a log and
+ * return a new one, so the session pages and the log page share one set of rules.
  *
  * A session page records each set that runs to its end (the engine's "follow-set") into the
  * day's open entry for that session, and closes the entry when the session ends ("follow-done").
@@ -22,25 +22,7 @@ export interface LogEntry {
   done: boolean;
 }
 
-/** The weekly arrangement the visitor follows: which one, which day is next, and since when */
-export interface WeekChoice {
-  id: string;
-  /** index into the arrangement's days, weeks laid end to end */
-  day: number;
-  /** sessions finished before this moment do not count toward the current day */
-  since: number;
-}
-
-/** A weekly arrangement: a split repeats its one week; a four-week plan runs once */
-export interface WeekArrangement {
-  id: string;
-  /** weeks → days → session ids */
-  weeks: string[][][];
-  loop: boolean;
-}
-
 export const LOG_KEY = "training-log";
-export const WEEK_KEY = "training-week";
 const DAY_MS = 86_400_000;
 
 /** The local calendar date of a moment, YYYY-MM-DD */
@@ -138,22 +120,6 @@ export function setsIn(entry: LogEntry): number {
   return Object.values(entry.sets).reduce((s, n) => s + n, 0);
 }
 
-/** Sets per muscle group in one week (Monday given): each set counts once for each main group of its move */
-export function setsByGroup(
-  log: readonly LogEntry[],
-  monday: string,
-  groupsOf: (ex: string) => readonly string[],
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const e of log) {
-    if (weekOf(e.day) !== monday) continue;
-    for (const [ex, n] of Object.entries(e.sets)) {
-      for (const g of groupsOf(ex)) out[g] = (out[g] ?? 0) + n;
-    }
-  }
-  return out;
-}
-
 /** Days with a finished set in the week of `today` */
 export function daysInWeek(log: readonly LogEntry[], today: string): number {
   const monday = weekOf(today);
@@ -172,33 +138,6 @@ export function weeksInARow(log: readonly LogEntry[], today: string): number {
     monday = shiftWeek(monday, -1);
   }
   return n;
-}
-
-/** Weeks (their Mondays) with finished sessions on at least two days */
-function fullWeeks(log: readonly LogEntry[]): Set<string> {
-  const days = new Map<string, Set<string>>();
-  for (const e of log) {
-    if (!e.done) continue;
-    const w = weekOf(e.day);
-    days.set(w, (days.get(w) ?? new Set()).add(e.day));
-  }
-  return new Set([...days].filter(([, d]) => d.size >= 2).map(([w]) => w));
-}
-
-/**
- * Time for an easier week: the weeks just before this one are an unbroken run of full weeks
- * (finished sessions on two days or more) whose length is 3, 7, 11 …, so every fourth week of a
- * run is the easier one, as in the venues' four-week plans.
- */
-export function deloadDue(log: readonly LogEntry[], today: string): boolean {
-  const weeks = fullWeeks(log);
-  let monday = shiftWeek(weekOf(today), -1);
-  let run = 0;
-  while (weeks.has(monday)) {
-    run += 1;
-    monday = shiftWeek(monday, -1);
-  }
-  return run % 4 === 3;
 }
 
 /** Limits for a log read from storage or an imported file */
@@ -266,42 +205,6 @@ export function mergeLogs(
   return [...log, ...fresh].sort((a, b) => a.at - b.at);
 }
 
-/** All days of an arrangement, weeks laid end to end, with the week each belongs to */
-export function daysOf(
-  a: WeekArrangement,
-): { week: number; index: number; sessions: string[] }[] {
-  return a.weeks.flatMap((days, week) =>
-    days.map((sessions, index) => ({ week, index, sessions })),
-  );
-}
-
-/**
- * Move the choice past every day whose sessions have all been finished since it became current.
- * A split goes round again; a four-week plan stops after its last day (day = number of days).
- */
-export function advance(
-  choice: WeekChoice,
-  a: WeekArrangement,
-  log: readonly LogEntry[],
-): WeekChoice {
-  const days = daysOf(a);
-  let { day, since } = choice;
-  if (day < 0 || (a.loop && day >= days.length)) day = 0;
-  if (day > days.length) day = days.length;
-  for (let guard = 0; guard < days.length && day < days.length; guard++) {
-    const want = days[day].sessions;
-    const doneAt = want.map((s) =>
-      log
-        .filter((e) => e.done && e.session === s && e.at >= since)
-        .map((e) => e.at),
-    );
-    if (doneAt.some((ts) => ts.length === 0)) break;
-    since = Math.max(...doneAt.map((ts) => Math.min(...ts))) + 1;
-    day = a.loop ? (day + 1) % days.length : day + 1;
-  }
-  return { ...choice, day, since };
-}
-
 /** Read and write the browser's copy; storage may be unavailable (private mode), which reads as empty */
 export function readLog(): LogEntry[] {
   try {
@@ -318,36 +221,6 @@ export function writeLog(log: readonly LogEntry[]): boolean {
     return true;
   } catch {
     return false;
-  }
-}
-
-/** Set when the browser refused to store the choice: it then lasts for this page only */
-let pageWeek: { value: WeekChoice | null } | null = null;
-
-export function readWeek(): WeekChoice | null {
-  if (pageWeek) return pageWeek.value;
-  try {
-    const x = JSON.parse(
-      localStorage.getItem(WEEK_KEY) ?? "null",
-    ) as Partial<WeekChoice> | null;
-    return x &&
-      typeof x.id === "string" &&
-      Number.isInteger(x.day) &&
-      typeof x.since === "number"
-      ? { id: x.id, day: x.day!, since: x.since }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeWeek(choice: WeekChoice | null): void {
-  try {
-    if (choice) localStorage.setItem(WEEK_KEY, JSON.stringify(choice));
-    else localStorage.removeItem(WEEK_KEY);
-    pageWeek = null;
-  } catch {
-    pageWeek = { value: choice };
   }
 }
 

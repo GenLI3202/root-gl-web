@@ -4,10 +4,7 @@ import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingSessionCard from "@/components/TrainingSessionCard.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
 import TrainingPicker from "@/components/TrainingPicker.astro";
-import TrainingPlan from "@/components/TrainingPlan.astro";
-import TrainingSplits from "@/components/TrainingSplits.astro";
 import TrainingLessonRow from "@/components/TrainingLessonRow.astro";
-import TrainingWeek from "@/components/TrainingWeek.astro";
 import Bi from "@/components/Bi.astro";
 import {
   ALL_SESSIONS,
@@ -24,9 +21,8 @@ import {
 
 /**
  * The training room: four venues (cycling strength, climbing gym, court, iron gym), then a session.
- * The week planner on top keeps the visitor's own week (TrainingWeek). The picker opens one
- * venue or one body area; unfiltered, the page lists the weekly plan,
- * each venue's sessions (with its four-week plan) and the body-area ones.
+ * The picker opens one venue or one body area; unfiltered, the page lists each venue's sessions
+ * and the body-area ones.
  * Reached through the dumbbell on the cycling page and the tag on the home page.
  */
 const today = TRAINING_SESSIONS.find((s) => s.id === TODAY_SESSION);
@@ -65,10 +61,9 @@ const SPORT_SECTIONS = [
         <TrainingName id="shelf-name" text={{ zh: "动作库与肌肉图谱", en: "Moves and muscles", de: "Übungen und Muskeln" }} />
         <a href="/training/moves/"><Bi text={{ zh: "动作库 →", en: "Move library →", de: "Übungsbibliothek →" }} /></a>
         <a href="/training/atlas/"><Bi text={{ zh: "肌肉图谱 →", en: "Muscle atlas →", de: "Muskelatlas →" }} /></a>
+        <a href="/training/log/"><Bi text={{ zh: "训练日志 →", en: "Training log →", de: "Trainingstagebuch →" }} /></a>
       </nav>
     </header>
-
-    <TrainingWeek />
 
     <TrainingPicker />
 
@@ -86,18 +81,18 @@ const SPORT_SECTIONS = [
         <h2 id="all-h" class="all-title">
           <Bi
             text={{
-              zh: `骑行力量 · 周期课 · ${TRAINING_SESSIONS.length} 节`,
-              en: `Cycling strength · plan · ${TRAINING_SESSIONS.length}`,
-              de: `Kraft fürs Radfahren · Plan · ${TRAINING_SESSIONS.length}`,
+              zh: `骑行力量 · ${TRAINING_SESSIONS.length} 节`,
+              en: `Cycling strength · ${TRAINING_SESSIONS.length}`,
+              de: `Kraft fürs Radfahren · ${TRAINING_SESSIONS.length}`,
             }}
           />
         </h2>
         <p class="section-note">
           <Bi
             text={{
-              zh: "周计划里的力量课，按训练阶段轮换。",
-              en: "The strength sessions of the weekly plan, rotating with the training phase.",
-              de: "Die Krafteinheiten des Wochenplans, im Wechsel nach Trainingsphase.",
+              zh: "骑车人的力量课，从轻到重。家里一副哑铃就够。",
+              en: "Strength sessions for riders, from light to heavy. A pair of dumbbells at home is enough.",
+              de: "Krafteinheiten für Radfahrer, von leicht bis schwer. Ein Paar Kurzhanteln zu Hause reicht.",
             }}
           />
         </p>
@@ -130,8 +125,6 @@ const SPORT_SECTIONS = [
               {sessions.map((s) => <TrainingSessionCard session={s} own={s.sports[0]} moves />)}
             </div>
             <TrainingLessonRow venue={v.key} />
-            {v.plan && <TrainingPlan id={v.plan} />}
-            {v.key === "iron" && <TrainingSplits />}
           </section>
         ))
       }
@@ -149,9 +142,9 @@ const SPORT_SECTIONS = [
         <p class="section-note">
           <Bi
             text={{
-              zh: "不在每周计划里：哪里想补练哪里，轻松骑完或单独做都行，一周 2–3 次就够。",
-              en: "Not part of the weekly plan: train the area you want, after an easy ride or on its own, 2–3 times a week.",
-              de: "Nicht im Wochenplan: Trainiere den Bereich, den du willst, nach einer lockeren Ausfahrt oder für sich allein, 2–3 Mal pro Woche reichen.",
+              zh: "哪里想补练哪里，轻松骑完或单独做都行。",
+              en: "Train the area you want, after an easy ride or on its own.",
+              de: "Trainiere den Bereich, den du willst, nach einer lockeren Ausfahrt oder für sich allein.",
             }}
           />
         </p>
@@ -164,9 +157,9 @@ const SPORT_SECTIONS = [
     <p class="foot">
       <Bi
         text={{
-          zh: "周期课来自每周训练规划里的 9 种力量课模板，按 Friel 与 Doyle 的周期安排；部位专项课的动作按 Doyle 第 7–11 章和肌电研究挑选；岩馆、球场和铁馆课的依据写在各自跟练页的参考文献里，四周计划是实践安排，不是研究里的方案。",
-          en: "The plan sessions are the nine strength templates of my weekly training plan, periodized after Friel and Doyle; the body-area ones pick their moves from Doyle ch. 7–11 and EMG studies; the climbing-gym, court and iron-gym ones list their sources on each follow-along page, and the four-week plans are a practical schedule, not a protocol from a study.",
-          de: "Die Planeinheiten sind die 9 Krafteinheiten meines Wochentrainingsplans, periodisiert nach Friel und Doyle; die Einheiten für einzelne Körperbereiche wählen ihre Übungen aus Doyle Kap. 7–11 und EMG-Studien; bei den Einheiten für Kletterhalle, Basketballplatz und Kraftraum stehen die Quellen auf der jeweiligen Mitmachen-Seite, und die Vierwochenpläne sind ein praktischer Zeitplan, kein Protokoll aus einer Studie.",
+          zh: "骑行力量课按 Friel 与 Doyle 的方法编排，部位专项课的动作按 Doyle 第 7–11 章和肌电研究挑选；岩馆、球场和铁馆课的依据写在各自跟练页的参考文献里。",
+          en: "The cycling sessions follow Friel and Doyle; the body-area ones pick their moves from Doyle ch. 7–11 and EMG studies; the climbing-gym, court and iron-gym ones list their sources on each follow-along page.",
+          de: "Die Rad-Einheiten folgen Friel und Doyle; die Einheiten für einzelne Körperbereiche wählen ihre Übungen aus Doyle Kap. 7–11 und EMG-Studien; bei den Einheiten für Kletterhalle, Basketballplatz und Kraftraum stehen die Quellen auf der jeweiligen Mitmachen-Seite.",
         }}
       />
     </p>

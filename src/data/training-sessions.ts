@@ -46,13 +46,11 @@ export interface TrainingFilter<K extends string> {
   note: TrainingText;
 }
 
-/** The room's four venues. A venue is open once it has sessions; `plan` names its four-week plan in the manifest. */
+/** The room's four venues. A venue is open once it has sessions. */
 export type TrainingVenueKey = TrainingSport;
 
 export interface TrainingVenue extends TrainingFilter<TrainingVenueKey> {
   open: boolean;
-  /** [plan.<id>] in the planner's strength.toml, read from the manifest (training-manifest.ts) */
-  plan?: string;
 }
 
 export const VENUES: TrainingVenue[] = [
@@ -60,9 +58,9 @@ export const VENUES: TrainingVenue[] = [
     key: "cycling",
     name: { zh: "骑行力量", en: "Cycling strength", de: "Kraft fürs Radfahren" },
     note: {
-      zh: "周计划的周期力量课，按训练阶段轮着练；部位专项补单个部位。家里一副哑铃就够。",
-      en: "The weekly plan's strength sessions, rotated by training phase, plus sessions for one area each. A pair of dumbbells at home is enough.",
-      de: "Die Krafteinheiten des Wochenplans, im Wechsel nach Trainingsphase, dazu Einheiten für einzelne Körperbereiche. Ein Paar Kurzhanteln zu Hause reicht.",
+      zh: "骑车人的力量课，从轻到重；部位专项补单个部位。家里一副哑铃就够。",
+      en: "Strength sessions for riders, from light to heavy, plus sessions for one area each. A pair of dumbbells at home is enough.",
+      de: "Krafteinheiten für Radfahrer, von leicht bis schwer, dazu Einheiten für einzelne Körperbereiche. Ein Paar Kurzhanteln zu Hause reicht.",
     },
     open: true,
   },
@@ -75,7 +73,6 @@ export const VENUES: TrainingVenue[] = [
       de: "In der Halle gibt es Klimmzugstange und Griffbrett: Aufwärmen, Ziehen, Finger, hängender Rumpf, Hüfte und Beine; die Fingereinheit hat eine Voraussetzung. Zwei weitere Einheiten trainieren zu Hause Drücken und Körperspannung, nach dem Klettern oder an einem Ruhetag.",
     },
     open: true,
-    plan: "ROCK",
   },
   {
     key: "basketball",
@@ -86,7 +83,6 @@ export const VENUES: TrainingVenue[] = [
       de: "Aufwärmen vor dem Spiel, dann Sprünge, Landen, Richtungswechsel und Anti-Rotation, mit Box, Widerstandsband und Medizinball; die Sprungeinheit hat eine Voraussetzung. Zwei weitere Einheiten trainieren zu Hause Landung und Seitwärtskraft. Die Sprungeinheiten nicht am Spieltag und am Tag davor machen.",
     },
     open: true,
-    plan: "COURT",
   },
   {
     key: "iron",
@@ -97,7 +93,6 @@ export const VENUES: TrainingVenue[] = [
       de: "Langhantel, Kniebeugenständer und Kabelzug, in 8 Einheiten nach Muskelgruppe; bei jeder Übung steht, was du zu Hause mit nur Kurzhanteln machst.",
     },
     open: true,
-    plan: "IRON",
   },
 ];
 
@@ -578,7 +573,7 @@ export const SPORT_SESSIONS: TrainingSession[] = [
 
 /**
  * Climbing-gym sessions: they need a pull-up bar, a fingerboard and a box. They mirror the ROCK_PREP, ROCK_PULL,
- * ROCK_FINGER, ROCK_CORE and ROCK_LEGS templates in the planner; their four-week plan is [plan.ROCK].
+ * ROCK_FINGER, ROCK_CORE and ROCK_LEGS templates in the planner.
  */
 export const ROCK_GYM_SESSIONS: TrainingSession[] = [
   {
@@ -752,8 +747,7 @@ export const COURT_SESSIONS: TrainingSession[] = [
 
 /**
  * Iron-gym sessions: built by the planner as iron-*.html, one per muscle group. They need a barbell, rack, bench and
- * cables; every move names its swap for a pair of dumbbells at home. The weekly splits (training-splits.ts) lay them
- * out over a week.
+ * cables; every move names its swap for a pair of dumbbells at home.
  */
 export const IRON_SESSIONS: TrainingSession[] = [
   {

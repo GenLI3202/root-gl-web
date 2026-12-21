@@ -1,8 +1,6 @@
 ---
 import TrainingName from "@/components/TrainingName.astro";
 import Bi from "@/components/Bi.astro";
-import TrainingPlan from "@/components/TrainingPlan.astro";
-import TrainingSplits from "@/components/TrainingSplits.astro";
 import TrainingLessonRow from "@/components/TrainingLessonRow.astro";
 import {
   AREA_FILTERS,
@@ -15,8 +13,7 @@ import {
 /**
  * The training room's picker: the four venues as doors (a shut door for a venue that has no
  * sessions yet), then "all" and "by area", which opens a row with the body areas. One choice is
- * active at a time; a venue shows its technique lessons, a venue with a four-week plan shows it
- * above its sessions, and the iron gym adds its weekly splits. It filters the session cards on the page by their data attributes
+ * active at a time; a venue shows its technique lessons. It filters the session cards on the page by their data attributes
  * (TrainingSessionCard.astro) and lists the matches in one grid: for
  * a sport the sessions written for it first, for an area the ones that train only that area. The
  * choice lives in the URL hash, so it survives a reload and comes back with the follow-along
@@ -39,7 +36,6 @@ const SIGNS: Record<TrainingVenueKey, string> = {
     '<circle cx="24" cy="16" r="13"/><path d="M11 16 H37 M24 3 V29 M14 6 C20 11 20 21 14 26 M34 6 C28 11 28 21 34 26"/>',
   iron: '<path d="M6 16 H42"/><rect x="9" y="7" width="5" height="18" rx="1.5"/><rect x="34" y="7" width="5" height="18" rx="1.5"/><rect x="4" y="10" width="5" height="12" rx="1.5"/><rect x="39" y="10" width="5" height="12" rx="1.5"/>',
 };
-const planned = VENUES.filter((v) => v.open && v.plan);
 ---
 
 <section
@@ -140,14 +136,6 @@ const planned = VENUES.filter((v) => v.open && v.plan);
       VENUES.filter((v) => v.open).map((v) => (
         <div data-lessons={v.key} hidden>
           <TrainingLessonRow venue={v.key} />
-        </div>
-      ))
-    }
-    {
-      planned.map((v) => (
-        <div data-plan={v.key} hidden>
-          <TrainingPlan id={v.plan!} />
-          {v.key === "iron" && <TrainingSplits />}
         </div>
       ))
     }
@@ -466,7 +454,6 @@ const planned = VENUES.filter((v) => v.open && v.plan);
       head.hidden = !filtered;
       each("[data-title]", (el) => (el.hidden = el.dataset.title !== pick));
       each("[data-note]", (el) => (el.hidden = el.dataset.note !== pick));
-      each("[data-plan]", (el) => (el.hidden = el.dataset.plan !== pick));
       each("[data-lessons]", (el) => (el.hidden = el.dataset.lessons !== pick));
       countEl.textContent = ` · ${shown.length}`;
     }
