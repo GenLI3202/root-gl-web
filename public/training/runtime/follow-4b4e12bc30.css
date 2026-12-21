@@ -21,9 +21,15 @@
   #prog { border: 0; background: transparent; padding: 0; font-size: 15px; opacity: .8; }
   .stick.ok { background: var(--pink); }
   .stage { position: relative; height: min(60vh, 560px); min-height: 330px; background: var(--cream); border: 3px solid var(--ink); border-radius: 28px; box-shadow: 0 7px 0 var(--ink); overflow: hidden; display: flex; }
-  .stage.paused::after { content: attr(data-paused); position: absolute; inset: 0; display: grid; place-items: center; font: 800 44px var(--font); background: #fff3e0b0; z-index: 4; }
-  .panel { position: relative; flex: 1 1 0; min-width: 0; }
-  .panel.main { flex-grow: 1.55; } .panel + .panel { border-left: 3px dashed var(--dim); }
+  .stage.paused::after { content: attr(data-paused); position: absolute; inset: 0; display: grid; place-items: center; font: 800 44px var(--font); background: #fff3e0b0; z-index: 4; pointer-events: none; }
+  .stage.paused.looked::after { display: none; }  /* a paused picture that is being turned is there to be looked at */
+  /* a picture turns under the mouse or a finger. On the page an up-and-down swipe still scrolls; in full screen it turns too */
+  .panel { position: relative; flex: 1 1 0; min-width: 0; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .stage.turning .panel { cursor: grabbing; } .player.fs .panel { touch-action: none; }
+  .panel:focus-visible { outline: 3px dashed var(--ink); outline-offset: -9px; border-radius: 26px; }
+  .stage.two .panel.act .vlab::before { content: "● "; }  /* the one the row of angles turns */
+  .phase, .rep, .nextup, .pip { pointer-events: none; }
+  .panel + .panel { border-left: 3px dashed var(--dim); }
   .panel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .vlab { position: absolute; left: 14px; bottom: 8px; font-weight: 700; font-size: 11px; letter-spacing: .12em; pointer-events: none;
     /* 65% ink reads at 5.4:1 on the cream; the halo breaks the floor line where it runs behind the label on a phone */
@@ -42,6 +48,9 @@
   .rep.dup { display: none; }  /* the set line under the countdown, repeated top-left on phones */
   /* a cream halo keeps the set line and the rep count legible where a prop or a limb passes under them (a short phone stage) */
   .rep, .count { text-shadow: 0 0 2px var(--cream), 0 0 4px var(--cream), 0 0 6px var(--cream); }
+  /* shown until the first turn */
+  #hint { position: absolute; right: 14px; top: 16px; z-index: 3; padding: 4px 12px; border-radius: 99px; background: var(--ink); color: var(--lime); font-weight: 800; font-size: 14px; pointer-events: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* which way the next hop goes */
   .dir { position: absolute; left: 50%; top: 16px; transform: translateX(-50%) rotate(-2deg); z-index: 3; padding: 6px 22px; border-radius: 16px; background: var(--org); font: 900 34px/1.1 var(--font); letter-spacing: .04em; pointer-events: none; white-space: nowrap; }
   .dir:empty { display: none; }
@@ -84,8 +93,17 @@
   .tg[aria-pressed="true"]::before { background: var(--lime); border-color: var(--lime); }
   .tg:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   .tg:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
-  .cb:hover, .tg:hover, .item:hover, .tabs button:hover { filter: brightness(1.04); }
-  .tabs { display: none; gap: 8px; } .tabs button { padding: 5px 16px; border: 3px solid var(--ink); border-radius: 99px; font-weight: 800; background: var(--cream); box-shadow: 0 4px 0 var(--ink); } .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--lime); }
+  .cb:hover, .tg:hover, .item:hover, .eyes button:hover { filter: brightness(1.04); }
+  /* the angles: one strip of presets, then back to the default and a second picture beside the first */
+  .eyes { display: flex; align-items: center; gap: 8px; }
+  .seg { display: inline-flex; flex: none; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); box-shadow: 0 4px 0 var(--ink); overflow: hidden; }
+  .eyes button { height: 34px; padding: 0 14px; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .seg button + button { border-left: 2px solid var(--dim); }
+  .seg button:focus-visible { outline-offset: -5px; }
+  .eb { height: 40px !important; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); box-shadow: 0 4px 0 var(--ink); }
+  .eb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .seg button:active, .eyes button[aria-pressed="true"] { background: var(--ink); color: var(--lime); }
+  .eyes button:disabled { opacity: .45; cursor: default; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .item { text-align: left; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 18px; background: #fff7; box-shadow: 0 4px 0 var(--ink); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; }
   .item b { font-size: 22px; font-weight: 900; grid-row: span 2; } .item span { font-weight: 800; } .item small { font-weight: 600; opacity: .75; }
@@ -107,29 +125,30 @@
   .fsb:hover { filter: brightness(1.04); } .fsb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   .upnext { display: none; margin: 4px 0 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .upnext b { font-weight: 900; } .upnext span { opacity: .7; }
-  /* full screen: the stage fills the screen and both views show side by side (stacked when the screen stands
-     upright); one dock under it holds the exercise name with what comes next in small print, the tempo, the
+  /* full screen: the stage fills the screen, with the angles at its top; two pictures stand side by side (stacked when the
+     screen stands upright); one dock under it holds the exercise name with what comes next in small print, the tempo, the
      transport buttons and the switches. Tapping the stage pauses. Where the browser has no element full screen
      (iPhone Safari) or refuses it (some embeds), the same layout is pinned over the page. */
   html.follow-pin, html.follow-pin body { overflow: hidden; }
   .player.fs { position: fixed; inset: 0; z-index: 2147483000; margin: 0; background: var(--lime); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: minmax(0, 1fr) auto; align-items: center; gap: 12px 22px;
     padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .player.fs .toolbar, .player.fs .bar { display: contents; }
-  .player.fs .tabs { display: none !important; }
+  .player.fs .eyes { grid-area: 1 / 1 / 2 / -1; align-self: start; justify-self: center; margin-top: 14px; z-index: 6; }
   .player.fs .stage { grid-area: 1 / 1 / 2 / -1; align-self: stretch; justify-self: stretch; height: auto; min-height: 0; cursor: pointer; }
-  .player.fs .stage.two .panel.main, .player.fs .stage.two .panel.alt { display: block; }
   .player.fs .nm { grid-area: 2 / 1; min-width: 0; }
   .player.fs .ctl { grid-area: 2 / 2; flex-wrap: nowrap; } .player.fs .ctl.opts { grid-area: 2 / 3; margin-left: 10px; }
   .player.fs .nmrow { flex-wrap: nowrap; } .player.fs h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player.fs .cue, .player.fs .src, .player.fs .tags, .player.fs .tempo { display: none; }  /* read from 2 m: name, next, buttons */
+  .player.fs .dir { top: 70px; }  /* under the row of angles */
   .player.fs .count small { display: none; } .player.fs .rep.dup { display: block; } .player.fs .rep { top: 82px; font-size: clamp(16px, 2.2vmin, 22px); } .player.fs .count { top: 110px; }  /* clear of the phase pill when it swells */
   .player.fs .stage.paused::after { font-size: clamp(36px, 6vmin, 80px); text-align: center; padding: 0 24px; }
   .player.fs .upnext { display: block; }
   .player.fs .count b { font-size: clamp(72px, 13vmin, 170px); } .player.fs .big { font-size: clamp(84px, 17vmin, 230px); }
   @media (orientation: portrait) {
-    .player.fs { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto auto; justify-items: center; gap: 12px; }
-    .player.fs .nm { grid-area: 2 / 1 / 3 / -1; justify-self: stretch; text-align: center; } .player.fs .nmrow { justify-content: center; }
-    .player.fs .ctl { grid-area: 3 / 1 / 4 / -1; } .player.fs .ctl.opts { grid-area: 4 / 1 / 5 / -1; margin-left: 0; }
+    .player.fs { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto auto auto; justify-items: center; gap: 12px; }
+    .player.fs .eyes { grid-area: 2 / 1 / 3 / -1; margin-top: 0; } .player.fs .dir { top: 96px; }
+    .player.fs .nm { grid-area: 3 / 1 / 4 / -1; justify-self: stretch; text-align: center; } .player.fs .nmrow { justify-content: center; }
+    .player.fs .ctl { grid-area: 4 / 1 / 5 / -1; } .player.fs .ctl.opts { grid-area: 5 / 1 / 6 / -1; margin-left: 0; flex-wrap: wrap; justify-content: center; }
     .player.fs .stage.two { flex-direction: column; } .player.fs .stage.two .panel + .panel { border-left: 0; border-top: 3px dashed var(--dim); }
   }
   @media (max-height: 520px) and (orientation: landscape) {
@@ -140,14 +159,16 @@
     .player.fs #crit { display: none; }  /* rarely touched mid-set; the room is short */
     .player.fs .phase { font-size: 18px; left: 12px; top: 10px; padding: 3px 12px; } .player.fs .rep { left: 16px; top: 50px; font-size: 13px; } .player.fs .count { top: 76px; left: 14px; }
     .player.fs .rep { font-size: 13px; } .player.fs .count span { font-size: 17px; }
-    .player.fs .dir { top: 10px; font-size: 22px; padding: 3px 14px; } .player.fs .nextup { top: 74px; left: 12px; font-size: 13px; padding: 2px 10px; }
+    .player.fs .eyes { justify-self: end; margin: 8px 118px 0 0; gap: 6px; } .player.fs .eyes button { height: 28px; padding: 0 8px; font-size: 13px; } .player.fs .eb { height: 34px !important; }
+    .player.fs .dir { top: 50px; left: 50%; right: auto; transform: translateX(-50%) rotate(-2deg); font-size: 22px; padding: 3px 14px; } .player.fs .nextup { top: 74px; left: 12px; font-size: 13px; padding: 2px 10px; }
     .player.fs .fsb { right: 10px; bottom: 10px; height: 34px; font-size: 13px; padding: 0 11px 0 8px; } .player.fs .pip { bottom: 52px; }
   }
+  /* a phone, upright or on its side (engine.js, NARROW): no room for two pictures */
+  @media (max-width: 760px), (max-width: 950px) and (max-height: 500px) { #split { display: none; } }
   @media (max-width: 760px) {
     body { padding-block: 10px 20px; }
-    .tabs { display: flex; }
+    .eyes { order: 3; flex: 1 0 100%; gap: 6px; } .eyes button { padding: 0 10px; font-size: 13px; } #hint { right: 10px; top: 10px; font-size: 12px; padding: 3px 10px; }
     .stage { height: 44vh; min-height: 300px; } .bar .src { font-size: 11px; } .top h1 { font-size: 19px; }
-    .stage.two .panel.alt { display: none; } .stage.two[data-view="alt"] .panel.main { display: none; } .stage.two[data-view="alt"] .panel.alt { display: block; }
     .big { font-size: 84px; right: 12px; } .nextup { top: 74px; left: 12px; font-size: 13px; padding: 2px 10px; }
     .mmap { width: 62px; left: 8px; bottom: 26px; }
     .pip { width: 46%; right: 10px; bottom: 56px; border-radius: 14px; } .fsb { right: 10px; bottom: 10px; height: 36px; font-size: 13px; padding: 0 12px 0 9px; }
@@ -157,4 +178,5 @@
     .tg { height: 36px; font-size: 13px; padding: 0 11px 0 8px; }
     .bar h2 { font-size: 27px; } .cb { min-width: 46px; height: 46px; padding: 0 10px; font-size: 14px; border-radius: 16px; } .cb.main { width: 64px; height: 64px; }
   }
+  @media (max-width: 360px) { .eyes button { padding: 0 7px; } }
   @media (prefers-reduced-motion: reduce) { .tempo span.on { transform: none; } }

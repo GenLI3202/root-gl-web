@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/training/runtime/follow-42a07cfe30.css">
+<link rel="stylesheet" href="/training/runtime/follow-4b4e12bc30.css">
 
 <div class="wrap" data-lang="zh">
   <div class="top">
@@ -16,16 +16,22 @@
       <button class="cb main" id="play" aria-label="开始">▶</button>
       <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
     </div>
+    <div class="eyes" id="eyes" role="group" aria-label="视角" data-ta="视角">
+      <span class="seg"><button data-eye="iso" aria-pressed="false">45°</button><button data-eye="front" aria-pressed="false">正面</button><button data-eye="side" aria-pressed="false">侧面</button><button data-eye="back" aria-pressed="false">背面</button></span>
+      <button class="eb" id="eye0" aria-label="复位，回到默认角度" title="复位，回到默认角度" data-t="复位" data-ta="复位，回到默认角度">复位</button>
+      <button class="eb" id="split" aria-pressed="false" data-t="双视角">双视角</button>
+    </div>
     <div class="ctl opts">
       <button class="tg" id="snd" aria-pressed="true" data-t="声音">声音</button>
       <button class="tg" id="mist" aria-pressed="false" data-t="易错点">易错点</button>
       <button class="tg" id="crit" aria-pressed="false" data-t="小捣乱">小捣乱</button>
     </div>
   </div>
-  <div class="tabs" id="tabs"><button data-v="main" aria-pressed="true" data-t="45° 俯视">45° 俯视</button><button data-v="alt" aria-pressed="false" data-t="另一面">另一面</button></div>
-  <div class="stage" id="stage" data-view="main" data-paused="已暂停">
-    <div class="panel main"><svg id="v0" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l0">从上方 45° 看</span></div>
-    <div class="panel alt"><svg id="v1" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" id="l1"></span></div>
+  <div class="stage" id="stage" data-paused="已暂停">
+    <div class="panel main" tabindex="0" role="application" aria-label=""><svg id="v0" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l0" aria-hidden="true"></span></div>
+    <div class="panel alt" tabindex="0" role="application" aria-label="" hidden><svg id="v1" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l1" aria-hidden="true"></span></div>
+    <span id="hint" data-t="左右拖动换角度" hidden>左右拖动换角度</span>
+    <span class="sr" id="eyesay" aria-live="polite"></span>
     <span class="stick phase" id="phase" data-t="预览">预览</span>
     <div class="rep" id="rep"></div>
     <div class="big" id="secs"></div>
@@ -87,4 +93,4 @@
 </div>
 
 <script type="application/json" id="follow-session">{"id": "HOOP_LAND", "key": "follow-hoop-land-progress", "theme": "落地刹车", "label": "专项·篮球", "items": [{"ex": "single_leg_calf_raise", "sets": 2, "reps": 12, "tempo": "3/1/2"}, {"ex": "wall_sit", "sets": 3, "hold": 40}, {"ex": "single_leg_touchdown", "sets": 2, "reps": 8, "tempo": "3/2/1"}, {"ex": "skater_hop", "sets": 2, "reps": 8, "tempo": "explosive"}, {"ex": "squat_jump", "sets": 2, "reps": 6, "tempo": "explosive"}, {"ex": "side_plank", "sets": 2, "hold": 30}]}</script>
-<script src="/training/runtime/follow-6b810f404b.js" defer></script>
+<script src="/training/runtime/follow-b89b7a3920.js" defer></script>
