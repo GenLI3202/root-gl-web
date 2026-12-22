@@ -1,6 +1,5 @@
 ---
-import TrainingLayout from "@/layouts/TrainingLayout.astro";
-import Bi from "@/components/Bi.astro";
+import TrainingFollow from "@/components/TrainingFollow.astro";
 import { ALL_SESSIONS } from "@/data/training-sessions";
 
 /**
@@ -12,8 +11,6 @@ import { ALL_SESSIONS } from "@/data/training-sessions";
  * shares the room's choice (see TrainingLayout). Each set that runs to its end and the end of the
  * session go into the browser-local training log (training-log.ts), unless the visitor paused it.
  */
-const APPS = import.meta.glob<string>("/src/training/*.html", { query: "?raw", import: "default", eager: true });
-
 export function getStaticPaths() {
   return ALL_SESSIONS.filter((s) => s.href).map((s) => ({
     params: { session: s.href!.split("/").filter(Boolean).pop() },
@@ -22,79 +19,6 @@ export function getStaticPaths() {
 }
 
 const { session } = Astro.props;
-const slug = session.href!.split("/").filter(Boolean).pop();
-const app = APPS[`/src/training/${slug}.html`];
-if (!app) throw new Error(`missing src/training/${slug}.html for ${session.id}`);
 ---
 
-<TrainingLayout
-  title={{
-    zh: `${session.name.zh} · 训练室`,
-    en: `${session.name.en} · Training room`,
-    de: `${session.name.de} · Trainingsraum`,
-  }}
->
-  <a class="to-room" href="/training/">← <Bi text={{ zh: "选主题", en: "All themes", de: "Alle Themen" }} /></a>
-  <Fragment set:html={app} />
-  <p class="log-note">
-    <Bi
-      text={{
-        zh: "做完的每一组会记进这个浏览器里的训练日志，不上传，也不离开这台设备。",
-        en: "Each set you finish goes into a training log kept in this browser. Nothing is uploaded or leaves this device.",
-        de: "Jeder fertige Satz landet in einem Trainingstagebuch in diesem Browser. Nichts wird hochgeladen oder verlässt dieses Gerät.",
-      }}
-    />
-    <a href="/training/log/"><Bi text={{ zh: "看日志 →", en: "See the log →", de: "Zum Tagebuch →" }} /></a>
-  </p>
-</TrainingLayout>
-
-<script>
-  import { readLog, readLogOff, recordDone, recordSet, writeLog } from "@/data/training-log";
-
-  interface SetDetail {
-    session: string;
-    ex: string;
-    set: number;
-  }
-
-  window.addEventListener("follow-set", (e) => {
-    const d = (e as CustomEvent<SetDetail>).detail;
-    if (!d || readLogOff()) return;
-    writeLog(recordSet(readLog(), d.session, d.ex, d.set, Date.now()));
-  });
-  window.addEventListener("follow-done", (e) => {
-    const d = (e as CustomEvent<{ session: string }>).detail;
-    if (!d || readLogOff()) return;
-    writeLog(recordDone(readLog(), d.session, Date.now()));
-  });
-</script>
-
-<style>
-  .log-note {
-    max-width: 60rem;
-    margin: 1rem auto 1.5rem;
-    padding: 0 max(16px, env(safe-area-inset-left, 0px));
-    color: var(--train-muted);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  .log-note a {
-    color: var(--train-ink);
-    font-weight: 800;
-  }
-
-  .to-room {
-    display: inline-block;
-    margin: 12px 0 0 max(16px, env(safe-area-inset-left, 0px));
-    color: var(--train-ink);
-    font-family: var(--font-hand);
-    font-size: 1.35rem;
-    font-weight: 700;
-    text-decoration: none;
-  }
-
-  .to-room:hover {
-    text-decoration: underline wavy;
-  }
-</style>
+<TrainingFollow session={session} back={session.back} />

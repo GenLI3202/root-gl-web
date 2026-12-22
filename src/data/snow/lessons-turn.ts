@@ -1,0 +1,763 @@
+import type { SnowLesson } from "./types";
+import { t } from "./text";
+
+/** Changing edges: one turn each way, the caught edge, then one turn into the next */
+export const TURN_LESSONS: SnowLesson[] = [
+  {
+    id: "turn-heel",
+    level: "turn",
+    title: t(
+      "换刃：前刃到后刃",
+      "First turn: toe edge to heel edge",
+      "Erste Kurve: von der Zehen- auf die Fersenkante",
+    ),
+    lead: t(
+      "从前刃斜着滑出去，让板头朝山下，再坐到后刃上停住。多数人先学会这一边。",
+      "Traverse on your toe edge, let the nose drop downhill, then sit onto your heel edge and stop. Most people get this side first.",
+      "Auf der Zehenkante schräg fahren, die Nose talwärts lassen, dann auf die Fersenkante setzen und anhalten. Diese Seite gelingt den meisten zuerst.",
+    ),
+    parts: [
+      {
+        scene: "turn_heel",
+        steps: [
+          {
+            id: "cross",
+            name: t("前刃斜滑", "Traverse on the toe edge", "Schrägfahrt auf der Zehenkante"),
+            text: t(
+              "面朝山上，用前刃往{左|右}边斜着滑，速度慢，姿势稳。",
+              "Facing uphill, traverse slowly to your {left|right} on the toe edge, nice and steady.",
+              "Mit Blick zum Berg langsam auf der Zehenkante nach {links|rechts} fahren, ruhig und stabil.",
+            ),
+          },
+          {
+            id: "look",
+            name: t("先看山下", "Look down the hill", "Ins Tal schauen"),
+            text: t(
+              "回头看过没人，再把头转向山下。肩膀打开一点，重心移到{左|右}脚。",
+              "Check that nobody is coming, then turn your head downhill. Open your shoulders a little and move onto your {left|right} foot.",
+              "Prüfen, dass niemand kommt, dann den Kopf talwärts drehen. Schultern etwas öffnen, Gewicht auf den {linken|rechten} Fuß.",
+            ),
+          },
+          {
+            id: "flat",
+            name: t("放平，板头往下掉", "Go flat, the nose drops", "Flach stellen, die Nose fällt"),
+            text: t(
+              "身体升高一点，{左|右}脚跟放下来，板放平，板头自己会找滚落线。",
+              "Rise a little, let your {left|right} heel down until the board is flat, and the nose finds the fall line by itself.",
+              "Etwas aufrichten, die {linke|rechte} Ferse senken, bis das Brett flach liegt. Die Nose findet die Falllinie von selbst.",
+            ),
+          },
+          {
+            id: "wait",
+            name: t("等一下", "Wait", "Abwarten"),
+            text: t(
+              "板直直朝山下的这一秒最想逃，别逃，站在{左|右}脚上，等板头过了滚落线。",
+              "This one second straight downhill is when you want to bail out. Don't. Stand on your {left|right} foot and wait for the nose to pass the fall line.",
+              "In dieser einen Sekunde geradeaus willst du abbrechen. Tu es nicht. Bleib auf dem {linken|rechten} Fuß, bis die Nose über die Falllinie ist.",
+            ),
+          },
+          {
+            id: "edge",
+            name: t("坐到后刃上", "Sit onto the heel edge", "Auf die Fersenkante setzen"),
+            text: t(
+              "过了滚落线再立刃：先勾{左|右}脚尖，再勾{右|左}脚尖，屁股往后坐，像坐高脚凳。",
+              "Only past the fall line do you tip the board: {left|right} toes up, then {right|left} toes up, and sit back as if onto a bar stool.",
+              "Erst nach der Falllinie aufkanten: {linke|rechte} Zehen hoch, dann {rechte|linke} Zehen hoch, und hinsetzen wie auf einen Barhocker.",
+            ),
+          },
+          {
+            id: "finish",
+            name: t("横过来，停", "Across the hill, stop", "Quer stellen, anhalten"),
+            text: t(
+              "眼睛看{左|右}边，让板一直转到横在坡上，变成后刃推坡，停住。",
+              "Look to your {left|right} and let the board come all the way across the hill until you are in a heel-edge sideslip. Stop.",
+              "Nach {links|rechts} schauen und das Brett ganz quer kommen lassen, bis du auf der Fersenkante rutschst. Anhalten.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "rush",
+            name: t("刃立早了", "Edge too early", "Zu früh aufgekantet"),
+            look: t(
+              "板还横着就想坐后刃，山下的后刃先咬住雪，人往后拍下去。",
+              "The board is still across the hill when you sit onto the heel edge. That is the downhill edge: it bites and slams you over backwards.",
+              "Das Brett steht noch quer, und du setzt dich schon auf die Fersenkante. Das ist die Talkante: Sie greift und wirft dich nach hinten.",
+            ),
+            fix: t(
+              "心里念：平、等、等、坐。板头朝下了再立刃。",
+              "Say it to yourself: flat, wait, wait, sit. Tip the board only once the nose points down.",
+              "Sag es dir vor: flach, warten, warten, setzen. Erst aufkanten, wenn die Nose nach unten zeigt.",
+            ),
+          },
+          {
+            id: "back",
+            name: t("重心靠后", "Leaning back", "Rücklage"),
+            look: t(
+              "一害怕就往后脚躲，板头翘起来，板不转弯，直直冲下去，越来越快。",
+              "Fear pulls you onto the back foot. The nose lifts, the board will not turn and runs straight down, faster and faster.",
+              "Aus Angst gehst du auf den hinteren Fuß. Die Nose hebt sich, das Brett dreht nicht und fährt immer schneller geradeaus.",
+            ),
+            fix: t(
+              "前手往板头上方伸，胸口对着前膝。越怕越要站在前脚上。",
+              "Reach your front hand out over the nose, chest above your front knee. The more it scares you, the more you stand on the front foot.",
+              "Vordere Hand über die Nose strecken, Brust über das vordere Knie. Je mehr Angst, desto mehr auf den vorderen Fuß.",
+            ),
+          },
+          {
+            id: "waist",
+            name: t(
+              "弯腰，不是坐下去",
+              "Bending over instead of sitting",
+              "Vorbeugen statt hinsetzen",
+            ),
+            look: t(
+              "上身折向前，腿是直的，后刃抖着打滑，最后坐到地上。",
+              "Your upper body folds forward over straight legs, the heel edge chatters and you end up on your seat.",
+              "Der Oberkörper klappt nach vorn, die Beine sind gestreckt, die Fersenkante rattert und du sitzt am Ende im Schnee.",
+            ),
+            fix: t(
+              "胸口抬起来，弯膝盖。能看见远处，姿势就对了。",
+              "Lift your chest and bend your knees. If you can see far ahead, you are in the right shape.",
+              "Brust hoch und Knie beugen. Wenn du weit nach vorn siehst, stimmt die Haltung.",
+            ),
+          },
+        ],
+      },
+    ],
+    points: [
+      t(
+        "顺序是：看、放平、等、立刃、转完。",
+        "The order: look, flat, wait, edge, finish.",
+        "Die Reihenfolge: schauen, flach, warten, kanten, fertig drehen.",
+      ),
+      t(
+        "新刃要在板头过了滚落线以后才立。这一条能避开换刃时最典型的那种反刃。",
+        "Set the new edge only after the nose has passed the fall line. This rule prevents the typical caught edge in a turn.",
+        "Die neue Kante erst setzen, wenn die Nose über die Falllinie ist. Diese Regel verhindert den typischen Verkanter beim Kurvenfahren.",
+      ),
+      t(
+        "前脚先动，后脚跟着。",
+        "The front foot moves first, the rear foot follows.",
+        "Der vordere Fuß arbeitet zuerst, der hintere folgt.",
+      ),
+      t(
+        "转的是膝盖和髋，肩膀只跟着走一点。",
+        "Turn from your knees and hips. The shoulders only follow a little.",
+        "Gedreht wird aus Knien und Hüfte. Die Schultern gehen nur wenig mit.",
+      ),
+    ],
+    drill: [
+      t(
+        "先脱了板，在平地上把整个弯走一遍，嘴里念步骤。",
+        "Without the board, walk the whole turn on the flat and say the steps aloud.",
+        "Geh die ganze Kurve ohne Brett im Flachen ab und sprich die Schritte mit.",
+      ),
+      t(
+        "一次只做一个弯，停稳，再想下一个。这一边先做十个。",
+        "One turn at a time: stop, think, then the next. Ten on this side first.",
+        "Immer nur eine Kurve: anhalten, überlegen, dann die nächste. Erst zehn auf dieser Seite.",
+      ),
+      t(
+        "选你闭着眼都能推坡的缓坡，不要在更陡的地方试。",
+        "Use a slope where sideslipping is already easy, not a steeper one.",
+        "Nimm einen Hang, auf dem Seitrutschen schon leicht ist, keinen steileren.",
+      ),
+    ],
+    pass: [
+      t(
+        "连着五个弯都能自己停住",
+        "Five turns in a row, each stopped on your own",
+        "Fünf Kurven hintereinander, jede selbst angehalten",
+      ),
+      t(
+        "板朝山下的时候没有往后躲",
+        "You no longer lean back when the board points downhill",
+        "Du weichst nicht mehr nach hinten aus, wenn das Brett talwärts zeigt",
+      ),
+    ],
+    safety: [
+      t(
+        "转弯前先回头看山上。转起来以后，后刃弯那一侧的背后是盲区。",
+        "Look uphill before you turn. Once turning onto your heels, you cannot see behind your back.",
+        "Vor der Kurve nach oben schauen. In der Fersenkurve siehst du nicht, was hinter deinem Rücken ist.",
+      ),
+      t(
+        "下面要有一大片空地或平地。",
+        "Have a wide, empty area or a flat run-out below you.",
+        "Unter dir sollte viel freier Platz oder ein flacher Auslauf sein.",
+      ),
+    ],
+    src: ["CASI", "NZSIA-cturn", "DSLV-blue", "nakaguchi-2002"],
+  },
+  {
+    id: "turn-toe",
+    level: "turn",
+    title: t(
+      "换刃：后刃到前刃",
+      "First turn: heel edge to toe edge",
+      "Erste Kurve: von der Fersen- auf die Zehenkante",
+    ),
+    lead: t(
+      "从后刃斜滑出去，板头朝下，再压到前刃上，面朝山上停住。",
+      "Traverse on your heel edge, let the nose drop, then press onto your toe edge and stop facing uphill.",
+      "Auf der Fersenkante schräg fahren, die Nose talwärts lassen, dann auf die Zehenkante drücken und mit Blick zum Berg anhalten.",
+    ),
+    parts: [
+      {
+        scene: "turn_toe",
+        steps: [
+          {
+            id: "cross",
+            name: t("后刃斜滑", "Traverse on the heel edge", "Schrägfahrt auf der Fersenkante"),
+            text: t(
+              "面朝山下，用后刃往{左|右}边斜着滑。",
+              "Facing downhill, traverse to your {left|right} on the heel edge.",
+              "Mit Blick ins Tal auf der Fersenkante nach {links|rechts} fahren.",
+            ),
+          },
+          {
+            id: "look",
+            name: t("看弯里面", "Look into the turn", "In die Kurve schauen"),
+            text: t(
+              "看过山上没人，头转向山下，再往{右|左}看，重心移到{左|右}脚。",
+              "Check uphill, then look down the hill and on toward your {right|left}, and move onto your {left|right} foot.",
+              "Nach oben schauen, dann talwärts und weiter nach {rechts|links}, Gewicht auf den {linken|rechten} Fuß.",
+            ),
+          },
+          {
+            id: "flat",
+            name: t("脚尖放平", "Toes down to flat", "Zehen senken, flach"),
+            text: t(
+              "身体升高一点，{左|右}脚尖放下来，板放平，板头开始朝下。",
+              "Rise a little and lower your {left|right} toes until the board is flat and the nose starts to drop.",
+              "Etwas aufrichten, die {linken|rechten} Zehen senken, bis das Brett flach liegt und die Nose nach unten geht.",
+            ),
+          },
+          {
+            id: "wait",
+            name: t("等一下", "Wait", "Abwarten"),
+            text: t(
+              "板直着朝下时别急着踮脚，等板头过了滚落线。",
+              "While the board runs straight, don't rush onto your toes. Wait for the nose to pass the fall line.",
+              "Solange das Brett geradeaus läuft, nicht hastig auf die Zehen gehen. Warten, bis die Nose über die Falllinie ist.",
+            ),
+          },
+          {
+            id: "edge",
+            name: t("膝盖压向前刃", "Press onto the toe edge", "Auf die Zehenkante drücken"),
+            text: t(
+              "先{左|右}膝，再{右|左}膝，往脚尖方向压，胫骨顶住鞋舌，髋往前送。",
+              "{Left|Right} knee first, then the {right|left}: press them over your toes, shins into the tongues, hips forward.",
+              "Erst das {linke|rechte}, dann das {rechte|linke} Knie über die Zehen drücken, Schienbeine an die Zunge, Hüfte nach vorn.",
+            ),
+          },
+          {
+            id: "finish",
+            name: t("转到面朝山上", "Finish facing uphill", "Bis zum Blick bergauf drehen"),
+            text: t(
+              "眼睛看{左|右}边（前脚那侧），让板转到横在坡上，变成前刃推坡，停住。",
+              "Look over your {left|right} shoulder, the front one, and let the board come across the hill until you are in a toe-edge sideslip. Stop.",
+              "Über die vordere Schulter nach {links|rechts} schauen und das Brett quer kommen lassen, bis du auf der Zehenkante rutschst. Anhalten.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "rush",
+            name: t("刃立早了", "Edge too early", "Zu früh aufgekantet"),
+            look: t(
+              "板头还没朝下就踮脚，山下的前刃咬住雪，人往前扑出去。",
+              "You rise onto your toes before the nose points down. The downhill toe edge bites and throws you forward.",
+              "Du gehst auf die Zehen, bevor die Nose nach unten zeigt. Die talseitige Zehenkante greift und wirft dich nach vorn.",
+            ),
+            fix: t(
+              "多等半拍。板直着滑一小段是正常的，不是失控。",
+              "Wait half a beat longer. Running straight for a moment is normal, not a loss of control.",
+              "Einen halben Moment länger warten. Ein kurzes Stück geradeaus ist normal, kein Kontrollverlust.",
+            ),
+          },
+          {
+            id: "back",
+            name: t("重心靠后", "Leaning back", "Rücklage"),
+            look: t(
+              "后坐以后板头发飘，前刃压不下去，弯永远转不完。",
+              "Sitting back makes the nose float. You cannot press the toe edge and the turn never ends.",
+              "In Rücklage schwimmt die Nose, die Zehenkante bekommt keinen Druck, die Kurve hört nicht auf.",
+            ),
+            fix: t(
+              "起弯前先把髋移到前脚上方，再放平。",
+              "Move your hips over the front foot before you flatten the board.",
+              "Erst die Hüfte über den vorderen Fuß bringen, dann das Brett flach stellen.",
+            ),
+          },
+          {
+            id: "twist",
+            name: t("扭上身硬拧", "Wrenching with the shoulders", "Mit dem Oberkörper reißen"),
+            look: t(
+              "先往反方向蓄力，再把肩膀甩过去。板先不动，然后一下子甩过头，刹不住。",
+              "You wind up the wrong way and fling your shoulders round. Nothing happens, then the board whips too far and skids out.",
+              "Du holst zur falschen Seite aus und schleuderst die Schultern herum. Erst passiert nichts, dann schlägt das Brett zu weit herum.",
+            ),
+            fix: t(
+              "手放在板头板尾上方别动，用前膝去带。慢慢转，数三下。",
+              "Keep your hands still over nose and tail and lead with your front knee. Turn slowly: count to three.",
+              "Hände ruhig über Nose und Tail lassen, das vordere Knie führt. Langsam drehen und bis drei zählen.",
+            ),
+          },
+        ],
+      },
+    ],
+    points: [
+      t(
+        "和前刃到后刃是同一个顺序：看、放平、等、立刃、转完。",
+        "The same order as before: look, flat, wait, edge, finish.",
+        "Dieselbe Reihenfolge wie vorher: schauen, flach, warten, kanten, fertig drehen.",
+      ),
+      t(
+        "压的是膝盖和胫骨，不是弯腰去够雪。",
+        "Press with knees and shins. Don't bend down toward the snow.",
+        "Drück mit Knien und Schienbeinen, statt dich zum Schnee zu beugen.",
+      ),
+      t(
+        "转完时你是面朝山上的，所以头要继续往前进方向看。",
+        "You finish facing uphill, so keep turning your head toward where you travel.",
+        "Am Ende schaust du zum Berg, also dreh den Kopf weiter in Fahrtrichtung.",
+      ),
+    ],
+    drill: [
+      t(
+        "还是一次一个弯，停稳。这一边也做十个。",
+        "Again one turn at a time, stopping each time. Ten on this side as well.",
+        "Wieder eine Kurve nach der anderen, jedes Mal anhalten. Auch hier zehn.",
+      ),
+      t(
+        "哪边更差，就多练哪边，别只滑顺的那边。",
+        "Practise your weaker side more, not the one that feels good.",
+        "Übe die schwächere Seite mehr, nicht die, die sich gut anfühlt.",
+      ),
+    ],
+    pass: [
+      t(
+        "两个方向的弯都能做，也都能停住",
+        "You can turn both ways and stop after each",
+        "Du kannst in beide Richtungen drehen und danach anhalten",
+      ),
+      t(
+        "说得出为什么要等板头过了滚落线",
+        "You can explain why you wait for the nose to pass the fall line",
+        "Du kannst erklären, warum du wartest, bis die Nose über die Falllinie ist",
+      ),
+    ],
+    safety: [
+      t(
+        "转弯占的地方比落叶飘大，先确认左右和山上都空着。",
+        "A turn needs more room than a falling leaf. Check that both sides and the hill above are clear.",
+        "Eine Kurve braucht mehr Platz als das fallende Blatt. Prüf, ob beide Seiten und der Hang über dir frei sind.",
+      ),
+    ],
+    src: ["CASI", "NZSIA-cturn", "DSLV-blue"],
+  },
+  {
+    id: "edge-catch",
+    level: "turn",
+    title: t(
+      "反刃：为什么摔，怎么躲开",
+      "Caught edges: why, and how to avoid them",
+      "Verkanten: warum es passiert und wie du es vermeidest",
+    ),
+    lead: t(
+      "反刃（卡刃，edge catch）不是运气不好，是一条能记住的规律。",
+      "A caught edge is not bad luck. It follows one rule, and you can learn it.",
+      "Verkanten ist kein Pech. Es folgt einer Regel, und die kannst du dir merken.",
+    ),
+    parts: [
+      {
+        scene: "slip_toe",
+        name: t("前刃时反刃", "From the toe edge", "Von der Zehenkante"),
+        steps: [
+          {
+            id: "stand",
+            name: t("脚跟抬着", "Heels up", "Fersen hoch"),
+            text: t(
+              "板横着往身后滑，山下是后刃，它必须离开雪面。",
+              "The board slides sideways behind you. The heel edge is downhill, so it has to stay off the snow.",
+              "Das Brett rutscht seitlich hinter dir. Talseitig ist die Fersenkante, sie muss vom Schnee weg bleiben.",
+            ),
+          },
+          {
+            id: "ease",
+            name: t("只放一点", "Release a little", "Nur wenig nachgeben"),
+            text: t(
+              "想快就少立一点刃，永远留着几度。",
+              "Want to go faster? Reduce the angle, but always keep a few degrees.",
+              "Schneller? Den Winkel verkleinern, aber immer ein paar Grad behalten.",
+            ),
+          },
+          {
+            id: "press",
+            name: t("不对劲就压膝", "Feels wrong? Press", "Komisches Gefühl? Drücken"),
+            text: t(
+              "一感觉板发飘，马上压膝盖，把前刃立回去。",
+              "The moment the board feels loose, press your knees and bring the toe edge back.",
+              "Sobald sich das Brett schwammig anfühlt, Knie drücken und die Zehenkante zurückholen.",
+            ),
+          },
+          {
+            id: "stop",
+            name: t("停稳再说", "Stop first", "Erst anhalten"),
+            text: t(
+              "停住，重新站好，再继续。",
+              "Stop, find your stance, then go on.",
+              "Anhalten, Haltung finden, dann weiter.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "flat",
+            name: t(
+              "后刃碰雪，往后拍",
+              "Heel edge touches, slammed backwards",
+              "Fersenkante greift, Sturz nach hinten",
+            ),
+            look: t(
+              "看板下那条蓝线：它在山下，一碰到雪，板停、人不停，后脑勺先到。",
+              "Watch the blue line under the board: it is the downhill edge. When it touches, the board stops and you don't, and your head arrives first.",
+              "Achte auf die blaue Linie unter dem Brett: Das ist die Talkante. Berührt sie den Schnee, stoppt das Brett, du nicht, und dein Kopf ist zuerst unten.",
+            ),
+            fix: t(
+              "脚跟永远留几度。来不及了就收下巴、抱胸，别往后伸手。",
+              "Keep your heels a few degrees up, always. If it is too late, tuck your chin and hug your chest; never reach back.",
+              "Fersen immer ein paar Grad oben lassen. Ist es zu spät: Kinn zur Brust, Arme an den Körper, nie nach hinten greifen.",
+            ),
+          },
+        ],
+      },
+      {
+        scene: "slip_heel",
+        name: t("后刃时反刃", "From the heel edge", "Von der Fersenkante"),
+        steps: [
+          {
+            id: "stand",
+            name: t("脚尖抬着", "Toes up", "Zehen hoch"),
+            text: t(
+              "面朝山下，山下是前刃，脚尖那侧必须离开雪面。",
+              "Facing downhill, the toe edge is below you, so the toe side stays off the snow.",
+              "Mit Blick ins Tal liegt die Zehenkante unten, also bleibt die Zehenseite vom Schnee weg.",
+            ),
+          },
+          {
+            id: "ease",
+            name: t("只放一点", "Release a little", "Nur wenig nachgeben"),
+            text: t(
+              "脚尖放低是为了滑，不是为了放平。",
+              "Lower your toes to slide, not to go flat.",
+              "Die Zehen senkst du zum Rutschen, nicht zum Flachstellen.",
+            ),
+          },
+          {
+            id: "press",
+            name: t("不对劲就勾脚尖", "Feels wrong? Toes up", "Komisches Gefühl? Zehen hoch"),
+            text: t(
+              "先勾脚尖再想别的。",
+              "Toes up first, think later.",
+              "Erst die Zehen hoch, dann nachdenken.",
+            ),
+          },
+          {
+            id: "stop",
+            name: t("停稳再说", "Stop first", "Erst anhalten"),
+            text: t(
+              "停住，重新站好，再继续。",
+              "Stop, find your stance, then go on.",
+              "Anhalten, Haltung finden, dann weiter.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "flat",
+            name: t(
+              "前刃碰雪，往前扑",
+              "Toe edge touches, thrown forward",
+              "Zehenkante greift, Sturz nach vorn",
+            ),
+            look: t(
+              "橙色的前刃在山下，一碰到雪，人就往山下扑出去。",
+              "The orange toe edge is downhill. When it touches, you are thrown down the hill.",
+              "Die orange Zehenkante liegt talseitig. Berührt sie den Schnee, wirft es dich den Hang hinunter.",
+            ),
+            fix: t(
+              "脚尖永远留几度。扑出去时弯膝、握拳、前臂着地。",
+              "Keep your toes a few degrees up. If you do go, bend your knees, make fists and land on your forearms.",
+              "Zehen immer ein paar Grad oben lassen. Wenn es dich wirft: Knie beugen, Fäuste machen, auf den Unterarmen landen.",
+            ),
+          },
+        ],
+      },
+    ],
+    points: [
+      t(
+        "规律只有一句：板横着滑的时候，山下那条刃不能碰雪。",
+        "There is one rule: while the board slides sideways, the downhill edge must not touch the snow.",
+        "Es gibt nur eine Regel: Solange das Brett seitlich rutscht, darf die Talkante den Schnee nicht berühren.",
+      ),
+      t(
+        "板顺着自己的方向跑时很难反刃；稍微一横着漂，漂过去那一侧的刃就可能挂住（在坡上就是山下那条刃）。所以越是平地越要留意。",
+        "A board running straight along its own length hardly ever catches. The moment it drifts sideways, the edge on the side it is drifting toward can bite (on a slope, the downhill edge), so stay alert, especially on flat ground.",
+        "Ein Brett, das genau in Längsrichtung läuft, verkantet kaum. Sobald es seitlich driftet, kann die Kante auf der Seite greifen, zu der es driftet (am Hang die Talkante), also gerade im Flachen aufmerksam bleiben.",
+      ),
+      t(
+        "所以换刃的时机是板头朝山下、顺着自己的方向跑的那一刻。",
+        "So the moment to change edges is when the nose points downhill and the board runs along its own length.",
+        "Der richtige Moment für den Kantenwechsel ist also, wenn die Nose talwärts zeigt und das Brett in Längsrichtung läuft.",
+      ),
+    ],
+    blocks: [
+      {
+        title: t("最容易反刃的四个时候", "Four moments when it happens", "Vier typische Momente"),
+        rows: [
+          {
+            head: t("缓坡和平路", "Gentle and flat ground", "Flache Stellen"),
+            body: t(
+              "坡越缓，山下那条刃离雪越近，脚踝稍一松就碰上。越平越要想着留几度，或者干脆让板直着走。",
+              "The gentler the slope, the less room there is before the lower edge touches. Keep a few degrees, or let the board run straight.",
+              "Je flacher der Hang, desto weniger Spielraum hat die Talkante. Ein paar Grad behalten oder das Brett geradeaus laufen lassen.",
+            ),
+          },
+          {
+            head: t("换刃太早", "Changing edges too early", "Zu früher Kantenwechsel"),
+            body: t(
+              "板还横着，新刃就下去了。",
+              "The board is still across the hill when the new edge goes down.",
+              "Das Brett steht noch quer, die neue Kante ist schon unten.",
+            ),
+          },
+          {
+            head: t("换刃太晚", "Changing edges too late", "Zu später Kantenwechsel"),
+            body: t(
+              "板已经转过去了，旧刃还压着，它变成了山下那条。",
+              "The board has already come round while you still stand on the old edge, which is now the downhill one.",
+              "Das Brett ist schon herum, du stehst aber noch auf der alten Kante, und die liegt jetzt talseitig.",
+            ),
+          },
+          {
+            head: t("累了、走神", "Tired or distracted", "Müde oder abgelenkt"),
+            body: t(
+              "停下来看风景、快到缆车站时最容易放松脚踝。",
+              "Ankles go slack when you admire the view or roll up to the lift.",
+              "Beim Blick in die Landschaft oder kurz vor dem Lift werden die Sprunggelenke schlaff.",
+            ),
+          },
+        ],
+      },
+    ],
+    drill: [
+      t(
+        "站着不动，慢慢把刃放到快平，再立回去，记住“快到了”的感觉。",
+        "Standing still, ease the edge until it is almost flat, then bring it back. Learn what “almost” feels like.",
+        "Im Stehen die Kante fast flach stellen und wieder aufkanten. Merk dir, wie sich „fast“ anfühlt.",
+      ),
+      t(
+        "用很慢的速度推坡，全程保持同一个小角度。",
+        "Sideslip very slowly and hold one small angle the whole way.",
+        "Sehr langsam seitrutschen und durchgehend denselben kleinen Winkel halten.",
+      ),
+    ],
+    pass: [
+      t(
+        "随时说得出哪条刃在山下",
+        "At any moment you can say which edge is downhill",
+        "Du weißt jederzeit, welche Kante talseitig ist",
+      ),
+      t(
+        "慢速推坡时能一直留着几度",
+        "You keep a few degrees even when slipping slowly",
+        "Du behältst auch beim langsamen Rutschen ein paar Grad",
+      ),
+    ],
+    safety: [
+      t(
+        "红边画面是错误示范，专门用来认出它，不要照着练。",
+        "Pictures with a red frame show the mistake so you can recognise it. Never practise it.",
+        "Bilder mit rotem Rahmen zeigen den Fehler, damit du ihn erkennst. Bitte nicht nachmachen.",
+      ),
+      t(
+        "反刃摔完别急着起来。脖子疼、手脚发麻或没力：别动，叫救援。手腕很疼或变形：别活动它，去看医生。撞了头：当天停。",
+        "Don't jump up after a caught edge. Neck pain, tingling or weakness: stay still and call for help. A wrist that hurts badly or looks bent: don't try it out, get it seen. Hit your head? Stop for the day.",
+        "Nach einem Verkanter nicht aufspringen. Nackenschmerzen, Kribbeln oder Schwäche: liegen bleiben, Hilfe rufen. Starke Schmerzen oder Fehlstellung am Handgelenk: nicht bewegen, zum Arzt. Kopf gestoßen: Schluss für heute.",
+      ),
+    ],
+    src: ["nakaguchi-2002", "NZSIA-heel", "NZSIA-toe", "DSLV-blue", "CASI"],
+  },
+  {
+    id: "link",
+    level: "turn",
+    title: t("连续转弯", "Linking turns", "Kurven verbinden"),
+    lead: t(
+      "一个弯的结尾，就是下一个弯的开头。连起来，你就会滑单板了。",
+      "The end of one turn is the start of the next. Link them and you can snowboard.",
+      "Das Ende der einen Kurve ist der Anfang der nächsten. Verbinde sie, und du kannst snowboarden.",
+    ),
+    parts: [
+      {
+        scene: "link",
+        steps: [
+          {
+            id: "rise",
+            name: t("升起来，放平", "Rise, go flat", "Aufrichten, flach stellen"),
+            text: t(
+              "弯快结束时腿伸开一点，人升高，板自然变平，板头开始往下掉。",
+              "As a turn ends, stretch your legs a little. You rise, the board goes flat and the nose starts to drop.",
+              "Am Ende der Kurve die Beine etwas strecken. Du kommst hoch, das Brett wird flach, die Nose geht nach unten.",
+            ),
+          },
+          {
+            id: "toe",
+            name: t("压前刃，转过去", "Press the toe edge", "Zehenkante drücken"),
+            text: t(
+              "过了滚落线再压膝盖，慢慢蹲低，让弯转圆。",
+              "Past the fall line, press your knees and sink slowly to round out the turn.",
+              "Nach der Falllinie die Knie drücken und langsam tiefer gehen, damit die Kurve rund wird.",
+            ),
+          },
+          {
+            id: "cross",
+            name: t(
+              "横穿一小段，再升起来",
+              "Cross a little, rise again",
+              "Kurz queren, wieder hoch",
+            ),
+            text: t(
+              "觉得快就多横一会儿，速度下来了再开始下一个弯。",
+              "Going fast? Stay across the hill a little longer and start the next turn once you have slowed.",
+              "Zu schnell? Etwas länger queren und die nächste Kurve erst beginnen, wenn du langsamer bist.",
+            ),
+          },
+          {
+            id: "heel",
+            name: t("坐后刃，转回来", "Sit onto the heel edge", "Auf die Fersenkante setzen"),
+            text: t(
+              "同样等过了滚落线，再往后坐，转到横着。",
+              "Again wait for the fall line, then sit back and bring the board across.",
+              "Wieder die Falllinie abwarten, dann hinsetzen und das Brett quer bringen.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "straight",
+            name: t("弯没转完就换", "Turns cut short", "Kurven nicht zu Ende gefahren"),
+            look: t(
+              "板头一直差不多朝着山下，每个弯都在加速，几个弯以后就收不住了。",
+              "The nose never really leaves the fall line. Every turn adds speed, and after a few you cannot hold it.",
+              "Die Nose bleibt fast in der Falllinie. Jede Kurve macht dich schneller, bis du es nicht mehr halten kannst.",
+            ),
+            fix: t(
+              "把板转到横在坡上再起下一个弯。速度是靠转圆来管的，不是靠刹。",
+              "Bring the board across the hill before you start the next turn. Round turns control speed, not braking.",
+              "Bring das Brett quer zum Hang, bevor die nächste Kurve kommt. Das Tempo regelst du mit runden Kurven, nicht mit Bremsen.",
+            ),
+          },
+          {
+            id: "stiff",
+            name: t("腿一直是直的", "Legs stay straight", "Beine bleiben gestreckt"),
+            look: t(
+              "人不升也不降，换刃时没有轻的那一下，板显得很笨。",
+              "You neither rise nor sink, so the board is never light at the edge change and feels heavy.",
+              "Du gehst weder hoch noch tief, das Brett wird beim Kantenwechsel nie leicht und fühlt sich träge an.",
+            ),
+            fix: t(
+              "嘴里念“高、低、高、低”：换刃时高，弯里面低。",
+              "Say “tall, low, tall, low”: tall as you change edges, low in the turn.",
+              "Sag „hoch, tief, hoch, tief“: hoch beim Kantenwechsel, tief in der Kurve.",
+            ),
+          },
+          {
+            id: "twist",
+            name: t(
+              "每个弯都甩肩膀",
+              "Shoulders swinging every turn",
+              "Schultern schwingen in jeder Kurve",
+            ),
+            look: t(
+              "上身来回拧，板总是慢半拍，弯又急又短。",
+              "The upper body winds back and forth, the board lags behind and the turns get jerky.",
+              "Der Oberkörper dreht hin und her, das Brett hinkt hinterher, die Kurven werden ruckig.",
+            ),
+            fix: t(
+              "想象两只手端着一个托盘，托盘不晃。",
+              "Imagine carrying a tray in both hands. The tray stays level.",
+              "Stell dir vor, du trägst ein Tablett. Es bleibt ruhig.",
+            ),
+          },
+        ],
+      },
+    ],
+    points: [
+      t(
+        "节奏是高、低、高、低：换刃时站高，弯里面蹲低。",
+        "The rhythm is tall, low, tall, low: tall at the edge change, low in the turn.",
+        "Der Rhythmus ist hoch, tief, hoch, tief: hoch beim Kantenwechsel, tief in der Kurve.",
+      ),
+      t(
+        "每个弯都转到横着，再开始下一个。",
+        "Finish every turn across the hill before you start the next.",
+        "Jede Kurve quer zum Hang beenden, dann erst die nächste beginnen.",
+      ),
+      t(
+        "眼睛永远看下一个弯，不看板。",
+        "Always look at the next turn, never at the board.",
+        "Schau immer zur nächsten Kurve, nie aufs Brett.",
+      ),
+      t(
+        "快了就把弯画大画圆，多横一会儿。",
+        "Too fast? Make the turn bigger and rounder and stay across longer.",
+        "Zu schnell? Größere, rundere Kurven fahren und länger queren.",
+      ),
+    ],
+    drill: [
+      t(
+        "两个弯一组：左一个，右一个，停。五组。",
+        "In pairs: one each way, then stop. Five times.",
+        "Immer zwei: eine je Seite, dann anhalten. Fünfmal.",
+      ),
+      t(
+        "再加到四个一组，中间的横穿一次比一次短。",
+        "Then four in a row, with a shorter traverse between them each time.",
+        "Dann vier am Stück, die Querfahrt dazwischen jedes Mal kürzer.",
+      ),
+      t(
+        "最后整段坡不停，每个弯数一样的拍子。",
+        "Finally the whole slope without stopping, every turn to the same count.",
+        "Zum Schluss den ganzen Hang ohne Pause, jede Kurve im gleichen Takt.",
+      ),
+    ],
+    pass: [
+      t(
+        "绿道或最缓的蓝道上，连着十个弯，速度不越来越快",
+        "Ten linked turns on a green or very easy blue without speeding up",
+        "Zehn verbundene Kurven auf einer grünen oder ganz leichten blauen Piste, ohne schneller zu werden",
+      ),
+      t(
+        "随时能在一个弯里停下来",
+        "You can stop within any turn",
+        "Du kannst in jeder Kurve anhalten",
+      ),
+    ],
+    safety: [
+      t(
+        "连着转的时候会忘了看山上。每停一次，先看再起步。",
+        "When turns flow, you forget to look uphill. Look every time you set off again.",
+        "Im Fluss vergisst man, nach oben zu schauen. Vor jedem Losfahren erst schauen.",
+      ),
+      t(
+        "大腿发抖就收工，累的时候最容易反刃。",
+        "Thighs shaking? Call it a day. A tired ankle lets the edge drop.",
+        "Zittern die Oberschenkel, ist Feierabend. Müde Sprunggelenke lassen die Kante sinken.",
+      ),
+    ],
+    src: ["CASI", "NZSIA-link", "DSLV-blue"],
+  },
+];

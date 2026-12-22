@@ -37,6 +37,8 @@ export interface TrainingSession {
   sports: TrainingSport[];
   areas: TrainingArea[];
   href?: string;
+  /** where the page's back link goes, when it is not the room */
+  back?: { href: string; text: TrainingText };
 }
 
 /** One choice in the room's picker: a sport or a body area, with a line on what its sessions do */
@@ -97,9 +99,9 @@ export const VENUES: TrainingVenue[] = [
 ];
 
 /** The open venues with sessions, as the room's picker choices */
-export const SPORT_FILTERS: TrainingFilter<TrainingSport>[] = VENUES.filter(
-  (v) => v.open,
-).map(({ key, name, note }) => ({ key, name, note }));
+export const SPORT_FILTERS: TrainingFilter<TrainingSport>[] = VENUES.filter((v) => v.open).map(
+  ({ key, name, note }) => ({ key, name, note }),
+);
 
 export const AREA_FILTERS: TrainingFilter<TrainingArea>[] = [
   {
@@ -185,7 +187,11 @@ const EX = {
   rdl: { zh: "罗马尼亚硬拉", en: "Romanian deadlift", de: "Rumänisches Kreuzheben" },
   squatJump: { zh: "深蹲跳", en: "Squat jump", de: "Kniebeugensprung" },
   splitJump: { zh: "分腿跳", en: "Split jump", de: "Split Jump" },
-  splitSquat: { zh: "后脚抬高分腿蹲", en: "Rear-foot-elevated split squat", de: "Bulgarische Kniebeuge" },
+  splitSquat: {
+    zh: "后脚抬高分腿蹲",
+    en: "Rear-foot-elevated split squat",
+    de: "Bulgarische Kniebeuge",
+  },
   climber: { zh: "登山者", en: "Mountain climber", de: "Bergsteiger" },
   plankRow: { zh: "平板哑铃划船", en: "Plank row", de: "Plank-Rudern" },
   cobra: { zh: "俯卧眼镜蛇", en: "Prone cobra", de: "Kobra in Bauchlage" },
@@ -208,7 +214,11 @@ const EX = {
   hollow: { zh: "空心支撑", en: "Hollow hold", de: "Hollow Hold" },
   deadBug: { zh: "死虫式", en: "Dead bug", de: "Dead Bug" },
   benchPress: { zh: "杠铃卧推", en: "Barbell bench press", de: "Langhantel-Bankdrücken" },
-  inclineDb: { zh: "上斜哑铃卧推", en: "Incline dumbbell press", de: "Schrägbankdrücken mit Kurzhanteln" },
+  inclineDb: {
+    zh: "上斜哑铃卧推",
+    en: "Incline dumbbell press",
+    de: "Schrägbankdrücken mit Kurzhanteln",
+  },
   dip: { zh: "双杠臂屈伸", en: "Dip", de: "Dips am Barren" },
   cableFly: { zh: "绳索夹胸", en: "Cable fly", de: "Fliegende am Kabelzug" },
   barbellRow: { zh: "杠铃划船", en: "Barbell row", de: "Langhantel-Rudern" },
@@ -221,18 +231,34 @@ const EX = {
   barbellCurl: { zh: "杠铃弯举", en: "Barbell curl", de: "Langhantel-Curl" },
   pushdown: { zh: "绳索下压", en: "Triceps pushdown", de: "Trizepsdrücken am Kabelzug" },
   hammerCurl: { zh: "锤式弯举", en: "Hammer curl", de: "Hammer Curl" },
-  overheadExt: { zh: "哑铃过头臂屈伸", en: "Overhead triceps extension", de: "Kurzhantel-Trizepsstrecken über Kopf" },
+  overheadExt: {
+    zh: "哑铃过头臂屈伸",
+    en: "Overhead triceps extension",
+    de: "Kurzhantel-Trizepsstrecken über Kopf",
+  },
   backSquat: { zh: "杠铃深蹲", en: "Back squat", de: "Langhantel-Kniebeuge" },
   hipThrust: { zh: "杠铃臀推", en: "Hip thrust", de: "Hip Thrust mit Langhantel" },
-  walkingLunge: { zh: "哑铃行进弓步", en: "Walking lunge", de: "Kurzhantel-Ausfallschritt im Gehen" },
+  walkingLunge: {
+    zh: "哑铃行进弓步",
+    en: "Walking lunge",
+    de: "Kurzhantel-Ausfallschritt im Gehen",
+  },
   deadlift: { zh: "硬拉", en: "Deadlift", de: "Kreuzheben" },
-  barbellRdl: { zh: "杠铃罗马尼亚硬拉", en: "Barbell Romanian deadlift", de: "Rumänisches Kreuzheben mit Langhantel" },
+  barbellRdl: {
+    zh: "杠铃罗马尼亚硬拉",
+    en: "Barbell Romanian deadlift",
+    de: "Rumänisches Kreuzheben mit Langhantel",
+  },
   backExt: { zh: "山羊挺身", en: "Back extension", de: "Rückenstrecken (45°)" },
   pullThrough: { zh: "绳索髋屈伸", en: "Cable pull-through", de: "Pull-through am Kabelzug" },
   abWheel: { zh: "健腹轮", en: "Ab wheel rollout", de: "Bauchroller" },
   cableCrunch: { zh: "绳索卷腹", en: "Cable crunch", de: "Kniender Crunch am Kabelzug" },
   cableChop: { zh: "绳索伐木", en: "Cable woodchop", de: "Wood Chop am Kabelzug" },
-  standCalf: { zh: "杠铃站姿提踵", en: "Standing calf raise", de: "Stehendes Wadenheben mit Langhantel" },
+  standCalf: {
+    zh: "杠铃站姿提踵",
+    en: "Standing calf raise",
+    de: "Stehendes Wadenheben mit Langhantel",
+  },
   seatedCalf: { zh: "坐姿提踵", en: "Seated calf raise", de: "Sitzendes Wadenheben" },
   farmer: { zh: "农夫行走", en: "Farmer carry", de: "Farmer's Walk" },
   reverseCurl: { zh: "反握弯举", en: "Reverse curl", de: "Reverse Curl" },
@@ -247,16 +273,32 @@ const EX = {
   bound: { zh: "单腿跨跳", en: "Single-leg bound", de: "Einbeiniger Bound" },
   tuckJump: { zh: "团身跳", en: "Tuck jump", de: "Hocksprung" },
   spanishSquat: { zh: "西班牙蹲", en: "Spanish squat", de: "Spanische Kniebeuge" },
-  slantSquat: { zh: "斜板单腿蹲", en: "Slant-board squat", de: "Einbeinige Kniebeuge auf dem Schrägbrett" },
+  slantSquat: {
+    zh: "斜板单腿蹲",
+    en: "Slant-board squat",
+    de: "Einbeinige Kniebeuge auf dem Schrägbrett",
+  },
   nordic: { zh: "北欧腿弯举", en: "Nordic curl", de: "Nordic Curl" },
-  bentKneeCalf: { zh: "屈膝提踵", en: "Bent-knee calf raise", de: "Wadenheben mit gebeugten Knien" },
+  bentKneeCalf: {
+    zh: "屈膝提踵",
+    en: "Bent-knee calf raise",
+    de: "Wadenheben mit gebeugten Knien",
+  },
   tibRaise: { zh: "胫骨前肌抬", en: "Tibialis raise", de: "Schienbeinheben" },
   decelLunge: { zh: "急停弓步", en: "Deceleration lunge", de: "Abbrems-Ausfallschritt" },
   defSlide: { zh: "防守滑步", en: "Defensive slide", de: "Defensiver Seitwärtsschritt" },
   crossover: { zh: "交叉步启动", en: "Crossover start", de: "Start mit Kreuzschritt" },
-  halfKneelStart: { zh: "半跪启动", en: "Half-kneeling start", de: "Start aus dem halben Kniestand" },
+  halfKneelStart: {
+    zh: "半跪启动",
+    en: "Half-kneeling start",
+    de: "Start aus dem halben Kniestand",
+  },
   pallof: { zh: "帕洛夫推", en: "Pallof press", de: "Pallof Press" },
-  ballThrow: { zh: "药球转体砸墙", en: "Med-ball rotational throw", de: "Medizinball-Rotationswurf an die Wand" },
+  ballThrow: {
+    zh: "药球转体砸墙",
+    en: "Med-ball rotational throw",
+    de: "Medizinball-Rotationswurf an die Wand",
+  },
   suitcase: { zh: "单侧负重行走", en: "Suitcase carry", de: "Suitcase Carry" },
   activeHang: { zh: "主动悬挂", en: "Active hang", de: "Aktiver Hang" },
   scapPull: { zh: "肩胛引体", en: "Scapular pull-up", de: "Schulterblatt-Klimmzug" },
@@ -276,7 +318,11 @@ const EX = {
   deepSquat: { zh: "深蹲开髋", en: "Deep squat pry", de: "Tiefe Hocke mit Hüftöffnung" },
   hip9090: { zh: "90/90 髋转换", en: "90/90 hip switch", de: "90/90-Hüftwechsel" },
   cossack: { zh: "哥萨克蹲", en: "Cossack squat", de: "Cossack Squat" },
-  pistol: { zh: "辅助单腿蹲", en: "Assisted single-leg squat", de: "Unterstützte Einbein-Kniebeuge" },
+  pistol: {
+    zh: "辅助单腿蹲",
+    en: "Assisted single-leg squat",
+    de: "Unterstützte Einbein-Kniebeuge",
+  },
   highStep: { zh: "高抬腿上台阶", en: "High step-up", de: "Hoher Step-up" },
 } satisfies Record<string, TrainingText>;
 
@@ -284,7 +330,11 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
   {
     id: "AA_light",
     name: { zh: "地板唤醒", en: "Floor wake-up", de: "Aufwecken am Boden" },
-    plan: { zh: "解剖适应 · 轻量", en: "Anatomical adaptation · light", de: "Anatomische Anpassung · leicht" },
+    plan: {
+      zh: "解剖适应 · 轻量",
+      en: "Anatomical adaptation · light",
+      de: "Anatomische Anpassung · leicht",
+    },
     minutes: 20,
     level: 1,
     focus: [
@@ -313,7 +363,11 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
   {
     id: "AA_heavy",
     name: { zh: "全身打地基", en: "Full-body foundation", de: "Ganzkörper-Grundlage" },
-    plan: { zh: "解剖适应 · 全身", en: "Anatomical adaptation · full body", de: "Anatomische Anpassung · Ganzkörper" },
+    plan: {
+      zh: "解剖适应 · 全身",
+      en: "Anatomical adaptation · full body",
+      de: "Anatomische Anpassung · Ganzkörper",
+    },
     minutes: 28,
     level: 2,
     focus: [
@@ -395,7 +449,11 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
   {
     id: "PW_heavy",
     name: { zh: "弹簧腿", en: "Spring legs", de: "Federbeine" },
-    plan: { zh: "爆发力 · 跳跃 + 力量", en: "Power · jumps + strength", de: "Schnellkraft · Sprünge + Kraft" },
+    plan: {
+      zh: "爆发力 · 跳跃 + 力量",
+      en: "Power · jumps + strength",
+      de: "Schnellkraft · Sprünge + Kraft",
+    },
     minutes: 30,
     level: 4,
     focus: [
@@ -460,7 +518,15 @@ export const FOCUS_SESSIONS: TrainingSession[] = [
       { zh: "核心耐力", en: "Core endurance", de: "Rumpfausdauer" },
     ],
     gear: DUMBBELL,
-    exercises: [EX.curlUp, EX.sidePlank, EX.birdDog, EX.plankRow, EX.chop, EX.reverseCrunch, EX.cobra],
+    exercises: [
+      EX.curlUp,
+      EX.sidePlank,
+      EX.birdDog,
+      EX.plankRow,
+      EX.chop,
+      EX.reverseCrunch,
+      EX.cobra,
+    ],
     sports: ["cycling", "bouldering"],
     areas: ["core"],
     href: "/training/focus-core/",
@@ -548,7 +614,15 @@ export const SPORT_SESSIONS: TrainingSession[] = [
       { zh: "肩部保养", en: "Shoulder care", de: "Schulterpflege" },
     ],
     gear: DUMBBELL,
-    exercises: [EX.pushup, EX.press, EX.yRaise, EX.extRot, EX.pushupPlus, EX.wristCurl, EX.fingerExt],
+    exercises: [
+      EX.pushup,
+      EX.press,
+      EX.yRaise,
+      EX.extRot,
+      EX.pushupPlus,
+      EX.wristCurl,
+      EX.fingerExt,
+    ],
     sports: ["bouldering"],
     areas: ["shoulder"],
     href: "/training/rock-push/",
@@ -564,7 +638,15 @@ export const SPORT_SESSIONS: TrainingSession[] = [
       { zh: "勾脚后链", en: "Heel-hook chain", de: "Heel-Hook-Kette" },
     ],
     gear: DUMBBELL,
-    exercises: [EX.hollow, EX.deadBug, EX.reverseCrunch, EX.sidePlank, EX.plankRow, EX.hamCurl, EX.sideLunge],
+    exercises: [
+      EX.hollow,
+      EX.deadBug,
+      EX.reverseCrunch,
+      EX.sidePlank,
+      EX.plankRow,
+      EX.hamCurl,
+      EX.sideLunge,
+    ],
     sports: ["bouldering"],
     areas: ["core"],
     href: "/training/rock-tension/",
@@ -643,7 +725,11 @@ export const ROCK_GYM_SESSIONS: TrainingSession[] = [
   {
     id: "ROCK_LEGS",
     name: { zh: "高脚开髋", en: "High feet, open hips", de: "Füße hoch, Hüfte öffnen" },
-    plan: { zh: "岩馆 · 髋腿", en: "Climbing gym · hips & legs", de: "Kletterhalle · Hüfte und Beine" },
+    plan: {
+      zh: "岩馆 · 髋腿",
+      en: "Climbing gym · hips & legs",
+      de: "Kletterhalle · Hüfte und Beine",
+    },
     minutes: 18,
     level: 2,
     focus: [
@@ -706,7 +792,14 @@ export const COURT_SESSIONS: TrainingSession[] = [
       { zh: "腘绳肌", en: "Hamstrings", de: "hintere Oberschenkelmuskeln" },
     ],
     gear: { zh: "弹力带 · 斜板", en: "Band · slant board", de: "Widerstandsband · Schrägbrett" },
-    exercises: [EX.spanishSquat, EX.slantSquat, EX.nordic, EX.wallSit, EX.bentKneeCalf, EX.tibRaise],
+    exercises: [
+      EX.spanishSquat,
+      EX.slantSquat,
+      EX.nordic,
+      EX.wallSit,
+      EX.bentKneeCalf,
+      EX.tibRaise,
+    ],
     sports: ["basketball"],
     areas: ["legs"],
     href: "/training/court-knee/",
@@ -714,7 +807,11 @@ export const COURT_SESSIONS: TrainingSession[] = [
   {
     id: "COURT_CUT",
     name: { zh: "第一步", en: "First step", de: "Erster Schritt" },
-    plan: { zh: "球场 · 变向", en: "Court · change of direction", de: "Basketballplatz · Richtungswechsel" },
+    plan: {
+      zh: "球场 · 变向",
+      en: "Court · change of direction",
+      de: "Basketballplatz · Richtungswechsel",
+    },
     minutes: 18,
     level: 3,
     focus: [
@@ -737,7 +834,11 @@ export const COURT_SESSIONS: TrainingSession[] = [
       { zh: "抗旋转", en: "Anti-rotation", de: "Anti-Rotation" },
       { zh: "转髋发力", en: "Hip-driven rotation", de: "Kraft aus der Hüftrotation" },
     ],
-    gear: { zh: "弹力带 · 药球 · 哑铃", en: "Band · med ball · dumbbell", de: "Widerstandsband · Medizinball · Kurzhantel" },
+    gear: {
+      zh: "弹力带 · 药球 · 哑铃",
+      en: "Band · med ball · dumbbell",
+      de: "Widerstandsband · Medizinball · Kurzhantel",
+    },
     exercises: [EX.pallof, EX.ballThrow, EX.suitcase, EX.sidePlank, EX.deadBug],
     sports: ["basketball"],
     areas: ["core"],
@@ -760,7 +861,11 @@ export const IRON_SESSIONS: TrainingSession[] = [
       { zh: "卧推", en: "Bench press", de: "Bankdrücken" },
       { zh: "胸大肌", en: "Chest", de: "großer Brustmuskel" },
     ],
-    gear: { zh: "杠铃 · 卧推凳 · 双杠", en: "Barbell · bench · dip bars", de: "Langhantel · Hantelbank · Barren" },
+    gear: {
+      zh: "杠铃 · 卧推凳 · 双杠",
+      en: "Barbell · bench · dip bars",
+      de: "Langhantel · Hantelbank · Barren",
+    },
     exercises: [EX.benchPress, EX.inclineDb, EX.dip, EX.cableFly],
     sports: ["iron"],
     areas: ["shoulder"],
@@ -808,7 +913,11 @@ export const IRON_SESSIONS: TrainingSession[] = [
       { zh: "肱二头肌", en: "Biceps", de: "Bizeps" },
       { zh: "肱三头肌", en: "Triceps", de: "Trizeps" },
     ],
-    gear: { zh: "杠铃 · 哑铃 · 绳索", en: "Barbell · dumbbells · cable", de: "Langhantel · Kurzhanteln · Kabelzug" },
+    gear: {
+      zh: "杠铃 · 哑铃 · 绳索",
+      en: "Barbell · dumbbells · cable",
+      de: "Langhantel · Kurzhanteln · Kabelzug",
+    },
     exercises: [EX.barbellCurl, EX.pushdown, EX.hammerCurl, EX.overheadExt],
     sports: ["iron"],
     areas: ["shoulder"],
@@ -824,7 +933,11 @@ export const IRON_SESSIONS: TrainingSession[] = [
       { zh: "深蹲", en: "Squat", de: "Kniebeuge" },
       { zh: "臀推", en: "Hip thrust", de: "Hip Thrust" },
     ],
-    gear: { zh: "杠铃 · 深蹲架 · 卧推凳", en: "Barbell · rack · bench", de: "Langhantel · Kniebeugenständer · Hantelbank" },
+    gear: {
+      zh: "杠铃 · 深蹲架 · 卧推凳",
+      en: "Barbell · rack · bench",
+      de: "Langhantel · Kniebeugenständer · Hantelbank",
+    },
     exercises: [EX.backSquat, EX.hipThrust, EX.walkingLunge, EX.goblet],
     sports: ["iron"],
     areas: ["legs", "hips"],
@@ -840,7 +953,11 @@ export const IRON_SESSIONS: TrainingSession[] = [
       { zh: "硬拉", en: "Deadlift", de: "Kreuzheben" },
       { zh: "腘绳肌", en: "Hamstrings", de: "hintere Oberschenkelmuskeln" },
     ],
-    gear: { zh: "杠铃 · 罗马椅 · 绳索", en: "Barbell · back-extension bench · cable", de: "Langhantel · Hyperextension-Bank · Kabelzug" },
+    gear: {
+      zh: "杠铃 · 罗马椅 · 绳索",
+      en: "Barbell · back-extension bench · cable",
+      de: "Langhantel · Hyperextension-Bank · Kabelzug",
+    },
     exercises: [EX.deadlift, EX.barbellRdl, EX.backExt, EX.pullThrough],
     sports: ["iron"],
     areas: ["back", "hips"],
@@ -865,20 +982,96 @@ export const IRON_SESSIONS: TrainingSession[] = [
   {
     id: "IRON_CALVES",
     name: { zh: "小腿与前臂", en: "Calves and forearms", de: "Waden und Unterarme" },
-    plan: { zh: "铁馆 · 小腿前臂", en: "Iron gym · calves, forearms", de: "Kraftraum · Waden, Unterarme" },
+    plan: {
+      zh: "铁馆 · 小腿前臂",
+      en: "Iron gym · calves, forearms",
+      de: "Kraftraum · Waden, Unterarme",
+    },
     minutes: 20,
     level: 2,
     focus: [
       { zh: "小腿", en: "Calves", de: "Waden" },
       { zh: "握力", en: "Grip", de: "Griffkraft" },
     ],
-    gear: { zh: "杠铃 · 深蹲架 · 哑铃", en: "Barbell · rack · dumbbells", de: "Langhantel · Kniebeugenständer · Kurzhanteln" },
+    gear: {
+      zh: "杠铃 · 深蹲架 · 哑铃",
+      en: "Barbell · rack · dumbbells",
+      de: "Langhantel · Kniebeugenständer · Kurzhanteln",
+    },
     exercises: [EX.standCalf, EX.seatedCalf, EX.farmer, EX.reverseCurl, EX.ironWristCurl],
     sports: ["iron"],
     areas: ["legs"],
     href: "/training/iron-calves/",
   },
 ];
+
+/**
+ * The snow school's warm-up, beside the slope in snowboard boots. It is reached from the run
+ * (/training/snow/), not from the room, so the room does not list it. Mirrors SNOW_WARMUP.
+ */
+export const SNOW_WARMUP_SESSION: TrainingSession = {
+  id: "SNOW_WARMUP",
+  name: { zh: "上雪之前", en: "Before the snow", de: "Vor dem Schnee" },
+  plan: { zh: "雪场 · 热身", en: "Snow school · warm-up", de: "Snowboardschule · Aufwärmen" },
+  minutes: 8,
+  level: 1,
+  focus: [{ zh: "全身热起来", en: "Whole body, moving", de: "Ganzer Körper in Bewegung" }],
+  gear: {
+    zh: "徒手，穿着雪鞋就能做",
+    en: "No kit, snowboard boots on",
+    de: "Ohne Geräte, in Snowboardschuhen",
+  },
+  exercises: [
+    { zh: "高抬腿踏步", en: "High-knee march", de: "Kniehebemarsch" },
+    { zh: "手臂画圈", en: "Arm circles", de: "Armkreisen" },
+    { zh: "握拳转手腕", en: "Wrist circles", de: "Handgelenke kreisen" },
+    { zh: "站姿转体", en: "Stance rotation", de: "Rumpfdrehen im Boardstand" },
+    { zh: "前后摆腿", en: "Leg swings", de: "Beine schwingen" },
+    { zh: "提膝开髋", en: "Knee lift and open", de: "Knie heben und öffnen" },
+    { zh: "下蹲举手", en: "Squat to reach", de: "Kniebeuge mit Armheben" },
+    { zh: "左右移重心", en: "Weight shift", de: "Gewicht verlagern" },
+    { zh: "踮脚勾脚", en: "Toe and heel rocks", de: "Zehen-Fersen-Wippe" },
+    { zh: "小跳软着陆", en: "Soft hops", de: "Weiche kleine Sprünge" },
+  ],
+  sports: [],
+  areas: ["full"],
+  href: "/training/snow-warmup/",
+  back: { href: "/training/snow/", text: { zh: "雪道图", en: "The run", de: "Zur Piste" } },
+};
+
+/** Stretching after any sport, so it shows in every venue. Mirrors STRETCH. */
+export const STRETCH_SESSION: TrainingSession = {
+  id: "STRETCH",
+  name: { zh: "运动后拉伸", en: "Stretch after sport", de: "Dehnen nach dem Sport" },
+  plan: { zh: "通用 · 拉伸", en: "Any sport · stretching", de: "Für jeden Sport · Dehnen" },
+  minutes: 12,
+  level: 1,
+  focus: [
+    { zh: "腿和髋", en: "Legs and hips", de: "Beine und Hüfte" },
+    { zh: "背、胸和前臂", en: "Back, chest and forearms", de: "Rücken, Brust und Unterarme" },
+  ],
+  gear: { zh: "垫子 · 一面墙", en: "Mat · a wall", de: "Matte · eine Wand" },
+  exercises: [
+    { zh: "小腿拉伸", en: "Calf stretch", de: "Wadendehnung" },
+    { zh: "大腿前侧拉伸", en: "Quad stretch", de: "Dehnung Oberschenkel vorne" },
+    { zh: "站姿腿后侧拉伸", en: "Hamstring stretch", de: "Dehnung Oberschenkel hinten" },
+    { zh: "背后扣手扩胸", en: "Chest opener", de: "Brustöffner" },
+    { zh: "合掌压腕", en: "Prayer stretch", de: "Gebetsdehnung" },
+    { zh: "手背对压", en: "Reverse prayer stretch", de: "Umgekehrte Gebetsdehnung" },
+    {
+      zh: "半跪髋前侧拉伸",
+      en: "Kneeling hip flexor stretch",
+      de: "Hüftbeugerdehnung im Halbkniestand",
+    },
+    { zh: "婴儿式", en: "Child's pose", de: "Kindhaltung" },
+    { zh: "坐姿蝴蝶式", en: "Seated butterfly", de: "Schmetterlingssitz" },
+    { zh: "仰卧四字拉伸", en: "Figure-four stretch", de: "Vierer-Dehnung im Liegen" },
+    { zh: "仰卧扭转", en: "Lying twist", de: "Drehdehnung im Liegen" },
+  ],
+  sports: ["cycling", "bouldering", "basketball", "iron"],
+  areas: ["full"],
+  href: "/training/stretch/",
+};
 
 /** Every session of the room, in the order the unfiltered page lists them */
 export const ALL_SESSIONS: TrainingSession[] = [
@@ -888,4 +1081,11 @@ export const ALL_SESSIONS: TrainingSession[] = [
   ...IRON_SESSIONS,
   ...SPORT_SESSIONS,
   ...FOCUS_SESSIONS,
+  STRETCH_SESSION,
+  SNOW_WARMUP_SESSION,
 ];
+
+/** What the room itself lists: everything but the snow school's warm-up */
+export const ROOM_SESSIONS: TrainingSession[] = ALL_SESSIONS.filter(
+  (s) => s !== SNOW_WARMUP_SESSION,
+);

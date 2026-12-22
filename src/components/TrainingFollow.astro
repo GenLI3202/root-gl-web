@@ -1,0 +1,97 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import Bi from "@/components/Bi.astro";
+import type { TrainingSession, TrainingText } from "@/data/training-sessions";
+
+/**
+ * A follow-along page: the session's fragment on the shared, cached runtime, the way back and the
+ * note about the training log. Used by /training/<session>/ and, for the warm-up and the stretching,
+ * by their twins inside /training/snow/, which the snow school can keep on the device.
+ */
+interface Props {
+  session: TrainingSession;
+  back?: { href: string; text: TrainingText };
+}
+
+const APPS = import.meta.glob<string>("/src/training/*.html", { query: "?raw", import: "default", eager: true });
+const { session } = Astro.props;
+const slug = session.href!.split("/").filter(Boolean).pop();
+const back = Astro.props.back ?? {
+  href: "/training/",
+  text: { zh: "选主题", en: "All themes", de: "Alle Themen" },
+};
+const app = APPS[`/src/training/${slug}.html`];
+if (!app) throw new Error(`missing src/training/${slug}.html for ${session.id}`);
+---
+
+<TrainingLayout
+  title={{
+    zh: `${session.name.zh} · 训练室`,
+    en: `${session.name.en} · Training room`,
+    de: `${session.name.de} · Trainingsraum`,
+  }}
+>
+  <a class="to-room" href={back.href}>← <Bi text={back.text} /></a>
+  <Fragment set:html={app} />
+  <p class="log-note">
+    <Bi
+      text={{
+        zh: "做完的每一组会记进这个浏览器里的训练日志，不上传，也不离开这台设备。",
+        en: "Each set you finish goes into a training log kept in this browser. Nothing is uploaded or leaves this device.",
+        de: "Jeder fertige Satz landet in einem Trainingstagebuch in diesem Browser. Nichts wird hochgeladen oder verlässt dieses Gerät.",
+      }}
+    />
+    <a href="/training/log/"><Bi text={{ zh: "看日志 →", en: "See the log →", de: "Zum Tagebuch →" }} /></a>
+  </p>
+</TrainingLayout>
+
+<script>
+  import { readLog, readLogOff, recordDone, recordSet, writeLog } from "@/data/training-log";
+
+  interface SetDetail {
+    session: string;
+    ex: string;
+    set: number;
+  }
+
+  window.addEventListener("follow-set", (e) => {
+    const d = (e as CustomEvent<SetDetail>).detail;
+    if (!d || readLogOff()) return;
+    writeLog(recordSet(readLog(), d.session, d.ex, d.set, Date.now()));
+  });
+  window.addEventListener("follow-done", (e) => {
+    const d = (e as CustomEvent<{ session: string }>).detail;
+    if (!d || readLogOff()) return;
+    writeLog(recordDone(readLog(), d.session, Date.now()));
+  });
+</script>
+
+<style>
+  .log-note {
+    max-width: 60rem;
+    margin: 1rem auto 1.5rem;
+    padding: 0 max(16px, env(safe-area-inset-left, 0px));
+    color: var(--train-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .log-note a {
+    color: var(--train-ink);
+    font-weight: 800;
+  }
+
+  .to-room {
+    display: inline-block;
+    margin: 12px 0 0 max(16px, env(safe-area-inset-left, 0px));
+    color: var(--train-ink);
+    font-family: var(--font-hand);
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .to-room:hover {
+    text-decoration: underline wavy;
+  }
+</style>

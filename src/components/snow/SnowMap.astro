@@ -1,0 +1,510 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { lessonHref, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { t } from "@/data/snow/text";
+import type { SnowText as Text } from "@/data/snow/types";
+import { STRETCH, WARMUP } from "@/data/snow/body";
+import SNOW from "@/training/snow.json";
+
+/**
+ * The course as a run down the mountain: from the lift station at the top, sign after sign, to the
+ * hut in the valley. The track swings from side to side like linked turns. What is ticked off, the
+ * next lesson and the way ahead come from this browser's progress (progress.ts); the script below
+ * marks them, so without it the map is a plain list of links.
+ */
+const pictures: Record<string, string> = SNOW.pictures;
+const groups = SNOW_LEVELS.map((level) => ({
+  level,
+  lessons: SNOW_LESSONS.map((lesson, i) => ({ lesson, i })).filter((x) => x.lesson.level === level.id),
+})).filter((g) => g.lessons.length > 0);
+
+/** one stop's piece of track: in at the middle, through the sign on its side, out at the middle */
+const bend = (left: boolean): string => {
+  const x = left ? 13 : 87;
+  return `M50 0C50 24 ${x} 22 ${x} 50S50 76 50 100`;
+};
+const STRAIGHT = "M50 0V100";
+const words: Record<string, Text> = {
+  start: t("缆车站", "Lift station", "Bergstation"),
+  hut: t("山下小屋", "The hut", "Die Hütte"),
+  here: t("你在这里", "You are here", "Du bist hier"),
+  warmup: t(
+    `每次上雪前：热身 ${WARMUP.minutes} 分钟`,
+    `Every time before you ride: ${WARMUP.minutes} min warm-up`,
+    `Vor jedem Fahren: ${WARMUP.minutes} min Aufwärmen`,
+  ),
+  stretch: t(
+    `滑完以后：拉伸 ${STRETCH.minutes} 分钟`,
+    `When you are done: ${STRETCH.minutes} min stretching`,
+    `Zum Schluss: ${STRETCH.minutes} min Dehnen`,
+  ),
+  gate: t("下一段之前", "Before the next part", "Vor dem nächsten Abschnitt"),
+};
+let side = 0;
+---
+
+<div class="map" data-map>
+  <div class="end">
+    <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="piste" d="M50 62V100" /><path class="snow" d="M50 62V100" />
+    </svg>
+    <svg class="station" viewBox="0 0 220 96" aria-hidden="true">
+      <path class="wire" d="M0 20L92 34M128 34L220 6" />
+      <path class="wall" d="M66 84V44L110 24L154 44V84Z" />
+      <path class="roof" d="M58 47L110 20L162 47L158 55L110 31L62 55Z" />
+      <path class="hole" d="M96 84V60H124V84Z" />
+      <g class="chair"><path d="M186 14V34" /><path class="seat" d="M174 34H198V46H174Z" /></g>
+    </svg>
+    <b><SnowText text={words.start} /></b>
+  </div>
+
+  {
+    groups.map(({ level, lessons }) => (
+      <section class="level" aria-labelledby={`lv-${level.id}`}>
+        <div class="banner">
+          <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
+          </svg>
+          <h2 id={`lv-${level.id}`}>
+            <SnowText text={level.name} />
+            <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}>
+              <span data-n>0</span>/{lessons.length}
+            </span>
+          </h2>
+        </div>
+        {level.id === "flat" && (
+          <div class="banner slim">
+            <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
+            </svg>
+            <a class="body" href={WARMUP.href}><SnowText text={words.warmup} /> →</a>
+          </div>
+        )}
+        <ol>
+          {lessons.map(({ lesson, i }) => {
+            const left = side++ % 2 === 0;
+            const picture = lesson.parts?.[0] && pictures[lesson.parts[0].scene];
+            return (
+              <li class:list={["stop", left ? "left" : "right"]} data-stop={lesson.id}>
+                <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="piste" d={bend(left)} />
+                  <path class="snow" d={bend(left)} />
+                  <path class:list={["track", left ? "heel" : "toe"]} d={bend(left)} />
+                </svg>
+                <a href={lessonHref(lesson.id)}>
+                  <span class="sign" aria-hidden="true">
+                    <span class="num">{i + 1}</span>
+                    <span class="ok">✓</span>
+                  </span>
+                  <span class="card">
+                    {picture && <img src={picture} alt="" width="200" height="200" loading="lazy" decoding="async" />}
+                    <span class="words">
+                      <span class="here"><SnowText text={words.here} /></span>
+                      <strong><SnowText text={lesson.title} /></strong>
+                      <span class="lead"><SnowText text={lesson.lead} /></span>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+        <div class="gate">
+          <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
+          </svg>
+          <p><b><SnowText text={words.gate} /></b> <SnowText text={level.gate} /></p>
+        </div>
+      </section>
+    ))
+  }
+
+  <div class="banner">
+    <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
+    </svg>
+    <a class="body" href={STRETCH.href}><SnowText text={words.stretch} /> →</a>
+  </div>
+  <div class="end">
+    <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path class="piste" d="M50 0V34" /><path class="snow" d="M50 0V34" />
+    </svg>
+    <svg class="station hut" viewBox="0 0 220 96" aria-hidden="true">
+      <path class="smoke" d="M142 20C136 12 148 8 142 0" />
+      <path class="wall" d="M70 86V52L110 28L150 52V86Z" />
+      <path class="roof" d="M60 56L110 24L134 39V26H146V47L160 56L155 63L110 35L65 63Z" />
+      <path class="hole" d="M82 86V64H102V86ZM114 64H136V76H114Z" />
+    </svg>
+    <b><SnowText text={words.hut} /></b>
+  </div>
+</div>
+
+<script>
+  import { SNOW_IDS } from "@/data/snow/course";
+  import { nextLesson, readProgress } from "@/data/snow/progress";
+
+  function paint(): void {
+    const p = readProgress(SNOW_IDS);
+    const next = nextLesson(p, SNOW_IDS);
+    document.querySelectorAll<HTMLElement>("[data-stop]").forEach((el) => {
+      const id = el.dataset.stop ?? "";
+      el.classList.toggle("done", p.done.includes(id));
+      el.classList.toggle("next", id === next);
+      const link = el.querySelector("a");
+      if (id === next) link?.setAttribute("aria-current", "step");
+      else link?.removeAttribute("aria-current");
+    });
+    document.querySelectorAll<HTMLElement>("[data-level]").forEach((el) => {
+      const ids = (el.dataset.level ?? "").split(" ");
+      const n = el.querySelector("[data-n]");
+      if (n) n.textContent = String(ids.filter((id) => p.done.includes(id)).length);
+    });
+  }
+
+  paint();
+  /* the browser's back button brings the page back as it was, and another tab may have ticked something */
+  window.addEventListener("pageshow", paint);
+  window.addEventListener("storage", paint);
+</script>
+
+<style>
+  .map {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    color: var(--snow-ink);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .run {
+    position: absolute;
+    inset: -1px 0;
+    width: 100%;
+    height: calc(100% + 2px);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .run path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: butt;
+  }
+
+  .piste {
+    stroke: var(--snow-ice);
+    stroke-width: 92px;
+  }
+
+  .snow {
+    stroke: var(--map-snow, #fff);
+    stroke-width: 78px;
+  }
+
+  .track {
+    stroke: var(--snow-muted);
+    stroke-width: 3px;
+    stroke-dasharray: 2 9;
+    stroke-linecap: round;
+  }
+
+  .stop.done .track {
+    stroke-width: 6px;
+    stroke-dasharray: none;
+  }
+
+  .stop.done .heel {
+    stroke: var(--snow-heel);
+  }
+
+  .stop.done .toe {
+    stroke: var(--snow-warm);
+  }
+
+  .stop,
+  .banner,
+  .gate,
+  .end {
+    position: relative;
+  }
+
+  .end {
+    display: grid;
+    justify-items: center;
+    padding: 0.4rem 0;
+    font-weight: 800;
+  }
+
+  .station {
+    position: relative;
+    width: 220px;
+    height: 96px;
+  }
+
+  .station path {
+    fill: none;
+    stroke: var(--snow-line);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .station .wall {
+    fill: var(--snow-card);
+  }
+
+  .station .roof {
+    fill: var(--snow-warm);
+  }
+
+  .station .hole {
+    fill: var(--snow-ice);
+  }
+
+  .station .seat {
+    fill: var(--snow-heel);
+  }
+
+  .end b {
+    position: relative;
+    padding: 0.1rem 0.8rem;
+    border-radius: 99px;
+    background: var(--snow-card);
+    font-size: 0.9rem;
+  }
+
+  .banner {
+    display: grid;
+    place-items: center;
+    padding: 1.1rem 0;
+  }
+
+  .banner h2 {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0.45rem 1.1rem;
+    border-radius: 14px;
+    background: var(--snow-press);
+    color: var(--snow-press-ink);
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+
+  .banner.slim {
+    padding: 0 0 0.6rem;
+  }
+
+  /* the two follow-along sessions beside the run: warm up before, stretch after */
+  .body {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    max-width: 88%;
+    padding: 0.4rem 1.2rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 16px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .body:hover {
+    background: var(--snow-ice);
+  }
+
+  .count {
+    font-size: 0.9rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+  }
+
+  .stop {
+    padding: 0.55rem 0;
+  }
+
+  .stop a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .stop.right a {
+    grid-template-columns: minmax(0, 1fr) 26%;
+  }
+
+  .right .sign {
+    order: 2;
+  }
+
+  .sign {
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border: 3px solid var(--snow-line);
+    border-radius: 50%;
+    background: var(--snow-card);
+    font-size: 1.25rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ok,
+  .done .num,
+  .here {
+    display: none;
+  }
+
+  .done .ok {
+    display: inline;
+  }
+
+  .done .sign {
+    background: var(--snow-ice);
+  }
+
+  .next .sign {
+    background: var(--snow-warm);
+    color: #13264a;
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--snow-warm) 28%, transparent);
+  }
+
+  .next .here {
+    display: block;
+    color: var(--snow-warm-ink);
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 84px;
+    padding: 0.5rem;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    background: var(--snow-card);
+    transition: transform 0.15s ease;
+  }
+
+  .card:not(:has(img)) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 1rem;
+  }
+
+  .next .card {
+    border-color: var(--snow-warm);
+  }
+
+  .card img {
+    width: 84px;
+    height: 84px;
+    border-radius: 14px;
+  }
+
+  .words {
+    display: grid;
+    gap: 0.1rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .words strong {
+    font-size: 1.08rem;
+    font-weight: 900;
+  }
+
+  .words .lead {
+    display: none;
+    color: var(--snow-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .stop a:hover .card {
+    transform: translateY(-2px);
+  }
+
+  .stop a:focus-visible {
+    outline: none;
+  }
+
+  .stop a:focus-visible .card {
+    outline: 3px dashed var(--snow-warm);
+    outline-offset: 3px;
+  }
+
+  .gate {
+    display: grid;
+    place-items: center;
+    padding: 1rem 0 0.4rem;
+  }
+
+  .gate p {
+    position: relative;
+    max-width: 30rem;
+    margin: 0;
+    padding: 0.7rem 1rem;
+    border: 2.5px dashed var(--snow-line);
+    border-radius: 16px;
+    background: var(--snow-paper);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .gate b {
+    display: block;
+    color: var(--snow-warm-ink);
+    font-size: 0.85rem;
+  }
+
+  :global(.snow-night) .map {
+    --map-snow: #2c4d80;
+  }
+
+  @media (max-width: 359px) {
+    .card {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .card img {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .words .lead {
+      display: block;
+    }
+
+    .stop {
+      padding: 0.8rem 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card {
+      transition: none;
+    }
+  }
+</style>

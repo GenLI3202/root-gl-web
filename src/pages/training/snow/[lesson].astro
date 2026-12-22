@@ -1,0 +1,629 @@
+---
+import SnowPage from "@/components/snow/SnowPage.astro";
+import SnowPlayer from "@/components/snow/SnowPlayer.astro";
+import SnowText from "@/components/snow/SnowText.astro";
+import { lessonHref, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { SNOW_REFS } from "@/data/snow/refs";
+import { t } from "@/data/snow/text";
+import type { SnowLesson } from "@/data/snow/types";
+
+/**
+ * One lesson of the snow school. The animation comes first; under it the steps, which run with it
+ * (a tap repeats one step), then the key points, the mistakes (each can be watched), how to
+ * practise and what it takes to go on. The tick at the end is kept in this browser.
+ */
+export function getStaticPaths() {
+  return SNOW_LESSONS.map((lesson, i) => ({ params: { lesson: lesson.id }, props: { lesson, i } }));
+}
+
+interface Props {
+  lesson: SnowLesson;
+  i: number;
+}
+
+const { lesson, i } = Astro.props;
+const level = SNOW_LEVELS.find((l) => l.id === lesson.level)!;
+const prev = SNOW_LESSONS[i - 1];
+const next = SNOW_LESSONS[i + 1];
+const parts = lesson.parts ?? [];
+/** the lessons before the first slope are about things to know, not moves */
+const indoors = lesson.level === "lodge";
+const wrongs = parts.flatMap((p) => p.mistakes.map((m) => ({ scene: p.scene, m })));
+const refs = lesson.src.map((id) => {
+  const ref = SNOW_REFS[id];
+  if (!ref) throw new Error(`${lesson.id}: no source ${id} in refs.ts`);
+  return ref;
+});
+const title = {
+  zh: `${lesson.title.zh} · 雪场`,
+  en: `${lesson.title.en} · Snow school`,
+  de: `${lesson.title.de} · Snowboardschule`,
+};
+---
+
+<SnowPage title={title} back={{ href: "/training/snow/", text: t("雪道图", "The run", "Zur Piste") }}>
+  <main class="lesson" data-lesson={lesson.id}>
+    <header class="head">
+      <p class="level"><SnowText text={level.name} /></p>
+      <h1><SnowText text={lesson.title} /></h1>
+      <p class="lead"><SnowText text={lesson.lead} /></p>
+    </header>
+
+    <div class:list={["top", { plain: !parts.length }]}>
+      {parts.length > 0 && <SnowPlayer lesson={lesson} />}
+      {
+        parts.length > 0 && (
+          <section class="steps" aria-labelledby="steps-h">
+            <h2 id="steps-h"><SnowText text={indoors ? t("一样一样看", "One by one", "Stück für Stück") : t("分解步骤", "Step by step", "Schritt für Schritt")} /></h2>
+            {parts.map((p, k) => (
+              <div data-part={p.scene} hidden={k > 0}>
+                {p.name && <h3 class="part-name"><SnowText text={p.name} /></h3>}
+                <ol>
+                  {p.steps.map((s, n) => (
+                    <li>
+                      <button type="button" class="step" data-beat={s.id} data-scene-of={p.scene} aria-pressed="false">
+                        <span class="n" aria-hidden="true">{n + 1}</span>
+                        <span class="step-body">
+                          <strong><SnowText text={s.name} /></strong>
+                          <span><SnowText text={s.text} /></span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+            <p class="tip">
+              <SnowText
+                text={t(
+                  "点一步，只重复这一步；再点一下，从头连着看。",
+                  "Tap a step to repeat just that one; tap again to watch it all.",
+                  "Tippe auf einen Schritt, um nur ihn zu wiederholen; noch einmal für den ganzen Ablauf.",
+                )}
+              />
+            </p>
+          </section>
+        )
+      }
+    </div>
+
+    {
+      lesson.points.length > 0 && (
+        <section class="card points" aria-labelledby="points-h">
+          <h2 id="points-h"><SnowText text={indoors ? t("记住这几条", "Remember", "Merk dir") : t("动作要领", "Key points", "Worauf es ankommt")} /></h2>
+          <ul>{lesson.points.map((p) => <li><SnowText text={p} /></li>)}</ul>
+        </section>
+      )
+    }
+
+    {
+      lesson.blocks?.map((b) => (
+        <section class="card block">
+          <h2><SnowText text={b.title} /></h2>
+          {b.text && <p><SnowText text={b.text} /></p>}
+          {b.rows && (
+            <dl>
+              {b.rows.map((r) => (
+                <div class="row">
+                  <dt>{r.mark && <i class="mark" style={`--mark: ${r.mark}`} aria-hidden="true" />}<SnowText text={r.head} /></dt>
+                  <dd><SnowText text={r.body} /></dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {b.items && <ul>{b.items.map((x) => <li><SnowText text={x} /></li>)}</ul>}
+        </section>
+      ))
+    }
+
+    {
+      wrongs.length > 0 && (
+        <section aria-labelledby="wrong-h">
+          <h2 id="wrong-h"><SnowText text={t("常见错误", "Common mistakes", "Häufige Fehler")} /></h2>
+          <div class="mistakes">
+            {wrongs.map(({ scene, m }) => (
+              <article class="card mistake">
+                <h3><SnowText text={m.name} /></h3>
+                <p><SnowText text={m.look} /></p>
+                <p class="fix"><b><SnowText text={t("改法", "Fix", "So geht’s")} /></b> <SnowText text={m.fix} /></p>
+                {m.id && (
+                  <button type="button" class="see" data-see={m.id} data-scene-of={scene} aria-pressed="false">
+                    <SnowText text={t("看错的样子", "Watch the mistake", "Fehler ansehen")} />
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <div class="pair">
+      {
+        lesson.drill && (
+          <section class="card" aria-labelledby="drill-h">
+            <h2 id="drill-h"><SnowText text={t("怎么练", "How to practise", "So übst du")} /></h2>
+            <ol class="plain">{lesson.drill.map((d) => <li><SnowText text={d} /></li>)}</ol>
+          </section>
+        )
+      }
+      <section class="card safety" aria-labelledby="safe-h">
+        <h2 id="safe-h"><SnowText text={t("注意安全", "Stay safe", "Sicherheit")} /></h2>
+        <ul>{lesson.safety.map((s) => <li><SnowText text={s} /></li>)}</ul>
+      </section>
+    </div>
+
+    <section class="card pass" aria-labelledby="pass-h">
+      <h2 id="pass-h"><SnowText text={t("做到这些，就去下一课", "Ready for the next lesson when", "Bereit für die nächste Lektion, wenn")} /></h2>
+      <ul>{lesson.pass.map((p) => <li><SnowText text={p} /></li>)}</ul>
+      <button type="button" class="done" data-done aria-pressed="false">
+        <span data-off><SnowText text={t("我做到了", "I can do this", "Das kann ich")} /></span>
+        <span data-on><SnowText text={t("✓ 已经做到，点一下取消", "✓ Done. Tap to undo", "✓ Geschafft. Tippen zum Zurücknehmen")} /></span>
+      </button>
+    </section>
+
+    <nav class="around" aria-label="Lessons">
+      {prev && <a href={lessonHref(prev.id)}>← <SnowText text={prev.title} /></a>}
+      {next && <a class="next" href={lessonHref(next.id)}><SnowText text={next.title} /> →</a>}
+    </nav>
+
+    <details class="src">
+      <summary><SnowText text={t("依据和参考", "Sources", "Quellen")} /></summary>
+      <ul>
+        {refs.map((r) => <li><a href={r.url} target="_blank" rel="noopener">{r.text}</a></li>)}
+      </ul>
+    </details>
+    <p class="coach">
+      <SnowText
+        text={t(
+          "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。",
+          "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach.",
+          "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft.",
+        )}
+      />
+    </p>
+  </main>
+</SnowPage>
+
+<script>
+  import { SNOW_IDS } from "@/data/snow/course";
+  import { readProgress, toggleDone, writeProgress, type SnowProgress } from "@/data/snow/progress";
+
+  const page = document.querySelector<HTMLElement>("[data-lesson]");
+  const player = page?.querySelector<HTMLElement>("[data-snow]");
+  const id = page?.dataset.lesson ?? "";
+  const steps = [...(page?.querySelectorAll<HTMLButtonElement>("[data-beat]") ?? [])];
+  const sees = [...(page?.querySelectorAll<HTMLButtonElement>("[data-see]") ?? [])];
+  interface Shown {
+    id: string | null;
+    scene: string;
+  }
+  const show = (detail: { scene?: string; beat?: string | null; mistake?: string | null }): void => {
+    player?.dispatchEvent(new CustomEvent("snow-show", { detail }));
+  };
+  const press = (list: HTMLButtonElement[], on: (b: HTMLButtonElement) => boolean): void =>
+    list.forEach((b) => b.setAttribute("aria-pressed", String(on(b))));
+
+  /* a lesson with two animations shows the steps of the one on screen */
+  player?.addEventListener("snow-scene", (e) => {
+    const { scene } = (e as CustomEvent<Shown>).detail;
+    page?.querySelectorAll<HTMLElement>("[data-part]").forEach((p) => (p.hidden = p.dataset.part !== scene));
+    press(steps, () => false);
+  });
+  /* the steps run with the animation; a tap repeats one of them */
+  player?.addEventListener("snow-beat", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    steps.forEach((s) => s.classList.toggle("now", s.dataset.beat === now.id && s.dataset.sceneOf === now.scene));
+  });
+  steps.forEach((s) =>
+    s.addEventListener("click", () => {
+      const on = s.getAttribute("aria-pressed") !== "true";
+      press(steps, (x) => on && x === s);
+      show({ beat: on ? (s.dataset.beat ?? null) : null });
+    }),
+  );
+  player?.addEventListener("snow-mistake", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    press(sees, (b) => b.dataset.see === now.id && b.dataset.sceneOf === now.scene);
+    if (now.id) press(steps, () => false);
+  });
+  sees.forEach((b) =>
+    b.addEventListener("click", () => {
+      show({ scene: b.dataset.sceneOf, mistake: b.getAttribute("aria-pressed") === "true" ? null : (b.dataset.see ?? null) });
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      player?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    }),
+  );
+
+  /* the tick at the end */
+  const done = page?.querySelector<HTMLButtonElement>("[data-done]");
+  let progress: SnowProgress = { ...readProgress(SNOW_IDS), last: id };
+  writeProgress(progress);
+  const paint = (): void => done?.setAttribute("aria-pressed", String(progress.done.includes(id)));
+  done?.addEventListener("click", () => {
+    progress = toggleDone({ ...readProgress(SNOW_IDS), last: id }, id, !progress.done.includes(id));
+    writeProgress(progress);
+    paint();
+  });
+  paint();
+</script>
+
+<style>
+  .lesson {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.6rem max(16px, env(safe-area-inset-right, 0px)) 2.5rem max(16px, env(safe-area-inset-left, 0px));
+    color: var(--snow-ink);
+    overflow-wrap: break-word;
+  }
+
+  .lesson > :global(*),
+  .top > :global(*) {
+    min-width: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 8vw, 3.4rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+
+  h2 {
+    margin: 0 0 0.7rem;
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+
+  .lesson .level {
+    margin: 0 0 0.3rem;
+    color: var(--snow-warm-ink);
+    font-weight: 800;
+  }
+
+  .lead {
+    max-width: 38rem;
+    margin: 0.6rem 0 0;
+    font-size: 1.08rem;
+    font-weight: 600;
+  }
+
+  .top {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .part-name {
+    margin-bottom: 0.6rem;
+  }
+
+  .steps ol {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border: 3px solid transparent;
+    border-radius: 18px;
+    background: var(--snow-card);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .step:hover {
+    border-color: var(--snow-ice);
+  }
+
+  .step.now {
+    border-color: var(--snow-line);
+  }
+
+  .step .n {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--snow-ice);
+    font-weight: 900;
+  }
+
+  .step.now .n,
+  .step[aria-pressed="true"] .n {
+    background: var(--snow-warm);
+    color: #13264a;
+  }
+
+  .step[aria-pressed="true"] {
+    border-color: var(--snow-warm);
+  }
+
+  .step-body {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .step-body strong {
+    font-weight: 900;
+  }
+
+  .lesson .tip {
+    margin: 0.6rem 0 0;
+    color: var(--snow-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .card {
+    padding: 1.1rem 1.2rem 1.2rem;
+    border-radius: 22px;
+    background: var(--snow-card);
+  }
+
+  .points ul,
+  .block ul,
+  .safety ul,
+  .pass ul,
+  .plain {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .points li,
+  .block li,
+  .safety li,
+  .pass li {
+    position: relative;
+    padding-left: 1.4rem;
+  }
+
+  .points li::before,
+  .block li::before,
+  .safety li::before,
+  .pass li::before {
+    content: "";
+    position: absolute;
+    left: 0.1rem;
+    top: 0.58em;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 3px;
+    background: var(--snow-heel);
+    transform: rotate(45deg);
+  }
+
+  .safety li::before {
+    background: var(--snow-warm);
+  }
+
+  .pass li::before {
+    background: none;
+    border: 2.5px solid var(--snow-ink);
+    transform: none;
+  }
+
+  .plain {
+    counter-reset: n;
+  }
+
+  .plain li {
+    position: relative;
+    padding-left: 1.9rem;
+    counter-increment: n;
+  }
+
+  .plain li::before {
+    content: counter(n);
+    position: absolute;
+    left: 0;
+    font-weight: 900;
+    color: var(--snow-warm-ink);
+  }
+
+  .block p {
+    margin: 0 0 0.7rem;
+  }
+
+  .block dl {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+  }
+
+  .block dl + ul {
+    margin-top: 1rem;
+  }
+
+  .row {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .row dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-weight: 900;
+  }
+
+  .row dd {
+    margin: 0;
+  }
+
+  .mark {
+    flex: none;
+    width: 0.85rem;
+    height: 0.85rem;
+    border: 2px solid var(--snow-ink);
+    border-radius: 50%;
+    background: var(--mark);
+  }
+
+  .mistakes {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .mistake {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+  }
+
+  .mistake p {
+    margin: 0;
+  }
+
+  .fix b {
+    color: var(--snow-warm-ink);
+  }
+
+  .see,
+  .done {
+    justify-self: start;
+    min-height: 48px;
+    padding: 0.4rem 1.1rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 16px;
+    background: var(--snow-ice);
+    color: var(--snow-ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .see[aria-pressed="true"] {
+    background: #d92d4a;
+    color: #fff;
+  }
+
+  .done {
+    width: 100%;
+    min-height: 58px;
+    margin-top: 1rem;
+    background: var(--snow-warm);
+    color: #13264a;
+    font-size: 1.1rem;
+  }
+
+  .done[aria-pressed="true"] {
+    background: var(--snow-ice);
+    color: var(--snow-ink);
+  }
+
+  .done[aria-pressed="true"] [data-off],
+  .done:not([aria-pressed="true"]) [data-on] {
+    display: none;
+  }
+
+  .pair {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .around {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.7rem;
+  }
+
+  .around a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 52px;
+    padding: 0.4rem 1.1rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 16px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .around a:hover {
+    background: var(--snow-ice);
+  }
+
+  .around .next {
+    margin-left: auto;
+  }
+
+  .src summary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .src li {
+    margin: 0.35rem 0;
+    font-size: 0.9rem;
+  }
+
+  .src a {
+    color: inherit;
+  }
+
+  .lesson .coach {
+    margin: 0;
+    color: var(--snow-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  @media (min-width: 720px) {
+    .mistakes {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .pair {
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+
+    .done {
+      width: auto;
+    }
+  }
+
+  @media (min-width: 980px) {
+    .top:not(.plain) {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step {
+      transition: none;
+    }
+  }
+</style>

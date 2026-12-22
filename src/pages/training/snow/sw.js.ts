@@ -1,0 +1,118 @@
+import type { APIRoute } from "astro";
+import { createHash } from "node:crypto";
+import { lessonHref, SNOW_LESSONS } from "@/data/snow/course";
+import { STRETCH, WARMUP } from "@/data/snow/body";
+import { TRAINING_MANIFEST } from "@/data/training-manifest";
+import SNOW from "@/training/snow.json";
+
+/**
+ * The snow school's service worker, for lessons without a signal on the mountain. It is registered
+ * only when a visitor taps "save for offline" on the run (SnowOffline.astro), for /training/snow/ and
+ * nothing else. It keeps the course's pages and what they load; pages come from the network when
+ * there is one, files with a hash in their name from the store. Its cache is named after the
+ * course's content, so a new version replaces the old one; removing it deletes both.
+ */
+const PAGES = ["/training/snow/", WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
+/* the player's sound effects sit beside its script, which names them itself */
+const FILES = [SNOW.runtime.js, SNOW.runtime.css, ...Object.values(SNOW.pictures), TRAINING_MANIFEST.runtime.js, TRAINING_MANIFEST.runtime.css, "/favicon.svg"];
+
+const worker = (version: string): string => `/* snow school, offline copy ${version} */
+const NAME = "snow-${version}";
+const PAGES = ${JSON.stringify(PAGES)};
+const FILES = ${JSON.stringify(FILES)};
+const ours = (key) => key.startsWith("snow-");
+/* the warm-up and the stretching speak: the voice of the language the course was saved in */
+const LANG = (new URL(location.href).searchParams.get("lang") || "").replace(/[^a-z]/g, "");
+const VOICE = LANG ? ["/training/voice/cues-" + LANG + ".json", "/training/voice/cues-" + LANG + ".mp3"] : [];
+
+/* a page and the scripts and styles it names; the player's script also names its sounds */
+async function keep(cache, url, seen) {
+  if (seen.has(url)) return;
+  seen.add(url);
+  const res = await fetch(url, { cache: "no-cache" });
+  if (!res.ok) throw new Error(url + " " + res.status);
+  const type = res.headers.get("content-type") || "";
+  await cache.put(url, res.clone());
+  if (!/html|css|javascript/.test(type)) return;
+  const text = await res.text();
+  const found = [...text.matchAll(/["'(]((?:\\/_astro\\/|\\.\\/)[^"'()\\s]+\\.(?:css|js))["')]/g)].map((m) => new URL(m[1], new URL(url, location.origin)).pathname);
+  /* the hand-written face of the follow-along pages; the other fonts are named by the page that uses them */
+  if (type.includes("css")) for (const m of text.matchAll(/url\\((\\/_astro\\/caveat-latin-wght[^)"']+\\.woff2)\\)/g)) found.push(m[1]);
+  if (url.includes("/runtime/follow-")) for (const m of text.matchAll(/sfx\\/[a-z]+-[0-9a-f]+\\.mp3/g)) found.push(new URL(m[0], new URL(url, location.origin)).pathname);
+  await Promise.all(found.map((f) => keep(cache, f, seen)));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(NAME);
+      const seen = new Set();
+      await Promise.all([...PAGES, ...FILES, ...VOICE].map((url) => keep(cache, url, seen)));
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) if (ours(key) && key !== NAME) await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== location.origin) return;
+  if (request.mode === "navigate") {
+    if (!url.pathname.startsWith("/training/snow/")) return;
+    event.respondWith(
+      (async () => {
+        const stored = caches.match(url.pathname, { cacheName: NAME });
+        const wait = new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000));
+        try {
+          return await Promise.race([fetch(request), wait]);
+        } catch {
+          return (await stored) || fetch(request);
+        }
+      })(),
+    );
+    return;
+  }
+  /* the voice keeps its name when it is recorded again: from the network when there is one */
+  if (url.pathname.startsWith("/training/voice/")) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(url.pathname, { cacheName: NAME })) || Response.error()));
+    return;
+  }
+  if (!/^\\/(_astro|training\\/runtime|fonts)\\/|\\.(woff2|svg)$/.test(url.pathname)) return;
+  event.respondWith(
+    (async () => {
+      const stored = await caches.match(request, { cacheName: NAME });
+      if (stored) return stored;
+      const res = await fetch(request);
+      if (res.ok) (await caches.open(NAME)).put(request, res.clone());
+      return res;
+    })(),
+  );
+});
+
+/* the fonts a page has already loaded are named by the page */
+self.addEventListener("message", (event) => {
+  const { fonts } = event.data || {};
+  if (!Array.isArray(fonts)) return;
+  const own = fonts.filter((f) => typeof f === "string" && new URL(f, location.origin).origin === location.origin);
+  event.waitUntil(caches.open(NAME).then((cache) => Promise.all(own.slice(0, 60).map((f) => cache.add(f).catch(() => {})))));
+});
+`;
+
+export const GET: APIRoute = () => {
+  const version = createHash("sha256")
+    .update(JSON.stringify([SNOW, SNOW_LESSONS, import.meta.env.PROD ? process.env.VERCEL_GIT_COMMIT_SHA ?? "" : "dev"]))
+    .digest("hex")
+    .slice(0, 10);
+  return new Response(worker(version), {
+    headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" },
+  });
+};

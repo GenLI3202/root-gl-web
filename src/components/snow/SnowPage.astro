@@ -1,0 +1,259 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import SnowText from "@/components/snow/SnowText.astro";
+import type { SnowText as Text } from "@/data/snow/types";
+import { t } from "@/data/snow/text";
+
+/**
+ * The snow school's page shell: the training room's document with a winter palette of its own (snow
+ * white, ice blue, navy ink, one warm accent), light or dark like the rest of the site, and the
+ * switch for the front foot. The choice sits on <html data-stance> before the first paint and in
+ * localStorage "snow-stance"; pages listen for the "snow-stance" event.
+ */
+interface Props {
+  title: Text;
+  back: { href: string; text: Text };
+}
+
+const { title, back } = Astro.props;
+---
+
+<TrainingLayout title={title} look={{ body: "snow-room", colour: "#dcedff" }}>
+  <script is:inline slot="head">
+    (() => {
+      const root = document.documentElement;
+      const get = (k) => {
+        try {
+          return localStorage.getItem(k);
+        } catch (_) {
+          return null;
+        }
+      };
+      root.dataset.stance = get("snow-stance") === "goofy" ? "goofy" : "regular";
+      const media = matchMedia("(prefers-color-scheme: dark)");
+      const paint = () => {
+        const stored = get("theme");
+        root.classList.toggle("snow-night", stored === "dark" || (stored !== "light" && media.matches));
+      };
+      paint();
+      media.addEventListener?.("change", paint);
+    })();
+  </script>
+  <div class="snow-top">
+    <a class="snow-back" href={back.href}>← <SnowText text={back.text} /></a>
+    <TrainingLangSwitch />
+    <div class="stance" role="group" aria-labelledby="stance-name">
+      <span id="stance-name" class="stance-name"><SnowText text={t("前脚", "Front foot", "Vorderer Fuß")} /></span>
+      <button type="button" data-set-stance="regular" aria-pressed="true">
+        <SnowText text={t("左脚", "Left", "Links")} />
+      </button>
+      <button type="button" data-set-stance="goofy" aria-pressed="false">
+        <SnowText text={t("右脚", "Right", "Rechts")} />
+      </button>
+    </div>
+  </div>
+  <slot />
+</TrainingLayout>
+
+<script>
+  const root = document.documentElement;
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-set-stance]");
+  const paint = (): void =>
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setStance === root.dataset.stance)));
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      root.dataset.stance = b.dataset.setStance;
+      try {
+        localStorage.setItem("snow-stance", b.dataset.setStance ?? "regular");
+      } catch {
+        /* private mode: the switch still works for this page */
+      }
+      paint();
+      window.dispatchEvent(new CustomEvent("snow-stance", { detail: b.dataset.setStance }));
+    }),
+  );
+  paint();
+</script>
+
+<style is:global>
+  body.snow-room {
+    /* the winter palette, and the training room's own tokens pointed at it */
+    --snow-ink: #13264a;
+    --snow-muted: #46618c;
+    --snow-paper: #eaf4ff;
+    --snow-card: #ffffff;
+    --snow-ice: #d3e7fc;
+    --snow-line: #13264a;
+    --snow-warm: #ff6a1f;
+    --snow-warm-ink: #b03c00;
+    --snow-heel: #1769ff;
+    --snow-press: #13264a;
+    --snow-press-ink: #ffffff;
+    --train-lime: var(--snow-paper);
+    --train-ink: var(--snow-ink);
+    --train-cream: var(--snow-card);
+    --train-lav: var(--snow-ice);
+    --train-orange: var(--snow-warm);
+    --train-muted: var(--snow-muted);
+    /* the player's */
+    --ink: var(--snow-ink);
+    background: linear-gradient(#cfe5fd, var(--snow-paper) 26rem) var(--snow-paper) no-repeat;
+    line-height: 1.6;
+  }
+
+  body.snow-room .sn {
+    --sn-ink: var(--snow-ink);
+    --sn-line: var(--snow-line);
+    --sn-card: var(--snow-card);
+    --sn-ice: var(--snow-ice);
+    --sn-warm: var(--snow-warm);
+    --sn-press: var(--snow-press);
+    --sn-press-ink: var(--snow-press-ink);
+  }
+
+  .snow-night body.snow-room {
+    --snow-ink: #eaf3ff;
+    --snow-muted: #a9c0e2;
+    --snow-paper: #0c1830;
+    --snow-card: #152647;
+    --snow-ice: #21406f;
+    --snow-line: #8fb6e8;
+    --snow-warm: #ff8a45;
+    --snow-warm-ink: #ffb083;
+    --snow-heel: #6fa5ff;
+    --snow-press: #eaf3ff;
+    --snow-press-ink: #0c1830;
+    --train-pink: #7d3a5c;
+    background: linear-gradient(#1b3563, var(--snow-paper) 26rem) var(--snow-paper) no-repeat;
+    color-scheme: dark;
+  }
+
+  .snow-night body.snow-room .sn {
+    --sn-sky1: #1d3b70;
+    --sn-sky2: #7ea6dc;
+  }
+
+  /* the hill by night: blue-white, in the sky's own family of blues */
+  .snow-night .sn .h-top {
+    fill: #c2d8f8;
+  }
+
+  .snow-night .sn .h-lip {
+    stroke: #c2d8f8;
+  }
+
+  .snow-night .sn .h-slush {
+    fill: #b3c2dc;
+  }
+
+  .snow-night .sn .h-side {
+    fill: #7fa6dd;
+  }
+
+  .snow-night .sn .h-flank {
+    fill: #6a93cf;
+  }
+
+  .snow-night .sn :is(.h-line, .h-tuft) {
+    stroke: #6f9add;
+  }
+
+  /* the site's own colours and serif weight stay outside */
+  body.snow-room :is(h1, h2, h3, p, li, dt, dd, strong) {
+    color: inherit;
+  }
+
+  body.snow-room :is(h1, h2, h3) {
+    font-weight: 900;
+  }
+
+  html[data-stance="goofy"] [data-side="regular"],
+  html:not([data-stance="goofy"]) [data-side="goofy"] {
+    display: none;
+  }
+
+  .snow-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.9rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.8rem max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .snow-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 48px;
+    color: var(--snow-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .snow-back:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* on a narrow phone the front foot takes a row of its own, under the way back and the language */
+  .stance {
+    display: flex;
+    align-items: center;
+  }
+
+  .stance-name {
+    margin-right: 0.5rem;
+    color: var(--snow-muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .snow-room .lang-switch {
+    margin-left: auto;
+  }
+
+  .stance button {
+    min-width: 58px;
+    min-height: 48px;
+    padding: 0 0.8rem;
+    border: 3px solid var(--snow-line);
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .stance button:first-of-type {
+    border-radius: 16px 0 0 16px;
+  }
+
+  .stance button:last-of-type {
+    margin-left: -3px;
+    border-radius: 0 16px 16px 0;
+  }
+
+  .stance button[aria-pressed="true"] {
+    background: var(--snow-press);
+    color: var(--snow-press-ink);
+  }
+
+  .stance button:hover:not([aria-pressed="true"]) {
+    background: var(--snow-ice);
+  }
+
+  .snow-room :is(button, a, summary, input):focus-visible {
+    outline: 3px dashed var(--snow-warm);
+    outline-offset: 3px;
+  }
+
+  .snow-room .lang-switch {
+    min-height: 48px;
+    border-color: var(--snow-line);
+    box-shadow: 0 4px 0 var(--snow-line);
+  }
+</style>

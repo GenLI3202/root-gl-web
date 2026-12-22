@@ -7,12 +7,13 @@ import TrainingPicker from "@/components/TrainingPicker.astro";
 import TrainingLessonRow from "@/components/TrainingLessonRow.astro";
 import Bi from "@/components/Bi.astro";
 import {
-  ALL_SESSIONS,
+  ROOM_SESSIONS,
   COURT_SESSIONS,
   FOCUS_SESSIONS,
   IRON_SESSIONS,
   ROCK_GYM_SESSIONS,
   SPORT_SESSIONS,
+  STRETCH_SESSION,
   TRAINING_SESSIONS,
   TODAY_SESSION,
   VENUES,
@@ -51,9 +52,9 @@ const SPORT_SECTIONS = [
       <p>
         <Bi
           text={{
-            zh: `四个场馆，${ALL_SESSIONS.length} 节课。挑一节，点开就跟练。`,
-            en: `Four venues, ${ALL_SESSIONS.length} sessions. Pick one and follow along.`,
-            de: `Vier Trainingsorte, ${ALL_SESSIONS.length} Einheiten. Such dir eine aus und mach mit.`,
+            zh: `四个场馆，${ROOM_SESSIONS.length} 节课。挑一节，点开就跟练。`,
+            en: `Four venues, ${ROOM_SESSIONS.length} sessions. Pick one and follow along.`,
+            de: `Vier Trainingsorte, ${ROOM_SESSIONS.length} Einheiten. Such dir eine aus und mach mit.`,
           }}
         />
       </p>
@@ -151,6 +152,22 @@ const SPORT_SECTIONS = [
         <div class="grid">
           {FOCUS_SESSIONS.map((s) => <TrainingSessionCard session={s} moves />)}
         </div>
+      </section>
+
+      <section aria-labelledby="stretch-h">
+        <h2 id="stretch-h" class="all-title">
+          <Bi text={{ zh: "收尾", en: "Winding down", de: "Zum Ausklang" }} />
+        </h2>
+        <p class="section-note">
+          <Bi
+            text={{
+              zh: "骑完、爬完、打完球、滑完雪都能做。",
+              en: "After a ride, a climb, a game or a day on the snow.",
+              de: "Nach dem Radfahren, Klettern, Spielen oder einem Tag im Schnee.",
+            }}
+          />
+        </p>
+        <div class="grid"><TrainingSessionCard session={STRETCH_SESSION} moves /></div>
       </section>
     </div>
 

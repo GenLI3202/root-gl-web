@@ -1,0 +1,164 @@
+---
+import SnowDayOne from "@/components/snow/SnowDayOne.astro";
+import SnowMap from "@/components/snow/SnowMap.astro";
+import SnowOffline from "@/components/snow/SnowOffline.astro";
+import SnowPage from "@/components/snow/SnowPage.astro";
+import SnowText from "@/components/snow/SnowText.astro";
+import { SNOW_LESSONS } from "@/data/snow/course";
+import { t } from "@/data/snow/text";
+
+/**
+ * The snow school's front page: a snowboard course for people who have never stood on a board, laid
+ * out as a run from the lift station to the valley (SnowMap.astro).
+ */
+const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
+---
+
+<SnowPage
+  title={t("雪场 · 单板入门", "Snow school · Snowboarding from zero", "Snowboardschule · Von null an")}
+  back={{ href: "/training/", text: t("训练室", "Training room", "Trainingsraum") }}
+>
+  <main class="school">
+    <header>
+      <h1><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
+      <p class="lead">
+        <SnowText
+          text={t(
+            "从没滑过单板，也能照着一站一站学。从缆车站开始，沿雪道往下走。",
+            "Never stood on a snowboard? Learn stop by stop, starting at the lift station and working your way down the run.",
+            "Noch nie auf dem Snowboard gestanden? Lerne Station für Station, von der Bergstation die Piste hinunter.",
+          )}
+        />
+      </p>
+      <a class="go" href="/training/snow/gear/" data-go hidden>
+        <span class="go-to">
+          <span data-again><SnowText text={t("接着滑", "Carry on", "Weiter")} /></span>
+          <span data-begin><SnowText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
+        </span>
+        {Object.entries(names).map(([id, title]) => <strong data-name={id} hidden><SnowText text={title} /></strong>)}
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <p class="coach">
+        <SnowText
+          text={t(
+            "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。进度只存在这个浏览器里。",
+            "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach. Your progress stays in this browser.",
+            "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft. Dein Fortschritt bleibt in diesem Browser.",
+          )}
+        />
+      </p>
+      <SnowOffline />
+    </header>
+    <SnowDayOne />
+    <SnowMap />
+  </main>
+</SnowPage>
+
+<script>
+  import { lessonHref, SNOW_IDS } from "@/data/snow/course";
+  import { nextLesson, readProgress } from "@/data/snow/progress";
+
+  const go = document.querySelector<HTMLAnchorElement>("[data-go]");
+  function paint(): void {
+    if (!go) return;
+    const p = readProgress(SNOW_IDS);
+    const next = nextLesson(p, SNOW_IDS);
+    go.hidden = !next;
+    if (!next) return;
+    go.href = lessonHref(next);
+    go.querySelectorAll<HTMLElement>("[data-name]").forEach((n) => (n.hidden = n.dataset.name !== next));
+    const begun = p.done.length > 0;
+    go.querySelector<HTMLElement>("[data-again]")!.hidden = !begun;
+    go.querySelector<HTMLElement>("[data-begin]")!.hidden = begun;
+  }
+  paint();
+  window.addEventListener("pageshow", paint);
+</script>
+
+<style>
+  .school {
+    display: grid;
+    gap: 1.2rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.6rem max(16px, env(safe-area-inset-right, 0px)) 3rem max(16px, env(safe-area-inset-left, 0px));
+    color: var(--snow-ink);
+  }
+
+  header {
+    display: grid;
+    gap: 0.8rem;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.8rem, 13vw, 5rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .lead {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .go {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.8rem;
+    min-height: 68px;
+    padding: 0.6rem 1.2rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 20px;
+    background: var(--snow-warm);
+    box-shadow: 0 5px 0 var(--snow-line);
+    color: #13264a;
+    text-decoration: none;
+  }
+
+  .go[hidden],
+  .go [hidden] {
+    display: none;
+  }
+
+  .go-to {
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .go strong {
+    grid-column: 1;
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  .arrow {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: 1.6rem;
+    font-weight: 900;
+  }
+
+  .go:hover {
+    filter: brightness(1.04);
+  }
+
+  .go:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 var(--snow-line);
+  }
+
+  .school .coach {
+    color: var(--snow-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+</style>

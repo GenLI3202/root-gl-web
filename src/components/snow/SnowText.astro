@@ -1,0 +1,26 @@
+---
+import type { SnowText } from "@/data/snow/types";
+import { sideParts } from "@/data/snow/text";
+
+/**
+ * Snow-school text in the room's three languages, with the words that depend on the front foot.
+ * Everything is in the page; the language (data-train-lang) and the front foot (data-stance) on
+ * <html> decide what shows, so switching needs no reload.
+ */
+interface Props {
+  text: SnowText;
+}
+
+const { text } = Astro.props;
+const LANGS = [
+  ["zh", "zh-CN"],
+  ["en", "en"],
+  ["de", "de"],
+] as const;
+---
+
+{
+  LANGS.map(([key, lang]) => (
+    <span data-l={key} lang={lang}>{sideParts(text[key]).map((p) => typeof p === "string" ? p : (<><span data-side="regular">{p.regular}</span><span data-side="goofy">{p.goofy}</span></>))}</span>
+  ))
+}

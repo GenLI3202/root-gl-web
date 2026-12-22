@@ -1,0 +1,37 @@
+{
+ "runtime": {
+  "js": "/training/runtime/snow-a298bfaeab.js",
+  "css": "/training/runtime/snow-ab9e1ad02f.css"
+ },
+ "pictures": {
+  "leaf_heel": "/training/runtime/snow-leaf-heel-6739c6b493.svg",
+  "fall_back": "/training/runtime/snow-fall-back-052185d7b2.svg",
+  "fall_front": "/training/runtime/snow-fall-front-7288a1c2f3.svg",
+  "up_heel": "/training/runtime/snow-up-heel-2ebed94b83.svg",
+  "up_toe": "/training/runtime/snow-up-toe-9e526b0c77.svg",
+  "up_roll": "/training/runtime/snow-up-roll-5de35753cd.svg",
+  "stance": "/training/runtime/snow-stance-d612a56552.svg",
+  "slip_heel": "/training/runtime/snow-slip-heel-4cd29aa316.svg",
+  "slip_toe": "/training/runtime/snow-slip-toe-b5cb72be7f.svg",
+  "leaf_toe": "/training/runtime/snow-leaf-toe-882d444b86.svg",
+  "kit": "/training/runtime/snow-kit-bfcb3cc537.svg",
+  "guards": "/training/runtime/snow-guards-e76bd08fd4.svg",
+  "turn_toe": "/training/runtime/snow-turn-toe-d66b0dd6a5.svg",
+  "turn_heel": "/training/runtime/snow-turn-heel-6b78dcafe2.svg",
+  "link": "/training/runtime/snow-link-9f9fe4872d.svg",
+  "dip_heel": "/training/runtime/snow-dip-heel-741c75df3c.svg",
+  "dip_toe": "/training/runtime/snow-dip-toe-454df821ee.svg",
+  "round": "/training/runtime/snow-round-95f86bd725.svg",
+  "steep": "/training/runtime/snow-steep-73470b9a4d.svg",
+  "switch_link": "/training/runtime/snow-switch-link-cbd24410c3.svg",
+  "carve": "/training/runtime/snow-carve-56446ac537.svg",
+  "flats": "/training/runtime/snow-flats-c132c592e0.svg",
+  "snow_ice": "/training/runtime/snow-snow-ice-be13c431b6.svg",
+  "snow_slush": "/training/runtime/snow-snow-slush-26e1c7073b.svg",
+  "snow_fresh": "/training/runtime/snow-snow-fresh-9364fbbae7.svg",
+  "skate": "/training/runtime/snow-skate-d40bde7c63.svg",
+  "straight": "/training/runtime/snow-straight-67a66b5275.svg",
+  "tbar": "/training/runtime/snow-tbar-73f1e673f8.svg",
+  "chair": "/training/runtime/snow-chair-dfe253b4df.svg"
+ }
+}

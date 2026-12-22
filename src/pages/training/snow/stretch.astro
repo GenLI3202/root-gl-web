@@ -1,0 +1,9 @@
+---
+import TrainingFollow from "@/components/TrainingFollow.astro";
+import { STRETCH_SESSION } from "@/data/training-sessions";
+import { TO_THE_RUN } from "@/data/snow/body";
+
+/** The same session as /training/stretch/, inside the snow school, so it is there without a signal (sw.js.ts) */
+---
+
+<TrainingFollow session={STRETCH_SESSION} back={TO_THE_RUN} />

@@ -1,6 +1,6 @@
 {
  "runtime": {
-  "js": "/training/runtime/follow-b89b7a3920.js",
+  "js": "/training/runtime/follow-5b1eefad61.js",
   "css": "/training/runtime/follow-4b4e12bc30.css"
  },
  "sessions": [
@@ -599,6 +599,145 @@
      "sets": 2,
      "reps": 8,
      "tempo": "2/1/1"
+    }
+   ]
+  },
+  {
+   "id": "SNOW_WARMUP",
+   "slug": "snow-warmup",
+   "theme": {
+    "zh": "上雪之前",
+    "en": "Before the first run",
+    "de": "Vor der ersten Abfahrt"
+   },
+   "label": {
+    "zh": "雪场·热身",
+    "en": "Snow · warm-up",
+    "de": "Schnee · Aufwärmen"
+   },
+   "minutes": 8,
+   "items": [
+    {
+     "ex": "snow_march",
+     "sets": 1,
+     "hold": 40
+    },
+    {
+     "ex": "arm_circles",
+     "sets": 1,
+     "reps": 12
+    },
+    {
+     "ex": "wrist_circles",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "stance_twist",
+     "sets": 1,
+     "reps": 16
+    },
+    {
+     "ex": "leg_swing",
+     "sets": 1,
+     "reps": 12
+    },
+    {
+     "ex": "knee_lift_open",
+     "sets": 1,
+     "reps": 8
+    },
+    {
+     "ex": "squat_reach",
+     "sets": 1,
+     "reps": 12
+    },
+    {
+     "ex": "weight_shift",
+     "sets": 1,
+     "reps": 16
+    },
+    {
+     "ex": "edge_rock",
+     "sets": 1,
+     "reps": 12
+    },
+    {
+     "ex": "soft_hop",
+     "sets": 2,
+     "reps": 6
+    }
+   ]
+  },
+  {
+   "id": "STRETCH",
+   "slug": "stretch",
+   "theme": {
+    "zh": "运动后拉伸",
+    "en": "Stretching after sport",
+    "de": "Dehnen nach dem Sport"
+   },
+   "label": {
+    "zh": "通用·拉伸",
+    "en": "General · stretching",
+    "de": "Allgemein · Dehnen"
+   },
+   "minutes": 12,
+   "items": [
+    {
+     "ex": "calf_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "quad_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "hamstring_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "chest_opener",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "wrist_flexor_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "wrist_extensor_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "hip_flexor_stretch",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "child_pose",
+     "sets": 1,
+     "hold": 40
+    },
+    {
+     "ex": "butterfly_stretch",
+     "sets": 1,
+     "hold": 40
+    },
+    {
+     "ex": "figure_four",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "supine_twist",
+     "sets": 1,
+     "hold": 30
     }
    ]
   },
@@ -10124,6 +10263,1243 @@
    "refs": [
     "R67"
    ]
+  },
+  "snow_march": {
+   "name": {
+    "zh": "高抬腿踏步",
+    "en": "High-knee march",
+    "de": "Kniehebemarsch"
+   },
+   "muscles": [
+    {
+     "zh": "髂腰肌",
+     "en": "Hip flexors",
+     "de": "Hüftbeuger"
+    },
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "臀肌",
+     "en": "Glutes",
+     "de": "Gesäßmuskeln"
+    },
+    {
+     "zh": "小腿后侧",
+     "en": "Calves",
+     "de": "Waden"
+    }
+   ],
+   "regions": {
+    "main": [
+     "hip_flexors"
+    ],
+    "also": [
+     "quads",
+     "glute_max",
+     "glute_med",
+     "calves"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "原地快走，膝盖抬到髋的高度，对侧手臂跟着摆；上身站直，脚轻轻落地。穿着雪板靴抬不高没关系，节奏走起来就行。做完应该觉得身上发热、呼吸变快，但还能说话；喘得说不出话就放慢。",
+    "en": "March briskly on the spot, knees up to hip height, the opposite arm swinging along; stand tall and put the feet down softly. In snowboard boots they won't go that high, and that's fine: keep the rhythm. You should end up warm and breathing faster but still able to talk; if you can't get a sentence out, slow down.",
+    "de": "Zügig auf der Stelle marschieren, Knie auf Hüfthöhe, der Gegenarm schwingt mit; aufrecht bleiben, Füße leise aufsetzen. In Snowboardboots geht es nicht so hoch, das macht nichts, Hauptsache der Rhythmus stimmt. Am Ende solltest du warm sein und schneller atmen, aber noch reden können; geht das nicht mehr, langsamer machen."
+   },
+   "src": {
+    "zh": "依据：热身让多数运动表现指标变好 [R89]（只读到摘要；看的是整套热身，没有单独看这一个动作）；原地踏步是常见的开场动作",
+    "en": "Evidence: warming up improved most performance measures [R89] (abstract only; it looked at whole warm-ups, not at this move alone); marching on the spot is a common opener",
+    "de": "Grundlage: Aufwärmen verbesserte die meisten Leistungsmaße [R89] (nur Abstract gelesen; betrachtet wurden ganze Aufwärmprogramme, nicht diese Übung allein); Marschieren auf der Stelle ist ein üblicher Einstieg"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 上身往后仰",
+     "en": "✕ Leaning back",
+     "de": "✕ Oberkörper lehnt zurück"
+    }
+   ],
+   "refs": [
+    "R89"
+   ]
+  },
+  "arm_circles": {
+   "name": {
+    "zh": "手臂画圈",
+    "en": "Arm circles",
+    "de": "Armkreisen"
+   },
+   "muscles": [
+    {
+     "zh": "三角肌",
+     "en": "Deltoids",
+     "de": "Deltamuskel"
+    },
+    {
+     "zh": "肩袖",
+     "en": "Rotator cuff",
+     "de": "Rotatorenmanschette"
+    },
+    {
+     "zh": "斜方肌",
+     "en": "Traps",
+     "de": "Trapezmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "front_delt",
+     "side_delt",
+     "rear_delt"
+    ],
+    "also": [
+     "rotator_cuff",
+     "upper_traps",
+     "mid_back"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "双脚与髋同宽站直，两条手臂伸直，一起画大圈：先往前画 6 圈，再往后画 6 圈。圈尽量大，肩膀放松不耸，肚子轻轻收住。雪服紧就画小一点；肩膀里面卡或疼就缩小圈，还疼就跳过。",
+    "en": "Stand with your feet hip-width, both arms long, and draw big circles with them: 6 forward, then 6 backward. Make them as big as you can, shoulders relaxed, belly gently in. If your jacket is tight, go smaller; if a shoulder catches or hurts, shrink the circle, and skip it if it still hurts.",
+    "de": "Hüftbreit stehen, beide Arme lang, große Kreise ziehen: erst 6 nach vorn, dann 6 nach hinten. So groß wie möglich, Schultern locker, Bauch leicht angespannt. Spannt die Jacke, kleiner kreisen; hakt oder schmerzt die Schulter, den Kreis verkleinern, und wenn es weiter wehtut, auslassen."
+   },
+   "src": {
+    "zh": "依据：常见的动态热身动作，这里没有引用专门研究它的论文；动态拉伸之后运动表现平均好约 1.3% [R91]（只读到摘要）",
+    "en": "Evidence: a common dynamic warm-up move, no study of it is cited here; after dynamic stretching performance was about 1.3% better on average [R91] (abstract only)",
+    "de": "Grundlage: eine übliche dynamische Aufwärmübung, eine Studie eigens dazu wird hier nicht zitiert; nach dynamischem Dehnen war die Leistung im Schnitt etwa 1,3 % besser [R91] (nur Abstract gelesen)"
+   },
+   "phases": [
+    {
+     "zh": "往上抬",
+     "en": "Up",
+     "de": "Hoch"
+    },
+    {
+     "zh": "往下落",
+     "en": "Down",
+     "de": "Runter"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 弯着肘画小圈",
+     "en": "✕ Bent elbows, tiny circles",
+     "de": "✕ Ellbogen gebeugt, kleine Kreise"
+    }
+   ],
+   "refs": [
+    "R91"
+   ]
+  },
+  "stance_twist": {
+   "name": {
+    "zh": "站姿转体",
+    "en": "Stance rotation",
+    "de": "Rumpfdrehen im Boardstand"
+   },
+   "muscles": [
+    {
+     "zh": "腹斜肌",
+     "en": "Obliques",
+     "de": "schräge Bauchmuskeln"
+    },
+    {
+     "zh": "竖脊肌",
+     "en": "Spinal erectors",
+     "de": "Rückenstrecker"
+    },
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "臀中肌",
+     "en": "Glute med",
+     "de": "mittlerer Gesäßmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "obliques"
+    ],
+    "also": [
+     "lower_back",
+     "quads",
+     "glute_med"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "像站在板上：两脚比髋宽一点、脚尖微朝外，膝盖弯着对准脚尖，两臂向两侧打开。肩膀带着手臂转向板头（前脚那一侧），回到中间，再转向板尾；髋和膝盖尽量不动。转到觉得腰侧拉紧就回，不用猛甩；腰疼就停。",
+    "en": "Stand as you would on the board: feet a little wider than the hips and turned out slightly, knees bent over the toes, arms out to the sides. Let the shoulders carry the arms toward the nose (your front-foot side), come back to the middle, then turn toward the tail; keep the hips and knees as still as you can. Turn until your waist feels tight, then come back, no flinging. Stop if your low back hurts.",
+    "de": "Stehen wie auf dem Board: Füße etwas breiter als die Hüfte und leicht nach außen, Knie gebeugt über den Zehen, Arme zur Seite. Die Schultern nehmen die Arme mit Richtung Nose (die Seite des vorderen Fußes), zurück zur Mitte, dann Richtung Tail; Hüfte und Knie möglichst ruhig halten. Drehen, bis es in der Taille zieht, dann zurück, ohne Schwung zu holen. Bei Schmerzen im unteren Rücken aufhören."
+   },
+   "src": {
+    "zh": "依据：站姿照单板滑行时的样子做，属于专项动作；这里没有引用专门研究它的论文。画面按左脚在前画，右脚在前的人方向相反",
+    "en": "Evidence: the stance copies riding, so this is a sport-specific move; no study of it is cited here. The picture has the left foot in front; if you ride right foot first, it is the other way round",
+    "de": "Grundlage: Der Stand entspricht dem beim Fahren, also eine sportartspezifische Übung; eine Studie dazu wird hier nicht zitiert. Im Bild steht der linke Fuß vorn; wer mit rechts vorn fährt, macht es andersherum"
+   },
+   "phases": [
+    {
+     "zh": "转过去",
+     "en": "Turn",
+     "de": "Drehen"
+    },
+    {
+     "zh": "停",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "转回中间",
+     "en": "Back to the middle",
+     "de": "Zurück zur Mitte"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 髋和膝盖一起转",
+     "en": "✕ Hips and knees turn too",
+     "de": "✕ Hüfte und Knie drehen mit"
+    }
+   ],
+   "refs": []
+  },
+  "leg_swing": {
+   "name": {
+    "zh": "前后摆腿",
+    "en": "Leg swings",
+    "de": "Beine schwingen"
+   },
+   "muscles": [
+    {
+     "zh": "髂腰肌",
+     "en": "Hip flexors",
+     "de": "Hüftbeuger"
+    },
+    {
+     "zh": "腘绳肌",
+     "en": "Hamstrings",
+     "de": "hintere Oberschenkelmuskeln"
+    },
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "hip_flexors"
+    ],
+    "also": [
+     "hamstrings",
+     "glute_max"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "一条腿站稳、膝盖微屈，另一条腿像钟摆一样前后摆，由小到大；上身不跟着晃，两手打开保持平衡，站不稳就扶一下栏杆或同伴的肩。摆到大腿后侧有一点拉紧就够，不硬甩。",
+    "en": "Stand on one leg with the knee soft and swing the other like a pendulum, front to back, starting small. Keep the trunk still and the arms out for balance; hold a railing or a friend's shoulder if you wobble. A light pull at the back of the thigh is enough, don't fling it.",
+    "de": "Auf einem Bein stehen, Knie leicht gebeugt, das andere wie ein Pendel vor und zurück schwingen, erst klein, dann größer. Oberkörper ruhig, Arme zum Balancieren offen; wer wackelt, hält sich an einem Geländer oder einer Schulter fest. Ein leichter Zug hinten im Oberschenkel reicht, nicht schleudern."
+   },
+   "src": {
+    "zh": "依据：常见的动态热身动作，这里没有引用专门研究它的论文；动态拉伸之后运动表现平均好约 1.3% [R91]（只读到摘要）",
+    "en": "Evidence: a common dynamic warm-up move, no study of it is cited here; after dynamic stretching performance was about 1.3% better on average [R91] (abstract only)",
+    "de": "Grundlage: eine übliche dynamische Aufwärmübung, eine Studie eigens dazu wird hier nicht zitiert; nach dynamischem Dehnen war die Leistung im Schnitt etwa 1,3 % besser [R91] (nur Abstract gelesen)"
+   },
+   "phases": [
+    {
+     "zh": "往前摆",
+     "en": "Swing forward",
+     "de": "Nach vorn"
+    },
+    {
+     "zh": "往后摆",
+     "en": "Swing back",
+     "de": "Nach hinten"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 上身跟着前后晃",
+     "en": "✕ Trunk swings along",
+     "de": "✕ Oberkörper schwingt mit"
+    }
+   ],
+   "refs": [
+    "R91"
+   ]
+  },
+  "knee_lift_open": {
+   "name": {
+    "zh": "提膝开髋",
+    "en": "Knee lift and open",
+    "de": "Knie heben und öffnen"
+   },
+   "muscles": [
+    {
+     "zh": "髂腰肌",
+     "en": "Hip flexors",
+     "de": "Hüftbeuger"
+    },
+    {
+     "zh": "臀中肌",
+     "en": "Glute med",
+     "de": "mittlerer Gesäßmuskel"
+    },
+    {
+     "zh": "髋外旋肌群",
+     "en": "Hip external rotators",
+     "de": "Hüftaußenrotatoren"
+    },
+    {
+     "zh": "内收肌",
+     "en": "Adductors",
+     "de": "Adduktoren"
+    }
+   ],
+   "regions": {
+    "main": [
+     "hip_flexors"
+    ],
+    "also": [
+     "glute_med",
+     "adductors"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "两手叉腰，一条腿站稳。另一条腿提膝到髋的高度，再把膝盖向外打开，然后原路收回、放下。骨盆朝正前方，上身不歪，只有大腿在转。站不稳就扶着做；髋前面夹着疼就提低一点。",
+    "en": "Hands on your hips, steady on one leg. Lift the other knee to hip height, open it out to the side, then come back the same way and put the foot down. The pelvis faces forward and the trunk doesn't tip; only the thigh turns. Hold on to something if you need to. If the front of the hip pinches, lift lower.",
+    "de": "Hände in die Hüften, stabil auf einem Bein. Das andere Knie auf Hüfthöhe heben, zur Seite öffnen, auf demselben Weg zurück und absetzen. Das Becken zeigt nach vorn, der Oberkörper kippt nicht; nur der Oberschenkel dreht. Bei Bedarf festhalten. Zwickt es vorne in der Hüfte, weniger hoch heben."
+   },
+   "src": {
+    "zh": "依据：常见的动态热身动作，这里没有引用专门研究它的论文；动态拉伸之后运动表现平均好约 1.3% [R91]（只读到摘要）",
+    "en": "Evidence: a common dynamic warm-up move, no study of it is cited here; after dynamic stretching performance was about 1.3% better on average [R91] (abstract only)",
+    "de": "Grundlage: eine übliche dynamische Aufwärmübung, eine Studie eigens dazu wird hier nicht zitiert; nach dynamischem Dehnen war die Leistung im Schnitt etwa 1,3 % besser [R91] (nur Abstract gelesen)"
+   },
+   "phases": [
+    {
+     "zh": "提膝",
+     "en": "Knee up",
+     "de": "Knie hoch"
+    },
+    {
+     "zh": "向外打开",
+     "en": "Open out",
+     "de": "Nach außen öffnen"
+    },
+    {
+     "zh": "收回放下",
+     "en": "Back and down",
+     "de": "Zurück und ab"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 上身往另一边歪",
+     "en": "✕ Leaning to the other side",
+     "de": "✕ Oberkörper kippt zur anderen Seite"
+    }
+   ],
+   "refs": [
+    "R91"
+   ]
+  },
+  "squat_reach": {
+   "name": {
+    "zh": "下蹲举手",
+    "en": "Squat to reach",
+    "de": "Kniebeuge mit Armheben"
+   },
+   "muscles": [
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    },
+    {
+     "zh": "三角肌",
+     "en": "Deltoids",
+     "de": "Deltamuskel"
+    },
+    {
+     "zh": "小腿后侧",
+     "en": "Calves",
+     "de": "Waden"
+    }
+   ],
+   "regions": {
+    "main": [
+     "quads"
+    ],
+    "also": [
+     "glute_max",
+     "front_delt",
+     "side_delt",
+     "rear_delt",
+     "calves"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "双脚比髋宽一点、脚尖微朝外。臀部往后往下坐，两手放低到身体前面；然后脚踩地站直，双手举过头顶。膝盖对准脚尖，脚跟不离地。雪板靴会限制脚踝，蹲到大腿半高就够；膝盖疼就蹲浅一点。",
+    "en": "Feet a little wider than the hips, toes slightly out. Sit back and down with your hands low in front of you; then push into the floor, stand up and reach overhead. Knees over the toes, heels down. Boots limit the ankles, so halfway down is enough. If a knee hurts, go less deep.",
+    "de": "Füße etwas breiter als die Hüfte, Zehen leicht nach außen. Gesäß nach hinten unten, Hände tief vor dem Körper; dann die Füße in den Boden drücken, aufstehen und die Arme über den Kopf strecken. Knie über den Zehen, Fersen am Boden. Boots bremsen das Sprunggelenk, halb tief reicht. Schmerzt ein Knie, weniger tief gehen."
+   },
+   "src": {
+    "zh": "依据：膝对脚尖 Doyle 第 7 章 p.114；把下蹲和举手连起来是常见的热身做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: knees over the toes, Doyle ch. 7 p. 114; joining a squat and a reach is common in warm-ups, no study of it is cited here",
+    "de": "Grundlage: Knie über den Zehen, Doyle Kap. 7 S. 114; Kniebeuge und Armheben zu verbinden ist beim Aufwärmen üblich, eine Studie dazu wird hier nicht zitiert"
+   },
+   "phases": [
+    {
+     "zh": "下蹲",
+     "en": "Squat",
+     "de": "Kniebeuge"
+    },
+    {
+     "zh": "站起举手",
+     "en": "Stand and reach",
+     "de": "Aufstehen, Arme hoch"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 膝盖内扣",
+     "en": "✕ Knee caves in",
+     "de": "✕ Knie fällt nach innen"
+    }
+   ],
+   "refs": []
+  },
+  "weight_shift": {
+   "name": {
+    "zh": "左右移重心",
+    "en": "Weight shift",
+    "de": "Gewicht verlagern"
+   },
+   "muscles": [
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "臀中肌",
+     "en": "Glute med",
+     "de": "mittlerer Gesäßmuskel"
+    },
+    {
+     "zh": "内收肌",
+     "en": "Adductors",
+     "de": "Adduktoren"
+    },
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "quads"
+    ],
+    "also": [
+     "glute_med",
+     "adductors",
+     "glute_max"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "两脚站得很宽、膝盖弯着，把髋平平地移到前脚上方，再回中间、移到后脚上方。肩膀跟着髋一起走，头的高度差不多不变，两只脚都踩实。应该觉得被压住的那条大腿在用力；膝盖疼就站高一点。",
+    "en": "Stand very wide with the knees bent. Slide your hips level over the front foot, back to the middle, then over the rear foot. The shoulders travel with the hips, the head stays at about the same height, and both feet stay flat. You should feel the thigh you are standing over working. If a knee hurts, stand taller.",
+    "de": "Sehr breit stehen, Knie gebeugt. Die Hüfte waagerecht über den vorderen Fuß schieben, zurück zur Mitte, dann über den hinteren. Die Schultern wandern mit, der Kopf bleibt etwa auf gleicher Höhe, beide Füße bleiben flach am Boden. Du solltest den Oberschenkel spüren, über dem du stehst. Schmerzt ein Knie, höher stehen."
+   },
+   "src": {
+    "zh": "依据：照单板上前后移动重心的样子做，属于专项动作；这里没有引用专门研究它的论文。画面按左脚在前画，右脚在前的人方向相反",
+    "en": "Evidence: it copies moving your weight along the board, so this is a sport-specific move; no study of it is cited here. The picture has the left foot in front; if you ride right foot first, it is the other way round",
+    "de": "Grundlage: Die Bewegung entspricht dem Verlagern des Gewichts entlang des Boards, also eine sportartspezifische Übung; eine Studie dazu wird hier nicht zitiert. Im Bild steht der linke Fuß vorn; wer mit rechts vorn fährt, macht es andersherum"
+   },
+   "phases": [
+    {
+     "zh": "移过去",
+     "en": "Shift over",
+     "de": "Verlagern"
+    },
+    {
+     "zh": "停",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "回到中间",
+     "en": "Back to the middle",
+     "de": "Zurück in die Mitte"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 只歪上身，髋没过去",
+     "en": "✕ Only the trunk leans, hips stay",
+     "de": "✕ Nur der Oberkörper kippt, Hüfte bleibt"
+    }
+   ],
+   "refs": []
+  },
+  "edge_rock": {
+   "name": {
+    "zh": "踮脚勾脚",
+    "en": "Toe and heel rocks",
+    "de": "Zehen-Fersen-Wippe"
+   },
+   "muscles": [
+    {
+     "zh": "腓肠肌",
+     "en": "Gastrocnemius",
+     "de": "Zwillingswadenmuskel"
+    },
+    {
+     "zh": "胫骨前肌",
+     "en": "Tibialis anterior",
+     "de": "vorderer Schienbeinmuskel"
+    },
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "比目鱼肌",
+     "en": "Soleus",
+     "de": "Schollenmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "calves"
+    ],
+    "also": [
+     "shins",
+     "quads"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "膝盖弯着站稳。先把髋往前送，踮到前脚掌上，这是前刃的感觉；再把髋往后坐、手往前伸，脚跟踩住、脚尖勾起，这是后刃的感觉。膝盖全程弯着，慢慢来回。雪板靴里幅度很小，能感觉到脚底压力前后换就行。",
+    "en": "Stand with the knees bent. Move the hips forward and rise onto the balls of your feet: that is the toe edge. Then sit the hips back with the hands reaching ahead, weight on the heels and toes up: that is the heel edge. Keep the knees bent and go slowly. In boots the movement is tiny; feeling the pressure move under your feet is enough.",
+    "de": "Mit gebeugten Knien stehen. Die Hüfte nach vorn bringen und auf die Fußballen steigen: So fühlt sich die Zehenkante an. Dann die Hüfte nach hinten setzen, Hände nach vorn, Gewicht auf die Fersen, Zehen hoch: So fühlt sich die Fersenkante an. Die Knie bleiben gebeugt, langsam wechseln. In Boots ist die Bewegung winzig; es reicht, wenn du spürst, wie der Druck unter den Füßen wandert."
+   },
+   "src": {
+    "zh": "依据：照单板换前后刃时的脚底压力做，属于专项动作；这里没有引用专门研究它的论文",
+    "en": "Evidence: it copies how the pressure under your feet moves between the two edges, so this is a sport-specific move; no study of it is cited here",
+    "de": "Grundlage: Die Übung ahmt nach, wie der Druck unter den Füßen zwischen den Kanten wechselt, also sportartspezifisch; eine Studie dazu wird hier nicht zitiert"
+   },
+   "phases": [
+    {
+     "zh": "踮起脚跟",
+     "en": "Heels up",
+     "de": "Fersen hoch"
+    },
+    {
+     "zh": "停",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "勾起脚尖",
+     "en": "Pull the toes up",
+     "de": "Zehen hochziehen"
+    },
+    {
+     "zh": "停",
+     "en": "Hold",
+     "de": "Halten"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 膝盖伸直，只弯腰",
+     "en": "✕ Straight knees, bending at the waist",
+     "de": "✕ Knie gestreckt, nur der Rumpf beugt"
+    }
+   ],
+   "refs": []
+  },
+  "soft_hop": {
+   "name": {
+    "zh": "小跳软着陆",
+    "en": "Soft hops",
+    "de": "Weiche kleine Sprünge"
+   },
+   "muscles": [
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    },
+    {
+     "zh": "小腿后侧",
+     "en": "Calves",
+     "de": "Waden"
+    }
+   ],
+   "regions": {
+    "main": [
+     "quads"
+    ],
+    "also": [
+     "glute_max",
+     "calves"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "双脚与髋同宽，屈一点膝，原地跳起几厘米；前脚掌先着地，脚跟跟着放下，膝盖和髋马上弯下去接住，站稳再跳下一次。落地越轻越好。先看脚下滑不滑，雪压实、结冰就跳过；膝盖或脚踝疼也跳过。",
+    "en": "Feet hip-width, bend a little and hop a few centimetres on the spot. Land on the forefoot, let the heels follow, bend knees and hips at once to catch it, and stand still before the next one. The quieter, the better. Check the ground first: skip this on packed or icy snow, and with a sore knee or ankle.",
+    "de": "Hüftbreit stehen, leicht in die Knie, ein paar Zentimeter auf der Stelle hüpfen. Auf dem Vorfuß landen, Fersen folgen lassen, Knie und Hüfte sofort beugen, dann erst wieder springen, wenn du stabil stehst. Je leiser, desto besser. Vorher den Boden prüfen: auf festgetretenem oder vereistem Schnee und bei Knie- oder Knöchelschmerzen auslassen."
+   },
+   "src": {
+    "zh": "依据：膝对脚尖 Doyle 第 7 章 p.114；低幅度小跳放在热身最后是常见安排，这里没有引用专门研究它的论文",
+    "en": "Evidence: knees over the toes, Doyle ch. 7 p. 114; ending a warm-up with small hops is common practice, no study of it is cited here",
+    "de": "Grundlage: Knie über den Zehen, Doyle Kap. 7 S. 114; kleine Sprünge am Ende des Aufwärmens sind üblich, eine Studie dazu wird hier nicht zitiert"
+   },
+   "phases": [
+    {
+     "zh": "屈膝",
+     "en": "Bend",
+     "de": "Knie beugen"
+    },
+    {
+     "zh": "轻轻跳起",
+     "en": "Small hop",
+     "de": "Leicht abspringen"
+    },
+    {
+     "zh": "软着陆",
+     "en": "Soft landing",
+     "de": "Weich landen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 直着腿砸下来",
+     "en": "✕ Landing on stiff legs",
+     "de": "✕ Landung mit steifen Beinen"
+    }
+   ],
+   "refs": []
+  },
+  "wrist_circles": {
+   "name": {
+    "zh": "握拳转手腕",
+    "en": "Wrist circles",
+    "de": "Handgelenke kreisen"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    },
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "forearm_ext"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "手肘贴着身体两侧，小臂向前，轻轻握拳，只用手腕慢慢画圈，隔几圈换个方向。应该觉得手腕越转越松。戴了护腕就先转手腕再戴上；手腕疼或肿就别转，今天也先别滑。",
+    "en": "Elbows by your sides, forearms forward, loose fists. Draw slow circles from the wrists only and change direction every few turns. The wrists should feel looser as you go. If you wear wrist guards, do this before you put them on. If a wrist hurts or is swollen, leave it alone, and don't ride today.",
+    "de": "Ellbogen am Körper, Unterarme nach vorn, lockere Fäuste. Nur aus den Handgelenken langsam kreisen und alle paar Runden die Richtung wechseln. Die Handgelenke sollten sich immer lockerer anfühlen. Wer Handgelenkschoner trägt, kreist vor dem Anlegen. Schmerzt ein Handgelenk oder ist es geschwollen, nicht kreisen und heute auch nicht fahren."
+   },
+   "src": {
+    "zh": "依据：常见的关节活动，这里没有引用专门研究它的论文；它不能代替护腕",
+    "en": "Evidence: a common joint-loosening move, no study of it is cited here; it does not replace wrist guards",
+    "de": "Grundlage: eine übliche Gelenkmobilisation, eine Studie dazu wird hier nicht zitiert; Handgelenkschoner ersetzt sie nicht"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 手肘离开身体，整条手臂在晃",
+     "en": "✕ Elbows away, whole arm waving",
+     "de": "✕ Ellbogen weg vom Körper, ganzer Arm wackelt"
+    }
+   ],
+   "refs": []
+  },
+  "calf_stretch": {
+   "name": {
+    "zh": "小腿拉伸",
+    "en": "Calf stretch",
+    "de": "Wadendehnung"
+   },
+   "muscles": [
+    {
+     "zh": "腓肠肌",
+     "en": "Gastrocnemius",
+     "de": "Zwillingswadenmuskel"
+    },
+    {
+     "zh": "比目鱼肌",
+     "en": "Soleus",
+     "de": "Schollenmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "calves"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "面对墙，双手扶墙，一条腿往后退一大步。后腿伸直、脚跟踩实、脚尖朝前，身体从脚跟到头一直线往墙那边靠，直到后腿小腿肚有拉紧的感觉，停住慢慢呼吸。跟腱疼就把步子收小，还疼就停。",
+    "en": "Face a wall, both hands on it, and take a long step back with one leg. Keep that leg straight, heel down, toes forward, and lean toward the wall in one line from heel to head until you feel a stretch in the calf; stay and breathe slowly. If the Achilles tendon hurts, shorten the step; if it still hurts, stop.",
+    "de": "Vor eine Wand stellen, beide Hände daran, mit einem Bein einen großen Schritt zurück. Dieses Bein gestreckt, Ferse am Boden, Zehen nach vorn; in einer Linie von der Ferse bis zum Kopf zur Wand lehnen, bis es in der Wade zieht, dann bleiben und langsam atmen. Schmerzt die Achillessehne, den Schritt verkürzen; hilft das nicht, aufhören."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 后脚跟抬起来",
+     "en": "✕ Back heel lifts",
+     "de": "✕ Hintere Ferse hebt ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "quad_stretch": {
+   "name": {
+    "zh": "大腿前侧拉伸",
+    "en": "Quad stretch",
+    "de": "Dehnung Oberschenkel vorne"
+   },
+   "muscles": [
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    },
+    {
+     "zh": "髂腰肌",
+     "en": "Hip flexors",
+     "de": "Hüftbeuger"
+    }
+   ],
+   "regions": {
+    "main": [
+     "quads"
+    ],
+    "also": [
+     "hip_flexors"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "一只手扶墙站直，另一只手抓住同侧脚背，把脚跟往臀部带。膝盖朝正下方、靠着另一条腿，夹一下臀部，直到大腿前面有拉紧的感觉。抓不到脚就用毛巾套住脚背；膝盖疼就把脚放低，还疼就停。",
+    "en": "Stand tall with one hand on the wall, hold the top of the same-side foot with the other and bring the heel toward your seat. The knee points straight down beside the other leg; squeeze the glute a little until you feel a stretch in the front of the thigh. Can't reach the foot? Loop a towel round it. If the knee hurts, lower the foot; if it still hurts, stop.",
+    "de": "Aufrecht stehen, eine Hand an der Wand, mit der anderen den Fußrücken derselben Seite greifen und die Ferse zum Gesäß bringen. Das Knie zeigt nach unten, neben dem anderen Bein; das Gesäß etwas anspannen, bis es vorne im Oberschenkel zieht. Kommst du nicht an den Fuß, leg ein Handtuch darum. Schmerzt das Knie, den Fuß tiefer halten; hilft das nicht, aufhören."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 膝盖往外跑",
+     "en": "✕ Knee drifts out",
+     "de": "✕ Knie wandert nach außen"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "hamstring_stretch": {
+   "name": {
+    "zh": "站姿腿后侧拉伸",
+    "en": "Hamstring stretch",
+    "de": "Dehnung Oberschenkel hinten"
+   },
+   "muscles": [
+    {
+     "zh": "腘绳肌",
+     "en": "Hamstrings",
+     "de": "hintere Oberschenkelmuskeln"
+    },
+    {
+     "zh": "小腿后侧",
+     "en": "Calves",
+     "de": "Waden"
+    }
+   ],
+   "regions": {
+    "main": [
+     "hamstrings"
+    ],
+    "also": [
+     "calves"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "一只脚往前放，脚跟着地、脚尖勾起、膝盖伸直；后面那条腿弯着。从髋折下去，臀部往后推、背拉长，两手轻搭在大腿上，直到前腿大腿后面有拉紧的感觉。拉的是大腿，不是腰；膝盖窝或腿上发麻就起来一点。",
+    "en": "Put one foot ahead, heel down, toes up, knee straight; keep the back leg bent. Fold at the hips, push your seat back and make your back long, hands resting on the thighs, until you feel a stretch at the back of the front thigh. The stretch belongs in the thigh, not the low back. If the back of the knee or the leg tingles, come up a little.",
+    "de": "Einen Fuß nach vorn stellen, Ferse am Boden, Zehen hoch, Knie gestreckt; das hintere Bein bleibt gebeugt. Aus der Hüfte beugen, Gesäß nach hinten, Rücken lang, Hände locker auf den Oberschenkeln, bis es hinten im vorderen Oberschenkel zieht. Der Zug gehört in den Oberschenkel, nicht in den unteren Rücken. Kribbelt es in der Kniekehle oder im Bein, etwas höher kommen."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 膝盖弯了，弓背往下够",
+     "en": "✕ Knee bent, back rounded to reach down",
+     "de": "✕ Knie gebeugt, mit rundem Rücken nach unten"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "hip_flexor_stretch": {
+   "name": {
+    "zh": "半跪髋前侧拉伸",
+    "en": "Kneeling hip flexor stretch",
+    "de": "Hüftbeugerdehnung im Halbkniestand"
+   },
+   "muscles": [
+    {
+     "zh": "髂腰肌",
+     "en": "Hip flexors",
+     "de": "Hüftbeuger"
+    },
+    {
+     "zh": "股四头肌",
+     "en": "Quads",
+     "de": "Quadrizeps"
+    }
+   ],
+   "regions": {
+    "main": [
+     "hip_flexors"
+    ],
+    "also": [
+     "quads"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "一条腿跪地，膝盖下面垫一点东西，另一只脚踩在前面。上身直立，先夹紧跪地那一侧的臀部，再把髋整个往前送一点，直到那一侧髋前面有拉紧的感觉。腰不往前挺；膝盖跪着疼就垫厚，还疼就换成站着拉大腿前侧。",
+    "en": "Kneel on one leg with something soft under the knee, the other foot planted in front. Trunk upright, first squeeze the glute of the kneeling side, then move the hips forward a little until you feel a stretch at the front of that hip. Don't arch your back. If kneeling hurts, add padding; if it still hurts, do the standing quad stretch instead.",
+    "de": "Auf ein Bein knien, etwas Weiches unter dem Knie, der andere Fuß steht vorn. Oberkörper aufrecht, erst das Gesäß der knienden Seite anspannen, dann die Hüfte ein Stück nach vorn schieben, bis es vorne in dieser Hüfte zieht. Kein Hohlkreuz. Schmerzt das Knien, dicker unterlegen; hilft das nicht, stattdessen im Stehen den Oberschenkel vorne dehnen."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 腰往前挺，髋没往前送",
+     "en": "✕ Back arches, hips stay behind",
+     "de": "✕ Hohlkreuz, Hüfte bleibt hinten"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "figure_four": {
+   "name": {
+    "zh": "仰卧四字拉伸",
+    "en": "Figure-four stretch",
+    "de": "Vierer-Dehnung im Liegen"
+   },
+   "muscles": [
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    },
+    {
+     "zh": "臀中肌",
+     "en": "Glute med",
+     "de": "mittlerer Gesäßmuskel"
+    },
+    {
+     "zh": "髋外旋肌",
+     "en": "Hip external rotators",
+     "de": "Hüftaußenrotatoren"
+    }
+   ],
+   "regions": {
+    "main": [
+     "glute_max"
+    ],
+    "also": [
+     "glute_med"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "仰卧，一只脚的脚踝搭在另一条大腿上，摆成“4”字。两手从后面抱住下面那条大腿，慢慢拉向胸口，直到搭着的那条腿臀部有拉紧的感觉。头和肩膀放在地上，够不到就用毛巾绕过大腿；搭着的膝盖疼就停。",
+    "en": "Lie on your back and put one ankle across the other thigh, in the shape of a 4. Hold the lower thigh from behind with both hands and slowly draw it to your chest until you feel a stretch in the glute of the crossed leg. Head and shoulders stay down; use a towel round the thigh if you can't reach. Stop if the knee of the crossed leg hurts.",
+    "de": "Auf den Rücken legen, einen Knöchel über den anderen Oberschenkel, sodass eine 4 entsteht. Den unteren Oberschenkel mit beiden Händen von hinten fassen und langsam zur Brust ziehen, bis es im Gesäß des übergeschlagenen Beins zieht. Kopf und Schultern bleiben liegen; reichen die Arme nicht, ein Handtuch um den Oberschenkel legen. Schmerzt das Knie des übergeschlagenen Beins, aufhören."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 抬起头和肩去够",
+     "en": "✕ Head and shoulders lift to reach",
+     "de": "✕ Kopf und Schultern heben ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "butterfly_stretch": {
+   "name": {
+    "zh": "坐姿蝴蝶式",
+    "en": "Seated butterfly",
+    "de": "Schmetterlingssitz"
+   },
+   "muscles": [
+    {
+     "zh": "内收肌",
+     "en": "Adductors",
+     "de": "Adduktoren"
+    }
+   ],
+   "regions": {
+    "main": [
+     "adductors"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "坐直，两个脚底相对，膝盖向两边自然打开，两手握住脚。坐骨往下坐稳，背拉长，上身从髋往前倾一点，直到大腿内侧有拉紧的感觉。不用手肘压膝盖，也不上下弹；坐不直就在臀下垫高一点。",
+    "en": "Sit tall, soles together, let the knees fall open and hold your feet. Sit down into your sit bones, make your back long and tip forward a little from the hips until you feel a stretch in the inner thighs. Don't push the knees down with your elbows and don't bounce. If you can't sit tall, put something under your seat.",
+    "de": "Aufrecht sitzen, Fußsohlen aneinander, Knie nach außen sinken lassen, Füße halten. Fest auf den Sitzknochen sitzen, Rücken lang, aus der Hüfte etwas nach vorn neigen, bis es innen in den Oberschenkeln zieht. Die Knie nicht mit den Ellbogen drücken und nicht federn. Klappt aufrechtes Sitzen nicht, etwas unter das Gesäß legen."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 弓背低头",
+     "en": "✕ Rounded back, head down",
+     "de": "✕ Runder Rücken, Kopf hängt"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "child_pose": {
+   "name": {
+    "zh": "婴儿式",
+    "en": "Child's pose",
+    "de": "Kindhaltung"
+   },
+   "muscles": [
+    {
+     "zh": "背阔肌",
+     "en": "Lats",
+     "de": "Latissimus"
+    },
+    {
+     "zh": "竖脊肌",
+     "en": "Spinal erectors",
+     "de": "Rückenstrecker"
+    },
+    {
+     "zh": "肩部",
+     "en": "Shoulders",
+     "de": "Schultern"
+    }
+   ],
+   "regions": {
+    "main": [
+     "lats"
+    ],
+    "also": [
+     "lower_back",
+     "front_delt",
+     "side_delt",
+     "rear_delt"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "跪在垫子上，两膝分开，臀部坐回脚跟，上身趴在两腿之间，额头放到地上，两手往前伸远。每次呼气让胸口再沉一点，直到腋下和背两侧有拉长的感觉。坐不到脚跟就在中间夹个枕头；膝盖疼就停。",
+    "en": "Kneel on the mat with the knees apart, sit back on your heels, lay your trunk between your thighs, forehead down, and reach your hands far ahead. Let the chest sink a little with each breath out until the armpits and the sides of the back feel long. If you can't reach your heels, put a pillow in between. Stop if a knee hurts.",
+    "de": "Auf der Matte knien, Knie auseinander, Gesäß auf die Fersen, Oberkörper zwischen die Oberschenkel, Stirn auf den Boden, Hände weit nach vorn. Mit jedem Ausatmen die Brust etwas tiefer sinken lassen, bis Achseln und Rückenseiten lang werden. Reicht das Gesäß nicht bis zu den Fersen, ein Kissen dazwischenlegen. Schmerzt ein Knie, aufhören."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 臀部抬离脚跟",
+     "en": "✕ Seat lifts off the heels",
+     "de": "✕ Gesäß hebt von den Fersen ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "supine_twist": {
+   "name": {
+    "zh": "仰卧扭转",
+    "en": "Lying twist",
+    "de": "Drehdehnung im Liegen"
+   },
+   "muscles": [
+    {
+     "zh": "腹斜肌",
+     "en": "Obliques",
+     "de": "schräge Bauchmuskeln"
+    },
+    {
+     "zh": "竖脊肌",
+     "en": "Spinal erectors",
+     "de": "Rückenstrecker"
+    },
+    {
+     "zh": "臀大肌",
+     "en": "Glute max",
+     "de": "großer Gesäßmuskel"
+    },
+    {
+     "zh": "胸大肌",
+     "en": "Pecs",
+     "de": "großer Brustmuskel"
+    }
+   ],
+   "regions": {
+    "main": [
+     "obliques"
+    ],
+    "also": [
+     "lower_back",
+     "glute_max",
+     "chest"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "仰卧，两臂向两边打开，屈膝并拢，让两个膝盖一起慢慢倒向一侧，两边肩膀都留在地上。停住慢慢呼吸，觉得腰侧和臀部外侧被拉长。膝盖够不到地就垫个枕头；腰疼或腿发麻就把膝盖收回来。",
+    "en": "Lie on your back with your arms out to the sides, knees bent and together, and let both knees slowly drop to one side while both shoulders stay on the floor. Stay and breathe slowly; the side of your waist and the outside of your hip should feel long. If the knees don't reach the floor, rest them on a pillow. If your low back hurts or a leg goes numb, bring the knees back.",
+    "de": "Auf den Rücken legen, Arme zur Seite, Knie gebeugt und zusammen; beide Knie langsam zu einer Seite sinken lassen, beide Schultern bleiben am Boden. Bleiben und langsam atmen; Taille und Außenseite der Hüfte werden lang. Kommen die Knie nicht bis zum Boden, ein Kissen unterlegen. Bei Schmerzen im unteren Rücken oder Taubheit im Bein die Knie zurückholen."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 肩膀翘离地面",
+     "en": "✕ Shoulder lifts off the floor",
+     "de": "✕ Schulter hebt vom Boden ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "chest_opener": {
+   "name": {
+    "zh": "背后扣手扩胸",
+    "en": "Chest opener",
+    "de": "Brustöffner"
+   },
+   "muscles": [
+    {
+     "zh": "胸大肌",
+     "en": "Pecs",
+     "de": "großer Brustmuskel"
+    },
+    {
+     "zh": "三角肌前束",
+     "en": "Front delts",
+     "de": "Vorderer Deltamuskel"
+    },
+    {
+     "zh": "肱二头肌",
+     "en": "Biceps",
+     "de": "Bizeps"
+    }
+   ],
+   "regions": {
+    "main": [
+     "chest"
+    ],
+    "also": [
+     "front_delt",
+     "biceps"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "站直，两手在背后十指相扣，手臂伸长。肩膀先往后、往下放，再把手慢慢往后抬离身体，直到胸口和肩膀前面有拉紧的感觉。肚子轻轻收住，不挺腰；扣不到手就两手拉一条毛巾。肩膀前面刺痛就放低。",
+    "en": "Stand tall, clasp your hands behind your back and make your arms long. Bring the shoulders back and down first, then slowly lift the hands away from your body until you feel a stretch across the chest and the front of the shoulders. Keep the belly gently in and don't arch. Can't clasp your hands? Hold a towel between them. Lower the hands if the front of a shoulder stabs.",
+    "de": "Aufrecht stehen, Hände hinter dem Rücken falten, Arme lang. Erst die Schultern nach hinten unten, dann die Hände langsam vom Körper weg heben, bis es in der Brust und vorne in den Schultern zieht. Bauch leicht anspannen, kein Hohlkreuz. Kommen die Hände nicht zusammen, ein Handtuch dazwischen halten. Sticht es vorne in der Schulter, tiefer gehen."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 挺腰，肚子往前顶",
+     "en": "✕ Arching, belly pushed forward",
+     "de": "✕ Hohlkreuz, Bauch nach vorn"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "wrist_flexor_stretch": {
+   "name": {
+    "zh": "合掌压腕",
+    "en": "Prayer stretch",
+    "de": "Gebetsdehnung"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "双手在胸前合掌，手指朝上，手肘向两边抬平。掌根贴住不分开，两手慢慢往下放，直到小臂内侧有拉紧的感觉。今天摔倒撑过地、手腕疼或肿，就跳过这个。",
+    "en": "Put your palms together in front of your chest, fingers up, elbows lifted level out to the sides. Keep the heels of the hands together and lower both hands slowly until you feel a stretch on the inside of the forearms. If you caught a fall on your hands today, or a wrist hurts or is swollen, skip this one.",
+    "de": "Handflächen vor der Brust aneinanderlegen, Finger nach oben, Ellbogen seitlich auf eine Höhe heben. Die Handballen bleiben zusammen; die Hände langsam senken, bis es an der Unterarminnenseite zieht. Wer heute einen Sturz mit den Händen abgefangen hat oder ein schmerzendes oder geschwollenes Handgelenk hat, lässt das aus."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 手肘垂下去",
+     "en": "✕ Elbows drop",
+     "de": "✕ Ellbogen sinken ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
+  },
+  "wrist_extensor_stretch": {
+   "name": {
+    "zh": "手背对压",
+    "en": "Reverse prayer stretch",
+    "de": "Umgekehrte Gebetsdehnung"
+   },
+   "muscles": [
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_ext"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "两只手背在胸前贴在一起，手指朝下，手肘向两边抬平。手背轻轻对着压，直到小臂外侧有拉紧的感觉；贴不拢就只压到能到的地方。手腕背面夹着疼就把手肘放低一点，还疼就停。",
+    "en": "Put the backs of your hands together in front of your chest, fingers down, elbows lifted level out to the sides. Press them gently against each other until you feel a stretch on the back of the forearms; if they don't meet, go only as far as they will. If the back of a wrist pinches, lower the elbows a little; if it still hurts, stop.",
+    "de": "Handrücken vor der Brust aneinanderlegen, Finger nach unten, Ellbogen seitlich auf eine Höhe heben. Leicht gegeneinander drücken, bis es an der Unterarmaußenseite zieht; berühren sie sich nicht, nur so weit gehen, wie es geht. Zwickt es oben im Handgelenk, die Ellbogen etwas senken; hilft das nicht, aufhören."
+   },
+   "src": {
+    "zh": "依据：静态拉伸能增加活动度 [R96]（只读到摘要）；动作要领是常见做法，这里没有引用专门研究它的论文",
+    "en": "Evidence: static stretching increases range of motion [R96] (abstract only); how to do this one is common practice, no study of it is cited here",
+    "de": "Grundlage: Statisches Dehnen vergrößert den Bewegungsumfang [R96] (nur Abstract gelesen); die Ausführung ist gängige Praxis, eine Studie eigens dazu wird hier nicht zitiert"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 手肘垂下去",
+     "en": "✕ Elbows drop",
+     "de": "✕ Ellbogen sinken ab"
+    }
+   ],
+   "refs": [
+    "R96"
+   ]
   }
  },
  "plans": [
@@ -10894,6 +12270,9 @@
   "R83": "Hartmann H, Wirth K, Klusemann M. Analysis of the load on the knee joint and vertebral column with changes in squatting depth and weight load. <i>Sports Med</i>. 2013;43(10):993-1008. doi:<a href=\"https://doi.org/10.1007/s40279-013-0073-6\" target=\"_blank\" rel=\"noopener\">10.1007/s40279-013-0073-6</a>",
   "R86": "Escamilla RF, Lowry TM, Osbahr DC, Speer KP. Biomechanical analysis of the deadlift during the 1999 Special Olympics World Games. <i>Med Sci Sports Exerc</i>. 2001;33(8):1345-1353. doi:<a href=\"https://doi.org/10.1097/00005768-200108000-00016\" target=\"_blank\" rel=\"noopener\">10.1097/00005768-200108000-00016</a>",
   "R87": "Noteboom L, Belli I, Hoozemans MJM, Seth A, Veeger HEJ, Van Der Helm FCT. Effects of bench press technique variations on musculoskeletal shoulder loads and potential injury risk. <i>Front Physiol</i>. 2024;15:1393235. doi:<a href=\"https://doi.org/10.3389/fphys.2024.1393235\" target=\"_blank\" rel=\"noopener\">10.3389/fphys.2024.1393235</a>",
-  "R88": "Escamilla RF, Fleisig GS, Zheng N, et al. Effects of technique variations on knee biomechanics during the squat and leg press. <i>Med Sci Sports Exerc</i>. 2001;33(9):1552-1566. doi:<a href=\"https://doi.org/10.1097/00005768-200109000-00020\" target=\"_blank\" rel=\"noopener\">10.1097/00005768-200109000-00020</a>"
+  "R88": "Escamilla RF, Fleisig GS, Zheng N, et al. Effects of technique variations on knee biomechanics during the squat and leg press. <i>Med Sci Sports Exerc</i>. 2001;33(9):1552-1566. doi:<a href=\"https://doi.org/10.1097/00005768-200109000-00020\" target=\"_blank\" rel=\"noopener\">10.1097/00005768-200109000-00020</a>",
+  "R89": "Fradkin AJ, Zazryn TR, Smoliga JM. Effects of warming-up on physical performance: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2010;24(1):140-148. doi:<a href=\"https://doi.org/10.1519/JSC.0b013e3181c643a0\" target=\"_blank\" rel=\"noopener\">10.1519/JSC.0b013e3181c643a0</a>",
+  "R91": "Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1-11. doi:<a href=\"https://doi.org/10.1139/apnm-2015-0235\" target=\"_blank\" rel=\"noopener\">10.1139/apnm-2015-0235</a>",
+  "R96": "Ingram LA, Tomkinson GR, d'Unienville NMA, et al. Optimising the dose of static stretching to improve flexibility: a systematic review, meta-analysis and multivariate meta-regression. <i>Sports Med</i>. 2025;55(3):597-617. doi:<a href=\"https://doi.org/10.1007/s40279-024-02143-9\" target=\"_blank\" rel=\"noopener\">10.1007/s40279-024-02143-9</a>"
  }
 }

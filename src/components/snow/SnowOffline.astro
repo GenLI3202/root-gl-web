@@ -1,0 +1,113 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { t } from "@/data/snow/text";
+
+/**
+ * Keeps the course, the warm-up and the stretching on this device for places without a signal
+ * (sw.js.ts), with the voice of the current language, and takes them off again.
+ * Nothing is stored until the visitor asks for it.
+ */
+---
+
+<div class="offline" data-offline hidden>
+  <button type="button" data-save>
+    <SnowText text={t("存到手机，没信号也能看（约 6 MB）", "Save for offline (about 6 MB)", "Offline speichern (etwa 6 MB)")} />
+  </button>
+  <button type="button" data-remove hidden>
+    <SnowText text={t("✓ 已存好，点一下删除", "✓ Saved. Tap to remove", "✓ Gespeichert. Tippen zum Löschen")} />
+  </button>
+  <p role="status">
+    <span data-say="saving" hidden><SnowText text={t("正在存……", "Saving…", "Wird gespeichert…")} /></span>
+    <span data-say="failed" hidden>
+      <SnowText
+        text={t(
+          "没存成。连上网再试一次。",
+          "That did not work. Try again with a connection.",
+          "Das hat nicht geklappt. Versuch es mit Internet noch einmal.",
+        )}
+      />
+    </span>
+  </p>
+</div>
+
+<script>
+  const SCOPE = "/training/snow/";
+  const box = document.querySelector<HTMLElement>("[data-offline]");
+  const save = box?.querySelector<HTMLButtonElement>("[data-save]");
+  const remove = box?.querySelector<HTMLButtonElement>("[data-remove]");
+
+  function say(what: "saving" | "failed" | "saved" | "none"): void {
+    box?.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => (el.hidden = el.dataset.say !== what));
+    if (save) save.hidden = what === "saved" || what === "saving";
+    if (remove) remove.hidden = what !== "saved";
+  }
+
+  const ours = async (): Promise<ServiceWorkerRegistration | undefined> =>
+    (await navigator.serviceWorker.getRegistrations()).find((r) => new URL(r.scope).pathname === SCOPE);
+
+  /** resolves once the worker has stored everything, rejects when it could not */
+  const ready = (reg: ServiceWorkerRegistration): Promise<ServiceWorker> =>
+    new Promise((ok, no) => {
+      const worker = reg.installing ?? reg.waiting ?? reg.active;
+      if (!worker) return no(new Error("no worker"));
+      if (worker.state === "activated") return ok(worker);
+      worker.addEventListener("statechange", () => {
+        if (worker.state === "activated") ok(worker);
+        else if (worker.state === "redundant") no(new Error("not stored"));
+      });
+    });
+
+  async function keep(): Promise<void> {
+    say("saving");
+    try {
+      const worker = await ready(await navigator.serviceWorker.register(`${SCOPE}sw.js?lang=${document.documentElement.dataset.trainLang ?? "en"}`, { scope: SCOPE }));
+      const fonts = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.includes(".woff2"));
+      worker.postMessage({ fonts });
+      say("saved");
+    } catch {
+      await drop();
+      say("failed");
+    }
+  }
+
+  async function drop(): Promise<void> {
+    await (await ours())?.unregister();
+    for (const key of await caches.keys()) if (key.startsWith("snow-")) await caches.delete(key);
+    say("none");
+  }
+
+  if (box && "serviceWorker" in navigator && "caches" in window) {
+    box.hidden = false;
+    void ours().then((reg) => say(reg?.active ? "saved" : "none"));
+    save?.addEventListener("click", () => void keep());
+    remove?.addEventListener("click", () => void drop());
+  }
+</script>
+
+<style>
+  .offline button {
+    min-height: 48px;
+    padding: 0.4rem 1.1rem;
+    border: 2.5px dashed var(--snow-line);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--snow-ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .offline button:hover {
+    background: var(--snow-ice);
+  }
+
+  .offline [hidden] {
+    display: none;
+  }
+
+  .offline p {
+    margin: 0.3rem 0 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+</style>

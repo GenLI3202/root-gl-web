@@ -1,0 +1,157 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { lessonHref } from "@/data/snow/course";
+import { DAY_ONE } from "@/data/snow/day-one";
+import { t } from "@/data/snow/text";
+
+/**
+ * The short route for a first day: nine lines, each with its minutes. A line leads to its first
+ * lesson that is not ticked yet, and gets a tick of its own when all of them are.
+ */
+const total = DAY_ONE.reduce((n, s) => n + s.minutes, 0);
+---
+
+<section class="day" aria-labelledby="day-h" data-day>
+  <h2 id="day-h">
+    <SnowText text={t("第一天，先看这几节", "Your first day: start with these", "Der erste Tag: fang hiermit an")} />
+    <small>
+      <SnowText text={t(`一共约 ${total} 分钟`, `about ${total} min in all`, `zusammen etwa ${total} min`)} />
+    </small>
+  </h2>
+  <ol>
+    {
+      DAY_ONE.map((s, i) => (
+        <li>
+          <a href={s.href ?? lessonHref(s.lessons[0])} data-lessons={s.lessons.join(" ")}>
+            <span class="n" aria-hidden="true">
+              <span class="num">{i + 1}</span>
+              <span class="ok">✓</span>
+            </span>
+            <strong>
+              <SnowText text={s.name} />
+            </strong>
+            <span class="min">
+              <SnowText text={t(`${s.minutes} 分钟`, `${s.minutes} min`, `${s.minutes} min`)} />
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  import { lessonHref, SNOW_IDS } from "@/data/snow/course";
+  import { readProgress } from "@/data/snow/progress";
+
+  function paint(): void {
+    const { done } = readProgress(SNOW_IDS);
+    document.querySelectorAll<HTMLAnchorElement>("[data-day] [data-lessons]").forEach((a) => {
+      const ids = (a.dataset.lessons ?? "").split(" ").filter(Boolean);
+      const open = ids.find((id) => !done.includes(id));
+      a.classList.toggle("done", ids.length > 0 && !open);
+      if (ids.length) a.href = lessonHref(open ?? ids[0]);
+    });
+  }
+  paint();
+  window.addEventListener("pageshow", paint);
+  window.addEventListener("storage", paint);
+</script>
+
+<style>
+  .day {
+    width: 100%;
+    max-width: 720px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 1rem 1rem 0.8rem;
+    border-radius: 22px;
+    background: var(--snow-card);
+  }
+
+  h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.8rem;
+    margin: 0 0.3rem 0.5rem;
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  small {
+    color: var(--snow-muted);
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+
+  ol {
+    display: grid;
+    gap: 0 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 48px;
+    padding: 0.2rem 0.3rem;
+    border-radius: 14px;
+    color: var(--snow-ink);
+    line-height: 1.25;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--snow-ice);
+  }
+
+  .n {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--snow-ice);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ok,
+  .done .num {
+    display: none;
+  }
+
+  .done .ok {
+    display: inline;
+  }
+
+  .done .n {
+    background: #1f8a55;
+    color: #fff;
+  }
+
+  strong {
+    font-weight: 800;
+  }
+
+  .min {
+    color: var(--snow-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    ol {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+    }
+  }
+</style>

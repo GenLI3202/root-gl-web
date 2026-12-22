@@ -1,0 +1,87 @@
+<link rel="stylesheet" href="/training/runtime/follow-4b4e12bc30.css">
+
+<div class="wrap" data-lang="zh">
+  <div class="top">
+    <h1><span lang="zh">上雪之前 · 雪场·热身</span><span lang="en">Before the first run · Snow · warm-up</span><span lang="de">Vor der ersten Abfahrt · Schnee · Aufwärmen</span></h1>
+    <div class="top-r">
+      <span class="stick" id="prog">10 个动作 · 约 8 分钟</span>
+      <button class="tg lang" id="lang" aria-label="Switch to English">EN</button>
+    </div>
+  </div>
+  <div class="player" id="player">
+  <div class="toolbar">
+    <div class="ctl">
+      <button class="cb" id="back" aria-label="后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒">−5s</button>
+      <button class="cb" id="redo" aria-label="重做这一组" title="重做这一组" data-ta="重做这一组">↺</button>
+      <button class="cb main" id="play" aria-label="开始">▶</button>
+      <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
+    </div>
+    <div class="eyes" id="eyes" role="group" aria-label="视角" data-ta="视角">
+      <span class="seg"><button data-eye="iso" aria-pressed="false">45°</button><button data-eye="front" aria-pressed="false">正面</button><button data-eye="side" aria-pressed="false">侧面</button><button data-eye="back" aria-pressed="false">背面</button></span>
+      <button class="eb" id="eye0" aria-label="复位，回到默认角度" title="复位，回到默认角度" data-t="复位" data-ta="复位，回到默认角度">复位</button>
+      <button class="eb" id="split" aria-pressed="false" data-t="双视角">双视角</button>
+    </div>
+    <div class="ctl opts">
+      <button class="tg" id="snd" aria-pressed="true" data-t="声音">声音</button>
+      <button class="tg" id="mist" aria-pressed="false" data-t="易错点">易错点</button>
+      <button class="tg" id="crit" aria-pressed="false" data-t="小捣乱">小捣乱</button>
+    </div>
+  </div>
+  <div class="stage" id="stage" data-paused="已暂停">
+    <div class="panel main" tabindex="0" role="application" aria-label=""><svg id="v0" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l0" aria-hidden="true"></span></div>
+    <div class="panel alt" tabindex="0" role="application" aria-label="" hidden><svg id="v1" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l1" aria-hidden="true"></span></div>
+    <span id="hint" data-t="左右拖动换角度" hidden>左右拖动换角度</span>
+    <span class="sr" id="eyesay" aria-live="polite"></span>
+    <span class="stick phase" id="phase" data-t="预览">预览</span>
+    <div class="rep" id="rep"></div>
+    <div class="big" id="secs"></div>
+    <div class="nextup" id="nextup"></div>
+    <div class="dir" id="dir"></div>
+    <div class="count" id="count"></div>
+    <svg class="mmap" id="mmap" viewBox="-4 0 214 222" role="img" aria-label=""></svg>
+    <div class="pip" id="pip" hidden><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
+    <button class="fsb" id="fs" aria-pressed="false" aria-label="全屏" title="F"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="out" d="M7 2v5H2M13 2v5h5M18 13h-5v5M2 13h5v5"/></svg><span>全屏</span></button>
+  </div>
+  <div class="bar">
+    <div class="nm"><div class="nmrow"><h2 id="name">高抬腿踏步</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p></div>
+    <div class="tempo" id="tempo"></div>
+  </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="notes">
+    <p lang="zh">什么时候做：第一趟滑行之前，换好雪板靴、先不穿板，找一块平整不滑的地方；全程站着，8 分钟左右。做完尽快上雪，头一两趟挑容易的雪道慢慢滑。坐缆车或吃完午饭身上凉了，再做一遍高抬腿踏步、下蹲举手和踮脚勾脚就够（这是实践安排，没有文献依据）。</p>
+    <p lang="en">When: before the first run, boots on and board off, on a flat spot that isn't slippery; you stand the whole time, about 8 minutes. Start riding soon after, and take the first run or two slowly on an easy slope. If you cool down on a lift or over lunch, repeat the high-knee march, the squat to reach and the toe and heel rocks (a practical choice, not backed by a study).</p>
+    <p lang="de">Wann: vor der ersten Abfahrt, Boots an, Board noch ab, auf einer ebenen Stelle, die nicht rutscht; alles im Stehen, etwa 8 Minuten. Danach bald losfahren und die ersten ein, zwei Abfahrten langsam auf einer leichten Piste angehen. Wer im Lift oder beim Mittagessen auskühlt, wiederholt Kniehebemarsch, Kniebeuge mit Armheben und Zehen-Fersen-Wippe (eine praktische Wahl ohne Studie dahinter).</p>
+    <p lang="zh">用多大力：身上发热、呼吸变快，但还能说完整的句子；做完不该觉得累。动作由小到大，不硬甩。滑之前不做长时间的静态拉伸：每块肌肉静态拉 60 秒以上，随后的运动表现平均降约 4.6%，不到 60 秒只降约 1.1% [R91]（只读到摘要）。</p>
+    <p lang="en">How hard: warm, breathing faster, but still able to speak in full sentences; you shouldn't feel tired at the end. Start small and let the movements grow, without flinging. No long static stretches before riding: holding a muscle for 60 s or more cost about 4.6% of performance on average right after, under 60 s only about 1.1% [R91] (abstract only).</p>
+    <p lang="de">Wie stark: warm werden, schneller atmen, aber noch in ganzen Sätzen reden können; am Ende solltest du nicht müde sein. Klein anfangen, größer werden, nicht schleudern. Vor dem Fahren nicht lange statisch dehnen: 60 s oder mehr pro Muskel kosteten direkt danach im Schnitt etwa 4,6 % Leistung, unter 60 s nur etwa 1,1 % [R91] (nur Abstract gelesen).</p>
+    <p lang="zh">证据能说到哪：热身让 32 项研究里约 79% 的运动表现指标变好 [R89]；能不能少受伤，结果偏向有用，但还不能下定论 [R90]（都只读到摘要）。雪上运动自己的证据很缺，国际雪联写给竞技选手的共识也这么说 [R92]。所以热身不能代替护具，也不能代替挑合适的雪道。这里热哪些肌肉是教练式的判断，没有研究给它们排过先后。</p>
+    <p lang="en">What the evidence says: warming up improved about 79% of the performance measures in 32 studies [R89]; on injuries the results lean in favour but settle nothing yet [R90] (both abstract only). Snow sports have very little evidence of their own, as the ski federation's consensus for competitors says too [R92]. So a warm-up replaces neither protective gear nor picking the right slope. Which muscles to warm up here is a coaching judgement; no study has ranked them.</p>
+    <p lang="de">Was die Forschung hergibt: Aufwärmen verbesserte in 32 Studien etwa 79 % der Leistungsmaße [R89]; bei Verletzungen sprechen die Ergebnisse eher dafür, entschieden ist es aber nicht [R90] (beide nur Abstract gelesen). Für den Schneesport selbst gibt es kaum Belege, das sagt auch der Konsens des Skiverbands FIS für Wettkampfsportler [R92]. Aufwärmen ersetzt also weder Schutzausrüstung noch die passende Piste. Welche Muskeln hier drankommen, ist eine Trainerentscheidung; keine Studie hat sie in eine Reihenfolge gebracht.</p>
+    <p lang="zh">什么时候停：哪里尖锐地疼、关节发软，或者头晕、胸口不舒服，马上停。关节已经肿着、刚扭伤过，今天先别滑，去看医生。站不稳就扶着栏杆或同伴做；地上结冰就跳过小跳。</p>
+    <p lang="en">When to stop: at once with sharp pain, a joint giving way, dizziness or an uncomfortable chest. If a joint is swollen or freshly sprained, don't ride today and see a doctor. Hold a railing or a friend if you wobble, and skip the hops on ice.</p>
+    <p lang="de">Wann aufhören: sofort bei stechendem Schmerz, wenn ein Gelenk nachgibt, bei Schwindel oder Beschwerden in der Brust. Mit einem geschwollenen oder frisch verstauchten Gelenk heute nicht fahren und zum Arzt gehen. Wer wackelt, hält sich an einem Geländer oder an jemandem fest; auf Eis fallen die Sprünge weg.</p>
+    <p lang="zh">键盘：空格 暂停，← 后退 5 秒，→ 下一段，R 重做，M 易错点，F 全屏。</p>
+    <p lang="en">Keys: Space pause, ← back 5 s, → next part, R redo, M mistakes, F full screen.</p>
+    <p lang="de">Tastatur: Leertaste Pause, ← 5 s zurück, → nächster Teil, R wiederholen, M Fehler, F Vollbild.</p>
+  </div>
+  <section class="refs" aria-labelledby="refs-h">
+    <h3 id="refs-h" data-t="参考文献">参考文献</h3>
+    <p class="refs-note" lang="zh">页面里的 [R11] 等标号对应下表。标"只读到摘要"的结论只依据论文摘要。肌电数据来自 20–30 人的实验室样本，说明哪块肌肉在工作，不是训练处方。</p>
+    <p class="refs-note" lang="en">Tags such as [R11] on the page point to this list. Claims marked "abstract only" rest on the abstract alone. The EMG data come from lab samples of 20–30 people: they show which muscles work, not a training prescription.</p>
+    <p class="refs-note" lang="de">Kürzel wie [R11] auf der Seite verweisen auf diese Liste. Aussagen mit dem Vermerk „nur Abstract gelesen“ stützen sich allein auf die Zusammenfassung der Studie. Die EMG-Daten stammen aus Laborstichproben von 20–30 Personen: Sie zeigen, welche Muskeln arbeiten, sind aber keine Trainingsvorgabe.</p>
+    <ol>
+      <li><span class="rid">[Doyle]</span> Doyle K, Schmitz E. <i>Weight Training for Cyclists</i>. 2nd ed. Boulder, CO: VeloPress; 2008. ISBN 978-1-934030-29-5. Ch. 6–11.</li>
+      <li><span class="rid">[R89]</span> Fradkin AJ, Zazryn TR, Smoliga JM. Effects of warming-up on physical performance: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2010;24(1):140-148. doi:<a href="https://doi.org/10.1519/JSC.0b013e3181c643a0" target="_blank" rel="noopener">10.1519/JSC.0b013e3181c643a0</a></li>
+      <li><span class="rid">[R90]</span> Fradkin AJ, Gabbe BJ, Cameron PA. Does warming up prevent injury in sport? <i>J Sci Med Sport</i>. 2006;9(3):214-220. doi:<a href="https://doi.org/10.1016/j.jsams.2006.03.026" target="_blank" rel="noopener">10.1016/j.jsams.2006.03.026</a></li>
+      <li><span class="rid">[R91]</span> Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1-11. doi:<a href="https://doi.org/10.1139/apnm-2015-0235" target="_blank" rel="noopener">10.1139/apnm-2015-0235</a></li>
+      <li><span class="rid">[R92]</span> Spörri J, Beck L, Bonell Monsonís O, et al. International Ski and Snowboard Federation consensus statement on warm-up and cool-down in competitive alpine and freestyle skiers and snowboarders. <i>BMJ Open Sport Exerc Med</i>. 2025;11(2):e002351. doi:<a href="https://doi.org/10.1136/bmjsem-2024-002351" target="_blank" rel="noopener">10.1136/bmjsem-2024-002351</a></li>
+    </ol>
+    <p class="refs-note" lang="zh">音效：Freesound 上的 CC0 素材，编号 243748、538149、521645、583142、333916、459341、172631、320139、411462。</p>
+    <p class="refs-note" lang="en">Sound effects: CC0 clips from Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+    <p class="refs-note" lang="de">Soundeffekte: CC0-Aufnahmen von Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+  </section>
+</div>
+
+<script type="application/json" id="follow-session">{"id": "SNOW_WARMUP", "key": "follow-snow-warmup-progress", "theme": "上雪之前", "label": "雪场·热身", "items": [{"ex": "snow_march", "sets": 1, "hold": 40}, {"ex": "arm_circles", "sets": 1, "reps": 12}, {"ex": "wrist_circles", "sets": 1, "hold": 30}, {"ex": "stance_twist", "sets": 1, "reps": 16}, {"ex": "leg_swing", "sets": 1, "reps": 12}, {"ex": "knee_lift_open", "sets": 1, "reps": 8}, {"ex": "squat_reach", "sets": 1, "reps": 12}, {"ex": "weight_shift", "sets": 1, "reps": 16}, {"ex": "edge_rock", "sets": 1, "reps": 12}, {"ex": "soft_hop", "sets": 2, "reps": 6}], "light": true, "outfit": "snow"}</script>
+<script src="/training/runtime/follow-5b1eefad61.js" defer></script>
