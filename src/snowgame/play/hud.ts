@@ -3,51 +3,64 @@
  * ring round the chair's seat, the steps of a training ground. It only shows; the game decides.
  */
 import type { State } from "./types";
+import { MOVE_KEYS } from "./input";
 import type { Hands, Move } from "./input";
 import { GIFTS } from "../cave/gifts";
 import type { Gift } from "../cave/gifts";
-import { FIXES, LIVE, PRAISE, PRESS, THUMBS, USE } from "./lessons";
-import type { Cap, StepText, Text } from "./lessons";
-import type { TrainerNews, Trainer } from "./trainer";
+import type { Encounter, Meeting, Press } from "./encounter";
+import { HINTS, MEET, PRAISE, TAKEN, USE } from "./tips";
+import type { Text } from "./tips";
+import type { Skill } from "../sim/skills";
 import { language, say } from "./words";
 import type { Word } from "./words";
 
 const MOVES: readonly Move[] = ["slip", "leaf", "turn", "carve", "switch", "help", "hop"];
+/** The key that does the same as each round button */
+const MOVE_CODES = Object.fromEntries(Object.entries(MOVE_KEYS).map(([code, move]) => [move, code]));
 /** Milliseconds a word stays, by how much it matters */
 const STAYS = { good: 1000, plain: 2300, bad: 1900 } as const;
+
+/** Milliseconds one can read how a move is used that has just been taken */
+const TELLS = 5000;
 
 /** Milliseconds a press from the keyboard holds a round button */
 const TAP = 250;
 
-const CAPS: Record<Cap, string> = {
-  A: "A",
-  D: "D",
-  W: "W",
-  S: "S",
-  left: "←",
-  right: "→",
-  Q: "Q",
-  E: "E",
-  F: "F",
-  C: "C",
-  X: "X",
-  space: "",
-  none: "–",
-};
+/** Each move by its key, and by what stands on its round button */
+const NAMES = {
+  slip: ["␣", "keySlip"],
+  leaf: ["Q", "keyLeaf"],
+  turn: ["E", "keyTurn"],
+  fall: ["F", "keyFall"],
+  rise: ["F", "keyRise"],
+  help: ["F", "keyFall"],
+  carve: ["C", "keyCarve"],
+  switch: ["X", "keySwitch"],
+  hop: ["R", "keyHop"],
+} as const satisfies Record<string, readonly [string, Word]>;
 
-/** Steps ridden as on the piste: the left thumb does it all */
-const ONE_HAND = new Set(["link", "halt", "close", "rail", "line", "other"]);
+/** Chinese has no spaces: a line may only break after a comma, not in the middle of a word */
+function phrases(box: HTMLElement, text: string): void {
+  const parts = language() === "zh" ? text.split(/(?<=[，。：；？！])/) : [text];
+  box.replaceChildren(
+    ...parts.map((part) => {
+      const span = document.createElement("span");
+      if (parts.length > 1) span.className = "phrase";
+      span.textContent = part;
+      return span;
+    }),
+  );
+}
 
 export class Hud {
   private readonly root: HTMLElement;
   private readonly word: HTMLElement;
   private readonly thumbs = window.matchMedia("(pointer: coarse)").matches;
   private hide = 0;
-  private mended = 0;
+  /** Until when the tip keeps to what has just been said */
+  private told = 0;
   /** Until when a warning keeps the word to itself */
   private warned = 0;
-  /** The step of a training ground that is on now */
-  private step: StepText | null = null;
   private was: Partial<Record<string, string | number | boolean | null | undefined>> = {};
 
   constructor(root: HTMLElement, hands: Hands) {
@@ -57,7 +70,7 @@ export class Hud {
       const button = this.find(`move="${move}"`);
       const press = (on: boolean) => (e: Event): void => {
         e.preventDefault();
-        hands.onAny?.();
+        hands.onAny?.(MOVE_CODES[move] ?? null);
         hands.move(move, on);
       };
       button.addEventListener("pointerdown", press(true));
@@ -107,6 +120,21 @@ export class Hud {
     this.hide = window.setTimeout(() => this.word.classList.remove("on"), STAYS[tone]);
   }
 
+  /** A move has just been taken: how it is used */
+  tell(skill: Skill, turns: boolean): void {
+    const text = TAKEN[skill] ?? USE[skill === "leaf" && !turns ? "drift" : skill];
+    this.told = performance.now() + TELLS;
+    this.tip(this.use(text, skill), "");
+  }
+
+  /** The word beside the keys; `of`: which key it is about */
+  private tip(text: string | null, of: string): void {
+    const tip = this.find("tip");
+    if (text) tip.textContent = text;
+    tip.dataset.of = of;
+    tip.classList.toggle("on", text !== null);
+  }
+
   /** What was brought back from a cave, one after the other */
   bring(gifts: readonly Gift[]): void {
     const words: Record<Gift, Word> = {
@@ -141,13 +169,14 @@ export class Hud {
       this.root.dataset.run = String(run);
     });
     for (const move of MOVES) {
-      const { known, ready, now, held, fill = 0 } = state.moves[move];
+      const { known, locked, ready, now, held, fill = 0 } = state.moves[move];
       this.on(`${move}-fill`, Math.round(fill * 20) / 20, (v) => {
         this.find(`move="${move}"`).style.setProperty("--fill", String(v));
       });
-      this.on(move, `${known}${ready}${now}${held}`, () => {
+      this.on(move, `${known}${locked}${ready}${now}${held}`, () => {
         const button = this.find(`move="${move}"`);
-        button.classList.toggle("locked", !known);
+        button.classList.toggle("absent", !known);
+        button.classList.toggle("locked", locked);
         button.classList.toggle("ready", ready);
         button.classList.toggle("lit", now);
         button.classList.toggle("held", held);
@@ -164,10 +193,18 @@ export class Hud {
       this.find("lens").style.opacity = String(v * 0.8);
       this.find('gift="lens"').classList.toggle("on", v > 0.3);
     });
-    this.on("idle", state.idle, (idle) => this.find("hurry").classList.toggle("on", idle));
     this.on("lying", state.lying, (lying) => {
       this.find('move="help"').classList.toggle("lying", lying);
     });
+    const telling = ["riding", "lift"].includes(state.phase) && performance.now() < this.told;
+    this.on("hint", telling ? "told" : state.hint && `${state.hint}${state.lying}`, (hint) => {
+      if (hint === "told") return;
+      const which = state.hint === "help" && state.lying ? "rise" : state.hint;
+      const text = which && HINTS[which][this.thumbs ? "thumbs" : "keys"];
+      this.tip(text ? this.use(text, state.hint ?? "") : null, state.hint ?? "");
+    });
+    this.on("shows-book", !telling && state.hint === "book", (on) => this.root.classList.toggle("shows-book", on));
+    this.on("idle", state.idle, (idle) => this.find("hurry").classList.toggle("on", idle));
     const ring = this.find("ring");
     this.on("ringed", state.ring !== null, (on) => ring.toggleAttribute("hidden", !on));
     if (state.ring !== null) {
@@ -182,134 +219,75 @@ export class Hud {
     });
   }
 
-  // ── the training ground ──
+  // ── a move where one needs it ──
 
-  /** `turns`: whether the rider can change edges by now */
-  train(news: TrainerNews, turns = true): void {
-    if (news.kind === "step") {
-      const lang = language();
-      this.step = news.step;
-      this.was.live = undefined;
-      this.word.classList.remove("on");
-      this.find("fix").textContent = "";
-      this.find("step-name").textContent = say(news.skill);
-      const { caps: asked } = news.step;
-      this.root.classList.toggle("rolls", asked.some((cap) => "FCX".includes(cap)));
-      this.root.dataset.asks = asked.join(" ");
-      const caps = this.find("caps");
-      caps.replaceChildren(
-        ...news.step.caps.map((cap, i) => {
-          const one = document.createElement("span");
-          const key = document.createElement("kbd");
-          key.textContent = this.label(cap);
-          const does = document.createElement("small");
-          const who = this.thumbs ? this.thumb(cap).thumb?.[lang] : undefined;
-          does.textContent = `${who ? `${who}\n` : ""}${news.step.does[i][lang]}`;
-          one.dataset.cap = cap;
-          one.append(key, does);
-          return one;
-        }),
-      );
-      this.dots(news.step.reps, 0);
+  /** What has happened there */
+  meet(news: Meeting, met: Encounter): void {
+    const lang = language();
+    if (news.kind === "beat") {
+      this.root.dataset.beat = news.beat;
+      this.find("beat-name").textContent = say(news.skill);
+      this.lines(news.beat === "see" ? met.what.see : news.beat === "do" ? MEET.yours : MEET.alone, null, met);
     } else if (news.kind === "good") {
-      this.find("fix").textContent = "";
-      this.dots(null, news.done);
-      this.speak(PRAISE[language()], "good");
+      this.lines(PRAISE, null, met, "good");
     } else if (news.kind === "fix") {
-      const fix = FIXES[news.fix][language()];
-      this.find("fix").textContent = fix;
-      // Long enough to read, and gone before it could mean the next try
-      window.clearTimeout(this.mended);
-      this.mended = window.setTimeout(() => (this.find("fix").textContent = ""), 6500);
+      this.lines(news.text, null, met, "bad");
     } else {
       this.find("passed-name").textContent = say(news.skill);
-      this.find("use").textContent = this.use(USE[news.skill === "leaf" && !turns ? "drift" : news.skill]);
+      phrases(this.find("take-when"), met.what.take.when[lang]);
+      phrases(this.find("take-then"), met.what.take.then[lang]);
     }
+    this.was.cue = undefined;
   }
 
-  /** What stands on a key: its letter, or which thumb does it */
-  private label(cap: Cap): string {
-    if (!this.thumbs) return cap === "space" ? say("keySpace") : CAPS[cap];
-    if (cap === "F" && this.step?.id === "quick") return say("keyRise");
-    return this.thumb(cap).sign[language()];
+  private lines(text: Text, press: Press | null, met: Encounter, tone: "good" | "bad" | "" = ""): void {
+    const line = this.find("meet-say");
+    phrases(line, text[language()]);
+    line.dataset.tone = tone;
+    const key = this.find("meet-key");
+    key.toggleAttribute("hidden", press === null);
+    if (press) key.replaceChildren(...this.press(press, met));
   }
 
-  /** Riding with both hands as one, the left thumb steers */
-  private thumb(cap: Cap): (typeof THUMBS)[Cap] {
-    const merged = ONE_HAND.has(this.step?.id ?? "") && (cap === "left" || cap === "right");
-    return THUMBS[merged ? (cap === "left" ? "A" : "D") : cap];
-  }
-
-  private call(text: Text): string {
+  /** "hold →" as one reads it on the key, or with a thumb */
+  private press({ key, how }: Press, met: Encounter): (Node | string)[] {
     const lang = language();
-    const own = this.step?.own ?? (this.step?.caps[0] === "A" ? "A" : "D");
-    const back = own === "A" ? "D" : "A";
-    const by = this.thumbs ? "thumbs" : "keys";
-    const said = text[lang].replace(/\{(tap|hold)(B?)\}/, (_, how: "tap" | "hold", other: string) =>
-      PRESS[how][by][other ? back : own][lang]);
-    return said[0].toUpperCase() + said.slice(1);
+    const does = MEET[how][lang];
+    if (key === "none") return [does];
+    const cap = document.createElement("kbd");
+    cap.textContent = say("keySpace");
+    if (met.chair) return [MEET[this.thumbs ? "touch" : "tap"][lang], ...(this.thumbs ? [] : [cap])];
+    if (key === "heel" || key === "toe" || key === "left" || key === "right") {
+      const right = key === "right" || (key !== "left" && met.stage[key] > 0);
+      cap.textContent = right ? "→" : "←";
+      return this.thumbs ? [MEET[right ? "right" : "left"][lang]] : [does, cap];
+    }
+    const [letter, name] = NAMES[key === "help" && this.was.lying ? "rise" : key];
+    cap.textContent = this.thumbs ? say(name) : letter === "␣" ? say("keySpace") : letter;
+    return [does, cap];
   }
 
-  /** Names a move by its key, or by what stands on its round button */
-  private use(text: Text): string {
-    const names = {
-      slip: ["␣", "keySlip"],
-      leaf: ["Q", "keyLeaf"],
-      turn: ["E", "keyTurn"],
-      fall: ["F", "keyFall"],
-      rise: ["F", "keyRise"],
-      carve: ["C", "keyCarve"],
-      switch: ["X", "keySwitch"],
-    } as const;
+  /** Before every picture: what the teacher says now */
+  meeting(met: Encounter): void {
+    this.on("cue", met.cue ? met.what.cues.indexOf(met.cue) : -1, () => {
+      if (met.cue) this.lines(met.cue.body, met.cue.press, met);
+    });
+    this.on("due", met.due !== null, (due) => this.find("meet-key").classList.toggle("lit", due));
+  }
+
+  /** Names a move by its key, or by what stands on its round button; `{key}` is that of `own` */
+  private use(text: Text, own = ""): string {
+    const names = { ...NAMES, help: ["F", this.was.lying ? "keyRise" : "keyFall"] } as const;
     const zh = language() === "zh";
     return text[language()]
+      .replace("{key}", `{${own}}`)
       .replace("{press}", say(this.thumbs ? "pressTouch" : "pressKey"))
-      .replace(/\{(slip|leaf|turn|fall|rise|carve|switch)\}/, (_, id: keyof typeof names) => {
+      .replace(/\{(slip|leaf|turn|fall|rise|carve|switch|help|hop)\}/, (_, id: keyof typeof names) => {
         const [key, name] = names[id];
         if (this.thumbs) return language() === "de" ? `„${say(name)}“` : `“${say(name)}”`;
         if (key === "␣") return say("space");
         return zh ? ` ${key} ` : key;
       })
       .trim();
-  }
-
-  private dots(count: number | null, done: number): void {
-    const box = this.find("dots");
-    if (count !== null) {
-      box.replaceChildren(...Array.from({ length: count }, () => document.createElement("li")));
-    }
-    [...box.children].forEach((dot, i) => dot.classList.toggle("on", i < done));
-  }
-
-  /** The key to press now, and how the board is tipped */
-  coach(trainer: Trainer | null): void {
-    const { step } = this;
-    if (trainer && step) {
-      this.on("live", trainer.live ?? "say", () => {
-        const text = trainer.live ? LIVE[trainer.live] : step.say;
-        // Well on the way again: the last mistake is forgotten
-        if (trainer.live && trainer.live !== "back") this.find("fix").textContent = "";
-        this.find("step-text").textContent = this.call(text);
-      });
-    }
-    this.on("lit", `${trainer?.lit}${[...(trainer?.hit ?? [])].join()}`, () => {
-      for (const key of this.find("caps").querySelectorAll<HTMLElement>("[data-cap]")) {
-        const cap = key.dataset.cap as Cap;
-        key.classList.toggle("lit", cap === trainer?.lit);
-        key.classList.toggle("hit", trainer?.hit.has(cap) === true);
-      }
-    });
-    const gauge = trainer?.gauge ?? null;
-    this.on("gauged", gauge !== null, (on) => this.find("gauge").toggleAttribute("hidden", !on));
-    if (gauge) {
-      const at = Math.round(gauge.set * 100) / 100;
-      this.on("gauge", at, (v) => this.find("gauge").style.setProperty("--set", String(v)));
-      this.on("goal", gauge.goal?.join() ?? null, () => {
-        const { style } = this.find("gauge");
-        const [from, to] = gauge.goal ?? [0, 0];
-        style.setProperty("--from", String(from));
-        style.setProperty("--wide", String(to - from));
-      });
-    }
   }
 }

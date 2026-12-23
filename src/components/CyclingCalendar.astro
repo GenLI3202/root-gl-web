@@ -84,7 +84,8 @@ const height = blocks.length * (blockHeight + YEAR_GAP) - YEAR_GAP;
 const yearTop = (top: number): string => `${((top + MONTH_BAND + 3.5 * pitch) / height) * 100}%`;
 ---
 
-<div class="scroll">
+{/* on a narrow window it scrolls sideways: the arrow keys do that once it has the focus */}
+<div class="scroll" tabindex="0" role="region" aria-label={title}>
   <div class="calendar-row">
     <div class="years" aria-hidden="true">
       {blocks.map((block) => (

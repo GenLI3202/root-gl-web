@@ -145,8 +145,29 @@ function place(camera: PerspectiveCamera, pose: Pose): void {
   camera.updateMatrixWorld();
 }
 
+const dotsOf = (): number => Math.min(window.devicePixelRatio || 1, 2);
+
+/** the same whether the card is woken early or not */
+const cardOf = (canvas: HTMLCanvasElement): WebGL2RenderingContext | null =>
+  canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+
+/**
+ * Asks the graphics card for the canvas in its full size. The card takes a while, and whoever asks it for more meanwhile
+ * has to wait for it: a page that calls this before it builds its world finds the card ready when the world is
+ */
+export function wakeCard(canvas: HTMLCanvasElement): void {
+  const dots = dotsOf();
+  const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((v) => Math.floor(v * dots));
+  if (!width || !height) return;
+  Object.assign(canvas, { width, height });
+  /* sends it off: otherwise the card would hear of it only with the first question that has to wait for an answer */
+  cardOf(canvas)?.flush();
+}
+
 export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, headroom, corner }: RouteOptions): Route {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const context = cardOf(canvas);
+  if (context?.isContextLost()) throw new Error("The graphics card gave up");
+  const renderer = new WebGLRenderer({ canvas, context: context ?? undefined });
   renderer.autoClear = true;
   const camera = new PerspectiveCamera(50, 1, 0.12, 900);
   const cleanups: (() => void)[] = [];
@@ -219,12 +240,12 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   function resize(): void {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
-    const dots = Math.min(window.devicePixelRatio || 1, 2);
+    const dots = dotsOf();
     unit = screen.offsetHeight || window.innerHeight;
     if (frame.width === width && frame.height === height && renderer.getPixelRatio() === dots) return;
     frame = { width, height, tall: width / height < 0.8 };
-    renderer.setPixelRatio(dots);
-    renderer.setSize(width, height, false);
+    /* in one go: each new size is a new set of pictures for the card */
+    renderer.setDrawingBufferSize(width, height, dots);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     pose = track(world.keys(frame));

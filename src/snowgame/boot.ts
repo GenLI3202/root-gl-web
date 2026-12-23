@@ -8,8 +8,9 @@ import type { SnowGame } from "./play/game";
 import { WORDS, language, say } from "./play/words";
 import type { Day } from "./sim/day";
 import { GHOST_KEY } from "./sim/ghost";
-import { LESSON, SKILLS, SKILL_KEY, groundOf, has, parseBook } from "./sim/skills";
-import type { Skill, SkillBook } from "./sim/skills";
+import { LESSON, SKILLS, SKILL_KEY, groundOf, has, owned, parseBook, practised, undecided } from "./sim/skills";
+import type { Skill, SkillBook, Way } from "./sim/skills";
+import { Overlay } from "./play/overlay";
 
 declare global {
   interface Window {
@@ -34,12 +35,6 @@ async function start(root: HTMLElement): Promise<void> {
   };
   const query = new URLSearchParams(location.search);
   const wanted = query.get("train");
-  if (isSkill(wanted) && query.get("from") !== "lesson" && !stored().skills[wanted]?.seen) {
-    // First the lesson, then its training ground
-    location.replace(`/training/snow/${LESSON[wanted]}/`);
-    return;
-  }
-  let hud: Hud | null = null;
   try {
     const { SnowGame } = await import("./play/game");
     const game = await SnowGame.create({
@@ -59,7 +54,6 @@ async function start(root: HTMLElement): Promise<void> {
         root.classList.toggle("passed", phase === "learning" && !!current?.trainer?.passed);
         root.classList.toggle("alone", !!current?.alone);
         window.clearTimeout(focus);
-        if (phase !== "paused" && phase !== "ready") root.classList.remove("asking");
         const main = root.querySelector<HTMLElement>(`[data-card="${phase}"] button.main`);
         const ghost = root.querySelector("[data-ghost]");
         ghost?.toggleAttribute("hidden", !current?.shadow.known);
@@ -72,16 +66,17 @@ async function start(root: HTMLElement): Promise<void> {
       ghost: { read: () => read(GHOST_KEY), write: (value) => write(GHOST_KEY, value) },
       onState: (state) => {
         hud?.show(state);
-        hud?.coach(current?.trainer ?? null);
+        const trainer = current?.trainer ?? null;
+        if (trainer) hud?.meeting(trainer);
       },
+      onLocked: (skill) => over?.offer(skill),
       onLesson: (skill) => lesson(root, skill),
       gate: "caves" in root.dataset && query.get("caves") !== "0" ? find("gate") : null,
       onGifts: (gifts) => hud?.bring(gifts),
-      onTrainer: (news) => {
-        hud?.train(news, current ? has(current.book, "turn") : true);
+      onMeet: (news, met) => {
+        hud?.meet(news, met);
         if (news.kind !== "passed") return;
-        root.classList.add("passed");
-        focusSoon(root.querySelector(`.won .${current?.alone ? "school" : "ride"}`));
+        if (current) won(root, current);
       },
     });
     current = game;
@@ -89,8 +84,9 @@ async function start(root: HTMLElement): Promise<void> {
     brush().catch(() => undefined);
     hud = new Hud(root, game.hands);
     if (import.meta.env.DEV || query.has("probe")) window.__snowgame = game;
+    over = new Overlay(root, game, (skill) => hud?.tell(skill, has(game.book, "turn")));
     moves(root, game.book);
-    wire(root, game);
+    wire(root, game, over);
     if (isSkill(wanted)) game.learn(wanted, true);
   } catch (error) {
     root.dataset.phase = "failed";
@@ -100,6 +96,8 @@ async function start(root: HTMLElement): Promise<void> {
 }
 
 let current: SnowGame | null = null;
+let over: Overlay | null = null;
+let hud: Hud | null = null;
 let focus = 0;
 
 const stored = (): SkillBook => parseBook(read(SKILL_KEY));
@@ -146,14 +144,22 @@ function caption(day: Day): Caption {
   return { title: say("title"), line: `${date} · ${got}`, brush: brushed };
 }
 
-/** The list of moves in the pause: which are learned, and whose lesson has been watched */
+/** Which moves are the player's, wherever the page says so */
 function moves(root: HTMLElement, book: SkillBook): void {
   for (const skill of SKILLS) {
+    const known = has(book, skill);
     const entry = root.querySelector(`[data-skill="${skill}"]`);
-    entry?.classList.toggle("known", has(book, skill));
-    entry?.classList.toggle("seen", book.skills[skill]?.seen === true);
-    root.querySelector(`[data-knows="${skill}"]`)?.toggleAttribute("hidden", !has(book, skill));
+    entry?.classList.toggle("known", known);
+    entry?.classList.toggle("trained", practised(book, skill));
+    entry?.querySelector("[data-have]")?.toggleAttribute("disabled", known);
+    root.querySelector(`[data-has="${skill}"]`)?.classList.toggle("known", known);
+    root.querySelector(`[data-knows="${skill}"]`)?.toggleAttribute("hidden", !known);
   }
+  const count = owned(book);
+  root.querySelectorAll("[data-count]").forEach((box) => (box.textContent = `${count}/${SKILLS.length}`));
+  root.querySelector("[data-leafing] .book")?.classList.toggle("full", count === SKILLS.length);
+  root.querySelector("[data-have-all]")?.toggleAttribute("disabled", count === SKILLS.length);
+  root.classList.toggle("choosing", undecided(book));
 }
 
 let player = false;
@@ -172,32 +178,21 @@ function lesson(root: HTMLElement, skill: Skill): void {
   document.head.append(sheet, script);
 }
 
-function wire(root: HTMLElement, game: SnowGame): void {
+function wire(root: HTMLElement, game: SnowGame, over: Overlay): void {
   const on = (name: string, call: (e: Event) => void): void =>
     root.querySelectorAll(`[data-${name}]`).forEach((b) => b.addEventListener("click", call));
-  // Whoever asks gets the keys and a few facts; the ride waits meanwhile
-  let rode = false;
-  const help = (open: boolean): void => {
-    if (open === root.classList.contains("asking")) return;
-    if (open) {
-      rode = game.phase !== "paused";
-      game.pause();
-      if (!["paused", "ready"].includes(game.phase)) return;
-    }
-    root.classList.toggle("asking", open);
-    if (open) root.querySelector<HTMLElement>("[data-understood]")?.focus();
-    else if (rode) game.resume();
-  };
-  on("help", () => help(true));
-  on("understood", () => help(false));
-  on("helping", (e) => e.target === e.currentTarget && help(false));
+  on("help", () => over.open("help"));
+  on("understood", () => over.close());
+  on("helping", (e) => e.target === e.currentTarget && over.close());
+  on("book", (e) => over.open("book", e.currentTarget as HTMLElement));
+  on("start", (e) => game.choose((e.currentTarget as HTMLElement).dataset.start as Way));
   const sound = async (): Promise<void> => {
     const open = await game.ears.toggle();
     root.querySelector("[data-sound]")?.setAttribute("aria-pressed", String(open));
   };
   on("sound", () => void sound());
   // The mouse leaves the keyboard's place alone: the space bar brakes, it does not press the button
-  for (const name of ["sound", "help", "pause"]) {
+  for (const name of ["sound", "help", "pause", "book"]) {
     root.querySelector(`[data-${name}]`)?.addEventListener("mousedown", (e) => e.preventDefault());
   }
   on("ghost", (e) => {
@@ -210,6 +205,12 @@ function wire(root: HTMLElement, game: SnowGame): void {
   on("save", () => void save(game));
   on("practise", () => game.answer(true));
   on("later", () => game.answer(false));
+  on("own", () => {
+    const skill = game.lesson;
+    if (!skill) return;
+    game.own(skill);
+    hud?.tell(skill, has(game.book, "turn"));
+  });
   on("go", () => game.caving?.choose(true));
   on("stay", () => game.caving?.choose(false));
   on("lost", () => game.caving?.giveUp());
@@ -224,15 +225,17 @@ function wire(root: HTMLElement, game: SnowGame): void {
     const to = { ArrowLeft: 0, KeyA: 0, ArrowRight: 1, KeyD: 1 }[e.code];
     if (to !== undefined) answers[to]?.focus();
   });
+  // Whoever came from a lesson for this only goes back there
   on("leave", () => {
     const skill = game.trainer?.skill;
-    // Several lessons share one ground: back to the one the visitor came from
-    const lesson = new URLSearchParams(location.search).get("lesson");
-    const home = lesson && groundOf(lesson) === skill ? lesson : skill && LESSON[skill];
-    if (game.alone && home) location.href = `/training/snow/${home}/`;
+    if (game.alone && skill) location.href = home(skill);
     else game.leave();
   });
   on("play", () => game.leave());
+  on("next", () => {
+    const next = game.following;
+    if (next) game.practise(next);
+  });
   // A move learned in another tab, from the list in the pause, counts here as well
   window.addEventListener("storage", (e) => {
     if (e.key !== SKILL_KEY) return;
@@ -241,16 +244,40 @@ function wire(root: HTMLElement, game: SnowGame): void {
   });
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const asking = root.classList.contains("asking");
-    if (e.code === "KeyH" || (asking && e.code === "Escape")) {
-      help(!asking);
+    if (over.on) {
+      const again = { help: "KeyH", book: "KeyB", offer: "" }[over.on];
+      if (e.code === "Escape" || e.code === again) over.close();
       return;
     }
+    if (e.code === "KeyH") over.open("help");
+    if (e.code === "KeyB") over.open("book");
     if (e.code === "KeyM") void sound();
-    if (asking || (e.code !== "Escape" && e.code !== "KeyP")) return;
+    if (e.code === "Escape" && game.phase === "card") game.answer(false);
+    if (e.code !== "Escape" && e.code !== "KeyP") return;
     if (game.phase === "paused") game.resume();
     else game.pause();
   });
+}
+
+/** The lesson of a move. Several share one ground: then the one the visitor came from */
+function home(skill: Skill): string {
+  const from = new URLSearchParams(location.search).get("lesson");
+  return `/training/snow/${from && groundOf(from) === skill ? from : LESSON[skill]}/`;
+}
+
+/** The end of an exercise. Whoever came for the ride that waits goes back to it first, everybody
+ *  else on to the next move as long as there is one; the lesson is there for whoever wants it */
+function won(root: HTMLElement, game: SnowGame): void {
+  const { trainer, between, following } = game;
+  if (!trainer) return;
+  const next = root.querySelector<HTMLElement>(".won [data-next]");
+  const back = root.querySelector<HTMLElement>(".won [data-play]");
+  const main = between || following === null ? back : next;
+  next?.toggleAttribute("hidden", following === null);
+  for (const button of [next, back]) button?.classList.toggle("main", button === main);
+  root.querySelector(".won [data-lesson-link]")?.setAttribute("href", home(trainer.skill));
+  root.classList.add("passed");
+  focusSoon(main);
 }
 
 let saving = false;

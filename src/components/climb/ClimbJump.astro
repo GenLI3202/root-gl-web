@@ -54,6 +54,8 @@ const levels = CLIMB_LEVELS.map((level) => ({
       const ids = (a.dataset.ids ?? "").split(" ");
       a.hash = ids.find((id) => !done.includes(id)) ?? ids[0];
     });
+    /* the list stands after the whole route in the page: whoever has no pointer is led there */
+    list.querySelector("a")?.focus({ preventScroll: true });
   }
   openers.forEach((b) => b.addEventListener("click", () => show(list?.hidden ? b : null)));
   list?.addEventListener("click", (e) => {
@@ -62,6 +64,18 @@ const levels = CLIMB_LEVELS.map((level) => ({
     show(null);
     /* the same address twice in a row is no change to the browser, but one may have walked on meanwhile */
     if (link.hash === location.hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    /* chosen with a key: go on from the stop, not from the top of the page */
+    if (e.detail === 0) {
+      const id = link.hash.slice(1);
+      /* the foot and the top of the wall have no sign of their own: their nearest button or link */
+      const ends: Record<string, string> = { foot: "[data-go]", top: "[data-after] a" };
+      const to = document.querySelector<HTMLElement>(ends[id] ?? `#${CSS.escape(id)} a`);
+      requestAnimationFrame(() => to?.focus({ preventScroll: true }));
+    }
+  });
+  list?.addEventListener("focusout", (e) => {
+    const to = e.relatedTarget;
+    if (to instanceof Node && !list.contains(to) && !openers.some((b) => b.contains(to))) show(null);
   });
   document.addEventListener("click", (e) => {
     const at = e.target as HTMLElement;

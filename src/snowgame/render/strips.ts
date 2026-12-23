@@ -45,28 +45,8 @@ void main() {
 }
 `;
 
-const LINE_FRAGMENT = /* glsl */ `
-${STROKES}
-in vec3 vP;
-in vec2 vAt;
-out vec4 colour;
-void main() {
-  float d = distance(uEye, vP);
-  float tooth = texture(tNoise, vAt * vec2(0.35, 1.7)).a;
-  float a = (1.0 - smoothstep(0.7, 1.0, abs(vAt.y) + (tooth - 0.5) * 0.5));
-  a *= 1.0 - smoothstep(8.0, 9.0, abs(vAt.x));
-  a *= 0.6 + 0.4 * hatchAt(vAt, uPix * d, 0.6, 0.08);
-  colour = vec4(airy(${glsl(WOOD.flag)}, d), a);
-}
-`;
-/** Half the length of the line on a training ground, and half its width, metres */
-const LINE = { half: 9, wide: 0.55 } as const;
-
 export class Strips {
   readonly mesh: Mesh<BufferGeometry, RawShaderMaterial>;
-  /** The line to stop before */
-  readonly line: Mesh<BufferGeometry, RawShaderMaterial>;
-  private lineAt = "";
 
   constructor(
     shared: Shared,
@@ -85,44 +65,6 @@ export class Strips {
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = 1;
-    const paint = material.clone();
-    paint.fragmentShader = LINE_FRAGMENT;
-    paint.uniforms = shared;
-    material.uniforms = shared;
-    this.line = new Mesh(new BufferGeometry(), paint);
-    this.line.frustumCulled = false;
-    this.line.matrixAutoUpdate = false;
-    this.line.renderOrder = 1;
-    this.line.visible = false;
-  }
-
-  /** Draws the line across the piste at a place, or takes it away */
-  mark(at: { x: number; z: number; yaw: number } | null): void {
-    const key = at ? `${at.x.toFixed(2)},${at.z.toFixed(2)}` : "";
-    if (key === this.lineAt) return;
-    this.lineAt = key;
-    this.line.visible = at !== null;
-    if (!at) return;
-    const position: number[] = [];
-    const uv: number[] = [];
-    const index: number[] = [];
-    const [rx, rz] = [Math.cos(at.yaw), Math.sin(at.yaw)];
-    for (let u = -LINE.half; u <= LINE.half; u++) {
-      for (const v of [-1, 1]) {
-        const x = at.x + rx * u + rz * v * LINE.wide;
-        const z = at.z + rz * u - rx * v * LINE.wide;
-        const k = position.length / 3;
-        position.push(x, this.mountain.height(x, z) + 0.02, z);
-        uv.push(u, v);
-        if (u < LINE.half && v < 0) index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-      }
-    }
-    this.line.geometry.dispose();
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-    geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-    geometry.setIndex(index);
-    this.line.geometry = geometry;
   }
 
   lay(items: readonly Item[]): void {

@@ -377,6 +377,7 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
         target.addEventListener("blur", hide);
         // Roving focus: the point last visited is the chart's one tab stop
         target.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") return hide();
           const step = KEY_STEPS[event.key];
           if (!step) return;
           event.preventDefault();

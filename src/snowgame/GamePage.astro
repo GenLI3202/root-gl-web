@@ -5,14 +5,17 @@ import SnowText from "@/components/snow/SnowText.astro";
 import { SNOW_VALLEY, STAR_GAME } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 import CaveLayer from "@/snowgame/page/CaveLayer.astro";
-import Coach from "@/snowgame/page/Coach.astro";
 import Help from "@/snowgame/page/Help.astro";
 import LessonCard from "@/snowgame/page/LessonCard.astro";
+import Meet from "@/snowgame/page/Meet.astro";
+import MoveBook from "@/snowgame/page/MoveBook.astro";
+import MoveIcon from "@/snowgame/page/MoveIcon.astro";
+import MoveOffer from "@/snowgame/page/MoveOffer.astro";
 import Purse from "@/snowgame/page/Purse.astro";
-import SkillList from "@/snowgame/page/SkillList.astro";
 import Title from "@/snowgame/page/Title.astro";
 import { WORDS } from "@/snowgame/play/words";
 import type { Word } from "@/snowgame/play/words";
+import { TIERS } from "@/snowgame/sim/skills";
 import "@/snowgame/tokens.css";
 
 /**
@@ -94,6 +97,12 @@ const MOVES = [
     </button>
     <Help />
 
+    {/* Where the moves are, all the time one rides */}
+    <button class="opens" type="button" data-book>
+      <SnowText text={word("skills")} /> <b data-count></b>
+    </button>
+    <p class="tip" data-tip aria-live="polite"></p>
+
     <Purse />
 
     <p class="word" data-word aria-live="polite"></p>
@@ -107,6 +116,7 @@ const MOVES = [
       {
         MOVES.map(({ id, name, key }) => (
           <button type="button" class="move" data-move={id}>
+            <svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" /><rect x="3" y="7" width="10" height="7" rx="1.6" /></svg>
             <kbd>{key ?? <SnowText text={word("keySpace")} />}</kbd>
             <span class="name"><SnowText text={word(name)} /></span>
             {id === "help" && <span class="name other"><SnowText text={word("keyRise")} /></span>}
@@ -123,8 +133,20 @@ const MOVES = [
       <div class="poster">
         <Title />
       </div>
-      <p class="go fine"><SnowText text={word("begin")} /></p>
-      <p class="go coarse"><SnowText text={word("touch")} /></p>
+      <div class="foot">
+        <button type="button" class="strip" data-book>
+          <span class="said"><SnowText text={word("skills")} /> <span data-count></span></span>
+          {TIERS.flatMap((tier) => tier.skills).map((skill) => (
+            <i data-has={skill}><MoveIcon skill={skill} /></i>
+          ))}
+        </button>
+        <div class="row choice">
+          <button type="button" class="main" data-start="all"><SnowText text={word("startAll")} /></button>
+          <button type="button" data-start="learn"><SnowText text={word("startLearn")} /></button>
+        </div>
+        <p class="go fine"><SnowText text={word("begin")} /></p>
+        <p class="go coarse"><SnowText text={word("touch")} /></p>
+      </div>
     </section>
 
     <CaveLayer />
@@ -132,8 +154,9 @@ const MOVES = [
     <section class="card lesson" data-card="card">
       <LessonCard />
       <div class="row">
-        <button type="button" class="main" data-practise><SnowText text={word("practise")} /></button>
-        <button type="button" data-later><SnowText text={word("later")} /></button>
+        <button type="button" class="main" data-own><SnowText text={word("haveNow")} /></button>
+        <button type="button" data-practise><SnowText text={word("practise")} /></button>
+        <button type="button" class="pass" data-later><SnowText text={word("pass")} /></button>
       </div>
     </section>
 
@@ -145,15 +168,15 @@ const MOVES = [
       </div>
     </section>
 
-    <Coach />
+    <Meet />
     <section class="card won">
-      <p class="over"><SnowText text={word("learned")} /></p>
-      <h2 data-passed-name></h2>
-      <p class="use" data-use></p>
+      <p class="over"><SnowText text={word("onSlope")} /> · <span data-passed-name></span></p>
+      <h2 class="seen" data-take-when></h2>
+      <p class="then" data-take-then></p>
       <div class="row">
-        <button type="button" class="main ride" data-leave><SnowText text={word("onward")} /></button>
-        <button type="button" class="main school" data-leave><SnowText text={word("back")} /></button>
-        <button type="button" class="school" data-play><SnowText text={word("play")} /></button>
+        <button type="button" class="main" data-next><SnowText text={word("nextMove")} /></button>
+        <button type="button" data-play><SnowText text={word("onward")} /></button>
+        <a data-lesson-link href="/training/snow/"><SnowText text={word("lesson")} /></a>
       </div>
     </section>
 
@@ -161,11 +184,10 @@ const MOVES = [
       <h2><SnowText text={word("paused")} /></h2>
       <div class="row">
         <button type="button" class="main" data-resume><SnowText text={word("resume")} /></button>
+        <button type="button" data-book><SnowText text={word("skills")} />&nbsp;<b data-count></b></button>
         <button type="button" data-again><SnowText text={word("restart")} /></button>
       </div>
       <button type="button" class="ghost" data-ghost aria-pressed="true" hidden><SnowText text={word("ghost")} /></button>
-      <p class="over"><SnowText text={word("skills")} /></p>
-      <SkillList />
     </section>
 
     <section class="card done" data-card="drawn">
@@ -174,9 +196,13 @@ const MOVES = [
       <div class="row">
         <button type="button" class="main" data-again><SnowText text={word("again")} /></button>
         <button type="button" data-save><SnowText text={word("save")} /></button>
+        <button type="button" data-book><SnowText text={word("skills")} />&nbsp;<b data-count></b></button>
         <a data-rule hidden href="/training/snow/rules/"><SnowText text={word("rule")} /></a>
       </div>
     </section>
+
+    <MoveBook />
+    <MoveOffer />
 
     <p class="failed" data-failed hidden><SnowText text={word("failed")} /></p>
   </main>
@@ -361,8 +387,87 @@ const MOVES = [
   }
 
   /* One thing at a time */
-  .stage.asking :is(.paused, .ready, .word) {
+  .stage:is(.asking, [data-over="book"], [data-over="offer"]) :is(.paused, .ready, .done, .word, .tip) {
     visibility: hidden;
+  }
+
+  .opens {
+    position: absolute;
+    top: max(0.9rem, env(safe-area-inset-top));
+    right: calc(max(0.9rem, env(safe-area-inset-right)) + 156px);
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+    background: var(--sg-paper-soft);
+    color: var(--sg-ink);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .opens b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .opens:hover {
+    background: var(--sg-paper);
+  }
+
+  .stage:not([data-phase="riding"], [data-phase="lift"]) .opens {
+    display: none;
+  }
+
+  .stage.shows-book .opens {
+    border-color: var(--sg-gold);
+    background: var(--sg-gold-soft);
+  }
+
+  /* What the key that is lit is good for; about the book it hangs under its button */
+  .tip {
+    position: absolute;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.9rem);
+    margin: 0;
+    max-width: min(20rem, 70vw);
+    padding: 0.35rem 0.9rem 0.4rem;
+    border: 1.5px solid var(--sg-gold);
+    border-radius: 0.8rem;
+    background: var(--sg-gold-soft);
+    color: var(--sg-ink);
+    font-weight: 700;
+    line-height: 1.3;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .tip.on {
+    opacity: 1;
+  }
+
+  .stage:not([data-phase="riding"], [data-phase="lift"]) .tip {
+    display: none;
+  }
+
+  .tip[data-of="book"] {
+    right: calc(max(0.9rem, env(safe-area-inset-right)) + 156px);
+    top: calc(max(0.9rem, env(safe-area-inset-top)) + 52px);
+    bottom: auto;
+  }
+
+  @media (max-width: 640px) {
+    .opens {
+      top: calc(max(0.9rem, env(safe-area-inset-top)) + 52px);
+      right: max(0.9rem, env(safe-area-inset-right));
+    }
+
+    .tip[data-of="book"] {
+      top: calc(max(0.9rem, env(safe-area-inset-top)) + 104px);
+      right: max(0.9rem, env(safe-area-inset-right));
+    }
   }
 
   .moves {
@@ -379,25 +484,15 @@ const MOVES = [
     display: none;
   }
 
-  /* Two thumbs need the button for falls on the grounds that ask for it */
+  /* Two thumbs need the round buttons where a move is practised as well */
   @media (pointer: coarse) {
-    .stage.rolls[data-phase="learning"]:not(.passed) .moves {
+    .stage[data-phase="learning"]:not(.passed) .moves {
       display: block;
-    }
-
-    [data-phase="learning"] .move,
-    [data-phase="learning"] .move.locked {
-      display: none;
-    }
-
-    [data-phase="learning"][data-asks~="F"] .move[data-move="help"],
-    [data-phase="learning"][data-asks~="C"] .move[data-move="carve"],
-    [data-phase="learning"][data-asks~="X"] .move[data-move="switch"] {
-      display: grid;
     }
   }
 
   .move {
+    position: relative;
     display: grid;
     justify-items: center;
     gap: 0.15rem;
@@ -451,9 +546,38 @@ const MOVES = [
     );
   }
 
-  /* A move appears with its lesson */
-  .move.locked {
+  /* Not on this rider's board at all: what a cave gives, or not asked for on this ground */
+  .move.absent {
     display: none;
+  }
+
+  /* There for the asking */
+  .move.locked {
+    border-style: dashed;
+    border-color: var(--sg-ink-soft);
+    background: var(--sg-paper-thin);
+    opacity: 0.8;
+  }
+
+  .lock {
+    display: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+  }
+
+  .lock rect {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .move.locked .lock {
+    display: block;
+    position: absolute;
+    top: 0.3rem;
+    right: 0.35rem;
   }
 
   .move .other,
@@ -718,9 +842,37 @@ const MOVES = [
     color: var(--sg-ink-soft);
   }
 
-  .use {
-    max-width: 24rem;
-    font-weight: 700;
+  /* What one sees, what one does */
+  .won {
+    gap: 0.4rem;
+    width: min(27rem, 92vw);
+  }
+
+  .card.won .seen {
+    font-family: inherit;
+    font-size: 1.25rem;
+  }
+
+  .then {
+    font-size: 1.05rem;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+
+  .stage :global(.phrase) {
+    display: inline-block;
+  }
+
+  .won .row .main {
+    order: -1;
+  }
+
+  .won .row > * {
+    padding-inline: 0.95rem;
+  }
+
+  .won .row {
+    margin-top: 0.6rem;
   }
 
   .best:empty {
@@ -750,6 +902,63 @@ const MOVES = [
       0 0 3px var(--sg-paper),
       0 0 9px var(--sg-paper),
       0 0 18px var(--sg-paper);
+  }
+
+  .foot {
+    display: grid;
+    justify-items: center;
+    gap: 0.8rem;
+  }
+
+  /* Every move there is, in one look; whoever wants to know more opens the book with it */
+  .card.ready .strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 0.55rem;
+    max-width: min(92vw, 44rem);
+    padding: 0.5rem 1.1rem;
+    border-radius: 1.6rem;
+    background: var(--sg-paper-soft);
+    pointer-events: auto;
+  }
+
+  .strip i {
+    width: 2.1rem;
+    height: 2.1rem;
+    opacity: 0.4;
+  }
+
+  .strip i.known,
+  .stage.choosing .strip i {
+    opacity: 1;
+  }
+
+  /* Sideways the rider needs the room */
+  @media (max-height: 480px) {
+    .foot {
+      gap: 0.4rem;
+    }
+
+    .card.ready .strip {
+      padding-block: 0.15rem;
+    }
+
+    .strip i {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+
+  .choice button {
+    padding-inline: 1.5rem;
+    background: var(--sg-paper);
+    pointer-events: auto;
+  }
+
+  .stage:not(.choosing) .choice,
+  .stage.choosing .go {
+    display: none;
   }
 
   .card.ready .go {
@@ -783,7 +992,7 @@ const MOVES = [
     cursor: pointer;
   }
 
-  .card :is(a, .ghost)[hidden] {
+  .card :is(a, button)[hidden] {
     display: none;
   }
 
@@ -806,14 +1015,14 @@ const MOVES = [
     background: var(--sg-leaf);
   }
 
-  .card button.main {
+  .card :is(button, .row a).main {
     border-color: var(--sg-coral);
     background: var(--sg-coral);
     color: var(--sg-paper);
     font-weight: 700;
   }
 
-  .card button.main:hover {
+  .card :is(button, .row a).main:hover {
     background: var(--sg-ink);
     border-color: var(--sg-ink);
   }
@@ -845,12 +1054,24 @@ const MOVES = [
     display: grid;
   }
 
-  [data-phase="loading"] .card.ready .go {
+  [data-phase="loading"] .card.ready .foot {
     visibility: hidden;
   }
 
   :is([data-phase="ready"], [data-phase="loading"]) .ready {
     pointer-events: none;
+  }
+
+  .pass {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.6rem;
+  }
+
+  .card .pass {
+    border-color: transparent;
+    background: none;
+    color: var(--sg-ink-soft);
   }
 
   .lesson {
@@ -879,9 +1100,9 @@ const MOVES = [
     }
   }
 
-  /* Under the rider: the teacher's card is above */
+  /* There the teacher has the word */
   [data-phase="learning"] .word {
-    top: 80%;
+    display: none;
   }
 
   /* Thirteen moves by now: on a low window the card scrolls */
@@ -897,11 +1118,6 @@ const MOVES = [
       bottom: 0.6rem;
       max-height: calc(100svh - 4.9rem);
     }
-  }
-
-  .stage.alone .won .ride,
-  .stage:not(.alone) .won .school {
-    display: none;
   }
 
   [data-phase="drawn"] .done {
@@ -965,6 +1181,24 @@ const MOVES = [
       border-radius: 50%;
       font-size: 0.8rem;
       pointer-events: auto;
+    }
+
+    .move.locked .lock {
+      position: static;
+      margin: 0 auto -0.05rem;
+    }
+
+    /* Over the arc of keys */
+    .tip {
+      bottom: calc(env(safe-area-inset-bottom) + 15.4rem);
+    }
+
+    /* Where the left thumb goes */
+    .tip[data-of="steer"] {
+      right: auto;
+      left: max(1rem, env(safe-area-inset-left));
+      bottom: calc(env(safe-area-inset-bottom) + 6rem);
+      max-width: calc(100vw - 15.6rem);
     }
 
     .move[data-move="slip"] {

@@ -102,7 +102,7 @@ export function heard(game: SnowGame): Heard {
   const { ride, mountain } = game;
   const lying = ride.mode === "fall" || ride.mode === "rise";
   // On a training ground of the edges the ice lies there only for the lesson
-  const iced = game.trainer?.ride.iced ? 1 : mountain.ice(ride.x, ride.z);
+  const iced = game.trainer?.iced ? 1 : mountain.ice(ride.x, ride.z);
   return {
     speed: ride.speed,
     edge: Math.abs(ride.edge),

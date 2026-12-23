@@ -55,10 +55,11 @@
 
   /* 中文 → EN → DE → 中文: the button names the language it switches to */
   const NEXT: Record<TrainingLang, TrainingLang> = { zh: "en", en: "de", de: "zh" };
+  /* each name begins with the word on the button, so that one who says it aloud gets it */
   const LABEL: Record<TrainingLang, string> = {
-    zh: "Switch to English",
-    en: "Auf Deutsch umschalten",
-    de: "切换到中文",
+    zh: "EN, switch to English",
+    en: "DE, auf Deutsch umschalten",
+    de: "中文，切换到中文",
   };
   const HTML_LANG: Record<TrainingLang, string> = { zh: "zh-CN", en: "en", de: "de" };
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-lang-switch]");

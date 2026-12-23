@@ -14,6 +14,7 @@ import type { Taken } from "./hall";
 import { DAY, DAY_AIR, DAY_GLOW, DAY_SKY, NIGHT, NIGHT_AIR, NIGHT_GLOW, NIGHT_SKY, SUN } from "./palette";
 import { actOf } from "./poses";
 import { board, makeFeet } from "./props";
+import type { Spans } from "./spans";
 import { FIRST_AT, makeWay } from "./stops";
 import type { LevelStops, Spot } from "./stops";
 import { reachAt, spot, STRETCHES, TOP } from "./wall";
@@ -69,7 +70,7 @@ const PAD = { wide: 0.5, tall: 0.62 } as const;
 /** where the eye and the props are, to the side */
 const FIRST_X = { wide: -1.25, tall: -1.95 } as const;
 
-export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbElements): Promise<ClimbWorld> {
+export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbElements, spans?: Readonly<Record<string, Spans>>): Promise<ClimbWorld> {
   const scene = new Scene();
   const inks = new Inks(DAY, DAY_AIR, SUN);
   const way = makeWay(levels);
@@ -86,7 +87,7 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
   ];
   const hall = await makeHall(inks, taken, Object.values(GATES).flatMap((g) => g.line ?? []));
   await breathe();
-  const people = await makeClimbers(inks, spots, way);
+  const people = await makeClimbers(inks, spots, way, spans);
   await breathe();
   const feet = { wide: makeFeet(inks, FEET.wide), tall: makeFeet(inks, FEET.tall) };
   for (const shape of ["wide", "tall"] as const) {
@@ -95,6 +96,7 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
     feet[shape].add(pad.build());
     feet[shape].position.set(FIRST_X[shape], PAD[shape], FEET[shape].z);
   }
+  await breathe();
   const top = new Kit(inks);
   const hang = way.spots.get("top-fingerboard");
   const plank = actOf("top-fingerboard", 0);
@@ -102,6 +104,7 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
   const solid = new Group();
   solid.add(hall.group, people.group, feet.wide, feet.tall, top.build());
   const sky = makeSky();
+  await breathe();
   scene.add(sky.mesh, hall.glow, solid);
 
   /** the middle of a climber */

@@ -1,0 +1,205 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { WORDS } from "@/snowgame/play/words";
+
+/** Where a move is practised: which of the three tries it is, what the teacher says, the key for it */
+const BEATS = [
+  ["see", "meets"],
+  ["do", "yourTurn"],
+  ["again", "onceMore"],
+] as const;
+---
+
+<section class="meet" data-meet>
+  <header>
+    <b data-beat-name></b>
+    <ol>
+      {BEATS.map(([beat, word]) => <li data-of={beat}><SnowText text={WORDS[word]} /></li>)}
+    </ol>
+    <button type="button" class="leave" data-leave>
+      <span aria-hidden="true">×</span>
+      <span class="said"><SnowText text={WORDS.skip} /></span>
+    </button>
+  </header>
+  <p class="line" data-meet-say aria-live="polite"></p>
+  <p class="key" data-meet-key hidden></p>
+</section>
+
+<style>
+  .meet {
+    position: absolute;
+    left: 50%;
+    top: max(0.9rem, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    display: none;
+    justify-items: center;
+    gap: 0.45rem;
+    width: min(33rem, calc(100vw - 8.5rem));
+    padding: 0.35rem 0.4rem 0.9rem 1.1rem;
+    border-radius: 1rem;
+    background: var(--sg-paper-soft);
+    text-align: center;
+    /* A thumb that lands on the words steers all the same */
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  :global(.stage[data-phase="learning"]:not(.passed)) .meet {
+    display: grid;
+  }
+
+  :is(p, ol) {
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    font-size: 0.85rem;
+  }
+
+  ol {
+    display: flex;
+    gap: 0.4rem;
+    margin-inline: auto;
+    list-style: none;
+    color: var(--sg-ink-soft);
+  }
+
+  li {
+    white-space: nowrap;
+    padding: 0.1rem 0.6rem;
+    border-radius: 99px;
+  }
+
+  :global(.stage[data-beat="see"]) li[data-of="see"],
+  :global(.stage[data-beat="do"]) li[data-of="do"],
+  :global(.stage[data-beat="again"]) li[data-of="again"] {
+    background: var(--sg-ink);
+    color: var(--sg-paper);
+  }
+
+  .line {
+    padding-right: 0.7rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  .line[data-tone="good"] {
+    color: var(--sg-leaf);
+  }
+
+  .line[data-tone="bad"] {
+    color: var(--sg-coral);
+  }
+
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 1rem;
+    border: 1.5px solid var(--sg-line);
+    border-radius: 0.8rem;
+    font-weight: 700;
+  }
+
+  .key[hidden] {
+    display: none;
+  }
+
+  .key.lit {
+    border-color: var(--sg-gold);
+    background: var(--sg-gold-soft);
+  }
+
+  .key :global(kbd) {
+    min-width: 2.3rem;
+    padding: 0.1rem 0.6rem 0.2rem;
+    border: 1.5px solid var(--sg-line);
+    border-bottom-width: 4px;
+    border-radius: 0.5rem;
+    background: var(--sg-paper);
+    font: inherit;
+    text-align: center;
+  }
+
+  .leave {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--sg-ink);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .leave:hover {
+    background: var(--sg-paper);
+  }
+
+  .leave:active {
+    transform: translateY(1px);
+  }
+
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px), (max-height: 480px) {
+    .meet {
+      left: max(0.8rem, env(safe-area-inset-left));
+      transform: none;
+      width: calc(100vw - 1.7rem - 60px);
+      padding: 0 0.1rem 0.6rem 0.8rem;
+      gap: 0.3rem;
+    }
+
+    header {
+      gap: 0.4rem;
+      font-size: 0.8rem;
+    }
+
+    ol {
+      gap: 0;
+      margin-inline: auto 0;
+    }
+
+    /* Only the one it is: three do not fit beside the name */
+    li {
+      display: none;
+    }
+
+    :global(.stage[data-beat="see"]) li[data-of="see"],
+    :global(.stage[data-beat="do"]) li[data-of="do"],
+    :global(.stage[data-beat="again"]) li[data-of="again"] {
+      display: block;
+    }
+
+    .line {
+      font-size: 1.02rem;
+      line-height: 1.32;
+    }
+  }
+
+  /* Sideways the rider is in the middle: the teacher stands to the left */
+  @media (max-height: 480px) and (min-width: 560px) {
+    .meet {
+      width: min(17rem, 37vw);
+    }
+  }
+</style>

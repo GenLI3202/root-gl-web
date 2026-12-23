@@ -147,13 +147,13 @@ const rows = planRows(SHELF_PLAN[category], books);
   </div>
 
   <div class="case-cabinet">
-    <h3 class="case-title" id={`case-${category}-title`} tabindex="-1">
+    <h2 class="case-title" id={`case-${category}-title`} tabindex="-1">
       <svg class="case-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d={PLAQUE_ICONS[category]} />
       </svg>
       <span class="case-name">{label}</span>
       <span class="case-count hand">{count}</span>
-    </h3>
+    </h2>
 
     <ul class="case-shelf" role="list">
       {rows.map((row, r) => (

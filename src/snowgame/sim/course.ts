@@ -33,7 +33,7 @@ export const STRIP = { long: 11, wide: 3 } as const;
 /** How near one has to come, metres */
 export const REACH = { coin: 1.9, pack: 2, cocoa: 2.1, helmet: 2.1, high: 2.7, up: 2 } as const;
 
-/** Where a run begins: dawn on the slope below the mid station, the others at the summit */
+/** Where a run begins: at the summit; the first one of somebody who only drifts below the mid station */
 export const START = {
   dawn: { piste: "kickers", s: 104, d: 2 },
   summit: { piste: "top", s: 6, d: 5 },
@@ -46,6 +46,9 @@ const RUN = [
   { round: 38, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 6 },
   { round: 34, every: 2, coins: 4, ways: [WAYS.open, WAYS.daring], strips: 5 },
 ] as const;
+
+/** The first run of somebody who can turn: all the way from the summit, wide turns, one row of coins */
+const MORNING = { round: 46, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 3 } as const;
 
 /** Rescue packs: metres down which way, how far aside */
 const PACKS: readonly (readonly { way: Way; run: number; d: number }[])[] = [
@@ -107,8 +110,8 @@ const coin = (mountain: Mountain, x: number, z: number): Item => ({
   taken: false,
 });
 
-function turnRun(mountain: Mountain, way: Way, run: number): Item[] {
-  const { round, every, coins, strips } = RUN[run];
+function turnRun(mountain: Mountain, way: Way, habit: (typeof RUN)[number] | typeof MORNING): Item[] {
+  const { round, every, coins, strips } = habit;
   const ride = new Ride(mountain, {});
   const guide = new Guide(mountain, { round, lane: 0, way });
   const from = mountain.place(START.summit.piste, START.summit.s, START.summit.d);
@@ -158,11 +161,12 @@ function down(mountain: Mountain, way: Way, run: number, d: number): { x: number
   return mountain.place("home", 0, d);
 }
 
-/** Everything that lies on the snow in one run */
-export function layCourse(mountain: Mountain, run: number): Item[] {
+/** Everything that lies on the snow in one run. Whoever `turns` rides the first one from the summit, too */
+export function layCourse(mountain: Mountain, run: number, turns = false): Item[] {
   const items: Item[] = [];
-  if (run === 0) items.push(...leafRun(mountain));
-  else for (const way of RUN[run].ways) items.push(...turnRun(mountain, way, run));
+  const habit = run === 0 ? MORNING : RUN[run];
+  if (run === 0 && !turns) items.push(...leafRun(mountain));
+  else for (const way of habit.ways) items.push(...turnRun(mountain, way, habit));
   for (const pack of PACKS[run]) {
     const p = down(mountain, pack.way, pack.run, pack.d);
     const y = mountain.height(p.x, p.z) + 0.95;

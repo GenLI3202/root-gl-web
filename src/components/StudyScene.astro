@@ -999,6 +999,8 @@ for (let x = 10; x < 240; x += 40) TRANSOM.push(`M${x} 22 V40 M${x - 10} 31 H${x
     height: calc(var(--u) * 24);
     background: radial-gradient(closest-side, var(--room-lamp-glow), transparent);
     transform: translateZ(calc(var(--u) * -1));
+    /* light, not a thing: it lies wide over the cases beside the lantern */
+    pointer-events: none;
   }
 
   .lantern-stand {

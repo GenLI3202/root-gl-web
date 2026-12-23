@@ -178,7 +178,6 @@ export class Mountainside {
       this.sky.mesh,
       this.peaks.mesh,
       this.strips.mesh,
-      this.strips.line,
       this.sheet.mesh,
       this.tracks.mesh,
       this.pencil.mesh,
@@ -251,15 +250,15 @@ export class Mountainside {
     this.sorted.x = Infinity;
   }
 
-  lay(items: readonly Item[]): void {
+  /** `anew`: other things than before, not the same ones with some taken away */
+  lay(items: readonly Item[], anew = false): void {
     this.props.lay(items);
-    if (!items.some((i) => i.taken)) this.strips.lay(items);
+    if (anew || !items.some((i) => i.taken)) this.strips.lay(items);
   }
 
-  /** The line a training ground asks one to stop before, and the ice that lies across it */
-  line(at: { x: number; z: number; yaw: number } | null, ice: Sheet | null = null): void {
-    this.strips.mark(at);
-    this.sheet.lay(ice);
+  /** The ice that lies across the way where one practises */
+  ice(sheet: Sheet | null): void {
+    this.sheet.lay(sheet);
   }
 
   chairs(rope: Rope, time: number, own: ChairRide | null): void {

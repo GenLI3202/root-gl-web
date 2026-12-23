@@ -2,11 +2,12 @@
 import type { Day } from "../sim/day";
 import type { Gift } from "../cave/gifts";
 import type { Skill, SkillBook } from "../sim/skills";
+import type { Encounter, Meeting } from "./encounter";
+import type { Hint } from "./hints";
 import type { Move } from "./input";
 import type { Key } from "./moves";
 import type { Caption } from "../drawing/paper";
 import type { Shelf } from "./shadow";
-import type { TrainerNews } from "./trainer";
 import type { Word } from "./words";
 
 export type Phase =
@@ -36,6 +37,8 @@ export interface State {
   /** Moves the rider has: would they do something, is this the moment, are they held */
   moves: Record<Move, Key>;
   lying: boolean;
+  /** What is explained now, beside its key */
+  hint: Hint | null;
   /** On the chair, with nothing to do but look or hurry on */
   idle: boolean;
   /** The ring round the seat of the chair that comes, 1 … 0 */
@@ -68,9 +71,12 @@ export interface GameOptions {
   /** `coins`: what it has brought or cost */
   onWord: (word: Word, tone: "good" | "bad" | "plain", coins?: number, seconds?: number) => void;
   onState: (state: State) => void;
+  /** A move was asked for that the player does not have; the ride waits */
+  onLocked: (skill: Skill) => void;
   /** The chair has a lesson to show */
   onLesson: (skill: Skill) => void;
-  onTrainer: (news: TrainerNews) => void;
+  /** What has happened where a move is practised */
+  onMeet: (news: Meeting, met: Encounter) => void;
   /** Back out of a cave, with these */
   onGifts: (gifts: readonly Gift[]) => void;
 }

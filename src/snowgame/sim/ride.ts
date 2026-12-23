@@ -49,6 +49,19 @@ interface Change {
 /** What has been learned */
 type Can = Exclude<keyof RideOptions, "goofy" | "turns" | "pardons" | "hard" | "trees">;
 
+const known = (options: RideOptions): Record<Can, boolean> => ({
+  slip: options.slip ?? true,
+  leaf: options.leaf ?? true,
+  save: options.save ?? false,
+  rise: options.rise ?? false,
+  slipToe: options.slipToe ?? false,
+  leafToe: options.leafToe ?? false,
+  traverse: options.traverse ?? false,
+  ice: options.ice ?? false,
+  carve: options.carve ?? false,
+  switch: options.switch ?? false,
+});
+
 export class Ride {
   x = 0;
   y = 0;
@@ -121,7 +134,7 @@ export class Ride {
   /** Seconds since the last change of edges */
   private rested = 0;
   private quick = 1;
-  private readonly can: Record<Can, boolean>;
+  private can: Record<Can, boolean>;
   private change: Change | null = null;
   /** The side whose edge was already judged in the change under way */
   private judged: Side | null = null;
@@ -145,18 +158,15 @@ export class Ride {
     this.pardons = options.pardons ?? 0;
     this.hard = options.hard ?? 0;
     this.trees = options.trees ?? null;
-    this.can = {
-      slip: options.slip ?? true,
-      leaf: options.leaf ?? true,
-      save: options.save ?? false,
-      rise: options.rise ?? false,
-      slipToe: options.slipToe ?? false,
-      leafToe: options.leafToe ?? false,
-      traverse: options.traverse ?? false,
-      ice: options.ice ?? false,
-      carve: options.carve ?? false,
-      switch: options.switch ?? false,
-    };
+    this.can = known(options);
+  }
+
+  /** Other moves from here on, in the middle of a ride */
+  learn(options: RideOptions): void {
+    this.turns = options.turns ?? true;
+    this.can = known(options);
+    if (!this.can.leafToe) this.toes = false;
+    if (!this.can.carve) this.charge = 0;
   }
 
   /** The right foot is in front */

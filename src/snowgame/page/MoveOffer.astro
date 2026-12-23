@@ -1,0 +1,134 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import MoveIcon from "@/snowgame/page/MoveIcon.astro";
+import { WORDS } from "@/snowgame/play/words";
+import { SKILLS } from "@/snowgame/sim/skills";
+
+/** A locked key was pressed: what the move is good for, have it now or practise it first */
+---
+
+<section class="offer" data-offer role="dialog" aria-modal="true">
+  <button type="button" class="shut" data-shut>
+    <span aria-hidden="true">×</span>
+    <span class="said"><SnowText text={WORDS.close} /></span>
+  </button>
+  {
+    SKILLS.map((skill) => (
+      <div class="about" data-about={skill} hidden>
+        <i><MoveIcon skill={skill} /></i>
+        <h2><SnowText text={WORDS[skill]} /></h2>
+        <p><SnowText text={WORDS[`${skill}Good`]} /></p>
+      </div>
+    ))
+  }
+  <div class="row">
+    <button type="button" class="main" data-now><SnowText text={WORDS.haveNow} /></button>
+    <button type="button" data-first><SnowText text={WORDS.practise} /></button>
+  </div>
+</section>
+
+<style>
+  .offer {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: none;
+    justify-items: center;
+    gap: 1rem;
+    width: min(22rem, 92vw);
+    padding: 1.3rem 1.2rem 1.2rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 1.1rem;
+    background: var(--sg-paper);
+    text-align: center;
+    z-index: 6;
+  }
+
+  :global(.stage[data-over="offer"]) .offer {
+    display: grid;
+  }
+
+  .about {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+
+  .about[hidden] {
+    display: none;
+  }
+
+  i {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+
+  :is(h2, p) {
+    margin: 0;
+    padding: 0;
+  }
+
+  h2 {
+    font-family: var(--font-hand);
+    font-size: 1.9rem;
+    line-height: 1.15;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0.4rem 1.25rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+    background: var(--sg-paper);
+    color: var(--sg-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--sg-ink);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  .main {
+    border-color: var(--sg-coral);
+    background: var(--sg-coral);
+    color: var(--sg-paper);
+    font-weight: 700;
+  }
+
+  .main:hover {
+    background: var(--sg-ink);
+  }
+
+  .shut {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

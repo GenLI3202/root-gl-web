@@ -19,6 +19,8 @@ import type { HoldShape } from "./holds";
 import { SUN } from "./palette";
 import { actOf } from "./poses";
 import type { Act } from "./poses";
+import { alongOf, spansOf } from "./spans";
+import type { Spans } from "./spans";
 import type { Spot, Way } from "./stops";
 import { spot, stretchAt } from "./wall";
 
@@ -118,35 +120,24 @@ export function sizeAt(id: string, stop: number, at: number, tall: boolean): num
   return come <= 0 ? 0 : LEAST + (1 - LEAST) * ease(come);
 }
 
-/** builds them one by one, with a breath between two: the page stays awake meanwhile */
-export async function makeClimbers(inks: Inks, spots: readonly Spot[], way: Way): Promise<Climbers> {
+/**
+ * builds them one by one, with breaths in between: the page stays awake meanwhile. `spans` are the ones the page came
+ * with; what is missing there is worked out here
+ */
+export async function makeClimbers(inks: Inks, spots: readonly Spot[], way: Way, spans: Readonly<Record<string, Spans>> = {}): Promise<Climbers> {
   const group = new Group();
   const paint = { inks, rim: inks.rim("line", 0.017, 3.4) };
   const holdRim = inks.rim("line", 0.017, 3);
   const shown: Shown[] = [];
   const rooms = new Map<string, Room>();
 
-  /** from the soles to the fingertips, along the wall */
   function roomOf(s: Shown, out: Vector3): Room {
-    const along = s.spot.on === "wall" ? new Vector3(0, out.z, -out.y) : new Vector3(0, 1, 0);
-    const span = (bones: Float32Array): [number, number] => {
-      let [low, high] = [Infinity, -Infinity];
-      for (let i = 0; i < bones.length - 24; i += 8)
-        for (const end of [0, 3]) {
-          const h = bones[i + end + 1] * along.y + bones[i + end + 2] * along.z;
-          [low, high] = [Math.min(low, h), Math.max(high, h)];
-        }
-      return [low, high];
-    };
-    const still = span(s.bones);
-    const [from, till] = s.act.part;
-    const all = s.act.live ? Array.from({ length: 9 }, (_, i) => span(s.act.at(from + ((till - from) * i) / 8).bones)) : [still];
     /* under the roof one hangs out from the wall as much as up along it */
     if (s.spot.id === "steep-hooks") return { middle: new Vector3(...s.spot.at).add(new Vector3(0.1, 1.05, 1.15)), still: 1.9, whole: 2 };
-    const [low, high] = [Math.min(...all.map((a) => a[0])), Math.max(...all.map((a) => a[1]))];
+    const [still, [low, high]] = spans[s.spot.id] ?? spansOf(s.spot.on, s.act);
     /* as much between the ends of the whole lesson as in the pose they rest in */
     const half = ((still[0] + still[1]) * 0.5 + (low + high) * 0.5) / 2;
-    const middle = along.clone().multiplyScalar(half);
+    const middle = new Vector3(...alongOf(s.spot.on, s.act)).multiplyScalar(half);
     middle.x = s.heart.x;
     middle.addScaledVector(out, 0.2).applyEuler(s.holder.rotation).add(s.holder.position);
     return { middle, still: still[1] - still[0], whole: 2 * Math.max(high - half, half - low) };
@@ -186,8 +177,10 @@ export async function makeClimbers(inks: Inks, spots: readonly Spot[], way: Way)
     holder.add(body.group);
     group.add(holder);
 
+    await breathe();
     const turning = new Map<string, Turning>();
     const first = act.at(act.still);
+    await breathe();
     const [lumps, flat] = [new Kit(inks), new Kit(inks)];
     for (const h of act.holds) {
       const ink = h.tone === "route" || h.tone === "plain" || h.tone === "blue" ? h.tone : "rose";

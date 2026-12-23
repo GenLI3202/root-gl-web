@@ -12,6 +12,9 @@ import { Ride } from "../sim/ride";
 import { STEP } from "../sim/tuning";
 import type { Mountainside } from "./scene";
 
+/** Metres between two starts that are not the same one */
+const ELSEWHERE = 40;
+
 /** Where the last day is kept: in this browser only */
 export interface Shelf {
   read(): string | null;
@@ -25,6 +28,7 @@ export class Shadow {
   private clock = 0;
   private readonly body = new Body();
   private puppet: Ride | null = null;
+  private matches = false;
 
   constructor(
     private readonly view: Mountainside,
@@ -57,8 +61,11 @@ export class Shadow {
     return this.known && this.view.expect();
   }
 
-  begin(run: number): void {
+  /** `at`: where this run begins. A last day that began elsewhere on the mountain is no match for it */
+  begin(run: number, at: { x: number; z: number } | null = null): void {
     this.run = run;
+    const first = this.book.runs[run]?.at(0);
+    this.matches = !at || (!!first && Math.hypot(first.x - at.x, first.z - at.z) < ELSEWHERE);
     this.clock = 0;
     this.today[run] = new Track();
     this.body.reset();
@@ -81,7 +88,7 @@ export class Shadow {
   arrive(): number | null {
     const track = this.today[this.run];
     if (track) track.seconds = this.clock;
-    const before = this.book.on ? this.book.runs[this.run]?.seconds : null;
+    const before = this.book.on && this.matches ? this.book.runs[this.run]?.seconds : null;
     return before ? before - this.clock : null;
   }
 
@@ -101,7 +108,7 @@ export class Shadow {
   /** Draws it where it was at this second of the run, or not at all */
   show(dt: number, riding: boolean): void {
     const track = this.book.runs[this.run];
-    const now = riding && this.book.on ? (track?.at(this.clock) ?? null) : null;
+    const now = riding && this.book.on && this.matches ? (track?.at(this.clock) ?? null) : null;
     if (!track || !now) {
       this.view.sketch(null);
       return;

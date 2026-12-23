@@ -1,0 +1,314 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import MoveIcon from "@/snowgame/page/MoveIcon.astro";
+import { TIER, WHEN } from "@/snowgame/play/tips";
+import { WORDS } from "@/snowgame/play/words";
+import { TIERS } from "@/snowgame/sim/skills";
+
+/** Every move, in the order of the course: take it, or practise it. The same book everywhere */
+---
+
+<div class="leafing" data-leafing role="dialog" aria-modal="true" aria-labelledby="move-book">
+  <div class="book">
+    <header>
+      <h2 id="move-book"><SnowText text={WORDS.skills} /> <span data-count></span></h2>
+      <button type="button" class="over" data-over-again>
+        <span class="ask"><SnowText text={WORDS.overAgain} /></span>
+        <span class="sure"><SnowText text={WORDS.overSure} /></span>
+      </button>
+      <button type="button" class="shut" data-shut>
+        <span aria-hidden="true">×</span>
+        <span class="said"><SnowText text={WORDS.close} /></span>
+      </button>
+      <button type="button" class="all" data-have-all>
+        <span class="ask"><SnowText text={WORDS.haveAll} /></span>
+        <span class="done"><SnowText text={WORDS.allHad} /></span>
+      </button>
+    </header>
+    <div class="tiers">
+      <div class="flowing">
+      {
+        TIERS.map(({ id, skills }) => (
+          <section>
+            <h3><SnowText text={TIER[id]} /></h3>
+            <ul>
+              {skills.map((skill) => (
+                <li data-skill={skill}>
+                  <i><MoveIcon skill={skill} /></i>
+                  <p>
+                    <b><SnowText text={WORDS[skill]} /></b>
+                    <span class="drilled"><SnowText text={WORDS.drilled} /></span>
+                    <small><SnowText text={WHEN[skill]} /></small>
+                  </p>
+                  <button type="button" class="have" data-have={skill}>
+                    <span class="ask"><SnowText text={WORDS.have} /></span>
+                    <span class="done"><SnowText text={WORDS.had} /></span>
+                  </button>
+                  <button type="button" class="go" data-drill={skill}><SnowText text={WORDS.practiseNow} /></button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .leafing {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    padding: max(0.6rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right))
+      max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+    z-index: 6;
+  }
+
+  :global(.stage[data-over="book"]) .leafing {
+    display: grid;
+  }
+
+  .book {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(64rem, 100%);
+    max-height: 100%;
+    border: 1px solid var(--sg-line);
+    border-radius: 1.1rem;
+    background: var(--sg-paper);
+    overflow: hidden;
+  }
+
+  :is(h2, h3, p, ul) {
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.7rem 0.7rem 1.3rem;
+    border-bottom: 1px solid var(--sg-line);
+  }
+
+  h2 {
+    margin-right: auto;
+    font-family: var(--font-hand);
+    font-size: 1.8rem;
+    line-height: 1.1;
+  }
+
+  h2 [data-count] {
+    font-size: 1.3rem;
+    color: var(--sg-ink-soft);
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0.3rem 0.95rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+    background: var(--sg-paper);
+    color: var(--sg-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--sg-ink);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  .all {
+    order: 1;
+    border-color: var(--sg-coral);
+    background: var(--sg-coral);
+    color: var(--sg-paper);
+    font-weight: 700;
+  }
+
+  .all:hover {
+    border-color: var(--sg-ink);
+    background: var(--sg-ink);
+  }
+
+  .over {
+    border-color: transparent;
+    background: none;
+    font-size: 0.85rem;
+    color: var(--sg-ink-soft);
+  }
+
+  .shut {
+    order: 2;
+    width: 44px;
+    padding: 0;
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sure,
+  .done,
+  .over:global(.unsure) .ask,
+  .book:global(.full) .all .ask,
+  li:global(.known) .have .ask,
+  .drilled {
+    display: none;
+  }
+
+  .over:global(.unsure) {
+    border-color: var(--sg-coral);
+    color: var(--sg-coral);
+  }
+
+  .over:global(.unsure) .sure,
+  .book:global(.full) .all .done,
+  li:global(.known) .have .done,
+  li:global(.trained) .drilled {
+    display: inline;
+  }
+
+  .book:global(.full) .all {
+    border-color: transparent;
+    background: none;
+    color: var(--sg-leaf);
+    pointer-events: none;
+  }
+
+  /* Wide windows show the whole way at once, in two columns; a phone scrolls down it */
+  .tiers {
+    padding: 0.4rem 1.3rem 1.1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  section {
+    break-inside: avoid;
+  }
+
+  h3 {
+    padding: 0.75rem 0 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--sg-ink-soft);
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 2.3rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.35rem 0.7rem;
+    min-height: 3.5rem;
+    border-top: 1px solid var(--sg-line);
+  }
+
+  li i {
+    width: 2.3rem;
+    height: 2.3rem;
+    opacity: 0.55;
+  }
+
+  li:global(.known) i {
+    opacity: 1;
+  }
+
+  li p {
+    line-height: 1.25;
+  }
+
+  li small {
+    display: block;
+    font-size: 0.86rem;
+    color: var(--sg-ink-soft);
+  }
+
+  .drilled {
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.5rem;
+    border-radius: 99px;
+    background: var(--sg-gold-soft);
+    font-size: 0.75rem;
+  }
+
+  li .have {
+    border-color: var(--sg-coral);
+    color: var(--sg-coral);
+    font-weight: 700;
+  }
+
+  li:global(.known) .have {
+    border-color: transparent;
+    background: none;
+    color: var(--sg-leaf);
+    pointer-events: none;
+  }
+
+  @media (min-width: 740px) {
+    .flowing {
+      columns: 2;
+      column-gap: 2.4rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.3rem 0.4rem;
+      padding: 0.5rem 0.5rem 0.7rem 0.9rem;
+    }
+
+    .shut {
+      order: 0;
+    }
+
+    .all {
+      grid-column: 1 / -1;
+      margin-right: 0.4rem;
+    }
+
+    .over {
+      padding-inline: 0.3rem;
+      max-width: 9.5rem;
+      line-height: 1.2;
+    }
+
+    .book:global(.full) .all {
+      display: none;
+    }
+
+    .tiers {
+      padding: 0 0.9rem 0.9rem;
+    }
+
+    li {
+      gap: 0.3rem 0.45rem;
+    }
+
+    li button {
+      padding-inline: 0.75rem;
+      font-size: 0.92rem;
+    }
+  }
+</style>

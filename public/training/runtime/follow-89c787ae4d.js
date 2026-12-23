@@ -3914,9 +3914,8 @@
     return { ...H, fingers: A.fingers.map((f, i) => chain(f, B.fingers[i], BONES[i])), thumb: chain(A.thumb, B.thumb, THUMB.bones), uses: e < 0.5 ? A.uses : B.uses, grip: e < 0.5 ? A.grip : B.grip, at: e < 0.5 ? A.at : B.at };
   }
 
-  /* ── its picture on the climber ──
-     Small, so the four fingers go side by side as one; the window draws the same hand with its skin (skin.js). What the lip
-     of a hold hides is drawn before the lip. */
+  /* ── its picture from close by ──
+     On the climber a hand is the round end of the arm (draw.js); the window draws it with its skin (skin.js). */
   const ROUND12 = [...Array(12)].map((_, i) => [Math.cos((i / 6) * Math.PI), Math.sin((i / 6) * Math.PI)]);
   const ballHull = (cam, balls) => path2(hull2(balls.flatMap(([p, r]) => { const [x, y] = cam.p(p); return ROUND12.map(([c, s]) => [x + r * c, y + r * s]); })));
   /* round two balls and the straight sides between them */
@@ -3927,33 +3926,7 @@
     return `M${at(ax, ay, r1, w - k)}L${at(bx, by, r2, w - k)}A${n(r2)} ${n(r2)} 0 ${k > Math.PI / 2 ? 1 : 0} 1 ${at(bx, by, r2, w + k)}L${at(ax, ay, r1, w + k)}A${n(r1)} ${n(r1)} 0 ${k < Math.PI / 2 ? 1 : 0} 1 ${at(ax, ay, r1, w - k)}Z`;
   }
   function palmBalls(H) { return [[palmAt(H, [2, 0.4, 0]), 1.55], [palmAt(H, [-1.9, 0.4, 0]), 1.45], ...KNUCKLE.map((k, i) => [palmAt(H, k), THICK[i][0] * 1.06]), [palmAt(H, [2.6, 4.2, 0.6]), 1.3], [palmAt(H, [-2.7, 3.6, 0.4]), 1.25]]; }
-  /* the pieces of a hand with the piece of the hold in front of each: 0 nothing, 1 the body, 2 the lip */
-  function handParts(cam, H, h) {
-    const hid = (pts) => { if (!h) return 0; const m = sizes(h), up = dot(cam.C, h.N), far = Math.max(m.a, m.b) * 1.1; let worst = 0; for (const p of pts) for (let l = 0.9, q = inHold(h, p); l < 26 && q.h + l * up < m.z && Math.abs(q.s) < far + l && Math.abs(q.d) < far + l; l += 0.7) { const k = pieceAt(h, add(p, mul(cam.C, l)), m); if (k) { worst = worst ? Math.min(worst, k) : k; break; } } return worst; };
-    const parts = [], push = (key, balls, runs, extra) => parts.push({ key, balls, runs, ...extra, near: Math.max(...balls.map(([p]) => cam.d(p))), mid: balls.reduce((s, [p]) => s + cam.d(p), 0) / balls.length });
-    push("palm", palmBalls(H), null);
-    const chainOf = (key, j, R, i) => { /* bones hidden by the same piece of the hold go together */
-      const hide = [0, 1, 2].map((k) => hid([lv(j[k], j[k + 1], 0.5), lv(j[k], j[k + 1], 0.8)])); let from = 0;
-      for (let k = 1; k <= 3; k++) if (k === 3 || hide[k] !== hide[from]) { push(key + from, [...Array(k - from + 1)].map((_, n) => [j[from + n], R[Math.min(2, from + n)]]), j.slice(from, k + 1), { hide: hide[from], first: from === 0, finger: i }); from = k; } };
-    [0, 1, 2].forEach((k) => push("b" + k, H.fingers.flatMap((j, i) => [[j[k], THICK[i][k]], [j[k + 1], THICK[i][Math.min(2, k + 1)]]]), null, { hide: hid([1, 2].map((i) => lv(H.fingers[i][k], H.fingers[i][k + 1], 0.6))), sheet: k }));
-    chainOf("t", H.thumb, THUMB.thick, 4);
-    return parts;
-  }
-  /* one after the other from the back: fingers that bend away, the palm, fingers that bend toward the eye; the thumb on its side */
-  function handLayers(cam, H, h) {
-    const parts = handParts(cam, H, h), palm = parts[0], order = Math.sign(dot(H.T, cam.C)) || 1, back = (j) => dot(sub(lv(j[1], j[3], 0.5), j[0]), cam.C) < 0.2;
-    const thumbNear = cam.d(lv(H.thumb[2], H.thumb[3], 0.5)), indexNear = cam.d(lv(H.fingers[0][1], H.fingers[0][3], 0.5)), palmNear = cam.d(palmAt(H, [1.5, 6, 0]));
-    const rank = (p) => {
-      if (p === palm) return 10; if (p.key[0] === "t") return thumbNear < palmNear ? (thumbNear < indexNear ? 1 : 8) : order < 0 && thumbNear < indexNear ? 12 : 30;
-      const j = H.fingers[1], away = cam.d(j[p.sheet + 1]) < cam.d(j[p.sheet]) ? 1 : -1; return back(j) ? 5 - away * p.sheet * 0.3 : 20 - away * p.sheet * 0.3; };
-    return parts.map((p) => [rank(p), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
-  }
-  function partSvg(cam, p, ink) {
-    if (!p.runs) return `<path d="${ballHull(cam, p.balls)}" fill="${SKIN}" stroke="${INK}" stroke-width="${ink}" stroke-linejoin="round"/>`;
-    const d = p.balls.slice(1).map((b, i) => bonePath(cam, p.balls[i], b)).join("");
-    return `<path d="${d}" fill="${SKIN}" stroke="${INK}" stroke-width="${ink * 2}" stroke-linejoin="round"/><path d="${d}" fill="${SKIN}"/>`;
-  }
-  /* the same hand from close by: every finger on its own, with its joints, its nail and the folds over the knuckles */
+  /* every finger on its own, with its joints, its nail and the folds over the knuckles */
   function nearHandSvg(cam, H, ink = 0.62, { crease = 0.42, rim = 0.5 } = {}) {
     const fillOf = (d, w) => `<path d="${d}" fill="${SKIN}" stroke="${INK}" stroke-width="${w * 2}" stroke-linejoin="round"/><path d="${d}" fill="${SKIN}"/>`, fold = (a, b, w = crease) => line2([a, b], "#b5654f", w), back = dot(H.P, cam.C) < 0;
     const digit = (j, R, up) => { const d = [0, 1, 2].map((k) => bonePath(cam, [j[k], R[k] * 1.03], [j[k + 1], R[Math.min(2, k + 1)] * (k === 2 ? 0.88 : 1)])).join(""), way = [0, 1, 2].map((k) => norm(sub(j[k + 1], j[k]))); let s = fillOf(d, ink);
@@ -3964,13 +3937,6 @@
     const palm = fillOf(ballHull(cam, palmBalls(H)), ink * rim), roots = KNUCKLE.map((k, i) => { const p = cam.p(lv(palmAt(H, k), H.fingers[i][1], 0.12)), r = THICK[i][0] * 0.9; return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r.toFixed(2)}" fill="${SKIN}"/>`; }).join(""), knuckles = back ? KNUCKLE.map((k, i) => { const c = palmAt(H, [k[0], k[1] - 0.1, -THICK[i][0] * 0.7]), a = cam.p(add(c, mul(H.T, -0.45))), b = cam.p(add(c, mul(H.T, 0.45))); return fold(a, b); }).join("") : fold(cam.p(palmAt(H, [2.3, 6.4, 0.9])), cam.p(palmAt(H, [-2.2, 7.2, 0.9]))) + fold(cam.p(palmAt(H, [1.2, 6.6, 0.9])), cam.p(palmAt(H, [0.4, 1.4, 0.9])));
     const thumb = digit(H.thumb, THUMB.thick, flat(add(mul(H.T, 0.7), mul(H.P, -0.5)), norm(sub(H.thumb[3], H.thumb[2])))), ball = `<path d="${ballHull(cam, [[palmAt(H, [1.3, 3.6, 0.3]), 1.2], [lv(H.thumb[0], H.thumb[1], 0.5), 1.15]])}" fill="${SKIN}"/>`, thumbFirst = cam.d(H.thumb[2]) < cam.d(palmAt(H, [0, 5, 0]));
     return (thumbFirst ? thumb : "") + (back ? list + palm + roots + knuckles : palm + knuckles + list + roots) + (thumbFirst ? "" : thumb + ball);
-  }
-  function handSvg(cam, H, h, ink) {
-    const all = handLayers(cam, H, h), of = (k) => all.filter((p) => (p.hide || 0) === k), draw = (list) => list.map((p) => partSvg(cam, p, ink)).join(""), front = of(0), at = front.findIndex((p) => p.key === "palm"), inside = of(2);
-    /* no line across where the fingers and the thumb grow out of the palm */
-    const root = (balls) => `<path d="${ballHull(cam, balls)}" fill="${SKIN}"/>`, knuckles = front.some((p) => p.key === "b0") ? root([...KNUCKLE.map((_, i) => [lv(H.fingers[i][0], H.fingers[i][1], 0.3), THICK[i][0] * 0.95]), ...KNUCKLE.map((k, i) => [palmAt(H, [k[0], 6.5, 0]), THICK[i][0]])]) : "";
-    const thumb = front.some((p) => p.key === "t0") ? root([[palmAt(H, [1.2, 3.8, 0.2]), 1.1], [lv(H.thumb[0], H.thumb[1], 0.55), 1.12]]) : "", late = front.slice(at + 1);
-    return draw(inside) + (h && inside.length ? holdPieces(cam, h, h.tone).lip : "") + draw(front.slice(0, at + 1)) + knuckles + (late.some((p) => p.key === "t0") ? "" : thumb) + draw(late) + (late.some((p) => p.key === "t0") ? thumb : "");
   }
   /* ── the hand's skin ──
      The window's picture of a hand on its hold. The bones come from hand.js; round them lies a soft surface that runs without a

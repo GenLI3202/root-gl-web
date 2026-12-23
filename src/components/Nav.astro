@@ -178,10 +178,15 @@ function getSwitchUrl(targetLocale: Locale): string {
       const menuId = menuBtn.getAttribute("aria-controls");
       const menu = menuId ? document.getElementById(menuId) : null;
       if (!menu) return;
-      menuBtn.addEventListener("click", () => {
-        const willOpen = menu.hidden;
-        menu.hidden = !willOpen;
-        menuBtn.setAttribute("aria-expanded", String(willOpen));
+      const show = (open: boolean): void => {
+        menu.hidden = !open;
+        menuBtn.setAttribute("aria-expanded", String(open));
+      };
+      menuBtn.addEventListener("click", () => show(menu.hidden));
+      menuBtn.closest("header")?.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || menu.hidden) return;
+        show(false);
+        menuBtn.focus();
       });
     });
   }

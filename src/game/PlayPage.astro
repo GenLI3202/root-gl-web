@@ -1404,7 +1404,7 @@ const home = exitOf(locale, outside);
       .zx-book-cards {
         width: min(36rem, 92vw);
         color: var(--zx-paper);
-        font-size: var(--text-xs);
+        font-size: var(--text-sm);
       }
 
       .zx-book-cards-title {
@@ -1437,6 +1437,8 @@ const home = exitOf(locale, outside);
         display: grid;
         grid-template-columns: auto 1fr;
         align-items: center;
+        /* Beside a longer neighbour a card's name and its words stay together */
+        align-content: start;
         column-gap: 0.5rem;
         color: color-mix(in srgb, var(--zx-paper) 66%, transparent);
       }

@@ -1,6 +1,6 @@
 /** The other people on the pistes, as they are drawn: each has a body that remembers how it moved. */
 import { Body } from "../body/present";
-import type { People } from "../sim/people";
+import type { Person } from "../sim/people";
 import type { Ride } from "../sim/ride";
 import type { Mountainside } from "./scene";
 
@@ -11,7 +11,7 @@ export class Crowd {
     this.bodies.clear();
   }
 
-  show(people: People, view: Mountainside, dt: number): void {
+  show(people: { all: readonly Pick<Person, "ride" | "look" | "awake">[] }, view: Mountainside, dt: number): void {
     for (const { ride, awake, look } of people.all) {
       if (!awake) continue;
       let body = this.bodies.get(ride);

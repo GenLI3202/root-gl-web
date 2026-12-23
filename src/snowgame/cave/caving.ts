@@ -112,6 +112,12 @@ export class Caving {
     this.stand();
   }
 
+  /** Back on this mountain, with the cave where it was */
+  wake(cave: Cave | null): void {
+    this.cave = cave;
+    this.stand();
+  }
+
   private stand(): void {
     this.blocks = this.cave ? walls(this.cave) : [];
     this.mesh.stand(this.cave);

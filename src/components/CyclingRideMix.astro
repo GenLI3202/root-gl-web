@@ -88,7 +88,7 @@ const summary = years
   <svg
     class={`mix mix-${g.name}`}
     viewBox={`0 0 ${g.width} ${height}`}
-    role="img"
+    role="group"
     aria-label={`${title}. ${summary}`}
   >
     {ticks.map((v) => (
@@ -105,6 +105,8 @@ const summary = years
             class={`seg b${s.b + 1}`}
             d={s.d}
             tabindex="0"
+            role="img"
+            aria-label={`${s.tipTitle}: ${s.tip.replace("|", ", ")}`}
             data-tip-title={s.tipTitle}
             data-tip={s.tip}
           />

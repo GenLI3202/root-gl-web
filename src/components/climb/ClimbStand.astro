@@ -2,6 +2,7 @@
 import ClimbText from "@/components/climb/ClimbText.astro";
 import { CLIMB_DRAFTS, CLIMB_LEVELS } from "@/data/climb/course";
 import { t } from "@/data/climb/text";
+import { allSpans } from "@/route/climb/spans";
 import { makeWay } from "@/route/climb/stops";
 import Stand from "@/route/Stand.astro";
 
@@ -15,6 +16,8 @@ import Stand from "@/route/Stand.astro";
  */
 const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.filter((x) => x.level === l.id).map((x) => x.id) })));
 ---
+
+<div data-spans={JSON.stringify(allSpans(way))} hidden></div>
 
 <Stand store="climb-view" screens={way.length}>
   <ClimbText slot="flat" text={t("看平面图", "Flat route card", "Flache Routenkarte")} />

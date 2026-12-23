@@ -31,18 +31,22 @@ if (!app) throw new Error(`missing src/training/${slug}.html for ${session.id}`)
     de: `${session.name.de} · Trainingsraum`,
   }}
 >
-  <a class="to-room" href={back.href}>← <Bi text={back.text} /></a>
+  <header>
+    <a class="to-room" href={back.href}>← <Bi text={back.text} /></a>
+  </header>
   <Fragment set:html={app} />
-  <p class="log-note">
-    <Bi
-      text={{
-        zh: "做完的每一组会记进这个浏览器里的训练日志，不上传，也不离开这台设备。",
-        en: "Each set you finish goes into a training log kept in this browser. Nothing is uploaded or leaves this device.",
-        de: "Jeder fertige Satz landet in einem Trainingstagebuch in diesem Browser. Nichts wird hochgeladen oder verlässt dieses Gerät.",
-      }}
-    />
-    <a href="/training/log/"><Bi text={{ zh: "看日志 →", en: "See the log →", de: "Zum Tagebuch →" }} /></a>
-  </p>
+  <footer>
+    <p class="log-note">
+      <Bi
+        text={{
+          zh: "做完的每一组会记进这个浏览器里的训练日志，不上传，也不离开这台设备。",
+          en: "Each set you finish goes into a training log kept in this browser. Nothing is uploaded or leaves this device.",
+          de: "Jeder fertige Satz landet in einem Trainingstagebuch in diesem Browser. Nichts wird hochgeladen oder verlässt dieses Gerät.",
+        }}
+      />
+      <a href="/training/log/"><Bi text={{ zh: "看日志 →", en: "See the log →", de: "Zum Tagebuch →" }} /></a>
+    </p>
+  </footer>
 </TrainingLayout>
 
 <script>

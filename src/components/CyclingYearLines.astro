@@ -146,7 +146,7 @@ const summary = series
     <svg
       class={`plot plot-${g.name}`}
       viewBox={`0 0 ${g.width} ${g.height}`}
-      role="img"
+      role="group"
       aria-label={`${title}. ${summary}`}
       data-yoy
       data-ml={g.ml}
@@ -183,7 +183,21 @@ const summary = series
       {lines.map((l) => (
         <circle class:list={["dot", l.current ? "cur" : "past"]} data-year={l.year} r="4" cx="0" cy="0" />
       ))}
-      <rect class="hit" x={g.ml} y={g.mt} width={pw} height={ph} tabindex="0" aria-label={hint} />
+      {/* a slider over the days of the year: the script says what stands at the one it is on */}
+      <rect
+        class="hit"
+        x={g.ml}
+        y={g.mt}
+        width={pw}
+        height={ph}
+        tabindex="0"
+        role="slider"
+        aria-label={hint}
+        aria-valuemin="0"
+        aria-valuemax={LAST_INDEX}
+        aria-valuenow={dayIndex(data.asOf)}
+        aria-valuetext={summary}
+      />
     </svg>
   ))}
 

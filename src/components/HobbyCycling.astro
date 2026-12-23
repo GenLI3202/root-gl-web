@@ -269,7 +269,7 @@ const tableRows = data
           <div class="chart-tip" role="tooltip" hidden></div>
         </div>
 
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="region" aria-label={copy.nerdSummary}>
           <table>
             <thead>
               <tr>
@@ -672,6 +672,9 @@ const tableRows = data
       timeZone: "UTC",
     }).format(new Date(Date.UTC(refYear, 0, 1 + day)));
 
+    hit.setAttribute("aria-valuenow", String(day));
+    hit.setAttribute("aria-valuetext", `${title}: ${rows.map((r) => `${r.label}, ${r.value}`).join("; ")}`);
+
     const box = svg.getBoundingClientRect();
     const scale = box.width / svg.viewBox.baseVal.width;
     showTip(title, rows, box.left + x * scale, box.top + (mt + ph / 3) * scale);
@@ -745,11 +748,27 @@ const tableRows = data
     });
 
     document.addEventListener("keydown", (event) => {
+      /* what a chart shows over itself can be put away without leaving the point */
+      if (event.key === "Escape") {
+        hideTip();
+        document.querySelectorAll<SVGSVGElement>(".yoy svg").forEach(hideCrosshair);
+        return;
+      }
       const hit = (event.target as Element | null)?.closest<SVGRectElement>(".yoy .hit");
-      if (!hit || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      if (!hit) return;
+      const day = Number(hit.dataset.index ?? lastDayOfCurrentYear(hit));
+      /* the keys of a slider: a week at a time, or to either end */
+      const to: Record<string, number> = {
+        ArrowLeft: day - WEEK,
+        ArrowDown: day - WEEK,
+        ArrowRight: day + WEEK,
+        ArrowUp: day + WEEK,
+        Home: 0,
+        End: LAST_INDEX,
+      };
+      if (!(event.key in to)) return;
       event.preventDefault();
-      const step = event.key === "ArrowRight" ? WEEK : -WEEK;
-      showCrosshair(hit, Number(hit.dataset.index ?? lastDayOfCurrentYear(hit)) + step);
+      showCrosshair(hit, to[event.key]);
     });
   }
 

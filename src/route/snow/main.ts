@@ -5,7 +5,7 @@
  */
 import type { SnowLevelId } from "@/data/snow/types";
 import type { StandingRoute, StandParts } from "../page";
-import { raiseRoute } from "../stage";
+import { raiseRoute, wakeCard } from "../stage";
 import type { Route } from "../stage";
 import type { LevelStops } from "./land";
 import { makeSnowWorld } from "./world";
@@ -18,6 +18,7 @@ export interface SnowParts extends StandParts {
 
 export async function standSnow({ page, canvas, screen, done, corner, onBuilt, onReady, onLost }: SnowParts): Promise<StandingRoute> {
   const root = document.documentElement;
+  wakeCard(canvas);
   const one = (query: string): HTMLElement | null => page.querySelector<HTMLElement>(query);
   const sections = [...page.querySelectorAll<HTMLElement>("[data-level-id]")];
   const levels = sections.map((el): LevelStops => ({

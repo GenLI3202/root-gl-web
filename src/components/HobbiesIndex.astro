@@ -14,6 +14,8 @@ interface HobbyEntry {
   id: HobbyId;
   icon: HandIconName;
   illustration: string;
+  /** the drawing's own width and height, so that its place is kept before it has loaded */
+  size: [number, number];
   teaser: Record<Locale, string>;
   fact: Record<Locale, string>;
 }
@@ -31,6 +33,7 @@ const ENTRIES: HobbyEntry[] = [
     id: "cycling",
     icon: "bike",
     illustration: "/images/hobbies/cyclist-rider.svg",
+    size: [1806, 1396],
     teaser: HOBBY_TEASERS.cycling,
     fact: {
       en: `about ${km} km since ${since}`,
@@ -42,6 +45,7 @@ const ENTRIES: HobbyEntry[] = [
     id: "reading",
     icon: "book",
     illustration: "/images/hobbies/study.svg",
+    size: [750, 500],
     teaser: HOBBY_TEASERS.reading,
     fact: {
       en: `${LIBRARY.length} books on the shelf`,
@@ -53,6 +57,7 @@ const ENTRIES: HobbyEntry[] = [
     id: "guitar",
     icon: "guitar",
     illustration: "/images/hobbies/guitar-singing.svg",
+    size: [750, 500],
     teaser: HOBBY_TEASERS.guitar,
     fact: { en: "Folk & fingerpicking", zh: "民谣与指弹", de: "Folk & Fingerpicking" },
   },
@@ -70,7 +75,13 @@ const ENTRIES: HobbyEntry[] = [
       <li>
         <a class:list={["entry", { flip: i % 2 === 1 }]} href={localizeUrl(`/hobbies/${entry.id}/`, locale)}>
           <span class="entry-art">
-            <img src={entry.illustration} alt="" loading={i === 0 ? "eager" : "lazy"} />
+            <img
+              src={entry.illustration}
+              alt=""
+              width={entry.size[0]}
+              height={entry.size[1]}
+              loading={i === 0 ? "eager" : "lazy"}
+            />
           </span>
           <span class="entry-text">
             <span class="entry-title">

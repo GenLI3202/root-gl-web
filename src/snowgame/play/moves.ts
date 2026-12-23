@@ -1,11 +1,27 @@
-/** Which moves have keys now, which of them would do something, and for which this is the moment. */
+/** Which moves have keys, which are still locked, which would do something, and which one is asked for now. */
 import type { Ride } from "../sim/ride";
 import type { Skill } from "../sim/skills";
+import type { Hint } from "./hints";
 import type { Hands, Move } from "./input";
-import type { Trainer } from "./trainer";
+import type { Encounter } from "./encounter";
+
+/** The skill that opens each key; braking and what a cave has given need none */
+export const LOCKS: Partial<Record<Move, Skill>> = {
+  leaf: "leaf",
+  turn: "turn",
+  help: "fall",
+  carve: "carve",
+  switch: "switch",
+};
+
+/** Of several keys whose moment has come only the first is lit */
+const FIRST: readonly Move[] = ["help", "turn", "carve", "switch", "leaf", "slip"];
 
 export interface Key {
+  /** It is there at all */
   known: boolean;
+  /** … but the move is not the player's yet */
+  locked: boolean;
   ready: boolean;
   now: boolean;
   held: boolean;
@@ -18,47 +34,54 @@ export function movesOf(
   hands: Hands,
   riding: boolean,
   knows: (skill: Skill) => boolean,
-  trainer: Trainer | null,
+  met: Encounter | null,
+  hint: Hint | null = null,
 ): { moves: Record<Move, Key>; lying: boolean } {
+  if (met) return asked(met, hands);
   const down = ride.mode === "fall" || ride.mode === "rise";
   const lying = down && ride.saving <= 0;
   const up = riding && !down;
-  const helps = trainer
-    ? trainer.lit === "F"
-    : riding && down && (ride.saving > 0 || (lying && knows("rise")));
+  const helps = riding && down && (ride.saving > 0 || (lying && knows("rise")));
   const held = (move: Move): boolean => hands.held.has(move);
-  const taught = (skill: Skill): boolean => (trainer ? trainer.skill === skill : ride.turns && knows(skill));
   const full = ride.charge >= 1 && ride.carving === 0;
   const drifts = ride.leafing && knows("leafToe");
-  const moves: Record<Move, Key> = {
-    slip: { known: true, ready: up && ride.speed > 2, now: false, held: held("slip") },
-    leaf: { known: ride.turns && knows("leaf"), ready: up && ride.speed < 9, now: false, held: held("leaf") },
-    turn: { known: ride.turns, ready: up, now: (riding && ride.ripe) || drifts, held: ride.changing },
-    help: {
-      known: trainer !== null || knows("fall") || (lying && knows("rise")),
-      ready: helps,
-      now: helps,
-      held: held("help"),
-    },
-    hop: {
-      known: ride.moon !== null && !trainer,
-      ready: riding && ride.mode === "ride",
-      now: false,
-      held: held("hop"),
-    },
-    carve: {
-      known: taught("carve"),
-      ready: trainer ? trainer.lit === "C" : up && full,
-      now: trainer ? trainer.lit === "C" : up && full,
-      held: ride.carving > 0,
-      fill: ride.charge,
-    },
-    switch: {
-      known: taught("switch"),
-      ready: trainer ? trainer.lit === "X" : up,
-      now: trainer?.lit === "X",
-      held: ride.switched,
-    },
+  // What this key opens with, and whether that is missing
+  const shut = (move: Move): boolean => {
+    const skill = LOCKS[move];
+    return skill !== undefined && !knows(skill);
   };
+  const key = (move: Move, ready: boolean, now = false, on = held(move)): Key => ({
+    known: true,
+    locked: shut(move),
+    ready: ready && !shut(move),
+    now: now && !shut(move),
+    held: on,
+  });
+  const moves: Record<Move, Key> = {
+    slip: key("slip", up && ride.speed > 2),
+    leaf: key("leaf", up && ride.turns && ride.speed < 9),
+    turn: key("turn", up, (riding && ride.ripe) || drifts, ride.changing),
+    help: { ...key("help", helps, helps), locked: shut("help") && !(lying && knows("rise")), ready: helps, now: helps },
+    hop: { ...key("hop", riding && ride.mode === "ride"), known: ride.moon !== null },
+    carve: { ...key("carve", up && full, up && full, ride.carving > 0), fill: ride.charge },
+    switch: key("switch", up, false, ride.switched),
+  };
+  const lit = hint && hint in moves ? (hint as Move) : FIRST.find((move) => moves[move].now);
+  for (const move of FIRST) moves[move].now = move === lit;
   return { moves, lying };
+}
+
+/** Where a move is practised only its own keys are there; the one that is due now is lit */
+function asked(met: Encounter, hands: Hands): { moves: Record<Move, Key>; lying: boolean } {
+  const { ride } = met;
+  const key = (move: Move): Key => ({
+    known: met.asks.includes(move),
+    locked: false,
+    ready: met.beat !== "see",
+    now: met.beat === "do" && met.due?.key === move,
+    held: hands.held.has(move),
+  });
+  const moves = { slip: key("slip"), leaf: key("leaf"), turn: key("turn"), help: key("help") } as Record<Move, Key>;
+  Object.assign(moves, { hop: key("hop"), carve: key("carve"), switch: key("switch") });
+  return { moves, lying: (ride.mode === "fall" || ride.mode === "rise") && ride.saving <= 0 };
 }

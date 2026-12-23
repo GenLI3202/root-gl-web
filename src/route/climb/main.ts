@@ -4,13 +4,15 @@
  * where the page has decided to stand (ClimbStand.astro).
  */
 import type { StandingRoute, StandParts } from "../page";
-import { raiseRoute } from "../stage";
+import { raiseRoute, wakeCard } from "../stage";
 import type { Route } from "../stage";
+import type { Spans } from "./spans";
 import type { LevelStops } from "./stops";
 import { makeClimbWorld } from "./world";
 
 export async function standClimb({ page, canvas, screen, corner, onBuilt, onReady, onLost }: StandParts): Promise<StandingRoute> {
   const root = document.documentElement;
+  wakeCard(canvas);
   const one = (query: string): HTMLElement | null => page.querySelector<HTMLElement>(query);
   const sections = [...page.querySelectorAll<HTMLElement>("[data-level-id]")];
   const levels = sections.map((el): LevelStops => ({
@@ -25,13 +27,16 @@ export async function standClimb({ page, canvas, screen, corner, onBuilt, onRead
       return [id, el] as const;
     }),
   );
-  const world = await makeClimbWorld(levels, {
+  /* worked out when the page was built (ClimbStand.astro) */
+  const spans = JSON.parse(document.querySelector<HTMLElement>("[data-spans]")?.dataset.spans ?? "{}") as Record<string, Spans>;
+  const parts = {
     rooms,
     warmup: one("[data-warmup]"),
     after: one("[data-after]"),
     stops: new Map([...page.querySelectorAll<HTMLElement>("[data-stop]")].map((el) => [el.dataset.stop ?? "", el])),
     gates: new Map(sections.map((el) => [el.dataset.levelId ?? "", el.querySelector<HTMLElement>("[data-gate]") ?? el])),
-  });
+  };
+  const world = await makeClimbWorld(levels, parts, spans);
 
   /* the name of the part one is in, at the top of the picture */
   const names = sections.map((el) => el.querySelector<HTMLElement>("[data-level-name]"));

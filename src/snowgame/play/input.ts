@@ -50,11 +50,13 @@ export class Hands {
   /** Called on the first key or touch */
   onFirst: (() => void) | null = null;
   private readonly down = new Map<string, number>();
+  /** Something lies over the mountain that has the keys for itself */
+  away = false;
   /** Moves held down now, and called on every press of one */
   readonly held = new Set<Move>();
   onMove: ((move: Move) => void) | null = null;
   /** Any key or touch at all: for the chair, and for hurrying on */
-  onAny: (() => void) | null = null;
+  onAny: ((code: string | null) => void) | null = null;
   private latch = { side: 0, left: 0 };
   private order = 0;
   private left: Thumb | null = null;
@@ -73,20 +75,6 @@ export class Hands {
     for (const name of ["pointerup", "pointercancel"] as const) {
       surface.addEventListener(name, (e) => this.lift(e), { signal });
     }
-  }
-
-  /** Both hands apart, as the training grounds read them: feet left, eyes right */
-  fine(): { toe: number; high: number; look: number } {
-    const on = (code: string): number => (this.down.has(code) ? 1 : 0);
-    const slide = (d: number): number => Math.max(-1, Math.min(1, d / REACH));
-    const toe = on("KeyD") - on("KeyA");
-    const high = on("KeyW") - on("KeyS");
-    const look = on("ArrowRight") - on("ArrowLeft");
-    return {
-      toe: this.left ? slide(this.left.dx) : toe,
-      high: this.left && Math.abs(this.left.dy) > REST ? slide(-this.left.dy) : high,
-      look: this.right ? slide(this.right.dx) : look,
-    };
   }
 
   /** Whether anything at all is pressed */
@@ -114,12 +102,12 @@ export class Hands {
       if (move) this.held.delete(move);
       return;
     }
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (this.away || e.metaKey || e.ctrlKey || e.altKey) return;
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest("input, textarea, select")) return;
     const name = KEYS[e.code];
     const button = target?.closest("a, button");
-    if (!e.repeat && !button) this.onAny?.();
+    if (!e.repeat && !button) this.onAny?.(e.code);
     if (move && !this.onFirst && !(button && e.code === "Space")) {
       e.preventDefault();
       if (!e.repeat) this.move(move, true);
@@ -163,7 +151,7 @@ export class Hands {
 
   private press(e: PointerEvent): void {
     this.first();
-    this.onAny?.();
+    this.onAny?.(null);
     if (e.pointerType === "mouse") return;
     this.surface.setPointerCapture(e.pointerId);
     const thumb: Thumb = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };

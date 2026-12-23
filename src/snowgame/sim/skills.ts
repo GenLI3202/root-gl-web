@@ -1,7 +1,7 @@
 /**
- * The moves of the snow school as skills of the game. A skill is the player's once its lesson has
- * been watched and its training ground passed; both are kept in this browser, apart from the
- * course's own ticks. No three.js, no page.
+ * The moves of the snow school as skills of the game. A skill is the player's as soon as they ask
+ * for it; whether it has also been practised is a mark of its own. Both are kept in this browser,
+ * apart from the course's own ticks. No three.js, no page.
  */
 export const SKILLS = [
   "slip",
@@ -44,14 +44,45 @@ const ALSO: Record<string, Skill> = { "turn-heel": "turn", "edge-catch": "turn",
 export const groundOf = (lesson: string): Skill | null =>
   SKILLS.find((skill) => LESSON[skill] === lesson) ?? ALSO[lesson] ?? null;
 
+/** The moves as the player's book lists them: the way the course goes, in steps a beginner knows */
+export const TIERS = [
+  { id: "stop", skills: ["slip", "slipToe"] },
+  { id: "go", skills: ["leaf", "leafToe", "traverse"] },
+  { id: "bend", skills: ["turn", "shape", "ice"] },
+  { id: "play", skills: ["switch", "carve"] },
+  { id: "always", skills: ["fall", "rise", "lift"] },
+] as const satisfies readonly { id: string; skills: readonly Skill[] }[];
+export type Tier = (typeof TIERS)[number]["id"];
+
+/** Everybody can stop: the first move is there from the start */
+const GIVEN: readonly Skill[] = ["slip"];
+/** Moves that nobody can use without another one, which then comes along */
+const NEEDS: Partial<Record<Skill, readonly Skill[]>> = {
+  leafToe: ["leaf", "turn"],
+  shape: ["turn"],
+  carve: ["turn"],
+  switch: ["turn"],
+};
+
 export interface Learned {
   seen: boolean;
   passed: boolean;
+  /** Taken without practising */
+  own?: boolean;
 }
+
+/** How somebody has chosen to begin: with every move, or one after the other */
+export type Way = "all" | "learn";
+/** What the game has explained on the way, by how often it was then done */
+export type Used = Partial<Record<string, number>>;
 
 export interface SkillBook {
   v: 1;
   skills: Partial<Record<Skill, Learned>>;
+  way?: Way;
+  used?: Used;
+  /** So many times the player has begun from nothing: an older book has no say in the skills */
+  begun?: number;
   games: number;
   coins: number;
   /** Evenings on which the white deer was there */
@@ -69,16 +100,22 @@ export function parseBook(raw: string | null): SkillBook {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return book;
-    const { skills, games, coins, deer } = value as Record<string, unknown>;
+    const { skills, games, coins, deer, way, used, begun } = value as Record<string, unknown>;
     if (typeof games === "number" && games >= 0) book.games = Math.floor(games);
     if (typeof coins === "number" && coins >= 0) book.coins = Math.floor(coins);
     if (typeof deer === "number" && deer > 0) book.deer = Math.floor(deer);
+    if (way === "all" || way === "learn") book.way = way;
+    if (typeof begun === "number" && begun > 0) book.begun = Math.floor(begun);
+    if (used && typeof used === "object") {
+      const counts = Object.entries(used).filter(([, n]) => typeof n === "number" && n > 0);
+      if (counts.length) book.used = Object.fromEntries(counts) as Used;
+    }
     if (!skills || typeof skills !== "object") return book;
     for (const skill of SKILLS) {
       const one = (skills as Record<string, unknown>)[skill];
       if (!one || typeof one !== "object") continue;
-      const { seen, passed } = one as Record<string, unknown>;
-      book.skills[skill] = { seen: seen === true, passed: passed === true };
+      const { seen, passed, own } = one as Record<string, unknown>;
+      book.skills[skill] = { seen: seen === true, passed: passed === true, ...(own === true && { own }) };
     }
     return book;
   } catch {
@@ -86,30 +123,74 @@ export function parseBook(raw: string | null): SkillBook {
   }
 }
 
+/** The move is the player's: taken, or learned on its training ground */
 export const has = (book: SkillBook, skill: Skill): boolean => {
   const one = book.skills[skill];
-  return one?.seen === true && one.passed;
+  return GIVEN.includes(skill) || one?.own === true || (one?.seen === true && one.passed);
 };
+
+/** It has been practised to the end */
+export const practised = (book: SkillBook, skill: Skill): boolean => book.skills[skill]?.passed === true;
+
+export const owned = (book: SkillBook): number => SKILLS.filter((skill) => has(book, skill)).length;
 
 export function mark(book: SkillBook, skill: Skill, what: Partial<Learned>): SkillBook {
   const now = book.skills[skill] ?? { seen: false, passed: false };
   return { ...book, skills: { ...book.skills, [skill]: { ...now, ...what } } };
 }
 
-/** Two books as one: what either of them has learned is learned */
+/** Takes moves without practising them, each with what it cannot do without */
+export function take(book: SkillBook, skills: readonly Skill[]): SkillBook {
+  const all = skills.flatMap((skill) => [skill, ...(NEEDS[skill] ?? [])]);
+  return all.reduce((now, skill) => (has(now, skill) ? now : mark(now, skill, { own: true })), book);
+}
+
+/** Back to nothing, as on the first day; the best day stays */
+export function startOver(book: SkillBook): SkillBook {
+  const { games, coins, deer, begun = 0 } = book;
+  return { v: 1, skills: {}, way: "learn", games, coins, begun: begun + 1, ...(deer && { deer }) };
+}
+
+/** Whether to ask how somebody wants to begin: once, and nobody who can turn already */
+export const undecided = (book: SkillBook): boolean => !book.way && !has(book, "turn");
+
+/** Counts that something explained was then done; beyond a few nobody counts */
+export function use(book: SkillBook, what: string): SkillBook {
+  const now = book.used?.[what] ?? 0;
+  return now >= KNOWN ? book : { ...book, used: { ...book.used, [what]: now + 1 } };
+}
+/** After so many times a move needs no hint any more */
+export const KNOWN = 2;
+
+/** Two books as one: what either of them has learned is learned, unless one has begun anew since */
 export function merge(a: SkillBook, b: SkillBook): SkillBook {
+  const [x, y] = [a.begun ?? 0, b.begun ?? 0];
+  const from = x === y ? [a, b] : [x > y ? a : b];
   const skills: SkillBook["skills"] = {};
   for (const skill of SKILLS) {
-    const [x, y] = [a.skills[skill], b.skills[skill]];
-    if (!x && !y) continue;
-    skills[skill] = { seen: !!(x?.seen || y?.seen), passed: !!(x?.passed || y?.passed) };
+    const both = from.flatMap((book) => book.skills[skill] ?? []);
+    if (!both.length) continue;
+    skills[skill] = {
+      seen: both.some((one) => one.seen),
+      passed: both.some((one) => one.passed),
+      ...(both.some((one) => one.own) && { own: true }),
+    };
   }
+  const used: Used = {};
+  for (const [what, n = 0] of from.flatMap((book) => Object.entries(book.used ?? {}))) {
+    used[what] = Math.max(used[what] ?? 0, n);
+  }
+  const way = from.map((book) => book.way).find(Boolean);
   const deer = Math.max(a.deer ?? 0, b.deer ?? 0);
+  const begun = Math.max(x, y);
   return {
     v: 1,
     skills,
     games: Math.max(a.games, b.games),
     coins: Math.max(a.coins, b.coins),
+    ...(way && { way }),
+    ...(Object.keys(used).length > 0 && { used }),
+    ...(begun > 0 && { begun }),
     ...(deer > 0 && { deer }),
   };
 }

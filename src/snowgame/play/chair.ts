@@ -70,6 +70,8 @@ export class ChairRide {
   t = 0;
   /** Stands still while a lesson is being looked at */
   hold = false;
+  /** Whoever has missed the seat stays where they were, while the chair goes on without them */
+  missed: (() => { figure: Figure; x: number; y: number; z: number }) | null = null;
   private pressed = false;
   private readonly from = { x: 0, z: 0, yaw: 0 };
   private readonly at = new Vector3();
@@ -89,6 +91,7 @@ export class ChairRide {
   begin(x: number, z: number, yaw: number): void {
     this.t = 0;
     this.pressed = false;
+    this.missed = null;
     Object.assign(this.from, { x, z, yaw });
   }
 
@@ -148,6 +151,7 @@ export class ChairRide {
   /** The rider: standing on the line, on the chair, gliding off */
   figure(): { figure: Figure; x: number; y: number; z: number } {
     const { t } = this;
+    if (this.missed) return this.missed();
     const mirror = this.goofy ? -1 : 1;
     if (t < CHAIR.sit || t >= CHAIR.stand) {
       const up = t >= CHAIR.stand;
@@ -187,7 +191,7 @@ export class ChairRide {
     const tall = camera.aspect < 0.9;
     const lens = tall ? 66 : 50;
     const { x, y, z } = this.figure();
-    if (t < CHAIR.sit) {
+    if (t < CHAIR.sit || this.missed) {
       // From the side and a little ahead, so that the chair is seen coming from behind
       const u = Math.min(1, t / CHAIR.line);
       this.at.set(x + 5.4, y + 2.1, z + 2.6 + (1 - u) * 1.5);
