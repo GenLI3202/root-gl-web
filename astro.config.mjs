@@ -8,8 +8,9 @@ export default defineConfig({
   integrations: [
     tailwind({ applyBaseStyles: false }),
     mdx(),
-    // The training room is reached only through the cycling page, so it stays out of the sitemap
-    sitemap({ filter: (page) => !page.includes("/training/") }),
+    // The training room is reached only through the cycling page, and the star game only through a
+    // cave of the snow game, so both stay out of the sitemap
+    sitemap({ filter: (page) => !/\/(training|play)\//.test(page) }),
   ],
   markdown: {
     shikiConfig: {

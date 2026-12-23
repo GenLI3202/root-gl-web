@@ -1,0 +1,23 @@
+{
+  "note": "Third-party material shipped with the game. Everything else in public/game and src/game is original work made for this site.",
+  "assets": [
+    {
+      "file": "fonts/bangers-latin.woff2",
+      "title": "Bangers",
+      "author": "The Bangers Project Authors",
+      "source": "https://github.com/google/fonts/tree/main/ofl/bangers",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "fonts/OFL-Bangers.txt",
+      "changes": "Subset to U+0020-007E and converted to WOFF2; loaded under the family name \"Zhaixing Bangers\"."
+    },
+    {
+      "file": "fonts/zcool-kuaile-sfx.woff2",
+      "title": "ZCOOL KuaiLe",
+      "author": "The ZCOOL KuaiLe Project Authors",
+      "source": "https://github.com/google/fonts/tree/main/ofl/zcoolkuaile",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "fonts/OFL-ZCOOL-KuaiLe.txt",
+      "changes": "Subset to the glyphs the game letters with and converted to WOFF2; loaded under the family name \"Zhaixing KuaiLe\"."
+    }
+  ]
+}

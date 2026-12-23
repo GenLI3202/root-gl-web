@@ -1,0 +1,1626 @@
+---
+import "@/styles/global.css";
+import type { GameLocale } from "./i18n";
+import { exitOf, gameText } from "./ways";
+
+/**
+ * The page of the game "Pluck a Star". It stands apart from the site: no nav, no footer, the
+ * whole viewport is the canvas. Paper, ink and type come from the site's design tokens; only
+ * the print colours of the comic are the game's own. The game code is loaded on demand, so
+ * three.js stays out of the site's main bundle. Kept out of search results while the game is
+ * being built.
+ */
+interface Props {
+  locale: GameLocale;
+}
+
+const { locale } = Astro.props;
+// Without the valley in this build the ways out lead to the front page
+const outside = Object.keys(import.meta.glob("/src/components/WorldCover.astro")).length > 0 ? "valley" : "site";
+const text = gameText(locale, outside);
+const lang = locale === "zh" ? "zh-CN" : locale;
+// The lake overhead and this link lead to the same place: back out through the valley's lake
+const home = exitOf(locale, outside);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content={text.description} />
+    <meta name="theme-color" content="#24126b" />
+    <title>{text.title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/game/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Falling in through the lake: the very first frame is already water
+      // Out of the snow game's cave it is the same dark
+      if (["lake", "snow"].includes(new URLSearchParams(location.search).get("from"))) {
+        document.documentElement.dataset.from = "lake";
+      }
+    </script>
+  </head>
+  <body>
+    <main class="zx-root" data-zx-root data-locale={locale} data-outside={outside}>
+      <canvas class="zx-canvas" data-zx-canvas aria-label={text.title}></canvas>
+      <div class="zx-veil" data-zx-veil>
+        <h1 class="zx-title">{text.title}</h1>
+        <p class="zx-tagline">{text.tagline}</p>
+        <p class="zx-status" data-zx-status>{text.loading}</p>
+        <p class="zx-unsupported">{text.unsupported}</p>
+        <p class="zx-failed">{text.failed}</p>
+      </div>
+      <a class="zx-home" href={home}>← {text.home}</a>
+      <noscript>
+        <p class="zx-noscript">{text.description}</p>
+      </noscript>
+    </main>
+
+    <style is:global>
+      @font-face {
+        font-family: "Zhaixing Bangers";
+        src: url("/game/fonts/bangers-latin.woff2") format("woff2");
+        font-display: swap;
+      }
+
+      .zx-root {
+        /* Print colours of the comic: the game's own, everything else is a site token */
+        --zx-night: #24126b;
+        /* Under the lake: the cyan the valley's dive ends on */
+        --zx-water: #16c0ee;
+        /* The deep both pages of the fall share: DIVE_DEEP in the valley, INK.fall in the game */
+        --zx-deep: #160d3e;
+        --zx-on-deep: #f3e6cf;
+        --zx-yellow: #ffd61f;
+        --zx-magenta: #ff2e93;
+        --zx-orange: #f47a1c;
+        --zx-pencil: #2d6fc4;
+        /* The printed page: one paper, one ink and the burgundy of the seal */
+        --zx-paper: #fbf9f4;
+        --zx-seal: #7a2f35;
+        --zx-ink: #17121c;
+        --zx-display: "Zhaixing Bangers", "Arial Black", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --zx-line: 1.5px solid var(--fg);
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--zx-night);
+        color: var(--fg);
+        font-family: var(--font-body);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overscroll-behavior: none;
+      }
+
+      /* The site's paper grain is a blended layer over the whole page: too dear over a canvas */
+      html body::before {
+        content: none;
+      }
+
+      .zx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        transition: opacity 0.3s ease;
+      }
+
+      .zx-veil {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 0.5rem;
+        text-align: center;
+        padding: 1.5rem;
+        background: var(--bg);
+        color: var(--fg);
+        transition: opacity 0.4s ease;
+      }
+
+      html[data-from="lake"] .zx-veil {
+        background: var(--zx-deep);
+        color: var(--zx-on-deep);
+      }
+
+      /* Under water there is nothing to read; a notice that the game cannot run still has to show */
+      html[data-from="lake"] .zx-root:not([data-state="unsupported"], [data-state="failed"]) .zx-veil > * {
+        visibility: hidden;
+      }
+
+      .zx-root[data-state="running"] .zx-veil {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .zx-title {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: clamp(2.5rem, 9vw, 5rem);
+        font-weight: 600;
+        line-height: 1.1;
+      }
+
+      .zx-title::after {
+        content: "";
+        display: block;
+        width: 3.5rem;
+        height: 3px;
+        margin: 0.9rem auto 0.4rem;
+        background: var(--lapierre);
+      }
+
+      .zx-tagline,
+      .zx-status,
+      .zx-unsupported,
+      .zx-failed,
+      .zx-noscript {
+        margin: 0;
+        font-size: var(--text-base);
+        line-height: 1.5;
+      }
+
+      .zx-status {
+        font-family: var(--font-pixel);
+        font-size: var(--text-sm);
+        color: var(--fg-muted);
+      }
+
+      .zx-unsupported,
+      .zx-failed {
+        display: none;
+      }
+
+      .zx-root[data-state="unsupported"] .zx-unsupported,
+      .zx-root[data-state="failed"] .zx-failed {
+        display: block;
+      }
+
+      .zx-root:is([data-state="unsupported"], [data-state="failed"]) .zx-status {
+        display: none;
+      }
+
+      /* Flying into the lake: the picture dissolves into the deep before the valley loads */
+      .zx-root[data-phase="leaving"] {
+        background: var(--zx-deep);
+      }
+
+      .zx-root[data-phase="leaving"] .zx-canvas {
+        opacity: 0;
+      }
+
+      .zx-home,
+      .zx-toggle,
+      .zx-hint,
+      .zx-page-button,
+      .zx-book-button,
+      .zx-mark-name {
+        background: var(--bg);
+        color: var(--fg);
+        border: var(--zx-line);
+        border-radius: var(--radius-sm);
+      }
+
+      .zx-home {
+        position: absolute;
+        top: max(0.75rem, env(safe-area-inset-top));
+        left: max(0.75rem, env(safe-area-inset-left));
+        padding: 0.3rem 0.65rem;
+        font-size: var(--text-sm);
+        text-decoration: none;
+        opacity: 0.85;
+        transition:
+          opacity var(--transition),
+          color var(--transition);
+      }
+
+      .zx-home:hover,
+      .zx-home:focus-visible,
+      .zx-toggle:hover,
+      .zx-toggle:focus-visible {
+        opacity: 1;
+      }
+
+      .zx-home:hover {
+        color: var(--lapierre);
+      }
+
+      .zx-home:active,
+      .zx-toggle:active {
+        transform: translateY(1px);
+      }
+
+      .zx-home:focus-visible,
+      .zx-toggle:focus-visible,
+      .zx-pad-button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .zx-hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .zx-hud [hidden] {
+        display: none !important;
+      }
+
+      .zx-score {
+        position: absolute;
+        top: max(0.5rem, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        /* A dark plate: the sun and the flames are as yellow as the number */
+        padding: 0.05em 0.3em 0.02em 0.22em;
+        background: color-mix(in srgb, var(--zx-ink) 82%, transparent);
+        border-radius: var(--radius-sm);
+        font-family: var(--zx-display);
+        font-size: clamp(2.2rem, 6vw, 3.4rem);
+        line-height: 1;
+        color: var(--zx-yellow);
+        -webkit-text-stroke: 2px var(--zx-ink);
+        paint-order: stroke fill;
+        text-shadow: 3px 3px 0 var(--lapierre);
+      }
+
+      .zx-hint {
+        position: absolute;
+        left: 50%;
+        bottom: max(1.1rem, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 0.3rem 0.75rem;
+        /* Sized to its words: from the middle it would otherwise shrink to the half beside it */
+        width: max-content;
+        max-width: calc(100% - 2rem);
+        font-size: var(--text-sm);
+        line-height: 1.4;
+        text-align: center;
+        text-wrap: balance;
+      }
+
+      .zx-hint:empty {
+        display: none;
+      }
+
+      .zx-cross {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 12px;
+        height: 12px;
+        margin: -8px;
+        border: 2px solid var(--bg);
+        border-radius: 50%;
+        outline: 1.5px solid var(--zx-ink);
+        opacity: 0.9;
+      }
+
+      .zx-mark {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        --zx-mark: 40px;
+      }
+
+      .zx-mark::before {
+        content: "";
+        position: absolute;
+        left: calc(var(--zx-mark) / -2);
+        top: calc(var(--zx-mark) / -2);
+        width: var(--zx-mark);
+        height: var(--zx-mark);
+        box-sizing: border-box;
+        border: 2px dashed var(--zx-yellow);
+        border-radius: 50%;
+        animation: zx-turn 9s linear infinite;
+      }
+
+      .zx-mark-name {
+        position: absolute;
+        left: calc(var(--zx-mark) / 2 + 8px);
+        top: -0.8em;
+        padding: 0.05rem 0.4rem;
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        white-space: nowrap;
+      }
+
+      .zx-mark.is-right .zx-mark-name {
+        left: auto;
+        right: calc(var(--zx-mark) / 2 + 8px);
+      }
+
+      .zx-timed {
+        position: absolute;
+        top: calc(max(0.5rem, env(safe-area-inset-top)) + clamp(2.5rem, 6.6vw, 3.8rem));
+        left: 50%;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 1.75rem;
+        padding: 0.15rem 0.65rem;
+        border: 2px solid var(--zx-ink);
+        border-radius: 999px;
+        background: var(--zx-paper);
+        color: var(--zx-ink);
+        font: inherit;
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      .zx-timed:hover,
+      .zx-timed:focus-visible,
+      .zx-timed.is-running {
+        background: var(--zx-yellow);
+      }
+      .zx-timed:focus-visible {
+        outline: 2px solid var(--zx-paper);
+        outline-offset: 2px;
+      }
+      .zx-timed:active {
+        background: var(--zx-orange);
+      }
+      .zx-root:not([data-phase="play"]) .zx-timed,
+      .zx-root[data-solving="1"] .zx-timed {
+        visibility: hidden;
+      }
+      @media (max-width: 639px) {
+        .zx-timed {
+          top: calc(max(0.5rem, env(safe-area-inset-top)) + 3rem);
+          left: 0.75rem;
+          transform: none;
+          min-height: 2.25rem;
+        }
+      }
+      .zx-beat {
+        position: absolute;
+        left: 50%;
+        top: calc(50% + 3.4rem);
+        width: 0.9rem;
+        height: 0.9rem;
+        margin-left: -0.45rem;
+        border: 2px solid var(--zx-paper);
+        pointer-events: none;
+      }
+      .zx-beat.is-on {
+        background: var(--zx-yellow);
+      }
+      .zx-beacon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        --zx-mark: 26px;
+      }
+
+      .zx-beacon::before {
+        content: "";
+        position: absolute;
+        left: calc(var(--zx-mark) / -2);
+        top: calc(var(--zx-mark) / -2);
+        width: var(--zx-mark);
+        height: var(--zx-mark);
+        box-sizing: border-box;
+        border: 1.5px solid var(--bg);
+        border-radius: 50%;
+        opacity: 0.8;
+      }
+
+      /* The name of a lit star stands alone, without the ring of a beacon */
+      .zx-beacon-star::before {
+        display: none;
+      }
+
+      .zx-beacon-name {
+        position: absolute;
+        left: 0;
+        top: calc(var(--zx-mark) / -2 - 1.5em);
+        transform: translateX(-50%);
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        line-height: 1.2;
+        white-space: nowrap;
+        color: var(--bg);
+        text-shadow:
+          0 1px 0 var(--zx-ink),
+          1px 0 0 var(--zx-ink),
+          0 -1px 0 var(--zx-ink),
+          -1px 0 0 var(--zx-ink);
+      }
+
+      /* Where to put the crosshair for a throw that goes in */
+      .zx-aim {
+        --zx-ring: 120px;
+        position: absolute;
+        left: calc(var(--zx-ring) / -2);
+        top: calc(var(--zx-ring) / -2);
+        width: var(--zx-ring);
+        height: var(--zx-ring);
+        box-sizing: border-box;
+        border: 3px dashed var(--zx-yellow);
+        border-radius: 50%;
+        filter: drop-shadow(0 0 1px var(--zx-ink));
+      }
+
+      .zx-aim.is-locked {
+        border-style: solid;
+        border-width: 5px;
+      }
+
+      /* Round a thrown ball that is too far to see */
+      .zx-ball-ring {
+        position: absolute;
+        left: -13px;
+        top: -13px;
+        width: 26px;
+        height: 26px;
+        box-sizing: border-box;
+        border: 1.5px solid var(--zx-paper);
+        border-radius: 50%;
+        outline: 1.5px solid var(--zx-ink);
+      }
+
+      /* An arrow at the edge of the screen: what it names lies that way */
+      .zx-arrow {
+        --zx-turn: 0rad;
+        --zx-point: var(--zx-yellow);
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .zx-arrow i {
+        position: absolute;
+        left: -20px;
+        top: -20px;
+        width: 40px;
+        height: 40px;
+        transform: rotate(var(--zx-turn));
+        animation: zx-away 0.9s ease-in-out infinite alternate;
+      }
+
+      .zx-arrow i::before,
+      .zx-arrow i::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--zx-ink);
+        clip-path: polygon(8% 4%, 100% 50%, 8% 96%, 30% 50%);
+      }
+
+      .zx-arrow i::after {
+        inset: 5px;
+        background: var(--zx-point);
+      }
+
+      .zx-arrow-hoop {
+        --zx-point: var(--zx-orange);
+      }
+
+      .zx-arrow-planet {
+        --zx-point: var(--zx-paper);
+      }
+
+      .zx-arrow-name {
+        position: absolute;
+        left: 26px;
+        top: -0.85em;
+        padding: 0.05rem 0.4rem;
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        white-space: nowrap;
+        background: var(--bg);
+        color: var(--fg);
+        border: var(--zx-line);
+        border-radius: var(--radius-sm);
+      }
+
+      .zx-arrow-name:empty {
+        display: none;
+      }
+
+      .zx-arrow.is-right .zx-arrow-name {
+        left: auto;
+        right: 26px;
+      }
+
+      /* The arrow leans the way it points, a little and again */
+      @keyframes zx-away {
+        from {
+          transform: rotate(var(--zx-turn)) translateX(-4px);
+        }
+        to {
+          transform: rotate(var(--zx-turn)) translateX(3px);
+        }
+      }
+
+      .zx-root[data-calm="1"] .zx-arrow i {
+        animation: none;
+      }
+
+      /* The solver's panel: orange light on the night, beside the lines it describes */
+      .zx-solver {
+        position: absolute;
+        left: calc(50% + 150px);
+        top: calc(50% - 150px);
+        width: 200px;
+        padding: 0.5rem 0.6rem 0.4rem;
+        box-sizing: border-box;
+        color: var(--zx-orange);
+        background: color-mix(in srgb, var(--zx-ink) 78%, transparent);
+        border: 1.5px solid var(--zx-orange);
+        box-shadow: 3px 3px 0 color-mix(in srgb, var(--zx-orange) 45%, transparent);
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        line-height: 1.5;
+        transform: rotate(-1.2deg);
+      }
+
+      .zx-solver[hidden] {
+        display: none;
+      }
+
+      .zx-solver-title {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-family: var(--zx-display);
+        font-size: 1rem;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        line-height: 1.1;
+        text-transform: uppercase;
+      }
+
+      .zx-solver-rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .zx-solver-rows li {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .zx-solver-rows li.is-final {
+        color: var(--zx-yellow);
+      }
+
+      /* The row of what is being told */
+      .zx-solver-rows li.is-now {
+        background: color-mix(in srgb, var(--zx-orange) 24%, transparent);
+      }
+
+      .zx-solver-say {
+        margin: 0.3rem 0 0;
+        color: inherit;
+        font-family: var(--font-body);
+        line-height: 1.35;
+      }
+
+      .zx-solver-curve {
+        display: block;
+        width: 100%;
+        margin-top: 0.3rem;
+        border-top: 1px dashed color-mix(in srgb, var(--zx-orange) 60%, transparent);
+      }
+
+      .zx-solver-curve polyline {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+      }
+
+      .zx-solver-curve circle {
+        fill: currentColor;
+      }
+
+      .zx-solver-curve circle.is-final {
+        fill: var(--zx-yellow);
+      }
+
+      @media (max-width: 640px) {
+        .zx-solver {
+          left: max(0.75rem, env(safe-area-inset-left));
+          /* Under the button of the timed game */
+          top: calc(6.4rem + env(safe-area-inset-top));
+          width: 176px;
+        }
+      }
+
+      /* The wind-up, under the crosshair and the circle, on a dark plate: the sun is often behind */
+      .zx-charge {
+        position: absolute;
+        left: 50%;
+        top: calc(50% + 100px);
+        width: 200px;
+        height: 18px;
+        margin-left: -100px;
+        box-sizing: border-box;
+        background: color-mix(in srgb, var(--zx-ink) 60%, var(--zx-paper));
+        border: 2px solid var(--zx-ink);
+        box-shadow:
+          0 0 0 7px var(--zx-ink),
+          0 0 0 9px var(--zx-paper);
+      }
+
+      /* A strip through the middle: the yellow stretch shows above and below it */
+      .zx-charge-fill {
+        position: absolute;
+        inset: 4px 0;
+        background: var(--lapierre);
+        transform-origin: left center;
+      }
+
+      .zx-charge-zone {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: var(--zx-yellow);
+      }
+
+      .zx-charge.is-sweet {
+        box-shadow:
+          0 0 0 7px var(--zx-ink),
+          0 0 0 11px var(--zx-yellow);
+      }
+
+      @media (max-width: 640px) {
+        .zx-charge {
+          top: calc(50% + 78px);
+          width: 160px;
+          margin-left: -80px;
+        }
+      }
+
+      /* A key of the keyboard, drawn as a key */
+      .zx-key {
+        display: inline-block;
+        min-width: 1.5em;
+        padding: 0.05rem 0.3rem;
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        text-align: center;
+        color: var(--fg);
+        background: var(--bg);
+        border: var(--zx-line);
+        border-bottom-width: 3px;
+        border-radius: var(--radius-sm);
+      }
+
+      /* The point of the orbit line the ball can be bounced on */
+      .zx-string {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .zx-string::before {
+        content: "";
+        position: absolute;
+        left: -9px;
+        top: -9px;
+        width: 18px;
+        height: 18px;
+        box-sizing: border-box;
+        border: 2px solid var(--zx-yellow);
+        transform: rotate(45deg);
+      }
+
+      .zx-string .zx-key {
+        position: absolute;
+        left: 16px;
+        top: -0.9em;
+      }
+
+      .zx-string-count {
+        position: absolute;
+        left: 16px;
+        top: 0.9em;
+        font-family: var(--zx-display);
+        font-size: 1.7rem;
+        line-height: 1;
+        white-space: nowrap;
+        color: var(--zx-yellow);
+        -webkit-text-stroke: 1.5px var(--zx-ink);
+      }
+
+      .zx-string-count[data-on="1"] {
+        animation: zx-count 0.25s ease-out;
+      }
+
+      @keyframes zx-count {
+        from {
+          transform: scale(1.5);
+        }
+        to {
+          transform: scale(1);
+        }
+      }
+
+      /* The four pots of ink: cyan, magenta, yellow, black */
+      .zx-ink {
+        position: absolute;
+        left: max(0.75rem, env(safe-area-inset-left));
+        bottom: calc(0.9rem + env(safe-area-inset-bottom));
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        font-size: var(--text-xs);
+        color: var(--bg);
+      }
+
+      .zx-pot {
+        position: relative;
+        width: 13px;
+        height: 30px;
+        box-sizing: border-box;
+        border: 1.5px solid var(--bg);
+        border-top-width: 0;
+        border-radius: 0 0 4px 4px;
+        background: color-mix(in srgb, var(--zx-ink) 55%, transparent);
+        overflow: hidden;
+      }
+
+      .zx-pot i {
+        position: absolute;
+        inset: 0;
+        transform-origin: center bottom;
+        transition: transform 0.2s ease-out;
+      }
+
+      .zx-pot-c i {
+        background: var(--zx-water);
+      }
+
+      .zx-pot-m i {
+        background: var(--zx-magenta);
+      }
+
+      .zx-pot-y i {
+        background: var(--zx-yellow);
+      }
+
+      .zx-pot-k i {
+        background: var(--zx-ink);
+        box-shadow: inset 0 2px 0 var(--bg);
+      }
+
+      .zx-ink-key {
+        margin-left: 4px;
+      }
+
+      .zx-ink-label {
+        font-family: var(--font-pixel);
+        text-shadow: 0 0 3px var(--zx-ink);
+      }
+
+      .zx-ink.is-new :is(.zx-ink-key, .zx-ink-label) {
+        display: none;
+      }
+
+      .zx-ink[data-on="1"] {
+        animation: zx-shake 0.4s ease-in-out;
+      }
+
+      @keyframes zx-shake {
+        20%,
+        60% {
+          transform: translateX(-5px);
+        }
+        40%,
+        80% {
+          transform: translateX(5px);
+        }
+      }
+
+      .zx-root[data-calm="1"] .zx-ink {
+        animation: none;
+      }
+
+      .zx-ink.is-empty .zx-ink-key,
+      .zx-ink.is-empty .zx-ink-label {
+        opacity: 0.45;
+      }
+
+      .zx-ink.is-burning .zx-ink-key {
+        background: var(--zx-yellow);
+        transform: translateY(2px);
+        border-bottom-width: 1.5px;
+      }
+
+      .zx-word {
+        position: absolute;
+        font-family: var(--zx-display);
+        font-size: clamp(2.2rem, 7vw, 4.2rem);
+        line-height: 1;
+        white-space: nowrap;
+        color: var(--bg);
+        -webkit-text-stroke: 2px var(--zx-ink);
+        paint-order: stroke fill;
+        text-shadow: 4px 4px 0 var(--lapierre);
+        transform: translate(-50%, -50%) rotate(-6deg);
+        opacity: 0;
+      }
+
+      .zx-word[data-on="1"] {
+        animation: zx-pop 0.7s var(--ease-out) both;
+      }
+
+      /* A card just made: a paper sticker under the score, with its seal */
+      .zx-card {
+        position: absolute;
+        top: calc(max(0.5rem, env(safe-area-inset-top)) + 5.6rem);
+        left: 50%;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.4rem 0.8rem 0.4rem 0.45rem;
+        background: var(--zx-paper);
+        color: var(--zx-ink);
+        border: 2px solid var(--zx-ink);
+        box-shadow: 3px 3px 0 var(--lapierre);
+        transform: translateX(-50%) rotate(-1.5deg);
+        animation: zx-card-in 0.35s var(--ease-out) both;
+      }
+
+      .zx-card[hidden] {
+        display: none;
+      }
+
+      .zx-card-seal {
+        display: grid;
+        place-items: center;
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 4px;
+        background: var(--zx-seal);
+        color: var(--zx-paper);
+        font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+      }
+
+      .zx-card-words {
+        display: grid;
+        line-height: 1.2;
+      }
+
+      .zx-card-words small {
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .zx-card-words strong {
+        font-family: var(--font-heading);
+        font-size: 1rem;
+      }
+
+      @keyframes zx-card-in {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(-0.6rem) rotate(-1.5deg);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) rotate(-1.5deg);
+        }
+      }
+
+      .zx-root[data-calm="1"] .zx-card {
+        animation: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zx-card {
+          animation: none;
+        }
+      }
+
+      .zx-pause {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 0.4rem;
+        text-align: center;
+        background: color-mix(in srgb, var(--bg) 90%, transparent);
+        color: var(--fg);
+      }
+
+      .zx-pause strong {
+        font-family: var(--font-heading);
+        font-size: var(--text-2xl);
+        font-weight: 600;
+      }
+
+      .zx-pause span {
+        font-size: var(--text-sm);
+        color: var(--fg-muted);
+      }
+
+      /* What each key does, two by two */
+      .zx-pause-keys {
+        display: grid;
+        grid-template-columns: repeat(2, auto auto);
+        gap: 0.35rem 0.7rem;
+        margin: 1rem 0 0;
+        font-size: var(--text-sm);
+        text-align: left;
+      }
+
+      .zx-pause-keys dt {
+        justify-self: end;
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        line-height: 1.7;
+      }
+
+      .zx-pause-keys dd {
+        margin: 0;
+        min-width: 7rem;
+        color: var(--fg-muted);
+      }
+
+      @media (max-width: 640px) {
+        .zx-pause-keys {
+          grid-template-columns: auto auto;
+        }
+      }
+
+      /* The page at the end of a timed game */
+      .zx-results {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        padding: 1.5rem;
+        background: color-mix(in srgb, var(--bg) 82%, transparent);
+        color: var(--fg);
+        pointer-events: auto;
+        /* Over every button of the game: none of them is to be pressed through it */
+        z-index: 20;
+      }
+
+      /* The snow game's question: over the night, not over white */
+      .zx-snow {
+        background: color-mix(in srgb, var(--zx-deep) 62%, transparent);
+      }
+
+      .zx-results[hidden] {
+        display: none;
+      }
+
+      .zx-results-sheet {
+        display: grid;
+        gap: 0.6rem;
+        justify-items: center;
+        max-width: 24rem;
+        padding: 1.5rem 1.5rem 1.25rem;
+        text-align: center;
+        background: var(--bg);
+        border: var(--zx-line);
+        border-radius: var(--radius-sm);
+        animation: zx-results-in 0.25s var(--ease-out) both;
+      }
+
+      /* With less flashing asked for, the page is simply there */
+      .zx-root[data-calm="1"] .zx-results-sheet {
+        animation: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zx-results-sheet {
+          animation: none;
+        }
+      }
+
+      @keyframes zx-results-in {
+        from {
+          opacity: 0;
+          transform: translateY(0.75rem);
+        }
+      }
+
+      .zx-results-title {
+        margin: 0;
+        font-family: var(--font-heading);
+        font-size: var(--text-2xl);
+        font-weight: 600;
+      }
+
+      .zx-results-made {
+        margin: 0;
+        font-size: var(--text-lg);
+      }
+
+      .zx-results-kinds,
+      .zx-results-best {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--fg-muted);
+      }
+
+      .zx-results-record {
+        font-family: var(--font-pixel);
+        font-size: var(--text-sm);
+        color: var(--accent-text);
+      }
+
+      .zx-results-choices {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+        margin-top: 0.5rem;
+      }
+
+      .zx-results-choices .zx-book-button {
+        min-height: 2.75rem;
+        padding-inline: 1rem;
+      }
+
+      .zx-settings {
+        position: absolute;
+        top: max(0.75rem, env(safe-area-inset-top));
+        right: max(0.75rem, env(safe-area-inset-right));
+        display: flex;
+        gap: 0.4rem;
+        pointer-events: auto;
+      }
+
+      .zx-toggle {
+        padding: 0.3rem 0.6rem;
+        font: inherit;
+        font-size: var(--text-xs);
+        line-height: 1.4;
+        cursor: pointer;
+        opacity: 0.85;
+      }
+
+      .zx-toggle[aria-pressed="true"] {
+        background: var(--fg);
+        color: var(--bg);
+      }
+
+      /* On or off must not hang on the colour alone */
+      .zx-toggle::before {
+        content: "○ ";
+      }
+
+      .zx-toggle[aria-pressed="true"]::before {
+        content: "● ";
+      }
+
+      .zx-stick {
+        position: absolute;
+        width: 112px;
+        height: 112px;
+        margin: -56px;
+        box-sizing: border-box;
+        border: 2px solid var(--bg);
+        border-radius: 50%;
+        opacity: 0;
+      }
+
+      .zx-stick[data-on] {
+        opacity: 0.8;
+      }
+
+      .zx-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 44px;
+        height: 44px;
+        margin: -22px;
+        box-sizing: border-box;
+        border: var(--zx-line);
+        border-radius: 50%;
+        background: var(--bg);
+      }
+
+      .zx-pad {
+        position: absolute;
+        right: max(1rem, env(safe-area-inset-right));
+        bottom: calc(3.6rem + env(safe-area-inset-bottom));
+        display: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.6rem;
+        pointer-events: auto;
+      }
+
+      .zx-pad-button {
+        font: inherit;
+        color: var(--fg);
+        background: var(--bg);
+        border: 2px solid var(--fg);
+        border-radius: 50%;
+        touch-action: none;
+      }
+
+      .zx-pad-button:active {
+        background: var(--fg);
+        color: var(--bg);
+      }
+
+      .zx-pad-main {
+        width: 84px;
+        height: 84px;
+        font-weight: 600;
+        box-shadow: 3px 3px 0 var(--lapierre);
+      }
+
+      .zx-pad-side {
+        width: 60px;
+        height: 60px;
+        font-size: var(--text-xs);
+      }
+
+      .zx-pad-row {
+        display: flex;
+        gap: 0.6rem;
+      }
+
+      .zx-pad-throws {
+        align-items: center;
+      }
+
+      .zx-pad-solve {
+        border-color: var(--zx-yellow);
+        box-shadow: 2px 2px 0 var(--lapierre);
+      }
+
+      /* Not available right now: gone from sight, its place kept */
+      .zx-pad-button.is-off {
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .zx-settings-more {
+        display: none;
+      }
+
+      /* On a narrow screen the switches fold away behind one button, clear of the way home */
+      @media (max-width: 640px) {
+        .zx-settings {
+          flex-direction: column;
+          align-items: flex-end;
+        }
+
+        .zx-settings-more {
+          display: block;
+          width: 2.4rem;
+          height: 2.4rem;
+          font: inherit;
+          font-size: 1.1rem;
+          line-height: 1;
+          color: var(--fg);
+          background: var(--bg);
+          border: var(--zx-line);
+          border-radius: var(--radius-sm);
+          cursor: pointer;
+        }
+
+        .zx-settings-more[aria-expanded="true"] {
+          background: var(--fg);
+          color: var(--bg);
+        }
+
+        .zx-settings:not(.is-open) .zx-toggle {
+          display: none;
+        }
+
+        /* The open list lies over the game below it */
+        .zx-settings.is-open {
+          z-index: 2;
+        }
+      }
+
+      @media (pointer: coarse) {
+        .zx-pad {
+          display: flex;
+        }
+
+        .zx-hint {
+          font-size: var(--text-xs);
+        }
+
+        .zx-toggle {
+          padding: 0.45rem 0.6rem;
+        }
+      }
+
+      /* Upright, everything shares one narrow foot: the pots, the hint over them, then the pad */
+      @media (pointer: coarse) and (max-width: 640px) {
+        .zx-hint {
+          bottom: calc(3.3rem + env(safe-area-inset-bottom));
+        }
+
+        .zx-pad {
+          bottom: calc(6.1rem + env(safe-area-inset-bottom));
+        }
+      }
+
+      /* The page the torn-off panels fly to, in the corner where they land */
+      .zx-page-button {
+        position: absolute;
+        right: max(0.75rem, env(safe-area-inset-right));
+        bottom: calc(0.9rem + env(safe-area-inset-bottom));
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.3rem 0.6rem;
+        font: inherit;
+        font-size: var(--text-xs);
+        line-height: 1.4;
+        cursor: pointer;
+        pointer-events: auto;
+        box-shadow: 3px 3px 0 var(--lapierre);
+      }
+
+      .zx-page-count {
+        font-family: var(--zx-display);
+        font-size: 1.3rem;
+        line-height: 1;
+      }
+
+      .zx-page-button[data-on="1"] {
+        animation: zx-count 0.3s ease-out;
+      }
+
+      .zx-page-button:hover,
+      .zx-page-button:focus-visible,
+      .zx-book-button:hover,
+      .zx-book-button:focus-visible {
+        background: var(--fg);
+        color: var(--bg);
+      }
+
+      .zx-page-button:focus-visible,
+      .zx-book-button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .zx-page-button:active,
+      .zx-book-button:active {
+        transform: translateY(1px);
+      }
+
+      /* The book: the page of the round and the pages before it, over the game */
+      .zx-book {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        justify-items: center;
+        gap: 0.6rem;
+        padding: max(0.9rem, env(safe-area-inset-top)) 1rem max(0.9rem, env(safe-area-inset-bottom));
+        background: color-mix(in srgb, var(--zx-ink) 82%, transparent);
+        /* The backdrop is ink in both themes, so what is written on it is paper in both */
+        color: var(--zx-paper);
+      }
+
+      .zx-book[hidden] {
+        display: none;
+      }
+
+      .zx-book-sheet {
+        min-height: 0;
+        max-width: 100%;
+        display: grid;
+        place-items: center;
+      }
+
+      .zx-book-page {
+        max-width: 100%;
+        max-height: 100%;
+        min-height: 0;
+        object-fit: contain;
+        box-shadow: 6px 8px 0 color-mix(in srgb, var(--zx-ink) 70%, transparent);
+      }
+
+      .zx-book-empty {
+        margin: 0;
+        max-width: 26rem;
+        padding: 1.2rem 1.4rem;
+        text-align: center;
+        background: var(--zx-paper);
+        color: var(--zx-ink);
+      }
+
+      .zx-book-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .zx-book-button {
+        padding: 0.35rem 0.75rem;
+        font: inherit;
+        font-size: var(--text-sm);
+        line-height: 1.4;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .zx-book-button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .zx-book-turn {
+        min-width: 2.2rem;
+      }
+
+      .zx-book-where {
+        font-family: var(--font-pixel);
+        font-size: var(--text-xs);
+        color: var(--zx-paper);
+      }
+
+      .zx-book-note {
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--zx-paper);
+        text-align: center;
+      }
+
+      /* The cards, folded under their count until asked for */
+      .zx-book-cards {
+        width: min(36rem, 92vw);
+        color: var(--zx-paper);
+        font-size: var(--text-xs);
+      }
+
+      .zx-book-cards-title {
+        font-family: var(--font-pixel);
+        text-align: center;
+        cursor: pointer;
+      }
+
+      .zx-book-cards-title:hover {
+        color: var(--zx-yellow);
+      }
+
+      .zx-book-cards-title:focus-visible {
+        outline: 2px solid var(--zx-yellow);
+        outline-offset: 2px;
+      }
+
+      .zx-book-cards-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+        gap: 0.4rem 0.8rem;
+        max-height: 34vh;
+        margin: 0.5rem 0 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+      }
+
+      .zx-book-cards-list li {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: 0.5rem;
+        color: color-mix(in srgb, var(--zx-paper) 66%, transparent);
+      }
+
+      .zx-book-cards-list li.is-made {
+        color: var(--zx-paper);
+      }
+
+      .zx-book-card-seal {
+        grid-row: span 2;
+        display: grid;
+        place-items: center;
+        width: 1.9rem;
+        height: 1.9rem;
+        border: 1.5px solid currentColor;
+        border-radius: 4px;
+        font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+
+      .zx-book-cards-list li.is-made .zx-book-card-seal {
+        background: var(--zx-seal);
+        border-color: var(--zx-seal);
+        color: var(--zx-paper);
+      }
+
+      .zx-book-card-how {
+        line-height: 1.3;
+      }
+
+      @media (pointer: coarse) {
+        /* Fingers have the pad in that corner: the page moves up under the settings */
+        .zx-page-button {
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 3rem);
+          right: max(0.75rem, env(safe-area-inset-right));
+          bottom: auto;
+        }
+      }
+
+      @media (pointer: coarse) and (max-width: 640px) {
+        /* While the settings are open their list fills that corner: the page moves down below it */
+        .zx-settings.is-open ~ .zx-page-button {
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 11rem);
+        }
+      }
+
+      @media (pointer: coarse) {
+        /* No keyboard here: the key caps would point at nothing, and Slow is a button */
+        .zx-key,
+        .zx-ink-label {
+          display: none;
+        }
+      }
+
+      /* Nothing to aim with while the fall, a print or the way out fills the screen */
+      .zx-root:is([data-phase="opening"], [data-phase="show"], [data-phase="farewell"], [data-phase="leaving"])
+        :is(
+          .zx-cross,
+          .zx-mark,
+          .zx-beacon,
+          .zx-aim,
+          .zx-arrow,
+          .zx-ball-ring,
+          .zx-string,
+          .zx-solver,
+          .zx-ink,
+          .zx-page-button,
+          .zx-charge,
+          .zx-settings,
+          .zx-pad,
+          .zx-stick
+        ) {
+        display: none;
+      }
+
+      .zx-root:is([data-phase="opening"], [data-phase="farewell"], [data-phase="leaving"])
+        :is(.zx-score, .zx-home) {
+        opacity: 0;
+      }
+
+      .zx-root[data-phase="show"] .zx-hint,
+      .zx-root[data-phase="farewell"] .zx-hint,
+      .zx-root[data-phase="leaving"] .zx-hint {
+        display: none;
+      }
+
+      /* The open book has the bottom of the screen for its own words */
+      .zx-root:has(.zx-book:not([hidden])) :is(.zx-hint, .zx-pad, .zx-ink) {
+        display: none;
+      }
+
+      .zx-score,
+      .zx-home {
+        transition: opacity 0.4s ease;
+      }
+
+      @keyframes zx-turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes zx-pop {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) rotate(-6deg) scale(0.5);
+        }
+        18% {
+          opacity: 1;
+          transform: translate(-50%, -50%) rotate(-6deg) scale(1.15);
+        }
+        32% {
+          transform: translate(-50%, -50%) rotate(-6deg) scale(1);
+        }
+        80% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -50%) rotate(-6deg) scale(1.04);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zx-mark::before,
+        .zx-ink,
+        .zx-arrow i {
+          animation: none;
+        }
+
+        .zx-word[data-on="1"] {
+          animation: none;
+          opacity: 1;
+        }
+
+        .zx-string-count[data-on="1"],
+        .zx-page-button[data-on="1"] {
+          animation: none;
+        }
+
+        .zx-pot i {
+          transition: none;
+        }
+      }
+    </style>
+
+    <script>
+      import type { GameHandle } from "./boot";
+
+      let handle: GameHandle | null = null;
+      let starting = false;
+
+      async function start(): Promise<void> {
+        const root = document.querySelector<HTMLElement>("[data-zx-root]");
+        if (!root || handle || starting) return;
+        starting = true;
+        try {
+          const { boot } = await import("./boot");
+          handle = boot(root);
+        } catch (error) {
+          // The script did not arrive, or the game threw while it was set up: say so on the page
+          console.error(error);
+          root.dataset.state = "failed";
+        } finally {
+          starting = false;
+        }
+      }
+
+      function stop(): void {
+        handle?.dispose();
+        handle = null;
+      }
+
+      document.addEventListener("astro:page-load", () => void start());
+      document.addEventListener("astro:before-swap", stop);
+      window.addEventListener("pagehide", stop);
+      // Brought back from the browser's cache by the back button, the page holds a game that
+      // was taken down when it left: it is loaded afresh
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) window.location.reload();
+      });
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => void start());
+      } else {
+        void start();
+      }
+    </script>
+  </body>
+</html>
