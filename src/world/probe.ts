@@ -30,8 +30,11 @@ const NONE: Graphics = { webgl2: false, renderer: "" };
 /** What `RENDERER` says in browsers that keep the real name behind the debug extension */
 const GENERIC_RENDERER = /^(webkit webgl|mozilla)$/i;
 
-/** How long a worker may take to open its context before the device counts as too slow */
-export const PROBE_WAIT_MS = 4000;
+/**
+ * How long an answer is waited for. In a browser just started, on a phone just woken or a busy
+ * machine, the first context can take many seconds and still be a good one
+ */
+export const PROBE_WAIT_MS = 20_000;
 
 /**
  * Read the renderer's name and hand the context back. Firefox gives the name as `RENDERER`
@@ -65,11 +68,11 @@ function isGraphics(value: unknown): value is Graphics {
 
 /**
  * Ask in a worker, so that a slow first context never holds the page. The worker says when it
- * has started; if its answer then takes longer than `PROBE_WAIT_MS` the device is told it has
- * no WebGL to speak of. A worker that fails, or finds no WebGL where the page may still have
+ * has started; if nothing comes for `PROBE_WAIT_MS` the answer is null: not known, which is not
+ * the same as no WebGL. A worker that fails, or finds no WebGL where the page may still have
  * it, hands the question to the page's own thread.
  */
-export function probeGraphics(): Promise<Graphics> {
+export function probeGraphics(): Promise<Graphics | null> {
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
     return Promise.resolve(probeHere());
   }
@@ -82,19 +85,24 @@ export function probeGraphics(): Promise<Graphics> {
       return;
     }
     let timer = 0;
-    const finish = (answer: () => Graphics): void => {
+    const wait = (): void => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => finish(() => null), PROBE_WAIT_MS);
+    };
+    const finish = (answer: () => Graphics | null): void => {
       window.clearTimeout(timer);
       worker.terminate();
       resolve(answer());
     };
     worker.onmessage = (event: MessageEvent<unknown>): void => {
       if (event.data === "started") {
-        timer = window.setTimeout(() => finish(() => NONE), PROBE_WAIT_MS);
+        wait();
         return;
       }
       const found = event.data;
       finish(() => (isGraphics(found) && found.webgl2 ? found : probeHere()));
     };
     worker.onerror = (): void => finish(probeHere);
+    wait();
   });
 }

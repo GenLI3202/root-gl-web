@@ -1600,6 +1600,11 @@ const STYLE_ICONS: Record<StyleId, string> = {
     display: none;
   }
 
+  /* On the still picture the list of places ends above the switch in the corner */
+  .world[data-whole][data-tier="still"] .world-markers ol {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .world[data-whole][data-whole][data-whole][data-quiet][data-live] :is(.world-dial, .world-walk, .world-all, .world-hint, .world-house),
   .world[data-whole][data-whole][data-whole][data-quiet][data-live] .world-marker:not(:focus-visible, [data-hovered]) {
     display: none;

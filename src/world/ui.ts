@@ -196,6 +196,8 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
   const whole = root.dataset.whole !== undefined;
   /** Nobody has asked for anything yet: there is the valley, and one word of invitation */
   let quiet = whole && place === "overview" && backDoor === null;
+  /** Somebody has tapped, gone to a place or walked about by keyboard */
+  let begun = false;
   let entered =
     whole ||
     readStore("session", ENTERED_KEY) === "1" ||
@@ -321,6 +323,7 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
 
   /** The first thing somebody does: numbers, pens and what else helps to get about come out */
   const wake = (): void => {
+    begun = true;
     if (whole) comeNear();
     if (!quiet) return;
     quiet = false;
@@ -807,12 +810,17 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
     delete root.dataset.returning;
   };
 
-  /** No scene after all: the still picture stays, with every place still in reach */
-  const stayStill = (): void => {
-    if (whole && onNone) {
+  /**
+   * No scene after all: the still picture stays, with every place still in reach. Where the valley
+   * is the page, the plain page takes over, unless that would change it under somebody who has
+   * begun to look about or read, or it is not `sure` that there can be no scene
+   */
+  const stayStill = (sure = true): void => {
+    if (whole && onNone && sure && !begun && !reading) {
       onNone();
       return;
     }
+    wake();
     leaveDeep();
     endArrival();
     tier = "still";
@@ -824,8 +832,13 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
 
   const startScene = async (): Promise<void> => {
     if (graphics) {
-      const { webgl2, renderer } = await graphics;
+      const found = await graphics;
       if (disposed) return;
+      if (!found) {
+        stayStill(false);
+        return;
+      }
+      const { webgl2, renderer } = found;
       const softwareRenderer = isSoftwareRenderer(renderer);
       if (decideTier({ ...device, webgl2, softwareRenderer }) === "still") {
         stayStill();
@@ -997,6 +1010,9 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
   // The cover's title and its way in stay away while the sheet waits, as under an open sheet
   if (paperHeld) flag("data-reading", true);
 
+  listen(root, "pointerdown", () => {
+    begun = true;
+  });
   listen(root, "click", (event: MouseEvent) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
