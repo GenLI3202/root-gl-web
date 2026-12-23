@@ -1,0 +1,761 @@
+/**
+ * Someone about in the valley, and the camera that goes with them: takes what the visitor asks
+ * for, moves the walker, the bike and the eye, dresses the models, and notices what the walker
+ * has stopped in front of. The app owns the renderer and the frame loop.
+ */
+import { Matrix4, Vector3 } from "three";
+import type { Pose, Vec3 } from "./camera";
+import { LEAP_TIP, RING_BURN } from "./dive";
+import type { DoorId } from "./door-names";
+import { TOO_NEAR, followFrom, followPose, reachFollow, sameFollow, stepFollow, turnFollow } from "./follow";
+import type { Follow, Regard } from "./follow";
+import { clamp, lerp, smoothstep } from "./noise";
+import { FIT, STEER_AXIS, WHEELBASE } from "./props/ridden-bike";
+import type { RiddenBike } from "./props/ridden-bike";
+import type { Wanderer } from "./props/wanderer";
+import {
+  CLEARS,
+  STANDING,
+  ahead,
+  atRest,
+  besideBike,
+  getOff,
+  getOn,
+  headingTo,
+  leapUp,
+  parkedBike,
+  roverAt,
+  shiftRover,
+  stepRover,
+  turnBetween,
+} from "./rover";
+import type { Rover, Steering } from "./rover";
+import type { Door, Shift, Stage } from "./stage";
+import {
+  BODY,
+  airborne,
+  astride,
+  blendStances,
+  crouching,
+  diving,
+  footAt,
+  reachingUp,
+  riding,
+  standing,
+  striding,
+} from "./stance";
+import type { Footing, Stance } from "./stance";
+import type { StationId } from "./stations";
+import { CLIFF } from "./terrain";
+import { STATION_VIEWS } from "./views";
+import type { Step } from "./walk";
+
+/**
+ * Where one sets out when the camera is too far from the shore: above the jetty, looking up the
+ * road, with the cliff to its right
+ */
+const LANDING: Step = { x: -16.4, z: -13.2 };
+const LANDING_HEADING = 0.02;
+/** How far from the camera's own ground a place to begin on is looked for, in metres */
+const BEGIN_REACH = 9;
+
+/** How near one stands to a thing to read its sheet, and how far off a click walks up to it */
+interface Manners {
+  within: number;
+  stand: number;
+  /** Not from nearer than this: the thing is over one's head there */
+  beyond?: number;
+}
+const USUAL: Manners = { within: 4.2, stand: 2.2 };
+const MANNERS: Partial<Record<StationId, Manners>> = {
+  energy: { within: 14, stand: 10, beyond: 6.5 },
+  // On the porch's boards, inside its posts
+  reading: { within: 4.2, stand: 1.6 },
+  ride: { within: 5, stand: 2.6 },
+  train: { within: 8, stand: 5 },
+  guitar: { within: 6, stand: 3.4 },
+  lake: { within: 8, stand: 4 },
+  longmen: { within: 26, stand: 16 },
+};
+const mannersAt = (id: StationId): Manners => MANNERS[id] ?? USUAL;
+
+/** Radians off the walker's nose within which a thing is looked at, and is left again */
+const FACING = 0.5;
+const TURNED_AWAY = 1;
+/** Seconds of standing still before a sheet opens, and metres one may shift without closing it */
+const PAUSE = 0.45;
+const SHIFT = 1.3;
+/**
+ * Metres from the cliff within which its climbers are out and its carving is wanted; farther off,
+ * with the bridge and the pavilion in the same picture, it would cost more than it shows
+ */
+export const BY_THE_CLIFF = 30;
+/** How near the bike has to be to be offered */
+const BIKE_AT_HAND = 2.4;
+/** From how far off somebody who has never ridden it is told that they may */
+const BIKE_IN_SIGHT = 18;
+/** How far beyond a fence's near side one may come down for it to be offered */
+const FENCE_AT_HAND = 1.9;
+/** Seconds of laying a hand on the rock and looking up it, before the door opens */
+export const CLIMB_DOOR_SECONDS = 1.9;
+/** Of walking through any other door, and how fast one goes on through it */
+const ENTER_SECONDS = 1;
+const ENTER_PACE = 1.8;
+/** Slow enough, in metres a second, to put a foot down and get off */
+const GETS_OFF = 1;
+/** From the jetty's end to where one goes in, and how far to the side away from the boat */
+const DIVE_FAR = 4.4;
+const DIVE_ASIDE = 0.35;
+
+/** Something that can be done here and now, with a key or a button */
+export type Offer = "ride" | "leap" | DoorId;
+
+export interface StrollEvents {
+  /** Stopped before a station's thing, or gone on from it */
+  onNear(id: StationId | null): void;
+  /** Through a door that leads to another page */
+  onDoor(door: DoorId): void;
+  /** On another stage from now on */
+  onStage(stage: Stage): void;
+  /** Off the end of the jetty: the lake takes over, and moves the walker with `plunge` */
+  onPlunge(splash: Vec3): void;
+}
+
+/** Someone on an errand: where to, and what to turn to there */
+interface Errand {
+  goal: Step;
+  face: Vec3 | null;
+  /** Get on the bike there */
+  mount: boolean;
+  tries: number;
+}
+
+const FRAME = new Matrix4();
+const BIKE = new Matrix4();
+const TURN = new Matrix4();
+const X = new Vector3();
+const Y = new Vector3();
+const Z = new Vector3();
+
+export class Stroll {
+  private rover: Rover;
+  private follow: Follow;
+  private steering: Steering = STANDING;
+  private errand: Errand | null = null;
+  /** Whether one has leapt over something on this walk */
+  private leapt = false;
+  /** The rider wants to get off, and brakes first */
+  private stopping = false;
+  private stillFor = 0;
+  /** 0..1 how much of an airborne stance shows */
+  private air = 0;
+  /** The thing whose sheet is open, and where the walker stood when it opened */
+  private before: { id: StationId; x: number; z: number } | null = null;
+  /** A sheet closed by hand stays closed until the walker has gone on, and none opens in its stead */
+  private shut: { id: StationId; x: number; z: number } | null = null;
+  /** The door one is going through, and for how long already */
+  private passing: { door: Door; t: number } | null = null;
+  private plunging: { from: Vec3; splash: Vec3; heading: number; t: number } | null = null;
+  private fresh = true;
+
+  constructor(
+    private stage: Stage,
+    private readonly body: Wanderer,
+    private readonly wheels: RiddenBike,
+    private readonly events: StrollEvents,
+    /** Doors that lead somewhere on this site */
+    private readonly open: ReadonlySet<DoorId>,
+    parked: { at: Step; heading: number },
+    /** From where the camera is, from before a door, or (null) from beside the jetty */
+    from: Pose | Door | null,
+    private readonly narrow: () => boolean,
+    /** Whether the visitor has ridden the bike before, and knows that one can */
+    private ridden = false
+  ) {
+    const { grid } = stage;
+    const bike = parkedBike(grid, parked.at, parked.heading, stage.heightOf(parked.at.x, parked.at.z));
+    let at: Step | null;
+    let heading = LANDING_HEADING;
+    if (from === null) {
+      at = null;
+    } else if ("back" in from) {
+      at = grid.nearest(from.back[0], from.back[2], 4);
+      heading = from.heading;
+    } else {
+      const [x, , z] = from.position;
+      const [tx, , tz] = from.target;
+      const far = Math.hypot(tx - x, tz - z) || 1;
+      at = grid.nearest(x + ((tx - x) / far) * 2.6, z + ((tz - z) / far) * 2.6, BEGIN_REACH);
+      if (at) heading = headingTo({ x, z }, { x: tx, z: tz });
+    }
+    at ??= grid.nearest(LANDING.x, LANDING.z) ?? LANDING;
+    this.rover = roverAt(grid, at, heading, bike);
+    this.follow = followFrom(heading, [at.x, this.rover.y, at.z]);
+    // Let the camera find its room before it is first asked for
+    for (let n = 0; n < 40; n += 1) this.moveCamera(0.1);
+    // Back through a door: the sheet that lies by it does not open of itself
+    if (from && "back" in from) {
+      const by = stage.stations.find((id) => this.away(id) <= mannersAt(id).within);
+      if (by) this.shut = { id: by, ...this.rover.at };
+    }
+    this.dress(0);
+  }
+
+  get position(): Step {
+    return this.rover.at;
+  }
+
+  /** Height of the soles, or of the wheels */
+  get height(): number {
+    return this.rover.y;
+  }
+
+  get onBike(): boolean {
+    return this.rover.riding;
+  }
+
+  pose(): Pose {
+    const { at, y } = this.rover;
+    return followPose(this.follow, [at.x, y, at.z]);
+  }
+
+  byTheCliff(): boolean {
+    return this.stage.name === "valley" &&
+      Math.hypot(this.rover.at.x - CLIFF.x, this.rover.at.z - CLIFF.z) < BY_THE_CLIFF;
+  }
+
+  steer(steering: Steering): void {
+    this.steering = steering;
+    if (steering.forward !== 0 || steering.side !== 0) this.errand = null;
+  }
+
+  look(yaw: number, pitch: number): void {
+    this.follow = turnFollow(this.follow, yaw, pitch);
+    this.fresh = true;
+  }
+
+  /** Nearer to the walker or farther back */
+  draw(more: number): void {
+    this.follow = reachFollow(this.follow, more);
+    this.fresh = true;
+  }
+
+  /** What can be done here, and where it is; `far` when one has to go there first */
+  offer(): { what: Offer; at: Vec3; far?: boolean } | null {
+    const { rover } = this;
+    if (rover.seat > 0 || rover.riding || this.passing || this.plunging || this.errand) return null;
+    const door = this.stage.doors.find((one) => this.open.has(one.id) && this.at(one));
+    if (door) return { what: door.id, at: [door.at[0], door.at[1] + 1.9, door.at[2]] };
+    const { bike } = rover;
+    const away = Math.hypot(bike.at.x - rover.at.x, bike.at.z - rover.at.z);
+    const ride = { what: "ride", at: [bike.at.x, bike.y + 1.25, bike.at.z] as Vec3 } as const;
+    if (away < BIKE_AT_HAND) return ride;
+    // The first fence one stands before: that it can be leapt over is told once
+    if (rover.rising !== null || rover.leap) return null;
+    const { x, z } = ahead(rover.heading);
+    const over = this.leapt ? null : this.stage.grid.beyond(rover.at, x, z, CLEARS, FENCE_AT_HAND);
+    if (over) return { what: "leap", at: [(rover.at.x + over.x) / 2, rover.y + 1.5, (rover.at.z + over.z) / 2] };
+    return !this.ridden && away < BIKE_IN_SIGHT ? { ...ride, far: true } : null;
+  }
+
+  private at(door: Door): boolean {
+    const { at, heading } = this.rover;
+    return Math.hypot(door.at[0] - at.x, door.at[2] - at.z) < door.within &&
+      Math.abs(turnBetween(heading, door.heading)) < door.facing;
+  }
+
+  /** Jump; at the end of the jetty that is into the lake */
+  jump(): void {
+    if (this.passing || this.plunging) return;
+    this.errand = null;
+    const lake = this.doorOf("lake");
+    if (lake && !this.rover.riding && this.at(lake)) {
+      this.plunge(lake);
+      return;
+    }
+    this.rover = leapUp(this.rover, this.stage.grid);
+    this.leapt ||= this.rover.leap !== null;
+  }
+
+  private doorOf(id: DoorId): Door | undefined {
+    return this.open.has(id) ? this.stage.doors.find((door) => door.id === id) : undefined;
+  }
+
+  private plunge(lake: Door): void {
+    const { at, y } = this.rover;
+    const heading = lake.heading + DIVE_ASIDE;
+    const splash: Vec3 = [at.x + Math.sin(heading) * DIVE_FAR, 0, at.z - Math.cos(heading) * DIVE_FAR];
+    this.plunging = { from: [at.x, y, at.z], splash, heading, t: 0 };
+    this.leave();
+    this.events.onPlunge(splash);
+  }
+
+  /** Get on the bike or off it; from farther away, go to it first */
+  bike(): void {
+    const { rover } = this;
+    if (this.passing || this.plunging) return;
+    if (rover.riding) {
+      this.errand = null;
+      this.stopping = true;
+      return;
+    }
+    const spot = besideBike(this.stage.grid, rover.bike);
+    if (!spot) return;
+    if (Math.hypot(rover.bike.at.x - rover.at.x, rover.bike.at.z - rover.at.z) < BIKE_AT_HAND) {
+      this.mount();
+      return;
+    }
+    this.send({ goal: spot.at, face: null, mount: true, tries: 0 });
+  }
+
+  private mount(): void {
+    this.rover = getOn(this.rover);
+    this.ridden ||= this.rover.riding;
+  }
+
+  /** Go through the door one stands before; false when there is none */
+  use(): boolean {
+    const offer = this.offer();
+    if (!offer || offer.what === "ride" || offer.what === "leap") return false;
+    if (offer.what === "lake") {
+      this.jump();
+      return true;
+    }
+    const door = this.doorOf(offer.what);
+    if (!door) return false;
+    this.passing = { door, t: 0 };
+    this.leave();
+    const goal = this.stage.grid.nearest(door.at[0], door.at[2], 1.5);
+    if (goal) this.rover = { ...this.rover, way: [goal], face: null };
+    return true;
+  }
+
+  private send(errand: Errand): boolean {
+    const { rover } = this;
+    const from = rover.riding ? rover.bike.at : rover.at;
+    const way = this.stage.grid.path(from, errand.goal);
+    if (!way) return false;
+    this.errand = errand;
+    this.rover = { ...rover, way, face: rover.riding ? null : errand.face };
+    return true;
+  }
+
+  /** Go where a look meets the ground; false when it meets none that can be reached */
+  toward(origin: Vec3, direction: Vec3): boolean {
+    const goal = this.stage.grid.lookedAt(origin, direction, this.stage.heightOf);
+    return goal !== null && this.send({ goal, face: null, mount: false, tries: 0 });
+  }
+
+  /** Go up to a station's thing and turn to it; false when there is no way there */
+  visit(id: StationId): boolean {
+    const { grid } = this.stage;
+    const { pose } = STATION_VIEWS[id];
+    const anchor = this.anchorOf(id);
+    const [dx, dz] = [pose.position[0] - anchor[0], pose.position[2] - anchor[2]];
+    const { stand, within } = mannersAt(id);
+    const off = stand / (Math.hypot(dx, dz) || 1);
+    // Before the thing, as its own view sees it; over water or rock, from whichever side one can
+    const before = grid.nearest(anchor[0] + dx * off, anchor[2] + dz * off, 8);
+    const seen = before && Math.hypot(before.x - anchor[0], before.z - anchor[2]) < within;
+    const goal = seen ? before : grid.nearest(anchor[0], anchor[2], within + 4);
+    if (!goal || !this.send({ goal, face: anchor, mount: false, tries: 0 })) return false;
+    this.shut = null;
+    return true;
+  }
+
+  /** The sheet was closed by hand */
+  closeSheet(): void {
+    this.shut = this.before && { id: this.before.id, ...this.rover.at };
+    this.before = null;
+  }
+
+  private leave(): void {
+    if (this.before) this.events.onNear(null);
+    this.before = null;
+    this.errand = null;
+  }
+
+  /** `dt` seconds on; whether the picture has changed */
+  step(dt: number): boolean {
+    if (this.plunging) return true;
+    const asked = this.steering.forward !== 0 || this.steering.side !== 0;
+    const steering = this.passing ? STANDING : this.stopping ? { ...STANDING, forward: -1 } : this.steering;
+    if (this.stopping && this.rover.bike.speed < GETS_OFF) {
+      this.rover = getOff(this.rover, this.stage.grid);
+      this.stopping = this.rover.riding && this.rover.seat < 1;
+    }
+    let busy = (asked && !this.passing) || this.stopping || !atRest(this.rover) || this.passing !== null;
+    if (busy) {
+      const before = this.rover;
+      this.rover = stepRover(this.stage, before, steering, this.follow.yaw, dt);
+      this.passGates(before);
+    }
+    if (this.steering.turn !== 0) {
+      this.look(this.steering.turn * 1.9 * dt, 0);
+      busy = true;
+    }
+    this.runErrand();
+    if (this.passing) this.pass(this.passing, dt);
+    const airborneNow = this.rover.rising !== null || this.rover.leap !== null ? 1 : 0;
+    const air = lerp(this.air, airborneNow, Math.min(1, dt * (airborneNow ? 16 : 12)));
+    if (Math.abs(air - this.air) > 1e-3) busy = true;
+    this.air = Math.abs(air - airborneNow) < 0.01 ? airborneNow : air;
+    this.stillFor = atRest(this.rover) && !asked ? this.stillFor + dt : 0;
+    this.notice();
+    const moved = this.moveCamera(dt);
+    if (busy || moved || this.fresh) this.dress(dt);
+    const changed = busy || moved || this.fresh;
+    this.fresh = false;
+    return changed;
+  }
+
+  /**
+   * On to another stage in full motion: place, heading, camera and bike are told as the new stage
+   * tells them, and nothing else changes.
+   */
+  enterStage(stage: Stage, shift: Shift): void {
+    this.leave();
+    this.shut = null;
+    this.stage = stage;
+    this.shiftAll(shift);
+    this.events.onStage(stage);
+  }
+
+  /** Walker, bike and camera told by a shift, all in the motion they are in */
+  private shiftAll(shift: Shift): void {
+    this.rover = shiftRover(this.rover, shift);
+    this.follow = { ...this.follow, yaw: this.follow.yaw + shift.turn, high: this.follow.high + shift.move[1] };
+    this.fresh = true;
+  }
+
+  /**
+   * Through a gate. While its stage is still on its way one goes over a stretch that looks the
+   * same again, or, where there is none, is held before it
+   */
+  private passGates(before: Rover): void {
+    const { rover } = this;
+    const gate = this.stage.gates.find((one) => one.passed(before.at, rover.at));
+    if (!gate) return;
+    const next = gate.to();
+    if (next) this.enterStage(next, gate.shift);
+    else if (gate.again) this.shiftAll(gate.again);
+    else this.rover = { ...before, speed: { x: 0, z: 0 }, bike: { ...before.bike, speed: 0 } };
+  }
+
+  /** The walker has come to rest, or was held up: is the errand done? */
+  private runErrand(): void {
+    const { errand, rover } = this;
+    if (!errand || !atRest(rover)) return;
+    const at = rover.riding ? rover.bike.at : rover.at;
+    const left = Math.hypot(errand.goal.x - at.x, errand.goal.z - at.z);
+    if (errand.mount && left < 1.2) {
+      this.errand = null;
+      this.mount();
+      return;
+    }
+    if (left < 1.2 || errand.tries >= 3) {
+      this.errand = null;
+      if (errand.face && !rover.riding) this.rover = { ...rover, face: errand.face };
+      return;
+    }
+    // Where the bike cannot go one goes on foot, but only to see something: a place on the ground
+    // is no reason to be taken off the bike
+    if (rover.riding && !errand.face) {
+      this.errand = null;
+      return;
+    }
+    if (rover.riding) this.rover = getOff(rover, this.stage.grid);
+    const next = { ...errand, tries: errand.tries + 1 };
+    this.errand = next;
+    if (this.rover.seat === 0 && !this.send(next)) this.errand = null;
+  }
+
+  private pass(passing: { door: Door; t: number }, dt: number): void {
+    const { rover } = this;
+    if (rover.way.length > 0) return;
+    const [x, , z] = passing.door.at;
+    if (Math.abs(turnBetween(rover.heading, passing.door.heading)) > 0.12 && passing.t === 0) {
+      const { heading } = passing.door;
+      this.rover = { ...rover, face: [x + Math.sin(heading) * 3, 0, z - Math.cos(heading) * 3] };
+      return;
+    }
+    const t = passing.t + dt;
+    this.passing = { door: passing.door, t };
+    if (!passing.door.up) {
+      this.enter(passing.door, passing.t, t, dt);
+      return;
+    }
+    // The look goes up the stone with the hand
+    const up = smoothstep(0.35, CLIMB_DOOR_SECONDS, t);
+    this.follow = {
+      ...this.follow, since: 0,
+      yaw: this.follow.yaw + turnBetween(this.follow.yaw, passing.door.heading) * Math.min(1, dt * 3),
+      pitch: lerp(this.follow.pitch, 0.6, up * Math.min(1, dt * 4)),
+      reach: lerp(this.follow.reach, 2.4, Math.min(1, dt * 1.6)),
+    };
+    if (passing.t < CLIMB_DOOR_SECONDS && t >= CLIMB_DOOR_SECONDS) this.events.onDoor(passing.door.id);
+  }
+
+  /** On through an open door, as far as there is floor, the camera close behind */
+  private enter(door: Door, before: number, t: number, dt: number): void {
+    // Kept in motion a moment longer than the page needs, so that nobody stops on the threshold
+    if (t < ENTER_SECONDS + 0.4) {
+      const { x, z } = ahead(door.heading);
+      this.rover = { ...this.rover, speed: { x: x * ENTER_PACE, z: z * ENTER_PACE } };
+    }
+    this.follow = {
+      ...this.follow, since: 0,
+      yaw: this.follow.yaw + turnBetween(this.follow.yaw, door.heading) * Math.min(1, dt * 3),
+      reach: lerp(this.follow.reach, 2.8, Math.min(1, dt * 1.6)),
+    };
+    if (before < ENTER_SECONDS && t >= ENTER_SECONDS) this.events.onDoor(door.id);
+  }
+
+  /** The page did not go anywhere after all: let the walker be */
+  comeAway(): void {
+    this.passing = null;
+    this.plunging = null;
+    this.fresh = true;
+  }
+
+  private moveCamera(dt: number): boolean {
+    const { rover } = this;
+    const { bike } = rover;
+    const regard = this.before ? this.regardOf(this.before.id) : this.doorRegard();
+    const next = stepFollow(this.follow, this.stage.grid, {
+      at: [rover.at.x, rover.y, rover.at.z],
+      heading: rover.heading,
+      pace: rover.riding ? Math.max(0, bike.speed) : rover.leap ? 3 : Math.hypot(rover.speed.x, rover.speed.z),
+      riding: rover.riding,
+      slope: rover.riding ? bike.slope : 0,
+      glance: rover.riding ? this.stage.glance?.(rover.at.x, rover.at.z, rover.heading) : null,
+    }, regard, this.stage.heightOf, dt, this.narrow());
+    const moved = !sameFollow(this.follow, next);
+    this.follow = next;
+    return moved;
+  }
+
+  /** Standing before a door the camera turns to what is behind it */
+  private doorRegard(): Regard | null {
+    if (this.stillFor < PAUSE || this.passing) return null;
+    const offer = this.offer();
+    const door = offer && offer.what !== "ride" && offer.what !== "leap" ? this.doorOf(offer.what) : undefined;
+    if (!door) return null;
+    const [x, y, z] = door.at;
+    return { at: [x + Math.sin(door.heading) * 4, y + 1.6, z - Math.cos(door.heading) * 4], sheet: null };
+  }
+
+  /** Where a station's thing is; the bike is wherever it was left */
+  anchorOf(id: StationId): Vec3 {
+    const { bike } = this.rover;
+    return id === "ride" ? [bike.at.x, bike.y + 0.7, bike.at.z] : STATION_VIEWS[id].anchor;
+  }
+
+  private regardOf(id: StationId): Regard {
+    return { at: this.anchorOf(id), sheet: STATION_VIEWS[id].paper };
+  }
+
+  /** How far a station's thing is off the walker's nose, in radians */
+  private offNose(id: StationId): number {
+    const { at, heading } = this.rover;
+    const [x, , z] = this.anchorOf(id);
+    return Math.abs(turnBetween(heading, headingTo(at, { x, z })));
+  }
+
+  private away(id: StationId): number {
+    const [x, , z] = this.anchorOf(id);
+    return Math.hypot(x - this.rover.at.x, z - this.rover.at.z);
+  }
+
+  private notice(): void {
+    if (this.before) {
+      const { id, x, z } = this.before;
+      const shifted = Math.hypot(this.rover.at.x - x, this.rover.at.z - z);
+      if (shifted < SHIFT && this.offNose(id) < TURNED_AWAY) return;
+      this.before = null;
+      this.events.onNear(null);
+    }
+    if (this.shut) {
+      if (Math.hypot(this.rover.at.x - this.shut.x, this.rover.at.z - this.shut.z) < SHIFT) return;
+      if (this.away(this.shut.id) > mannersAt(this.shut.id).within + 1) this.shut = null;
+    }
+    // Nobody reads in the saddle: whoever has just got on wants to be off
+    if (this.rover.riding || this.rover.seat > 0) return;
+    if (this.stillFor < PAUSE || this.passing || this.errand) return;
+    const offer = this.offer();
+    if (offer && offer.what !== "ride" && offer.what !== "leap") return;
+    let best: StationId | null = null;
+    let bestScore = Infinity;
+    for (const id of this.stage.stations) {
+      const { within, beyond = 0 } = mannersAt(id);
+      const away = this.away(id);
+      const off = this.offNose(id);
+      if (id === this.shut?.id || away > within || away < beyond || off > FACING) continue;
+      // The Buddha is seen by whoever looks up at him
+      if (id === "longmen" && this.follow.pitch < 0.1) continue;
+      const score = off + away / within;
+      if (score >= bestScore) continue;
+      best = id;
+      bestScore = score;
+    }
+    if (!best) return;
+    this.before = { id: best, ...this.rover.at };
+    this.events.onNear(best);
+  }
+
+  // ── What it looks like ──────────────────────────────────────────────────────────────
+
+  /** How the ground lies under two places given in the body's own frame */
+  private footing(left: Step, right: Step): Footing {
+    const { at, y, heading } = this.rover;
+    const [s, c] = [Math.sin(heading), Math.cos(heading)];
+    const under = ({ x, z }: Step): number => {
+      const ground = this.stage.grid.heightAt(at.x + s * z - c * x, at.z - c * z - s * x);
+      return Number.isNaN(ground) ? 0 : clamp(ground - y, -0.28, 0.28);
+    };
+    return [under(left), under(right)];
+  }
+
+  private onFoot(): Stance {
+    const { rover } = this;
+    const pace = rover.leap ? 0 : Math.hypot(rover.speed.x, rover.speed.z);
+    const go = smoothstep(0.12, 1, pace);
+    const rest = standing(go < 1 ? this.footing({ x: 0.1, z: 0.05 }, { x: -0.1, z: -0.04 }) : [0, 0]);
+    let stance = rest;
+    if (go > 0) {
+      const { phase, run } = rover;
+      const [l, r] = [footAt(phase, run, 1).ankle, footAt(phase + 0.5, run, -1).ankle];
+      const lie = this.footing({ x: l[0], z: l[2] }, { x: r[0], z: r[2] });
+      const climb = this.footing({ x: 0, z: 0.6 }, { x: 0, z: 0.6 })[0] / 0.6;
+      stance = blendStances(rest, striding(phase, run, climb, lie), go);
+    }
+    if (rover.give > 0.01) stance = blendStances(stance, crouching(rover.give), Math.min(1, rover.give * 1.3) * 0.85);
+    if (this.air > 0) {
+      const rise = rover.leap ? 1 - 2 * rover.leap.t : clamp((rover.rising ?? -2) / 4.5, -1, 1);
+      stance = blendStances(stance, airborne(rise, rover.leap ? 0.9 : Math.max(rover.run, pace / 6)), this.air);
+    }
+    if (this.passing?.door.up) stance = blendStances(stance, reachingUp(1), smoothstep(0.05, 1.1, this.passing.t));
+    return stance;
+  }
+
+  private inSaddle(): Stance {
+    const { bike } = this.rover;
+    const steer = -Math.atan(WHEELBASE * bike.bend);
+    const seated = riding(FIT, bike.crank, bike.stood, steer, STEER_AXIS);
+    const stop = 1 - smoothstep(0.15, 1.1, bike.speed);
+    if (stop <= 0) return seated;
+    return blendStances(seated, astride(FIT, bike.crank, steer, STEER_AXIS), stop);
+  }
+
+  /** The bike's frame in the world: on its two wheels, leaned into the bend */
+  private bikeFrame(lift: number): Matrix4 {
+    const { bike, seat, riding: on } = this.rover;
+    const flat = 1 / Math.hypot(1, bike.slope);
+    X.set(Math.sin(bike.heading) * flat, bike.slope * flat, -Math.cos(bike.heading) * flat);
+    Z.set(Math.cos(bike.heading), 0, Math.sin(bike.heading));
+    // Out of the saddle it is swung from side to side; left standing it leans on its stand
+    const sway = bike.stood * 0.07 * Math.sin(bike.crank);
+    const waits = (1 - smoothstep(0.15, 1.1, bike.speed)) * (on ? 0.1 : 0.05);
+    const lean = bike.lean + sway * seat - waits;
+    Y.crossVectors(Z, X);
+    BIKE.makeBasis(X, Y, Z);
+    BIKE.multiply(TURN.makeRotationX(lean));
+    return BIKE.setPosition(bike.at.x, bike.y + lift, bike.at.z);
+  }
+
+  /** Bring the models to where the walker and the bike are */
+  private dress(_dt: number): void {
+    const { rover } = this;
+    const { bike } = rover;
+    const lift = rover.riding ? Math.max(0, rover.y - bike.y) : 0;
+    const frame = this.bikeFrame(rover.rising !== null ? lift : 0);
+    this.wheels.pose(frame, bike.rolled, bike.crank, -Math.atan(WHEELBASE * bike.bend) + (rover.riding ? 0 : 0.18));
+
+    const seat = smoothstep(0, 1, rover.seat);
+    let stance: Stance;
+    if (seat < 1) {
+      this.standAt(rover);
+      stance = this.onFoot();
+    } else {
+      stance = this.inSaddle();
+    }
+    if (seat > 0) {
+      // The body's frame on the bike: its front ahead, its left where the bike's left is
+      const inSaddle = TURN.makeBasis(X.set(0, 0, -1), Y.set(0, 1, 0), Z.set(1, 0, 0)).premultiply(frame);
+      if (seat >= 1) FRAME.copy(inSaddle);
+      else {
+        blendFrames(FRAME, inSaddle, seat, 0.1 * Math.sin(Math.PI * seat));
+        stance = blendStances(stance, legOver(this.inSaddle(), Math.sin(Math.PI * seat), rover.beside), seat);
+      }
+    }
+    this.body.mesh.visible = this.follow.far > TOO_NEAR;
+    this.body.pose(stance, FRAME, rover.seat > 0.5);
+  }
+
+  private standAt({ at, y, heading, speed }: Rover): void {
+    const pace = Math.hypot(speed.x, speed.z);
+    const into = clamp(turnBetween(heading, Math.atan2(speed.x, -speed.z)), -0.6, 0.6);
+    FRAME.makeBasis(
+      X.set(-Math.cos(heading), 0, -Math.sin(heading)),
+      Y.set(0, 1, 0),
+      Z.set(Math.sin(heading), 0, -Math.cos(heading))
+    );
+    // Leaning into a turn at a run
+    if (pace > 2.5) FRAME.multiply(TURN.makeRotationZ(into * 0.25));
+    FRAME.setPosition(at.x, y, at.z);
+  }
+
+  /** `t` seconds after leaving the boards: the arc head first into the lake */
+  playPlunge(t: number): void {
+    const { plunging } = this;
+    if (!plunging) return;
+    const { from, splash, heading } = plunging;
+    const u = clamp((t - RING_BURN) / LEAP_TIP, 0, 1);
+    const gather = smoothstep(0, RING_BURN * 0.7, t) * (1 - smoothstep(RING_BURN * 0.8, RING_BURN + 0.08, t));
+    const x = lerp(from[0], splash[0], Math.min(1, u * 1.35));
+    const z = lerp(from[2], splash[2], Math.min(1, u * 1.35));
+    const y = from[1] + 5.4 * u * (1 - u) - (from[1] + 3.6) * u * u;
+    // Over from the first moment: seen from behind, a body that rises upright seems to float
+    const over = Math.PI * 0.94 * smoothstep(0, 0.56, u);
+    // It turns about the middle of the body, not about the soles
+    FRAME.makeBasis(
+      X.set(-Math.cos(heading), 0, -Math.sin(heading)),
+      Y.set(0, 1, 0),
+      Z.set(Math.sin(heading), 0, -Math.cos(heading))
+    ).setPosition(x, y + BODY.standing, z);
+    FRAME.multiply(TURN.makeRotationX(over)).multiply(TURN.makeTranslation(0, -BODY.standing, 0));
+    const stance = blendStances(blendStances(standing(), crouching(0.7), gather), diving(), smoothstep(0, 0.3, u));
+    this.body.mesh.visible = true;
+    this.body.pose(stance, FRAME, false);
+  }
+}
+
+/** The leg on the far side swung over the saddle, `high` 0..1 */
+function legOver(s: Stance, high: number, beside: 1 | -1): Stance {
+  const k = beside === 1 ? 1 : 0;
+  const out = beside === 1 ? -1 : 1;
+  const thigh = [...s.thigh] as [Vec3, Vec3];
+  const shin = [...s.shin] as [Vec3, Vec3];
+  const mix = (a: Vec3, b: Vec3): Vec3 => [lerp(a[0], b[0], high), lerp(a[1], b[1], high), lerp(a[2], b[2], high)];
+  thigh[k] = mix(thigh[k], [out * 0.85, -0.15, -0.5]);
+  shin[k] = mix(shin[k], [out * 0.6, -0.35, -0.72]);
+  return { ...s, thigh, shin };
+}
+
+const FROM = { at: new Vector3(), x: new Vector3(), y: new Vector3(), z: new Vector3() };
+const TO = { at: new Vector3(), x: new Vector3(), y: new Vector3(), z: new Vector3() };
+
+/** Bring `frame` `t` of the way to `to`, `lift` metres higher on the way */
+function blendFrames(frame: Matrix4, to: Matrix4, t: number, lift: number): void {
+  frame.extractBasis(FROM.x, FROM.y, FROM.z);
+  FROM.at.setFromMatrixPosition(frame);
+  to.extractBasis(TO.x, TO.y, TO.z);
+  TO.at.setFromMatrixPosition(to);
+  FROM.y.lerp(TO.y, t).normalize();
+  FROM.z.lerp(TO.z, t);
+  FROM.z.addScaledVector(FROM.y, -FROM.z.dot(FROM.y)).normalize();
+  FROM.x.crossVectors(FROM.y, FROM.z);
+  FROM.at.lerp(TO.at, t);
+  FROM.at.y += lift;
+  frame.makeBasis(FROM.x, FROM.y, FROM.z).setPosition(FROM.at);
+}

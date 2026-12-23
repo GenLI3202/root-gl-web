@@ -1,4 +1,5 @@
 ---
+import ArrivalVeil from "@/components/ArrivalVeil.astro";
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
@@ -20,6 +21,7 @@ const { title, back, valley } = Astro.props;
 ---
 
 <TrainingLayout title={title} look={{ body: "climb-room", colour: "#fff3e0" }}>
+  <ArrivalVeil slot="head" stone />
   <script is:inline slot="head">
     (() => {
       const media = matchMedia("(prefers-color-scheme: dark)");

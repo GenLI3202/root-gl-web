@@ -6,6 +6,8 @@ import type { HandIconName } from "@/components/hand-icons";
 import SayHello from "@/components/SayHello.astro";
 import MunichClock from "@/components/MunichClock.astro";
 import PaperSketch from "@/components/PaperSketch.astro";
+import WorldCover from "@/components/WorldCover.astro";
+import "@/styles/valley.css";
 import { t, localizeUrl, DEFAULT_LOCALE, type Locale } from "@/i18n";
 import { NOW_ITEMS, NOW_UPDATED } from "@/data/now";
 import { formatPostDate, getPostLabels, getPostUrl, getPostsForLocale } from "@/utils/posts";
@@ -202,6 +204,8 @@ function isExternal(href: string): boolean {
   return /^https?:\/\//.test(href);
 }
 ---
+
+<WorldCover locale={locale} />
 
 <!-- ── Hero ─────────────────────────────── -->
 <section class="hero">

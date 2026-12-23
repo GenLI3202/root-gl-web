@@ -1,0 +1,901 @@
+---
+/**
+ * The sheets of paper of the valley: one per station, prerendered from the same data as the
+ * rest of the site. The cover's script only shows and hides them.
+ */
+import { getCollection } from "astro:content";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, localizeUrl, type Locale } from "@/i18n";
+import { NOW_ITEMS, NOW_UPDATED } from "@/data/now";
+import { PROJECTS, STAGES } from "@/data/projects";
+import { READING_STATS, toHours } from "@/data/library";
+import cycling from "@/data/cycling.json";
+import credits from "../../public/world/CREDITS.json";
+import { formatPostDate, getPostUrl, getPostsForLocale, isPublished } from "@/utils/posts";
+import { WORLD_COPY } from "./i18n";
+import { STATION_IDS, keyForStation, type StationId } from "./stations";
+import { STATION_VIEWS } from "./views";
+
+interface Props {
+  locale: Locale;
+  /** Address of the game under the lake; empty while it is not on the site */
+  playHref: string;
+  /** Address of the wall behind the boulder; undefined while it is not on the site */
+  climbHref?: string;
+}
+
+interface Sign {
+  label: string;
+  href: string;
+  minutes: number;
+  reload?: boolean;
+}
+
+interface Credit {
+  title: string;
+  author: string;
+  licence: string;
+  href: string;
+}
+
+const { locale, playHref, climbHref } = Astro.props;
+const copy = WORLD_COPY[locale];
+
+/** The public contact address, the same one as the note at the foot of the home page */
+const EMAIL = "hiligen723@gmail.com";
+const SOURCE_URL = "https://github.com/GenLI3202/root-gl-web";
+const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", zh: "中文", de: "Deutsch" };
+
+const trainingHref = `/training/?back=${encodeURIComponent(localizeUrl("/", locale))}`;
+const signs: Sign[] = [
+  { label: copy.signs.posts, href: localizeUrl("/posts/", locale), minutes: 5 },
+  { label: copy.signs.about, href: localizeUrl("/about/", locale), minutes: 10 },
+  { label: copy.signs.projects, href: localizeUrl("/projects/", locale), minutes: 25 },
+  { label: copy.signs.training, href: trainingHref, minutes: 40, reload: true },
+  { label: copy.signs.hobbies, href: localizeUrl("/hobbies/", locale), minutes: 55 },
+];
+
+const allPosts = await getCollection("posts", isPublished);
+const localePosts = getPostsForLocale(allPosts, locale);
+// Locales without their own posts show the English ones instead of an empty list
+const posts = (
+  localePosts.length > 0 ? localePosts : getPostsForLocale(allPosts, DEFAULT_LOCALE)
+).slice(0, 4);
+
+const [nowYear, nowMonth] = NOW_UPDATED.split("-").map(Number);
+const nowUpdated = new Intl.DateTimeFormat({ en: "en-GB", zh: "zh-CN", de: "de-DE" }[locale], {
+  month: "short",
+  year: "numeric",
+}).format(new Date(nowYear, nowMonth - 1, 1));
+
+const chain = STAGES.map((stage) => ({
+  name: stage.name[locale],
+  projects: PROJECTS.filter((project) => project.stage === stage.id),
+}));
+
+interface RideYear {
+  year: string;
+  km: number;
+  climb: number;
+  count: number;
+}
+
+const rideYears: RideYear[] = [];
+for (const ride of cycling.rides) {
+  const year = ride.d.slice(0, 4);
+  let row = rideYears.find((entry) => entry.year === year);
+  if (!row) {
+    row = { year, km: 0, climb: 0, count: 0 };
+    rideYears.push(row);
+  }
+  row.km += ride.km;
+  row.climb += ride.m;
+  row.count += 1;
+}
+rideYears.sort((a, b) => b.year.localeCompare(a.year));
+const number = new Intl.NumberFormat({ en: "en-GB", zh: "zh-CN", de: "de-DE" }[locale], {
+  maximumFractionDigits: 0,
+});
+
+const openHref: Record<StationId, string> = {
+  signpost: "",
+  notes: localizeUrl("/posts/", locale),
+  lately: localizeUrl("/about/", locale),
+  energy: localizeUrl("/projects/", locale),
+  reading: localizeUrl("/hobbies/reading/", locale),
+  ride: localizeUrl("/hobbies/cycling/", locale),
+  train: trainingHref,
+  guitar: localizeUrl("/hobbies/guitar/", locale),
+  lake: playHref,
+  contact: `mailto:${EMAIL}`,
+  credits: SOURCE_URL,
+  longmen: `https://whc.unesco.org/${locale === "zh" ? "zh" : "en"}/list/1003`,
+};
+const assets = credits.assets as Credit[];
+
+function isExternal(href: string): boolean {
+  return /^https?:\/\//.test(href);
+}
+
+/** The guitar's six strings as the sheet names them, low to high */
+const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
+---
+
+{
+  STATION_IDS.map((id) => {
+    const station = copy.stations[id];
+    const href = openHref[id];
+    return (
+      <article
+        class="world-paper"
+        id={id}
+        data-paper={id}
+        data-side={STATION_VIEWS[id].paper}
+        aria-labelledby={`world-paper-${id}`}
+        tabindex="-1"
+      >
+        <header class="paper-head">
+          <span class="paper-key" aria-hidden="true">{keyForStation(id) || "·"}</span>
+          <span class="paper-label hand">{station.label}</span>
+          <a class="paper-close" href="#valley" data-world-close aria-label={copy.close}>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M3 3 L13 13 M13 3 L3 13" />
+            </svg>
+          </a>
+        </header>
+        <h2 class="paper-title" id={`world-paper-${id}`}>{station.title}</h2>
+        {id === "longmen" && (
+          <blockquote class="paper-verse">
+            <p>{copy.longmenVerse.join(locale === "zh" ? "" : " ")}</p>
+            <footer class="hand">{copy.longmenVerseBy}</footer>
+          </blockquote>
+        )}
+        <p class="paper-lead">{station.lead}</p>
+
+        {id === "signpost" && (
+          <>
+            <ul class="paper-signs" role="list">
+              {signs.map((sign) => (
+                <li>
+                  <a href={sign.href} data-astro-reload={sign.reload}>
+                    <span class="sign-name">{sign.label}</span>
+                    <span class="sign-time" title={copy.walk}>{sign.minutes} min</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="paper-langs">
+              <span class="paper-note">{copy.language}</span>
+              {SUPPORTED_LOCALES.map((other) => (
+                <a
+                  href={localizeUrl("/", other)}
+                  lang={other}
+                  aria-current={other === locale ? "true" : undefined}
+                >
+                  {LANGUAGE_NAMES[other]}
+                </a>
+              ))}
+            </p>
+          </>
+        )}
+
+        {id === "notes" && (
+          <ul class="paper-list" role="list">
+            {posts.map((post) => (
+              <li>
+                <a href={getPostUrl(post)}>
+                  <span class="list-main">{post.data.title}</span>
+                  <span class="list-side">{formatPostDate(post.data.pubDate, locale)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {id === "lately" && (
+          <>
+            <ul class="paper-chalk" role="list">
+              {NOW_ITEMS[locale].map((item) => (
+                <li>
+                  <span class="chalk-label">{item.label}</span>
+                  <span>{item.text}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="paper-note hand">{`${copy.updated} ${nowUpdated}`}</p>
+          </>
+        )}
+
+        {id === "energy" && (
+          <ol class="paper-chain" role="list">
+            {chain.map((stage) => (
+              <li>
+                <span class="chain-stage">{stage.name}</span>
+                <span class="chain-items">
+                  {stage.projects.map((project) => (
+                    <a
+                      href={project.href[locale]}
+                      target={isExternal(project.href[locale]) ? "_blank" : undefined}
+                      rel={isExternal(project.href[locale]) ? "noopener noreferrer" : undefined}
+                    >
+                      {project.title[locale]}
+                    </a>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        {id === "reading" && (
+          <dl class="paper-figures">
+            <div>
+              <dt>{copy.readingHours}</dt>
+              <dd>{number.format(toHours(READING_STATS.totalSeconds))}</dd>
+            </div>
+            <div>
+              <dt>{copy.readingDays}</dt>
+              <dd>{number.format(READING_STATS.readDays)}</dd>
+            </div>
+            <div>
+              <dt>{copy.readingBooks}</dt>
+              <dd>{number.format(READING_STATS.booksRead)}</dd>
+            </div>
+          </dl>
+        )}
+
+        {id === "ride" && (
+          <p data-world-needs="scene" hidden>
+            <button class="paper-button" type="button" data-world-ride>
+              <svg viewBox="0 0 24 16" width="21" height="14" aria-hidden="true">
+                <path d="M5 11.5 L9 4.5 H16 L19 11.5 M9 4.5 L12 11.5 H5 M12 11.5 L16 4.5 L15.4 2.4 H18 M7.6 2.6 H10.2 M9 4.5 L8.8 2.6" />
+                <circle cx="5" cy="11.5" r="3.6" />
+                <circle cx="19" cy="11.5" r="3.6" />
+              </svg>
+              {copy.rideNow}
+            </button>
+          </p>
+        )}
+
+        {id === "ride" && (
+          <table class="paper-table">
+            <thead>
+              <tr>
+                <th scope="col">{copy.rideYear}</th>
+                <th scope="col">{copy.rideKm}</th>
+                <th scope="col">{copy.rideClimb}</th>
+                <th scope="col">{copy.rideCount}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rideYears.map((row) => (
+                <tr>
+                  <th scope="row">{row.year}</th>
+                  <td>{number.format(row.km)}</td>
+                  <td>{number.format(row.climb)}</td>
+                  <td>{row.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {id === "guitar" && (
+          <p
+            class="paper-strings"
+            role="group"
+            aria-label={copy.strings}
+            data-world-needs="sound"
+            hidden
+          >
+            <span class="hand">{copy.strings}</span>
+            {GUITAR_STRINGS.map((name, index) => (
+              <button
+                class="paper-string"
+                type="button"
+                data-world-string={index}
+                aria-label={`${copy.strings}: ${name}`}
+              >
+                {name}
+              </button>
+            ))}
+          </p>
+        )}
+
+        {id === "guitar" && (
+          <p data-world-needs="scene" hidden>
+            <button class="paper-button" type="button" data-world-star>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M8 1.5 L9.7 6 L14.5 6.3 L10.8 9.3 L12 14 L8 11.4 L4 14 L5.2 9.3 L1.5 6.3 L6.3 6 Z" />
+              </svg>
+              {copy.star}
+            </button>
+          </p>
+        )}
+
+        {id === "lake" && (
+          <>
+            <blockquote class="paper-verse">
+              <p>{copy.lakeVerse}</p>
+              <footer class="hand">{copy.lakeVerseBy}</footer>
+            </blockquote>
+            {!playHref && <p class="paper-note">{copy.lakeSoon}</p>}
+          </>
+        )}
+
+        {id === "train" && (
+          <p data-world-needs="scene" hidden>
+            <a class="paper-button" href="#longmen">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M8 14 V2.5 M3.5 7 L8 2.5 L12.5 7" />
+              </svg>
+              {copy.lookUp}
+            </a>
+          </p>
+        )}
+
+        {id === "longmen" && (
+          <>
+            <ul class="paper-made">
+              {copy.longmenFacts.map((line) => (
+                <li>{line}</li>
+              ))}
+            </ul>
+            <p class="paper-note">{copy.longmenNote}</p>
+            <p data-world-needs="scene" hidden>
+              <a class="paper-button" href="#train">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M8 2 V13.5 M3.5 9 L8 13.5 L12.5 9" />
+                </svg>
+                {copy.lookDown}
+              </a>
+            </p>
+          </>
+        )}
+
+        {id === "credits" && (
+          <>
+            {assets.length === 0 ? (
+              <p>{copy.creditsNone}</p>
+            ) : (
+              <ul class="paper-list" role="list">
+                {assets.map((asset) => (
+                  <li>
+                    <a href={asset.href} target="_blank" rel="noopener noreferrer">
+                      <span class="list-main">{asset.title}</span>
+                      <span class="list-side">
+                        {asset.author} · {asset.licence}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3 class="paper-sub">{copy.creditsHow}</h3>
+            <ul class="paper-made">
+              {copy.made.map((line) => (
+                <li>{line}</li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {id === "train" && climbHref && (
+          <p class="paper-open">
+            <a href={climbHref} data-astro-reload>
+              {copy.handOn}
+              <span aria-hidden="true">→</span>
+            </a>
+          </p>
+        )}
+
+        {station.open && href && (
+          <p class="paper-open">
+            <a
+              href={href}
+              data-astro-reload={id === "train" || id === "lake"}
+              data-world-play={id === "lake" ? "" : undefined}
+              target={isExternal(href) ? "_blank" : undefined}
+              rel={isExternal(href) ? "noopener noreferrer" : undefined}
+            >
+              {station.open}
+              <span aria-hidden="true">→</span>
+            </a>
+          </p>
+        )}
+      </article>
+    );
+  })
+}
+
+<style>
+  .world-paper {
+    position: absolute;
+    top: 50%;
+    z-index: 4;
+    display: none;
+    width: min(23rem, 40%);
+    max-height: 82%;
+    overflow-y: auto;
+    padding: 1rem 1.25rem 1.1rem;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-sm);
+    box-shadow:
+      0 1px 0 var(--border),
+      0 14px 34px rgb(0 0 0 / 0.16);
+    transform: translateY(-50%) rotate(var(--paper-tilt, -0.5deg));
+    overscroll-behavior: contain;
+    /* An address like /#ride must not scroll the page past the top of the cover */
+    scroll-margin-top: 200vh;
+  }
+
+  .world-paper[data-side="right"] {
+    right: clamp(1rem, 4vw, 3.5rem);
+  }
+
+  .world-paper[data-side="left"] {
+    left: clamp(1rem, 4vw, 3.5rem);
+    --paper-tilt: 0.5deg;
+  }
+
+  /* Back from the game the sheet waits as the still cover does (see WorldCover.astro) */
+  :global(.world[data-returning]:not([data-js])) .world-paper:target {
+    animation: paper-wait-over 0.7s var(--world-wait) both;
+  }
+
+  @keyframes paper-wait-over {
+    from {
+      visibility: hidden;
+      opacity: 0;
+    }
+  }
+
+  .world-paper.is-open,
+  :global(.world:not([data-js])) .world-paper:target {
+    display: block;
+    animation: paper-in 0.42s var(--ease-out) both;
+  }
+
+  /* Focus moves to a sheet when it opens; the sheet appearing is the cue, not a ring */
+  .world-paper:focus,
+  .world-paper:focus-visible {
+    outline: none;
+  }
+
+  @keyframes paper-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-50% + 14px)) rotate(var(--paper-tilt, -0.5deg));
+    }
+  }
+
+  .paper-head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.35rem;
+    color: var(--fg-muted);
+  }
+
+  .paper-key {
+    display: inline-grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    font-family: var(--font-pixel);
+    font-size: 0.7rem;
+    line-height: 1;
+    color: var(--fg);
+    border: 1px solid var(--border-dark);
+    border-radius: 50%;
+    place-items: center;
+  }
+
+  .paper-label {
+    flex: 1;
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  .paper-close {
+    display: inline-grid;
+    width: 2rem;
+    height: 2rem;
+    margin: -0.4rem -0.6rem -0.4rem 0;
+    color: var(--fg-muted);
+    border-radius: 50%;
+    place-items: center;
+    transition:
+      color 0.2s,
+      background 0.2s;
+  }
+
+  .paper-close:hover,
+  .paper-close:focus-visible {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+  }
+
+  .paper-close path,
+  .paper-button :is(path, circle) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .paper-title {
+    margin: 0 0 0.4rem;
+    font-family: var(--font-heading);
+    font-size: 1.45rem;
+    line-height: 1.2;
+  }
+
+  .paper-sub {
+    margin: 0.9rem 0 0.3rem;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+  }
+
+  .paper-lead,
+  .world-paper p,
+  .world-paper li {
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  .paper-lead {
+    margin: 0 0 0.8rem;
+    color: var(--fg-muted);
+  }
+
+  .world-paper ul,
+  .world-paper ol {
+    padding: 0;
+    margin: 0 0 0.8rem;
+    list-style: none;
+  }
+
+  .world-paper a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .paper-list li,
+  .paper-signs li {
+    border-top: 1px dashed var(--border-dark);
+  }
+
+  .paper-list a,
+  .paper-signs a {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.45rem 0.1rem;
+    transition: color 0.2s;
+  }
+
+  .paper-list a:hover,
+  .paper-signs a:hover,
+  .paper-chain a:hover,
+  .paper-langs a:hover {
+    color: var(--accent-text);
+  }
+
+  .list-side,
+  .sign-time {
+    flex: none;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+
+  /* The yellow blades of a Bavarian hiking signpost */
+  .paper-signs a {
+    padding: 0.4rem 0.9rem 0.4rem 0.6rem;
+    margin: 0.3rem 0;
+    color: #1f1d1a;
+    background: #f1c84b;
+    clip-path: polygon(0 0, calc(100% - 0.8rem) 0, 100% 50%, calc(100% - 0.8rem) 100%, 0 100%);
+  }
+
+  .paper-signs li {
+    border: 0;
+  }
+
+  .paper-signs a:hover,
+  .paper-signs a:focus-visible {
+    color: #1f1d1a;
+    background: #ffd95e;
+  }
+
+  .sign-name {
+    font-weight: 600;
+  }
+
+  .sign-time {
+    padding-right: 0.5rem;
+    font-family: var(--font-pixel);
+    color: #1f1d1a;
+  }
+
+  .paper-langs {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    margin: 0;
+  }
+
+  /* Tall enough for a finger, though the words stay small */
+  .paper-langs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+  }
+
+  .paper-langs a[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.25em;
+  }
+
+  .paper-note {
+    margin: 0;
+    color: var(--fg-muted);
+  }
+
+  /* Lately is chalk on a board, whatever the theme */
+  .paper-chalk {
+    padding: 0.7rem 0.9rem !important;
+    color: #ece8dc;
+    background: #2b3340;
+    border: 3px solid #8a6a4a;
+    border-radius: 3px;
+  }
+
+  .paper-chalk li {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.3rem 0;
+    font-family: var(--font-hand);
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+
+  .chalk-label {
+    font-size: 0.85rem;
+    color: #f0c75e;
+  }
+
+  .paper-chain li {
+    display: grid;
+    grid-template-columns: 5.2rem 1fr;
+    gap: 0.6rem;
+    padding: 0.35rem 0;
+    border-top: 1px dashed var(--border-dark);
+  }
+
+  .chain-stage {
+    font-family: var(--font-hand);
+    font-size: 1.1rem;
+    line-height: 1.2;
+    color: var(--pencil-azurite-text);
+  }
+
+  .chain-items {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .paper-figures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin: 0 0 0.8rem;
+  }
+
+  .paper-figures dt {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .paper-figures dd {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  .paper-table {
+    width: 100%;
+    margin: 0 0 0.8rem;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+  }
+
+  .paper-table th,
+  .paper-table td {
+    padding: 0.3rem 0.2rem;
+    text-align: right;
+    border-top: 1px dashed var(--border-dark);
+  }
+
+  .paper-table thead th {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--fg-muted);
+    border: 0;
+  }
+
+  .paper-table th:first-child {
+    text-align: left;
+  }
+
+  .paper-verse {
+    padding: 0 0 0 0.8rem;
+    margin: 0 0 0.8rem;
+    border-left: 2px solid var(--pencil-azurite);
+  }
+
+  .paper-verse p {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    font-style: italic;
+  }
+
+  /* Chinese has no slanted hand: the brush would only be sheared */
+  .paper-verse p:lang(zh) {
+    font-style: normal;
+  }
+
+  .paper-verse footer {
+    font-size: 1rem;
+    color: var(--fg-muted);
+  }
+
+  .paper-made li {
+    padding-left: 0.9rem;
+    margin-bottom: 0.35rem;
+    color: var(--fg-muted);
+    text-indent: -0.9rem;
+  }
+
+  .paper-made li::before {
+    content: "· ";
+  }
+
+  .paper-button {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    padding: 0.35rem 0.8rem;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-pill);
+    transition:
+      border-color 0.2s,
+      color 0.2s;
+  }
+
+  .paper-button:hover,
+  .paper-button:focus-visible {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .world-paper .paper-strings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: center;
+    margin: 0.6rem 0;
+  }
+
+  .world-paper .paper-strings[hidden] {
+    display: none;
+  }
+
+  .paper-strings .hand {
+    margin-right: 0.3rem;
+    font-size: 1.05rem;
+    color: var(--fg-muted);
+  }
+
+  .paper-string {
+    width: 2rem;
+    height: 2rem;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg);
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border-dark);
+    border-radius: 50%;
+    transition:
+      border-color 0.2s,
+      color 0.2s,
+      transform 0.1s;
+  }
+
+  .paper-string:hover,
+  .paper-string:focus-visible {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .paper-string:active {
+    transform: translateY(1px);
+  }
+
+  .paper-open {
+    margin: 0.2rem 0 0;
+  }
+
+  .paper-open a {
+    position: relative;
+    display: inline-flex;
+    gap: 0.35rem;
+    font-weight: 600;
+    border-bottom: 1.5px solid var(--accent);
+    transition: color 0.2s;
+  }
+
+  .paper-open a:hover,
+  .paper-open a:focus-visible {
+    color: var(--accent-text);
+  }
+
+  /* A finger gets more than the line of text to land on */
+  @media (pointer: coarse) {
+    .paper-open a::after {
+      content: "";
+      position: absolute;
+      inset: -0.7rem 0;
+    }
+
+    .paper-open + .paper-open {
+      margin-top: 1.2rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .world-paper,
+    .world-paper[data-side] {
+      top: auto;
+      right: 0.5rem;
+      bottom: 0.5rem;
+      left: 0.5rem;
+      width: auto;
+      max-height: 62%;
+      transform: none;
+    }
+
+    /* Inside the valley the bottom left corner is the way out's: the sheet lies above it */
+    :global(.world[data-immersive]) .world-paper,
+    :global(.world[data-immersive]) .world-paper[data-side] {
+      bottom: 3.6rem;
+    }
+
+    @keyframes paper-in {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-paper.is-open {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,122 @@
+/**
+ * A stage: one piece of the world somebody can be about in, with ground of its own, a road, doors
+ * and the ways to other stages. The valley is the first. Whoever walks or rides knows nothing but
+ * the stage they are on; `Stroll.enterStage` puts them on another one in full motion.
+ *
+ * Everything is in the stage's own coordinates: x east, y up, z south, metres. A heading is 0 to
+ * the north (-z) and grows to the right.
+ */
+import type { Vec3 } from "./camera";
+import type { DoorId } from "./door-names";
+import type { StationId } from "./stations";
+import type { Step, WalkGrid } from "./walk";
+
+export interface RoadSpot extends Step {
+  /** Which way the road runs here, as a unit vector over the ground */
+  dirX: number;
+  dirZ: number;
+}
+
+export interface Door {
+  id: DoorId;
+  /** Where one has to stand to be offered it, how near, and how far off its heading one may look */
+  at: Vec3;
+  within: number;
+  facing: number;
+  /** Which way one looks when standing before it, and again on coming back */
+  heading: number;
+  back: Vec3;
+  /** A hand is laid on what stands there, and the look goes up it; other doors are walked through */
+  up?: boolean;
+}
+
+/** Where somebody stands who comes back through a door, and where the bike waits for them */
+export interface Landing {
+  stage: Stage;
+  door: Door;
+  bike: { at: Step; heading: number };
+}
+
+/** How a place on one stage is told on the next: turned about the up axis first, then moved */
+export interface Shift {
+  /** Radians, to the right positive, as headings grow */
+  turn: number;
+  /** Added to a place after the turn */
+  move: Vec3;
+}
+
+/** A way to another stage: the middle of a tunnel, say */
+export interface Gate {
+  /** Whether somebody who went from `from` to `to` has just passed it, the right way round */
+  passed(from: Step, to: Step): boolean;
+  /** The stage behind it; null while it is still on its way */
+  to(): Stage | null;
+  shift: Shift;
+  /**
+   * Where to go on meanwhile: a piece of the way back that looks just like here, one lamp of a
+   * tunnel, say, so that nobody has to wait. Without it one is held before the gate
+   */
+  again?: Shift;
+}
+
+/** The road of a stage: its nearest point, how far off and how far along; a place on it; its length */
+export interface Road {
+  nearestRoad(x: number, z: number): { distance: number; s: number };
+  roadAt(s: number): RoadSpot;
+  roadLength(): number;
+}
+
+/** What lies beyond a stage: the gate that leads there, and the road as far as the gate */
+export interface Beyond {
+  gate: Gate;
+  road: Road;
+  /** Told the stage one sets out from once it stands, so that a gate can lead back to it */
+  from?(stage: Stage): void;
+  /** Where one comes back through a door that is not the valley's own; null when it knows none */
+  arrive?(door: DoorId): Promise<Landing | null>;
+}
+
+/** Something worth a look that lies aside of the way: how far to turn to it, and how much of that */
+export interface Glance {
+  /** Radians to the right of the way one rides */
+  turn: number;
+  /** 0..1: all of it on the stretches where it lies open before one */
+  share: number;
+}
+
+export interface Stage extends Road {
+  name: string;
+  /** The ground one can stand on, and what is in the camera's way */
+  grid: WalkGrid;
+  /** The bare ground everywhere, for the camera and for looking where a click meets it */
+  heightOf(x: number, z: number): number;
+  /** Whether bikes are let in at a place at all */
+  rideable(x: number, z: number): boolean;
+  /** How much of a slope the legs feel, up and down; all of it when left out */
+  uphill?: number;
+  /** Where the camera of whoever rides here looks aside, and stands higher to look over the wall */
+  glance?(x: number, z: number, heading: number): Glance | null;
+  /** Doors to other pages, and the stations whose sheets open here */
+  doors: readonly Door[];
+  stations: readonly StationId[];
+  gates: readonly Gate[];
+}
+
+const turned = (x: number, z: number, turn: number): Step => {
+  const [s, c] = [Math.sin(turn), Math.cos(turn)];
+  return { x: x * c - z * s, z: x * s + z * c };
+};
+
+/** A place, and a way over the ground, as the next stage tells them */
+export function shiftPlace({ turn, move }: Shift, { x, z }: Step): Step {
+  const at = turned(x, z, turn);
+  return { x: at.x + move[0], z: at.z + move[2] };
+}
+export function shiftWay({ turn }: Shift, { x, z }: Step): Step {
+  return turned(x, z, turn);
+}
+/** The way back through the same gate */
+export function shiftBack({ turn, move }: Shift): Shift {
+  const { x, z } = turned(-move[0], -move[2], -turn);
+  return { turn: -turn, move: [x, -move[1], z] };
+}

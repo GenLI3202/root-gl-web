@@ -1,0 +1,610 @@
+/**
+ * Someone about in the valley, on foot or on the bike: how they walk, run, leap and ride, step by
+ * step. Pure arithmetic over a `WalkGrid`; what they look like doing it is `stance.ts`.
+ *
+ * A heading is 0 to the north (-z) and grows to the right. Ground and road are those of the
+ * stage one is on: climbing slows, falling away hastens, and a bend is leaned into, wherever it
+ * lies.
+ */
+import type { Vec3 } from "./camera";
+import { clamp, lerp, smoothstep } from "./noise";
+import { shiftPlace, shiftWay } from "./stage";
+import type { Road, Shift, Stage } from "./stage";
+import type { Step, WalkGrid } from "./walk";
+
+/** What the visitor asks for: ahead and aside as the camera sees it, -1..1 */
+export interface Steering {
+  forward: number;
+  side: number;
+  /** Turn the view, -1..1 */
+  turn: number;
+  run: boolean;
+}
+
+export const STANDING: Steering = { forward: 0, side: 0, turn: 0, run: false };
+
+/** What a rover needs to know of the stage it is on */
+export type Terrain = Road & Pick<Stage, "grid" | "rideable" | "uphill">;
+
+export interface Leap {
+  from: Step;
+  to: Step;
+  t: number;
+  seconds: number;
+  y0: number;
+  y1: number;
+}
+
+export interface Bike {
+  at: Step;
+  /** Height of the ground under the bottom bracket, and the slope from hub to hub */
+  y: number;
+  slope: number;
+  heading: number;
+  speed: number;
+  /** How sharply it turns: one over the radius, to the right positive */
+  bend: number;
+  lean: number;
+  /** How far wheels and cranks have turned, in radians */
+  rolled: number;
+  crank: number;
+  /** 0..1 out of the saddle */
+  stood: number;
+  /** Whether the rider is on the pedals */
+  pushing: boolean;
+  /** Seconds for which it still goes round something, before the road leads it again */
+  dodge: number;
+  /** The side it goes round by meanwhile, 1 the right: held to, or it would dither before a gap */
+  round: 1 | -1 | 0;
+  /** 0..1, how long the bars have been held over: beside the road a tap is a nudge, no farewell */
+  hand: number;
+}
+
+export interface Rover {
+  at: Step;
+  /** Height of the soles, and how fast they rise or fall when they are off the ground */
+  y: number;
+  rising: number | null;
+  leap: Leap | null;
+  heading: number;
+  speed: Step;
+  /** 0 at a stroll, 1 at a run */
+  run: number;
+  /** Where in the cycle of two steps one is, 0..1 */
+  phase: number;
+  /** 0..1, knees still giving under a landing */
+  give: number;
+  /** The way still to go, when the ground was clicked, and what to turn to in the end */
+  way: Step[];
+  face: Vec3 | null;
+  bike: Bike;
+  /** 0 beside the bike, 1 in the saddle; between the two one is getting on or off */
+  seat: number;
+  riding: boolean;
+  /** Which side of the bike one stands on when off it: 1 its left */
+  beside: 1 | -1;
+}
+
+/** Metres a second at a stroll and at a run */
+const STROLL = 2.1;
+const RUN = 4.9;
+/** How quickly the pace is taken up and lost, per second, and how fast one turns round */
+const TAKE_UP = 8;
+const TURN = 9;
+/** Seconds of getting on or off the bike */
+export const MOUNT_SECONDS = 0.62;
+/** The leap: metres a second off the ground, and what pulls one back */
+const SPRING = 4.5;
+const PULL = 12.5;
+/** What a leap clears, and how far it carries */
+export const CLEARS = 1.12;
+const CARRIES = 3.4;
+const HOP = 2.7;
+
+/** The rider: power over weight in watts a kilogram, at ease and out of the saddle */
+const POWER = 6.2;
+const SPRINT = 11;
+const PUSH = 3.4;
+const ROLLING = 0.15;
+const ROLLING_GRASS = 0.95;
+const AIR = 0.006;
+const GRAVITY = 9.8;
+const BRAKE = 6.5;
+/** Metres a second at which the feet push the bike, back or up a bank too steep to start on */
+const ON_FOOT = 0.9;
+/** Seconds one keeps to the side taken round something, and radians a second the bike is lifted round */
+const DODGE_SECONDS = 0.7;
+/** The same against the visitor's own hand, which gets the bike back sooner */
+const DODGE_BY_HAND = 0.3;
+const TURN_ON_SPOT = 3;
+/** Sideways pull one still leans into, in m/s², and the tightest circle, in metres */
+const GRIP = 5.6;
+const TIGHTEST = 2.3;
+/** How far from its middle the road leads the bike with all it has, and where it lets go of it */
+const ROAD_LEADS = { firmly: 4.6, last: 7.5 } as const;
+/** Radians off the road's own way within which a bike at its end is let out, and not turned round */
+const LEAVES = 0.45;
+/** Seconds of holding the bars over until the road lets go, and of letting them go until it is back */
+const HAND_TAKES = 0.5;
+const HAND_GIVES = 0.25;
+/** How far ahead on the road one aims, as shares of the usual way */
+const AIMS = [1, 0.6, 0.25] as const;
+/** Radians off the nose within which the road takes a bike back that is going round something */
+const CLEAR_AHEAD = 0.9;
+/** Seconds after it last touched something until the road may turn it round altogether */
+const TOUCHED = 0.3;
+/** Radians off the nose from which on the road lies at one's back */
+const AT_ONES_BACK = 1.25;
+/** Metres a second while the road brings in a bike that points across it */
+const BROUGHT_IN = 2.8;
+/** How far right of the middle one rides */
+const LANE = 0.6;
+/** Metres the bike goes on for one turn of the cranks */
+const GEAR = 5.1;
+export const WHEEL_RADIUS = 0.34;
+/** From the bottom bracket to the hubs, and to where the front tyre meets something */
+const FRONT = 0.59;
+const REAR = 0.4;
+const NOSE = 0.85;
+
+const wrap = (a: number): number => {
+  const full = Math.PI * 2;
+  return ((((a + Math.PI) % full) + full) % full) - Math.PI;
+};
+/** The shorter way round from one heading to another */
+export const turnBetween = (from: number, to: number): number => wrap(to - from);
+export const headingTo = (from: Step, to: Step): number => Math.atan2(to.x - from.x, from.z - to.z);
+export const ahead = (heading: number): Step => ({ x: Math.sin(heading), z: -Math.cos(heading) });
+const between = (a: Step, b: Step): number => Math.hypot(b.x - a.x, b.z - a.z);
+const along = (at: Step, heading: number, far: number): Step => ({
+  x: at.x + Math.sin(heading) * far,
+  z: at.z - Math.cos(heading) * far,
+});
+
+export function parkedBike(grid: WalkGrid, at: Step, heading: number, y: number): Bike {
+  const own = grid.heightAt(at.x, at.z);
+  return {
+    at, heading, y: Number.isNaN(own) ? y : own, slope: 0, speed: 0, bend: 0, lean: 0, rolled: 0,
+    crank: 0.6, stood: 0, pushing: false, dodge: 0, round: 0, hand: 0,
+  };
+}
+
+export function roverAt(grid: WalkGrid, at: Step, heading: number, bike: Bike): Rover {
+  return {
+    at, y: grid.heightAt(at.x, at.z), rising: null, leap: null, heading, speed: { x: 0, z: 0 }, run: 0,
+    phase: 0, give: 0, way: [], face: null, bike, seat: 0, riding: false, beside: 1,
+  };
+}
+
+/** Whether nothing about the rover is in motion */
+export function atRest(r: Rover): boolean {
+  if (r.seat !== (r.riding ? 1 : 0)) return false;
+  if (r.riding) {
+    const { speed, lean, stood, bend } = r.bike;
+    return r.way.length === 0 && Math.abs(speed) < 0.02 && Math.abs(lean) < 0.004 && stood < 0.01 &&
+      Math.abs(bend) < 0.004 && r.rising === null;
+  }
+  return r.way.length === 0 && r.face === null && r.rising === null && r.leap === null && r.give < 0.01 &&
+    Math.hypot(r.speed.x, r.speed.z) < 0.02;
+}
+
+/** Off the ground: straight up, over whatever low thing lies ahead, or a hop on the bike */
+export function leapUp(r: Rover, grid: WalkGrid): Rover {
+  if (r.rising !== null || r.leap || (r.seat > 0 && r.seat < 1)) return r;
+  if (r.riding) return { ...r, rising: HOP };
+  const pace = Math.hypot(r.speed.x, r.speed.z);
+  const heading = pace > 0.6 ? Math.atan2(r.speed.x, -r.speed.z) : r.heading;
+  const way = ahead(heading);
+  const to = grid.beyond(r.at, way.x, way.z, CLEARS, CARRIES);
+  if (!to) return { ...r, rising: SPRING, way: [], face: null };
+  const seconds = Math.max(0.72, between(r.at, to) / 4.6);
+  const leap = { from: r.at, to, t: 0, seconds, y0: r.y, y1: grid.heightAt(to.x, to.z) };
+  return { ...r, leap, heading, way: [], face: null, speed: { x: 0, z: 0 } };
+}
+
+/** How high over the straight line between its ends a leap goes */
+const LEAP_RISE = 0.92;
+
+function stepLeap(r: Rover, leap: Leap, dt: number): Rover {
+  const t = Math.min(1, leap.t + dt / leap.seconds);
+  const at = { x: lerp(leap.from.x, leap.to.x, t), z: lerp(leap.from.z, leap.to.z, t) };
+  const y = lerp(leap.y0, leap.y1, t) + 4 * LEAP_RISE * t * (1 - t);
+  if (t < 1) return { ...r, at, y, leap: { ...leap, t } };
+  const pace = between(leap.from, leap.to) / leap.seconds;
+  const way = ahead(r.heading);
+  return { ...r, at: leap.to, y: leap.y1, leap: null, give: 0.6, speed: { x: way.x * pace * 0.6, z: way.z * pace * 0.6 } };
+}
+
+/** Pace on a clicked way: at a run when it is far, slowly round the bends and to the end */
+function wayPace(left: number, off: number): number {
+  const most = lerp(STROLL, RUN, smoothstep(5, 9, left));
+  return Math.min(most, 0.8 + left * 1.7) * clamp(1.3 - Math.abs(off) * 0.8, 0.3, 1);
+}
+
+const wayLeft = (at: Step, way: readonly Step[]): number =>
+  way.reduce((sum, step, n) => sum + between(n === 0 ? at : way[n - 1], step), 0);
+
+/** Along a clicked way, exactly: it was found clear, so nothing on it can hold one up */
+function followWay(r: Rover, dt: number): Pick<Rover, "at" | "way" | "speed" | "heading"> {
+  let { at, way } = r;
+  const heading = between(at, way[0]) > 0.02 ? headingTo(at, way[0]) : r.heading;
+  const off = turnBetween(r.heading, heading);
+  const before = Math.hypot(r.speed.x, r.speed.z);
+  const pace = lerp(before, wayPace(wayLeft(at, way), off), Math.min(1, dt * TAKE_UP));
+  let go = pace * dt;
+  while (way.length > 0 && go > 0) {
+    const far = between(at, way[0]);
+    if (far <= go) {
+      at = way[0];
+      way = way.slice(1);
+      go -= far;
+    } else {
+      at = { x: lerp(at.x, way[0].x, go / far), z: lerp(at.z, way[0].z, go / far) };
+      go = 0;
+    }
+  }
+  const dir = ahead(heading);
+  return {
+    at, way,
+    speed: { x: dir.x * pace, z: dir.z * pace },
+    heading: r.heading + off * Math.min(1, dt * TURN),
+  };
+}
+
+/** On foot, `dt` seconds on. `view` is the way the camera looks: ahead is away from it */
+export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view: number, dt: number): Rover {
+  const { grid } = terrain;
+  if (r.leap) return stepLeap(r, r.leap, dt);
+  const { forward, side, run } = steering;
+  const byHand = forward !== 0 || side !== 0;
+  let next: Rover = { ...r, give: Math.max(0, r.give - dt * 3.2) };
+  if (byHand) {
+    const size = Math.min(1, Math.hypot(forward, side));
+    const pace = (run ? RUN : STROLL) * size * (1 - 0.6 * r.give);
+    const want = view + Math.atan2(side, forward);
+    const dir = ahead(want);
+    const take = Math.min(1, dt * (r.rising === null ? TAKE_UP : 2));
+    const speed = { x: lerp(r.speed.x, dir.x * pace, take), z: lerp(r.speed.z, dir.z * pace, take) };
+    const at = grid.move(r.at, speed.x * dt, speed.z * dt);
+    const meant = Math.hypot(speed.x, speed.z) * dt;
+    const held = meant > 0.004 && between(r.at, at) < meant * 0.2;
+    next = {
+      ...next, at, way: [], face: null,
+      speed: held ? { x: speed.x * 0.5, z: speed.z * 0.5 } : speed,
+      heading: r.heading + turnBetween(r.heading, want) * Math.min(1, dt * TURN),
+    };
+  } else if (r.way.length > 0 && r.rising === null) {
+    next = { ...next, ...followWay(r, dt) };
+  } else {
+    const keep = Math.max(0, 1 - dt * (r.rising === null ? TAKE_UP : 0.6));
+    const speed = { x: r.speed.x * keep, z: r.speed.z * keep };
+    const still = Math.hypot(speed.x, speed.z) < 0.05;
+    next = {
+      ...next,
+      at: still ? r.at : grid.move(r.at, speed.x * dt, speed.z * dt),
+      speed: still ? { x: 0, z: 0 } : speed,
+    };
+    if (r.face) {
+      const off = turnBetween(r.heading, headingTo(r.at, { x: r.face[0], z: r.face[2] }));
+      next.heading = r.heading + off * Math.min(1, dt * 6);
+      if (Math.abs(off) < 0.015) next.face = null;
+    }
+  }
+  return settleFoot(grid, r, next, dt);
+}
+
+/** Height, pace and the cycle of the steps after a move */
+function settleFoot(grid: WalkGrid, before: Rover, r: Rover, dt: number): Rover {
+  const moved = between(before.at, r.at);
+  const pace = moved / Math.max(dt, 1e-4);
+  const run = lerp(before.run, smoothstep(2.5, 4.2, pace), Math.min(1, dt * 7));
+  const phase = (before.phase + moved / lerp(1.42, 2.55, run)) % 1;
+  const ground = grid.heightAt(r.at.x, r.at.z);
+  const floor = Number.isNaN(ground) ? before.y : ground;
+  if (before.rising !== null) {
+    const rising = before.rising - PULL * dt;
+    const y = before.y + (before.rising + rising) * 0.5 * dt;
+    if (y > floor || rising > 0) return { ...r, run, phase, y, rising };
+    return { ...r, run, phase, y: floor, rising: null, give: clamp(-rising / 6.5, 0.2, 0.8) };
+  }
+  // On from a cell to the next the ground is a step: the body takes it in its stride
+  const y = before.y + (floor - before.y) * Math.min(1, dt * 14);
+  return { ...r, run, phase, y };
+}
+
+/** Where one gets off: at the bike's left, or its right, or wherever there is room */
+export function besideBike(grid: WalkGrid, bike: Bike): { at: Step; side: 1 | -1 } | null {
+  for (const side of [1, -1] as const) {
+    const at = along(along(bike.at, bike.heading - (side * Math.PI) / 2, 0.52), bike.heading, -0.08);
+    if (grid.canStand(at.x, at.z)) return { at, side };
+  }
+  const near = grid.nearest(bike.at.x, bike.at.z, 2.5);
+  return near && { at: near, side: 1 };
+}
+
+/** Swing a leg over; the bike has to be at hand */
+export function getOn(r: Rover): Rover {
+  if (r.riding || r.seat > 0 || r.rising !== null || r.leap) return r;
+  const off = turnBetween(r.bike.heading, headingTo(r.bike.at, r.at));
+  return { ...r, riding: true, way: [], face: null, speed: { x: 0, z: 0 }, beside: off < 0 ? 1 : -1 };
+}
+
+export function getOff(r: Rover, grid: WalkGrid): Rover {
+  if (!r.riding || r.seat < 1 || r.rising !== null) return r;
+  const spot = besideBike(grid, r.bike);
+  if (!spot) return r;
+  return {
+    ...r, riding: false, way: [], beside: spot.side, at: spot.at, heading: r.bike.heading,
+    y: grid.heightAt(spot.at.x, spot.at.z), speed: { x: 0, z: 0 }, run: 0,
+    bike: { ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false },
+  };
+}
+
+interface Course {
+  /** How sharply to turn, to the right positive */
+  bend: number;
+  /** Speed the bend ahead allows */
+  most: number;
+  /** 0..1, how firmly the road leads */
+  firm: number;
+  /** How far off the nose the place is that it leads to, in radians, to the right positive */
+  turn: number;
+}
+
+/**
+ * Where the road wants the bike to go: to a point of its own lane a little way ahead. Whoever
+ * pedals near it need not aim well: they are brought on to it, toward the end they point to more
+ * or less. At an end of the road they are turned back into it, unless they plainly ride out;
+ * a hand (`side`) that turns the bars toward the road does not mean to leave it.
+ */
+export function roadCourse(terrain: Terrain, bike: Bike, side = 0): Course {
+  const free = { bend: 0, most: Infinity, firm: 0, turn: 0 };
+  const near = terrain.nearestRoad(bike.at.x, bike.at.z);
+  if (near.distance > ROAD_LEADS.last) return free;
+  const here = terrain.roadAt(near.s);
+  const own = Math.atan2(here.dirX, -here.dirZ);
+  const off = Math.abs(turnBetween(own, bike.heading));
+  const length = terrain.roadLength();
+  const look = clamp(bike.speed * 0.75, 2.6, 7) + 0.6 * near.distance;
+  const ends = (way: number): boolean => near.s + way * look < 0 || near.s + way * look > length;
+  let way = off < Math.PI / 2 ? 1 : -1;
+  let askew = way === 1 ? off : Math.PI - off;
+  if (ends(way)) {
+    const back = turnBetween(bike.heading, headingTo(bike.at, terrain.roadAt(near.s - way * look)));
+    if ((askew < LEAVES && side * back <= 0) || ends(-way)) return free;
+    way = -way;
+    askew = Math.PI - askew;
+  }
+  // To the right of the middle, whichever way one goes; where something stands before that place,
+  // to a nearer one. The road beyond a fence leads nobody into the fence
+  const lane = AIMS.map((share) => {
+    const point = terrain.roadAt(near.s + way * look * share);
+    return { x: point.x - point.dirZ * LANE * way, z: point.z + point.dirX * LANE * way };
+  }).find((place) => openTo(terrain, bike.at, place));
+  if (!lane) return free;
+  const turn = turnBetween(bike.heading, headingTo(bike.at, lane));
+  // What lies at one's back is turned to as sharply as one can, not in a wide sweep past it
+  const far = Math.max(1.5, lerp(between(bike.at, lane), TIGHTEST * 2, smoothstep(0.7, 1.2, Math.abs(turn))));
+  let sharpest = 0;
+  for (let step = 2; step <= 14; step += 3) {
+    const a = terrain.roadAt(clamp(near.s + way * (step - 1.5), 0, length));
+    const b = terrain.roadAt(clamp(near.s + way * (step + 1.5), 0, length));
+    const bent = Math.abs(wrap(Math.atan2(b.dirX, -b.dirZ) - Math.atan2(a.dirX, -a.dirZ))) / 3;
+    // What is still far off leaves time to slow down
+    sharpest = Math.max(sharpest, bent * (1 - Math.max(0, step - 8) * 0.04));
+  }
+  return {
+    bend: (2 * Math.sin(clamp(turn, -1.4, 1.4))) / far,
+    most: Math.min(
+      sharpest > 0.01 ? Math.sqrt(GRIP / sharpest) : Infinity,
+      askew > LEAVES ? lerp(9, BROUGHT_IN, smoothstep(LEAVES, 1.3, askew)) : Infinity
+    ),
+    firm: 1 - smoothstep(ROAD_LEADS.firmly, ROAD_LEADS.last, near.distance),
+    turn,
+  };
+}
+
+/**
+ * Whether a bike can go on from here the way it points, or back. Only the end that goes first
+ * counts, and it may hang over a kerb: the other one may have swung over something while the bike
+ * was turned on the spot, and must not hold it there
+ */
+function rolls(terrain: Terrain, at: Step, heading: number, back = false): boolean {
+  const first = along(at, heading, back ? -NOSE : NOSE);
+  return rollsAt(terrain, at.x, at.z) && terrain.grid.canStand(first.x, first.z) &&
+    terrain.rideable(first.x, first.z);
+}
+
+const rollsAt = (terrain: Terrain, x: number, z: number): boolean =>
+  terrain.grid.canRoll(x, z) && terrain.rideable(x, z);
+
+/** Out of a place no bike should be in, over any ground one can stand on */
+const getsOut = (terrain: Terrain, from: Step, to: Step): boolean =>
+  !rollsAt(terrain, from.x, from.z) && terrain.grid.canStand(to.x, to.z);
+
+/** Whether nothing lies between a bike and a place a few metres off: a fence, say */
+function openTo(terrain: Terrain, from: Step, to: Step): boolean {
+  const steps = Math.ceil(between(from, to) / 0.3);
+  for (let n = 1; n <= steps; n += 1) {
+    if (!rollsAt(terrain, lerp(from.x, to.x, n / steps), lerp(from.z, to.z, n / steps))) return false;
+  }
+  return true;
+}
+
+/** How far ahead, in metres, a way round has to be free before it is taken */
+const FREE_AHEAD = [0.1, 0.25, 0.4] as const;
+
+/**
+ * The least turn after which a bike held up here can roll on, by the side it has begun to go round
+ * if there is one; null where there is none
+ */
+function wayRound(terrain: Terrain, at: Step, heading: number, begun: Bike["round"]): number | null {
+  const sides = begun === 0 ? [1, -1] : [begun];
+  for (let turn = 0.15; turn < Math.PI; turn += 0.2) {
+    for (const side of sides) {
+      const way = heading + side * turn;
+      if (FREE_AHEAD.every((far) => rolls(terrain, along(at, way, far), way))) return side * (turn + 0.1);
+    }
+  }
+  return begun === 0 ? null : wayRound(terrain, at, heading, 0);
+}
+
+/** In the saddle, `dt` seconds on */
+export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: number): Rover {
+  const { grid } = terrain;
+  const { bike } = r;
+  const byHand = steering.forward !== 0 || steering.side !== 0;
+  let way = byHand ? [] : r.way;
+  while (way.length > 0 && between(bike.at, way[0]) < (way.length > 1 ? 1.4 : 0.7)) way = way.slice(1);
+  const course = roadCourse(terrain, bike, steering.side);
+  // Once the way to the road is free again and lies before the nose, the road has it back at once
+  const dodging = bike.dodge > 0 &&
+    (course.firm < 0.3 || (Math.abs(course.turn) > CLEAR_AHEAD && bike.dodge > DODGE_SECONDS - TOUCHED));
+  // With the road at one's back one slows down and lifts the bike round on the spot: a bend that
+  // wide would lead into whatever stands beside the road
+  const about = !dodging && way.length === 0 && steering.forward > 0 && course.firm > 0.3 &&
+    Math.abs(course.turn) > AT_ONES_BACK && steering.side * course.turn >= 0;
+  const v = bike.speed;
+  const tight = Math.min(1 / TIGHTEST, GRIP / Math.max(0.1, v * v));
+
+  const hand = clamp(bike.hand + (steering.side !== 0 ? dt / HAND_TAKES : -dt / HAND_GIVES), 0, 1);
+  let bend = steering.side * tight;
+  let most = Infinity;
+  const pushing = steering.forward > 0 || way.length > 0;
+  if (way.length > 0) {
+    const turn = turnBetween(bike.heading, headingTo(bike.at, way[0]));
+    const far = Math.max(1.5, between(bike.at, way[0]));
+    bend = (2 * Math.sin(clamp(turn, -1.5, 1.5))) / Math.min(far, 5);
+    most = Math.max(1.4, Math.min(wayLeft(bike.at, way) * 1.1, 8)) * clamp(1.4 - Math.abs(turn), 0.3, 1);
+  } else {
+    const led = dodging ? 0 : course.firm;
+    const firm = led * (1 - Math.min(1, Math.abs(steering.side) * 1.3) * smoothstep(0.15, 0.9, hand));
+    bend = lerp(bend, course.bend, firm);
+    most = firm > 0.5 ? course.most : Infinity;
+  }
+  bend = clamp(bend, -tight, tight);
+  // Neither the hand nor the road turns it back into what it is going round
+  const round = dodging ? bike.round : 0;
+  const against = (side: number): boolean => side * round < 0;
+  if (against(bend)) bend = 0;
+  if (about) {
+    bend = 0;
+    most = Math.min(most, 0.6);
+  }
+
+  // Watts against slope, air and ground
+  const power = steering.run ? SPRINT : POWER;
+  const drive = pushing ? Math.min(PUSH, power / Math.max(v, 0.6)) : 0;
+  const onRoad = terrain.nearestRoad(bike.at.x, bike.at.z).distance < 2;
+  const drag = v > 0.02 || drive > 0 ? (onRoad ? ROLLING : ROLLING_GRASS) + AIR * v * v : 0;
+  const felt = bike.slope * (terrain.uphill ?? 1);
+  let gain = drive - drag - GRAVITY * Math.sin(Math.atan(felt));
+  if (steering.forward < 0 || (!pushing && way.length === 0 && r.way.length > 0)) gain -= BRAKE;
+  if (v > most) gain = Math.min(gain, -Math.min(BRAKE, (v - most) * 5));
+  // Too steep to start on the pedals: a foot on the ground helps, as slowly as one walks
+  if (pushing && steering.forward >= 0 && v < ON_FOOT) gain = Math.max(gain, (ON_FOOT - v) * 4);
+  let speed = Math.max(0, v + gain * dt);
+  // From a standstill the feet push it back, to get away from the water or a wall
+  if (steering.forward < 0 && v < 0.05) speed = Math.max(-ON_FOOT, Math.min(0, v) - dt * 2.5);
+  else if (v < 0) speed = Math.min(0, v + dt * 4);
+  // Nobody rolls backward or away: feet down
+  if (!pushing && speed > 0 && speed < 0.5 && bike.slope > -0.05) speed = Math.max(0, speed - dt * 1.5);
+
+  let heading = bike.heading + bend * speed * dt;
+  if (about && speed < 0.9) heading += clamp(course.turn, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
+  // As good as standing, one lifts the bike round
+  if (!about && speed >= 0 && speed < 0.9 && steering.side !== 0 && !against(steering.side)) {
+    heading += steering.side * 1.7 * dt * (1 - speed / 0.9) * smoothstep(0, 0.7, hand);
+  }
+  let at = along(bike.at, heading, speed * dt);
+  let dodge = Math.max(0, bike.dodge - dt);
+  let by: Bike["round"] = dodge > 0 ? bike.round : 0;
+  const out = getsOut(terrain, bike.at, at);
+  if (!out && speed < 0 && !rolls(terrain, at, heading, true)) {
+    at = bike.at;
+    speed = 0;
+  } else if (!out && speed > 0 && !rolls(terrain, at, heading)) {
+    // Along what is in the way, to the side where there is less of it
+    const turn = wayRound(terrain, bike.at, heading, by);
+    at = bike.at;
+    if (turn === null) {
+      // Nowhere to turn: the feet push it back a little, and it is tried again from there
+      const back = along(bike.at, heading, -ON_FOOT * dt);
+      if (pushing && rolls(terrain, back, heading, true)) at = back;
+      speed = 0;
+      way = [];
+    } else {
+      by = turn > 0 ? 1 : -1;
+      dodge = steering.side * by < 0 ? DODGE_BY_HAND : DODGE_SECONDS;
+      heading += clamp(turn, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
+      speed = Math.min(speed, Math.max(0.8, v - dt * 9));
+      const on = along(bike.at, heading, speed * dt);
+      if (rolls(terrain, on, heading)) at = on;
+    }
+  }
+  const front = along(at, heading, FRONT);
+  const rear = along(at, heading, -REAR);
+  const level = (p: Step): number => {
+    const y = grid.heightAt(p.x, p.z);
+    return Number.isNaN(y) ? bike.y : y;
+  };
+  const [yf, yr] = [level(front), level(rear)];
+  const ease = Math.min(1, dt * 10);
+  const slope = lerp(bike.slope, (yf - yr) / (FRONT + REAR), ease);
+  const ground = lerp(yr, yf, REAR / (FRONT + REAR));
+  const y = Math.abs(ground - bike.y) > 1.5 ? ground : lerp(bike.y, ground, Math.min(1, dt * 16));
+  const eased = lerp(bike.bend, speed > 0.05 ? bend : 0, Math.min(1, dt * 6));
+  const next: Bike = {
+    at, heading, y, slope, speed,
+    bend: Math.abs(eased) < 1e-4 ? 0 : eased,
+    lean: lerp(bike.lean, Math.atan((speed * speed * eased) / GRAVITY), Math.min(1, dt * 6)),
+    rolled: bike.rolled + (speed * dt) / WHEEL_RADIUS,
+    crank: bike.crank + (pushing && speed > 0.05 ? (Math.min(speed, 9.5) * dt * Math.PI * 2) / GEAR : 0),
+    stood: lerp(bike.stood, pushing && (steering.run || felt > 0.13) && speed > 1 ? 1 : 0, Math.min(1, dt * 4)),
+    pushing,
+    dodge,
+    round: by,
+    hand,
+  };
+  let { rising } = r;
+  let lift = Math.max(0, r.y - bike.y);
+  if (rising !== null) {
+    const after = rising - PULL * dt;
+    lift += (rising + after) * 0.5 * dt;
+    rising = lift > 0 || after > 0 ? after : null;
+    lift = Math.max(0, lift);
+  }
+  return { ...r, bike: next, way, at, heading, y: y + (rising === null ? 0 : lift), rising, speed: { x: 0, z: 0 } };
+}
+
+/** The longest piece of time anybody is moved by at once: few pictures a second go the same line */
+const STEP = 1 / 30;
+
+/** Everything `dt` seconds on */
+export function stepRover(terrain: Terrain, r: Rover, steering: Steering, view: number, dt: number): Rover {
+  if (r.riding && r.seat < 1) return { ...r, seat: Math.min(1, r.seat + dt / MOUNT_SECONDS) };
+  if (!r.riding && r.seat > 0) return { ...r, seat: Math.max(0, r.seat - dt / MOUNT_SECONDS) };
+  const pieces = Math.max(1, Math.ceil(dt / STEP - 1e-6));
+  let on = r;
+  for (let n = 0; n < pieces; n += 1) {
+    on = r.riding ? stepRiding(terrain, on, steering, dt / pieces) : stepOnFoot(terrain, on, steering, view, dt / pieces);
+  }
+  return on;
+}
+
+/** The same rover in the same motion, as another stage tells it */
+export function shiftRover(r: Rover, shift: Shift): Rover {
+  const { turn, move } = shift;
+  const { bike } = r;
+  return {
+    ...r,
+    at: shiftPlace(shift, r.at),
+    y: r.y + move[1],
+    heading: r.heading + turn,
+    speed: shiftWay(shift, r.speed),
+    way: [],
+    face: null,
+    leap: null,
+    bike: { ...bike, at: shiftPlace(shift, bike.at), y: bike.y + move[1], heading: bike.heading + turn },
+  };
+}

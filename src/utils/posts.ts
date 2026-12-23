@@ -70,6 +70,11 @@ const DATE_LOCALES: Record<Locale, string> = {
   de: "de-DE",
 };
 
+/** Filter for `getCollection("posts", isPublished)`: drafts are for the dev server only */
+export function isPublished(post: { data: { draft: boolean } }): boolean {
+  return import.meta.env.DEV || !post.data.draft;
+}
+
 function stripMarkdownExtension(id: string): string {
   return id.replace(/\.mdx?$/, "");
 }

@@ -40,6 +40,26 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
+
+    <!-- The stored theme before the first paint, and again after every client-side swap: the router
+         replaces the attributes of <html>, and does not run an inline script twice -->
+    <script is:inline>
+      (function () {
+        function applyTheme() {
+          var stored = null;
+          try {
+            stored = localStorage.getItem("theme");
+          } catch (e) {
+            stored = null;
+          }
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var dark = stored === "dark" || (!stored && prefersDark);
+          document.documentElement.classList.toggle("theme-dark", dark);
+        }
+        applyTheme();
+        document.addEventListener("astro:after-swap", applyTheme);
+      })();
+    </script>
     <ViewTransitions />
 
     <!-- Open Graph -->
@@ -69,6 +89,7 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <Letters />
+    <slot name="head" />
   </head>
   <body>
     <!-- Shared wobble filter for HandIcon strokes -->

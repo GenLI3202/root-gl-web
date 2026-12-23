@@ -13,5 +13,7 @@ const { locale } = Astro.params as { locale: Locale };
 ---
 
 <BaseLayout locale={locale}>
+  {/* The first picture waits until the valley's stage is there, or a blank page would come before it */}
+  <link slot="head" rel="expect" href="#valley-stage" blocking="render" />
   <HomePage locale={locale} />
 </BaseLayout>

@@ -71,7 +71,7 @@ gen-web/
 │   │   ├── BaseLayout.astro    # HTML shell, SEO meta, OG tags
 │   │   └── PostLayout.astro    # Blog post wrapper with reading time
 │   ├── pages/
-│   │   ├── index.astro         # Homepage: Hero, Recent Posts, Projects
+│   │   ├── index.astro         # Homepage: the valley (src/world), Hero, Recent Posts, Projects
 │   │   ├── posts/
 │   │   │   ├── index.astro     # Posts list (year-grouped)
 │   │   │   └── [...slug].astro # Post detail
@@ -143,3 +143,9 @@ Post body here.
 | 9 — i18n | ✅ Done | EN/ZH/DE routing, all pages translated |
 
 **Backlog**: Posts filter by tag · OG images · View Transitions · GSAP immersive hobbies upgrade
+
+---
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`). One figure is not: the Losana Buddha of the valley on the home page (`public/world/losana/`, `public/models/world-longmen*.glb`) is under CC BY-NC-SA 4.0, see `public/world/losana/LICENSE.md`. The typefaces are under the SIL Open Font License 1.1, with their licences beside the files.

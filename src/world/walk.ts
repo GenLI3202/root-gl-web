@@ -1,0 +1,532 @@
+/**
+ * Where one can walk in the valley, as pure functions over a grid: no three.js here. The grid is
+ * filled with samples of whatever stands in the scene; a flood from a few starting places then
+ * finds the ground that can be reached on foot, one height to a cell. It is kept in blocks, so
+ * that a piece of the world fetched later can be laid on to it wherever it lies.
+ */
+import type { Vec3 } from "./camera";
+import { lerp } from "./noise";
+
+export interface WalkBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface Step {
+  x: number;
+  z: number;
+}
+
+/** A triangle for the grid, as its three corners */
+export type Triangle = readonly [Vec3, Vec3, Vec3];
+
+/** Sides of a cell, and the height one layer of the grid stands for, in metres */
+export const CELL = 0.3;
+const LAYER = 0.25;
+const LAYERS = 64;
+const WORDS = LAYERS / 32;
+/** Cells along the side of a block, and how far the lattice reaches either way */
+const SIDE = 32;
+const REACH = 1 << 14;
+/** What one steps up or down between two cells */
+const RISE = 0.36;
+/** What stands between these heights over the ground is in the way */
+const SHIN = 0.5;
+const CROWN = 1.8;
+/** Ground this low is under water or at its very edge */
+const DRY = 0.16;
+/** More than this from one cell to the next is a step, which no bike goes up */
+const KERB = 0.17;
+
+/** Whether a place stays shut, whatever stands there */
+export type Closed = (x: number, z: number, y: number) => boolean;
+
+/** Neighbours of a cell: along the axes first, then across */
+const AROUND = [
+  [1, 0, 1],
+  [-1, 0, 1],
+  [0, 1, 1],
+  [0, -1, 1],
+  [1, 1, Math.SQRT2],
+  [1, -1, Math.SQRT2],
+  [-1, 1, Math.SQRT2],
+  [-1, -1, Math.SQRT2],
+] as const;
+
+interface Block {
+  /** Lowest thing seen in each cell: its layers are counted from there */
+  base: Float32Array;
+  /** Layers of each cell in which something is, and in which one could stand */
+  solid: Uint32Array;
+  floor: Uint32Array;
+  /** How high in its layer each floor lies, in 255ths */
+  levels: Uint8Array;
+  /** Height of the ground one walks on, NaN where nobody gets to */
+  ground: Float32Array;
+}
+
+const AREA = SIDE * SIDE;
+const newBlock = (): Block => ({
+  base: new Float32Array(AREA).fill(Infinity),
+  solid: new Uint32Array(AREA * WORDS),
+  floor: new Uint32Array(AREA * WORDS),
+  levels: new Uint8Array(AREA * LAYERS),
+  ground: new Float32Array(AREA).fill(Number.NaN),
+});
+
+/** A cell by its place in the lattice */
+const keyOf = (i: number, j: number): number => (j + REACH) * REACH * 2 + (i + REACH);
+const columnOf = (key: number): number => (key % (REACH * 2)) - REACH;
+const rowOf = (key: number): number => Math.floor(key / (REACH * 2)) - REACH;
+const lattice = (v: number): number => Math.floor(v / CELL);
+const middleOf = (i: number): number => (i + 0.5) * CELL;
+
+export class WalkGrid {
+  private readonly blocks = new Map<number, Block>();
+  private lastKey = Number.NaN;
+  private lastBlock: Block | undefined;
+  /** Position of the cell asked for last within its block */
+  private spot = 0;
+  /** Everything reached so far, for laying on further ground */
+  private reached: number[] = [];
+  private wanted: ((x: number, z: number) => boolean) | undefined;
+  /** Blocks already asked about while ground is taken in */
+  private readonly asked = new Map<number, boolean>();
+
+  private needed(i: number, j: number): boolean {
+    if (!this.wanted) return true;
+    const key = keyOf(i >> 5, j >> 5);
+    let answer = this.asked.get(key);
+    if (answer === undefined) {
+      answer = this.wanted(((i >> 5) + 0.5) * SIDE * CELL, ((j >> 5) + 0.5) * SIDE * CELL);
+      this.asked.set(key, answer);
+    }
+    return answer;
+  }
+
+  private block(i: number, j: number, make = false): Block | undefined {
+    const bi = i >> 5;
+    const bj = j >> 5;
+    this.spot = (j - bj * SIDE) * SIDE + (i - bi * SIDE);
+    const key = keyOf(bi, bj);
+    if (key === this.lastKey && (this.lastBlock || !make)) return this.lastBlock;
+    let block = this.blocks.get(key);
+    if (!block && make) {
+      block = newBlock();
+      this.blocks.set(key, block);
+    }
+    this.lastKey = key;
+    this.lastBlock = block;
+    return block;
+  }
+
+  /**
+   * Take in the triangles that lie within `bounds`. They are gone through twice: first for the
+   * lowest thing in every cell, then for what lies above it. `wanted` says of the middle of a
+   * block whether its ground is needed at all. Call `flood` or `spread` afterwards.
+   */
+  *take(
+    triangles: () => Iterable<Triangle>,
+    bounds: WalkBounds,
+    wanted?: (x: number, z: number) => boolean
+  ): Generator<void> {
+    this.wanted = wanted;
+    this.asked.clear();
+    for (const pass of [0, 1] as const) {
+      let since = 0;
+      for (const [a, b, c] of triangles()) {
+        this.sample(a, b, c, bounds, pass);
+        since += 1;
+        if (since % 80 === 0) yield;
+      }
+    }
+  }
+
+  /** The same without giving way, for a handful of triangles */
+  add(triangles: readonly Triangle[], bounds: WalkBounds = EVERYWHERE): void {
+    for (const _ of this.take(() => triangles, bounds)) void _;
+  }
+
+  /** One triangle, sampled finely enough to leave no gap between cells */
+  private sample(a: Vec3, b: Vec3, c: Vec3, bounds: WalkBounds, pass: 0 | 1): void {
+    const { minX, maxX, minZ, maxZ } = bounds;
+    if (Math.max(a[0], b[0], c[0]) < minX || Math.min(a[0], b[0], c[0]) > maxX) return;
+    if (Math.max(a[2], b[2], c[2]) < minZ || Math.min(a[2], b[2], c[2]) > maxZ) return;
+    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const ny = uz * vx - ux * vz;
+    const size = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx);
+    if (size === 0) return;
+    // Drawn from both sides: what counts is how level it lies, not which way it was wound
+    const level = Math.abs(ny) / size > 0.72;
+    const longest = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
+    const steps = Math.ceil(longest / (CELL * 0.6));
+    for (let n = 0; n <= steps; n += 1) {
+      const s = n / steps;
+      for (let m = 0; m <= steps - n; m += 1) {
+        const t = m / steps;
+        const x = a[0] + ux * s + vx * t;
+        const z = a[2] + uz * s + vz * t;
+        if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+        this.mark(x, a[1] + uy * s + vy * t, z, level, pass);
+      }
+    }
+  }
+
+  private mark(x: number, y: number, z: number, level: boolean, pass: 0 | 1): void {
+    if (!this.needed(lattice(x), lattice(z))) return;
+    const block = this.block(lattice(x), lattice(z), true);
+    if (!block) return;
+    const { spot } = this;
+    if (pass === 0) {
+      if (y < block.base[spot]) {
+        // Once layers are counted from a base it stays: later ground meets it at the seam only
+        const counted = block.solid[spot * WORDS] !== 0 || block.solid[spot * WORDS + 1] !== 0;
+        if (!counted) block.base[spot] = y;
+      }
+      return;
+    }
+    const layer = Math.floor((y - block.base[spot]) / LAYER + 1e-4);
+    if (layer < 0 || layer >= LAYERS) return;
+    const word = spot * WORDS + (layer >> 5);
+    const bit = 1 << (layer & 31);
+    block.solid[word] |= bit;
+    if (!level) return;
+    const at = spot * LAYERS + layer;
+    const high = Math.round(Math.min(1, Math.max(0, (y - block.base[spot]) / LAYER - layer)) * 255);
+    if (!(block.floor[word] & bit) || high > block.levels[at]) block.levels[at] = high;
+    block.floor[word] |= bit;
+  }
+
+  /** Whether anything lies between two heights in a cell */
+  private filled(i: number, j: number, low: number, high: number): boolean {
+    const block = this.block(i, j);
+    if (!block) return false;
+    const { spot } = this;
+    const base = block.base[spot];
+    const from = Math.max(0, Math.ceil((low - base) / LAYER));
+    const to = Math.min(LAYERS - 1, Math.floor((high - base) / LAYER));
+    for (let layer = from; layer <= to; layer += 1) {
+      if (block.solid[spot * WORDS + (layer >> 5)] & (1 << (layer & 31))) return true;
+    }
+    return false;
+  }
+
+  /** Whether anything stands in the way of someone whose feet are at this height */
+  private blocked(i: number, j: number, feet: number): boolean {
+    return this.filled(i, j, feet + SHIN, feet + CROWN);
+  }
+
+  /** The floor of a cell one gets to from a neighbour at `from`, NaN if there is none */
+  private floorNear(i: number, j: number, from: number): number {
+    const block = this.block(i, j);
+    if (!block) return Number.NaN;
+    const { spot } = this;
+    const base = block.base[spot];
+    const low = Math.max(0, Math.floor((from - RISE - base) / LAYER));
+    const high = Math.min(LAYERS - 1, Math.floor((from + RISE - base) / LAYER));
+    for (let layer = high; layer >= low; layer -= 1) {
+      if (!(block.floor[spot * WORDS + (layer >> 5)] & (1 << (layer & 31)))) continue;
+      const y = base + (layer + block.levels[spot * LAYERS + layer] / 255) * LAYER;
+      if (Math.abs(y - from) <= RISE) return y;
+    }
+    return Number.NaN;
+  }
+
+  private groundOf(i: number, j: number): number {
+    const block = this.block(i, j);
+    return block ? block.ground[this.spot] : Number.NaN;
+  }
+
+  /**
+   * Find all the ground that can be reached on foot from `starts`. `closed` keeps places shut
+   * whatever stands there. Returns how many cells were reached.
+   */
+  flood(starts: readonly Vec3[], closed: Closed): number {
+    for (const _ of this.flooding(starts, closed)) void _;
+    return this.reached.length;
+  }
+
+  /** Go on from the ground reached so far: for ground that was taken in after the flood */
+  spread(closed: Closed): number {
+    for (const _ of this.spreading(closed)) void _;
+    return this.reached.length;
+  }
+
+  /** The flood in small runs, for giving way to the page between them */
+  *flooding(starts: readonly Vec3[], closed: Closed): Generator<void> {
+    for (const block of this.blocks.values()) block.ground.fill(Number.NaN);
+    this.reached = [];
+    for (const [x, y, z] of starts) this.reach(lattice(x), lattice(z), y, closed, this.reached);
+    yield* this.spreading(closed);
+  }
+
+  *spreading(closed: Closed): Generator<void> {
+    const queue = this.reached;
+    for (let head = 0; head < queue.length; head += 1) {
+      if (head % 250 === 249) yield;
+      const i = columnOf(queue[head]);
+      const j = rowOf(queue[head]);
+      const y = this.groundOf(i, j);
+      for (let k = 0; k < 4; k += 1) this.reach(i + AROUND[k][0], j + AROUND[k][1], y, closed, queue);
+    }
+  }
+
+  private reach(
+    i: number,
+    j: number,
+    from: number,
+    closed: Closed,
+    queue: number[]
+  ): void {
+    if (!Number.isNaN(this.groundOf(i, j))) return;
+    const y = this.floorNear(i, j, from);
+    if (Number.isNaN(y) || y < DRY || this.blocked(i, j, y)) return;
+    if (closed(middleOf(i), middleOf(j), y)) return;
+    // Room for the shoulders: nothing in the way in the cells beside this one either, seen from
+    // their own floor where they have one, so that steps and slopes are no obstacle. A cell beside
+    // which it falls away is the very rim of a deck: nobody stands on that
+    for (let k = 0; k < 4; k += 1) {
+      const ni = i + AROUND[k][0];
+      const nj = j + AROUND[k][1];
+      if (!this.block(ni, nj)) return;
+      const floor = this.floorNear(ni, nj, y);
+      if (Number.isNaN(floor) || this.blocked(ni, nj, Math.max(y, floor))) return;
+    }
+    const block = this.block(i, j);
+    if (!block) return;
+    block.ground[this.spot] = y;
+    queue.push(keyOf(i, j));
+  }
+
+  canStand(x: number, z: number): boolean {
+    return !Number.isNaN(this.groundOf(lattice(x), lattice(z)));
+  }
+
+  /** Whether a bike can roll here: one can stand, and there is no step to the cells beside it */
+  canRoll(x: number, z: number): boolean {
+    const i = lattice(x);
+    const j = lattice(z);
+    const y = this.groundOf(i, j);
+    if (Number.isNaN(y)) return false;
+    for (let k = 0; k < 4; k += 1) {
+      const beside = this.groundOf(i + AROUND[k][0], j + AROUND[k][1]);
+      if (!Number.isNaN(beside) && Math.abs(beside - y) > KERB) return false;
+    }
+    return true;
+  }
+
+  /** Whether something solid is at this very place; the ground itself counts */
+  solidAt(x: number, y: number, z: number): boolean {
+    const block = this.block(lattice(x), lattice(z));
+    if (!block) return false;
+    const { spot } = this;
+    const layer = Math.floor((y - block.base[spot]) / LAYER);
+    if (layer < 0 || layer >= LAYERS) return false;
+    return (block.solid[spot * WORDS + (layer >> 5)] & (1 << (layer & 31))) !== 0;
+  }
+
+  /** Height of the ground at a place one can stand, smooth from cell to cell; NaN elsewhere */
+  heightAt(x: number, z: number): number {
+    const own = this.groundOf(lattice(x), lattice(z));
+    if (Number.isNaN(own)) return Number.NaN;
+    const fx = x / CELL - 0.5;
+    const fz = z / CELL - 0.5;
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const at = (ci: number, cj: number): number => {
+      const y = this.groundOf(ci, cj);
+      return Number.isNaN(y) ? own : y;
+    };
+    return lerp(lerp(at(i, j), at(i + 1, j), fx - i), lerp(at(i, j + 1), at(i + 1, j + 1), fx - i), fz - j);
+  }
+
+  /** The nearest place one can stand within `reach` metres, or null */
+  nearest(x: number, z: number, reach = 12): Step | null {
+    if (this.canStand(x, z)) return { x, z };
+    const span = Math.ceil(reach / CELL);
+    const ci = lattice(x);
+    const cj = lattice(z);
+    let best: Step | null = null;
+    let bestAway = reach * reach;
+    for (let j = cj - span; j <= cj + span; j += 1) {
+      for (let i = ci - span; i <= ci + span; i += 1) {
+        if (Number.isNaN(this.groundOf(i, j))) continue;
+        const away = (middleOf(i) - x) ** 2 + (middleOf(j) - z) ** 2;
+        if (away >= bestAway) continue;
+        bestAway = away;
+        best = { x: middleOf(i), z: middleOf(j) };
+      }
+    }
+    return best;
+  }
+
+  /** One step from a place, sliding along what is in the way */
+  move(from: Step, dx: number, dz: number, open = (x: number, z: number): boolean => this.canStand(x, z)): Step {
+    const parts = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (CELL * 0.5)));
+    let { x, z } = from;
+    for (let n = 0; n < parts; n += 1) {
+      const nx = x + dx / parts;
+      const nz = z + dz / parts;
+      if (open(nx, nz)) {
+        x = nx;
+        z = nz;
+      } else if (open(nx, z)) {
+        x = nx;
+      } else if (open(x, nz)) {
+        z = nz;
+      } else {
+        break;
+      }
+    }
+    return { x, z };
+  }
+
+  /** Whether the straight way between two places can be walked */
+  clear(from: Step, to: Step): boolean {
+    const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (CELL * 0.4));
+    for (let n = 1; n <= steps; n += 1) {
+      const t = n / steps;
+      if (!this.canStand(lerp(from.x, to.x, t), lerp(from.z, to.z, t))) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Where a leap from `from` along (dx, dz) comes down behind something low, a fence or a stone:
+   * the first place to stand beyond it, if it is no higher than `over` and no more than `far`
+   * metres off. Null where nothing is in the way, or too much.
+   */
+  beyond(from: Step, dx: number, dz: number, over: number, far: number): Step | null {
+    const size = Math.hypot(dx, dz);
+    const ground = this.heightAt(from.x, from.z);
+    if (size === 0 || Number.isNaN(ground)) return null;
+    let met = false;
+    for (let along = CELL * 0.5; along <= far; along += CELL * 0.5) {
+      const x = from.x + (dx / size) * along;
+      const z = from.z + (dz / size) * along;
+      if (this.canStand(x, z)) {
+        if (met) return Math.abs(this.heightAt(x, z) - ground) < over ? { x, z } : null;
+        continue;
+      }
+      met = true;
+      if (this.filled(lattice(x), lattice(z), ground + over, ground + over + CROWN)) return null;
+    }
+    return null;
+  }
+
+  /** The way on foot from one place to another, as few straight stretches; null if there is none */
+  path(from: Step, to: Step, most = 60_000): Step[] | null {
+    if (!this.canStand(from.x, from.z) || !this.canStand(to.x, to.z)) return null;
+    if (this.clear(from, to)) return [to];
+    const start = keyOf(lattice(from.x), lattice(from.z));
+    const goal = keyOf(lattice(to.x), lattice(to.z));
+    const [gi, gj] = [columnOf(goal), rowOf(goal)];
+    const left = (i: number, j: number): number => Math.hypot(i - gi, j - gj);
+    const cost = new Map<number, number>([[start, 0]]);
+    const before = new Map<number, number>();
+    const done = new Set<number>();
+    const heap = new Heap();
+    heap.push(left(columnOf(start), rowOf(start)), start);
+    for (let cell = heap.pop(); cell !== undefined && cell !== goal; cell = heap.pop()) {
+      if (done.has(cell)) continue;
+      done.add(cell);
+      if (done.size > most) return null;
+      const i = columnOf(cell);
+      const j = rowOf(cell);
+      const so = cost.get(cell) ?? 0;
+      for (const [di, dj, length] of AROUND) {
+        if (Number.isNaN(this.groundOf(i + di, j + dj))) continue;
+        // Not across the corner of something
+        if (di !== 0 && dj !== 0) {
+          if (Number.isNaN(this.groundOf(i + di, j)) || Number.isNaN(this.groundOf(i, j + dj))) continue;
+        }
+        const next = keyOf(i + di, j + dj);
+        if (so + length >= (cost.get(next) ?? Infinity)) continue;
+        cost.set(next, so + length);
+        before.set(next, cell);
+        heap.push(so + length + left(i + di, j + dj), next);
+      }
+    }
+    if (!before.has(goal)) return null;
+    const way: Step[] = [to];
+    for (let cell = before.get(goal); cell !== undefined && cell !== start; cell = before.get(cell)) {
+      way.push({ x: middleOf(columnOf(cell)), z: middleOf(rowOf(cell)) });
+    }
+    return this.tighten(from, way.reverse());
+  }
+
+  /** Pull the string tight: from each corner straight on to the farthest place in plain reach */
+  private tighten(from: Step, way: readonly Step[]): Step[] {
+    const out: Step[] = [];
+    let here = from;
+    for (let at = 0; at < way.length; ) {
+      let far = at;
+      for (let n = Math.min(way.length - 1, at + 60); n > at; n -= 1) {
+        if (this.clear(here, way[n])) {
+          far = n;
+          break;
+        }
+      }
+      here = way[far];
+      out.push(here);
+      at = far + 1;
+    }
+    return out;
+  }
+
+  /**
+   * Where a look from `origin` meets the ground one can walk on, as the nearest place to stand;
+   * `heightOf` is the bare ground elsewhere, which hides what lies behind it
+   */
+  lookedAt(origin: Vec3, direction: Vec3, heightOf: (x: number, z: number) => number, far = 90): Step | null {
+    for (let along = 0.6; along < far; along += 0.12 + along * 0.004) {
+      const x = origin[0] + direction[0] * along;
+      const y = origin[1] + direction[1] * along;
+      const z = origin[2] + direction[2] * along;
+      const own = this.heightAt(x, z);
+      if (y > (Number.isNaN(own) ? heightOf(x, z) : own)) continue;
+      return this.nearest(x, z, 2.4);
+    }
+    return null;
+  }
+}
+
+const EVERYWHERE: WalkBounds = { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity };
+
+/** Cells in the order of what they promise to cost */
+class Heap {
+  private readonly items: [number, number][] = [];
+
+  push(key: number, cell: number): void {
+    const { items } = this;
+    let at = items.push([key, cell]) - 1;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (items[up][0] <= items[at][0]) break;
+      [items[up], items[at]] = [items[at], items[up]];
+      at = up;
+    }
+  }
+
+  pop(): number | undefined {
+    const { items } = this;
+    if (items.length === 0) return undefined;
+    const top = items[0][1];
+    const last = items.pop();
+    if (last && items.length > 0) {
+      items[0] = last;
+      for (let at = 0; ; ) {
+        const kid = at * 2 + 1;
+        if (kid >= items.length) break;
+        const low = kid + 1 < items.length && items[kid + 1][0] < items[kid][0] ? kid + 1 : kid;
+        if (items[at][0] <= items[low][0]) break;
+        [items[low], items[at]] = [items[at], items[low]];
+        at = low;
+      }
+    }
+    return top;
+  }
+}

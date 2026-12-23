@@ -1,0 +1,4 @@
+{
+  "note": "Nothing in the valley comes from a library of models or textures. The form of the Losana (losana/*.webp, models/world-longmen*.glb) was read from photographs with Microsoft's MoGe-3 and is under its terms, CC BY-NC-SA 4.0: see losana/LICENSE.md. The sheets in drawn/ are painted partly with the open image model Ming-Image (MIT), partly in code. Everything else is drawn by code in src/world.",
+  "assets": []
+}
