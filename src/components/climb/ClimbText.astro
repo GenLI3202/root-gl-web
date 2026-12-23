@@ -1,0 +1,41 @@
+---
+import { ORIGINS, textParts } from "@/data/climb/text";
+import type { ClimbText } from "@/data/climb/types";
+
+/**
+ * Climbing-course text in the room's three languages. Everything is in the page; the language
+ * (data-train-lang) on <html> decides what shows. A mark such as `{model}` in the text becomes a
+ * small label that says where the sentence comes from.
+ */
+interface Props {
+  text: ClimbText;
+}
+
+const { text } = Astro.props;
+const LANGS = [
+  ["zh", "zh-CN"],
+  ["en", "en"],
+  ["de", "de"],
+] as const;
+---
+
+{
+  LANGS.map(([key, lang]) => (
+    <span data-l={key} lang={lang}>{textParts(text[key]).map((p) => typeof p === "string" ? p : <small class="origin" title={ORIGINS[p.origin].means[key]}>{ORIGINS[p.origin].label[key]}</small>)}</span>
+  ))
+}
+
+<style>
+  .origin {
+    display: inline-block;
+    margin-left: 0.35em;
+    padding: 0 0.4em;
+    border: 1.5px dashed currentColor;
+    border-radius: 6px;
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+</style>

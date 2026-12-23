@@ -1,0 +1,643 @@
+---
+import ClimbPage from "@/components/climb/ClimbPage.astro";
+import ClimbPlayer from "@/components/climb/ClimbPlayer.astro";
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { CLIMB_IDS, CLIMB_LESSONS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
+import { CLIMB_REFS } from "@/data/climb/refs";
+import { ORIGINS, t } from "@/data/climb/text";
+import type { ClimbLesson } from "@/data/climb/types";
+import { ALL_SESSIONS } from "@/data/training-sessions";
+
+/**
+ * One lesson of the climbing course. A beginner's question and its one-sentence answer, then the
+ * animation; beside it the steps, which run with it (a tap repeats one). Under them what to remember,
+ * the mistakes (most can be watched), how to practise and what it takes to go on. The tick at the
+ * end is kept in this browser.
+ */
+export function getStaticPaths() {
+  return CLIMB_LESSONS.map((lesson, i) => ({ params: { lesson: lesson.id }, props: { lesson, i } }));
+}
+
+interface Props {
+  lesson: ClimbLesson;
+  i: number;
+}
+
+const { lesson, i } = Astro.props;
+const level = CLIMB_LEVELS.find((l) => l.id === lesson.level)!;
+const prev = CLIMB_LESSONS[i - 1];
+const next = CLIMB_LESSONS[i + 1];
+const wrongs = lesson.parts.flatMap((p) => p.mistakes.map((m) => ({ scene: p.scene, m })));
+const refs = lesson.src.map((id) => {
+  const ref = CLIMB_REFS[id];
+  if (!ref) throw new Error(`${lesson.id}: no source ${id} in refs.ts`);
+  return ref;
+});
+const strength = (lesson.strength ?? []).map((id) => {
+  const session = ALL_SESSIONS.find((s) => s.id === id);
+  if (!session) throw new Error(`${lesson.id}: no session ${id}`);
+  return session;
+});
+const title = {
+  zh: `${lesson.title.zh} · 攀岩入门`,
+  en: `${lesson.title.en} · Climbing basics`,
+  de: `${lesson.title.de} · Klettern lernen`,
+};
+---
+
+<ClimbPage title={title} back={{ href: "/training/climb/", text: t("攀岩课", "Climbing course", "Kletterkurs") }}>
+  <main class="lesson" data-lesson={lesson.id} data-ids={CLIMB_IDS.join(" ")}>
+    <header>
+      <p class="level"><ClimbText text={level.name} /></p>
+      <h1><ClimbText text={lesson.title} /></h1>
+      <p class="ask"><ClimbText text={lesson.ask} /></p>
+      <p class="lead"><ClimbText text={lesson.lead} /></p>
+    </header>
+
+    <div class="top">
+      <ClimbPlayer lesson={lesson} />
+      <section aria-labelledby="steps-h">
+        <h2 id="steps-h"><ClimbText text={t("一步一步", "Step by step", "Schritt für Schritt")} /></h2>
+        {
+          lesson.parts.map((p, k) => (
+            <div data-part={p.scene} hidden={k > 0}>
+              {p.name && <h3 class="part-name"><ClimbText text={p.name} /></h3>}
+              <ol class="steps">
+                {p.steps.map((s, n) => (
+                  <li>
+                    <button type="button" class="step" data-beat={s.id} data-scene-of={p.scene} aria-pressed="false">
+                      <span class="n" aria-hidden="true">{n + 1}</span>
+                      <span class="step-body">
+                        <strong><ClimbText text={s.name} /></strong>
+                        <span><ClimbText text={s.text} /></span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))
+        }
+        <p class="tip">
+          <ClimbText
+            text={t(
+              "点一步，只重复这一步；再点一下，从头连着看。",
+              "Tap a step to repeat just that one; tap again to watch it all.",
+              "Tippe auf einen Schritt, um nur ihn zu wiederholen; noch einmal für den ganzen Ablauf.",
+            )}
+          />
+        </p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="points-h">
+      <h2 id="points-h"><ClimbText text={t("记住这几条", "Remember", "Merk dir")} /></h2>
+      <ul class="dots">{lesson.points.map((p) => <li><ClimbText text={p} /></li>)}</ul>
+    </section>
+
+    <section aria-labelledby="wrong-h">
+      <h2 id="wrong-h"><ClimbText text={t("常见错误", "Common mistakes", "Häufige Fehler")} /></h2>
+      <div class="mistakes">
+        {
+          wrongs.map(({ scene, m }) => (
+            <article class="card mistake">
+              <h3><ClimbText text={m.name} /></h3>
+              <p><ClimbText text={m.look} /></p>
+              <p class="fix"><b><ClimbText text={t("改法", "Fix", "So geht’s")} /></b> <ClimbText text={m.fix} /></p>
+              {m.id && (
+                <button type="button" class="see" data-see={m.id} data-scene-of={scene} aria-pressed="false">
+                  <ClimbText text={t("看错的样子", "Watch the mistake", "Fehler ansehen")} />
+                </button>
+              )}
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <div class="pair">
+      <section class="card" aria-labelledby="drill-h">
+        <h2 id="drill-h"><ClimbText text={t("怎么练", "How to practise", "So übst du")} /></h2>
+        <ol class="plain">{lesson.drill.map((d) => <li><ClimbText text={d} /></li>)}</ol>
+        {
+          strength.map((session) => (
+            <a class="strength" href={session.href}>
+              <ClimbText text={t("配套力量课：", "Strength session: ", "Passendes Krafttraining: ")} />
+              <strong><ClimbText text={session.name} /></strong> →
+            </a>
+          ))
+        }
+      </section>
+      <section class="card" aria-labelledby="safe-h">
+        <h2 id="safe-h"><ClimbText text={t("注意安全", "Stay safe", "Sicherheit")} /></h2>
+        <ul class="dots warm">{lesson.safety.map((s) => <li><ClimbText text={s} /></li>)}</ul>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="pass-h">
+      <h2 id="pass-h"><ClimbText text={t("做到这些，就去下一课", "Ready for the next lesson when", "Bereit für die nächste Lektion, wenn")} /></h2>
+      <ul class="dots open">{lesson.pass.map((p) => <li><ClimbText text={p} /></li>)}</ul>
+      <button type="button" class="done" data-done aria-pressed="false">
+        <span data-off><ClimbText text={t("我做到了", "I can do this", "Das kann ich")} /></span>
+        <span data-on><ClimbText text={t("✓ 已经做到，点一下取消", "✓ Done. Tap to undo", "✓ Geschafft. Tippen zum Zurücknehmen")} /></span>
+      </button>
+    </section>
+
+    {
+      (prev || next) && (
+        <nav class="around" aria-label="Lessons">
+          {prev && <a href={lessonHref(prev.id)}>← <ClimbText text={prev.title} /></a>}
+          {next && <a class="next" href={lessonHref(next.id)}><ClimbText text={next.title} /> →</a>}
+        </nav>
+      )
+    }
+
+    <details class="src">
+      <summary><ClimbText text={t("数字从哪来", "Where the numbers come from", "Woher die Zahlen kommen")} /></summary>
+      <dl>
+        {
+          Object.values(ORIGINS).map((o) => (
+            <div>
+              <dt><ClimbText text={o.label} /></dt>
+              <dd><ClimbText text={o.means} /></dd>
+            </div>
+          ))
+        }
+      </dl>
+      <ul>
+        {refs.map((r) => <li><a href={r.url} target="_blank" rel="noopener">{r.text}</a></li>)}
+      </ul>
+    </details>
+    <p class="coach">
+      <ClimbText
+        text={t(
+          "这套课不能代替岩馆的入场安全讲解。第一次去，先听讲解。",
+          "This course does not replace your gym’s safety introduction. Take that first.",
+          "Dieser Kurs ersetzt nicht die Sicherheitseinweisung in der Halle. Mach die zuerst.",
+        )}
+      />
+    </p>
+  </main>
+</ClimbPage>
+
+<script>
+  import { readProgress, writeProgress, type ClimbProgress } from "@/data/climb/progress";
+  import { toggleDone } from "@/data/snow/progress";
+
+  const page = document.querySelector<HTMLElement>("[data-lesson]");
+  const player = page?.querySelector<HTMLElement>("[data-climb]");
+  const id = page?.dataset.lesson ?? "";
+  /* the names only: the texts of the whole course stay out of the script */
+  const ids = page?.dataset.ids?.split(" ") ?? [];
+  const steps = [...(page?.querySelectorAll<HTMLButtonElement>("[data-beat]") ?? [])];
+  const sees = [...(page?.querySelectorAll<HTMLButtonElement>("[data-see]") ?? [])];
+  interface Shown {
+    id: string | null;
+    scene: string;
+  }
+  /* `near`: the picture and its guide come onto the screen when they are not, as from the list far below on a phone */
+  const show = (detail: { scene?: string; beat?: string | null; mistake?: string | null; near?: boolean }): void => {
+    player?.dispatchEvent(new CustomEvent("climb-show", { detail }));
+  };
+  const press = (list: HTMLButtonElement[], on: (b: HTMLButtonElement) => boolean): void =>
+    list.forEach((b) => b.setAttribute("aria-pressed", String(on(b))));
+
+  /* a lesson with two animations shows the steps of the one on screen */
+  player?.addEventListener("climb-scene", (e) => {
+    const { scene } = (e as CustomEvent<Shown>).detail;
+    page?.querySelectorAll<HTMLElement>("[data-part]").forEach((p) => (p.hidden = p.dataset.part !== scene));
+  });
+  player?.addEventListener("climb-hold", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    press(steps, (s) => s.dataset.beat === now.id && s.dataset.sceneOf === now.scene);
+  });
+  /* the steps run with the animation; a tap repeats one of them */
+  player?.addEventListener("climb-beat", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    steps.forEach((s) => s.classList.toggle("now", s.dataset.beat === now.id && s.dataset.sceneOf === now.scene));
+  });
+  /* the player may have said its first step before this page listened */
+  show({});
+  steps.forEach((s) =>
+    s.addEventListener("click", () => {
+      const on = s.getAttribute("aria-pressed") !== "true";
+      show({ beat: on ? (s.dataset.beat ?? null) : null, near: true });
+    }),
+  );
+  player?.addEventListener("climb-mistake", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    press(sees, (b) => b.dataset.see === now.id && b.dataset.sceneOf === now.scene);
+  });
+  sees.forEach((b) =>
+    b.addEventListener("click", () => {
+      show({ scene: b.dataset.sceneOf, mistake: b.getAttribute("aria-pressed") === "true" ? null : (b.dataset.see ?? null), near: true });
+    }),
+  );
+
+  /* the tick at the end */
+  const done = page?.querySelector<HTMLButtonElement>("[data-done]");
+  let progress: ClimbProgress = { ...readProgress(ids), last: id };
+  writeProgress(progress);
+  const paint = (): void => done?.setAttribute("aria-pressed", String(progress.done.includes(id)));
+  done?.addEventListener("click", () => {
+    progress = toggleDone({ ...readProgress(ids), last: id }, id, !progress.done.includes(id));
+    writeProgress(progress);
+    paint();
+  });
+  paint();
+</script>
+
+<style>
+  .lesson {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.4rem max(16px, env(safe-area-inset-right, 0px)) 2.5rem max(16px, env(safe-area-inset-left, 0px));
+    color: var(--climb-ink);
+    overflow-wrap: break-word;
+  }
+
+  .lesson > :global(*),
+  .top > :global(*) {
+    min-width: 0;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+
+  h2 {
+    margin: 0 0 0.7rem;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    line-height: 1.3;
+  }
+
+  .lesson .level {
+    margin: 0 0 0.2rem;
+    color: var(--climb-warm-ink);
+    font-weight: 800;
+  }
+
+  /* the question, said out loud */
+  .ask {
+    position: relative;
+    display: table;
+    max-width: 38rem;
+    margin: 0.7rem 0 0;
+    padding: 0.55rem 1rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 18px 18px 18px 5px;
+    background: var(--climb-card);
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  .lead {
+    max-width: 38rem;
+    margin: 0.7rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .top {
+    display: grid;
+    gap: 1.4rem;
+  }
+
+  ol,
+  ul,
+  dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .part-name {
+    margin-bottom: 0.6rem;
+  }
+
+  .steps {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 3px solid transparent;
+    border-radius: 18px;
+    background: var(--climb-card);
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .step:hover {
+    border-color: var(--climb-soft);
+  }
+
+  .step.now {
+    border-color: var(--climb-line);
+  }
+
+  .step .n {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--climb-soft);
+    font-weight: 900;
+  }
+
+  .step.now .n,
+  .step[aria-pressed="true"] .n {
+    background: var(--climb-warm);
+    color: #1b1330;
+  }
+
+  .step[aria-pressed="true"] {
+    border-color: var(--climb-warm);
+  }
+
+  .step-body {
+    display: grid;
+  }
+
+  .step-body strong {
+    font-weight: 900;
+  }
+
+  .lesson .tip,
+  .lesson .coach {
+    margin: 0.6rem 0 0;
+    color: var(--climb-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .lesson .coach {
+    margin: 0;
+  }
+
+  .card {
+    padding: 1.1rem 1.2rem 1.2rem;
+    border-radius: 22px;
+    background: var(--climb-card);
+  }
+
+  .dots,
+  .plain {
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .dots li {
+    position: relative;
+    padding-left: 1.5rem;
+  }
+
+  /* a small bolt, as in the wall */
+  .dots li::before {
+    content: "";
+    position: absolute;
+    left: 0.1rem;
+    top: 0.5em;
+    width: 0.75rem;
+    height: 0.75rem;
+    box-sizing: border-box;
+    border: 2.5px solid var(--climb-line);
+    border-radius: 50%;
+    background: var(--climb-mark);
+  }
+
+  .dots.warm li::before {
+    background: var(--climb-warm);
+  }
+
+  .dots.open li::before {
+    border-radius: 3px;
+    background: none;
+  }
+
+  .plain {
+    counter-reset: n;
+  }
+
+  .plain li {
+    position: relative;
+    padding-left: 1.9rem;
+    counter-increment: n;
+  }
+
+  .plain li::before {
+    content: counter(n);
+    position: absolute;
+    left: 0;
+    font-weight: 900;
+    color: var(--climb-warm-ink);
+  }
+
+  .strength {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.35rem;
+    min-height: 48px;
+    margin-top: 0.7rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .strength strong {
+    font-weight: 900;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .strength:hover {
+    color: var(--climb-warm-ink);
+  }
+
+  .mistakes,
+  .pair {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .mistake {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+  }
+
+  .mistake p {
+    margin: 0;
+  }
+
+  .fix b {
+    color: var(--climb-warm-ink);
+  }
+
+  .see,
+  .done {
+    justify-self: start;
+    min-height: 48px;
+    padding: 0.4rem 1.1rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 16px;
+    background: var(--climb-soft);
+    color: var(--climb-ink);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .see:hover,
+  .around a:hover {
+    background: var(--climb-paper);
+  }
+
+  .see[aria-pressed="true"] {
+    background: #c81f43;
+    color: #fff;
+  }
+
+  .done {
+    width: 100%;
+    min-height: 58px;
+    margin-top: 1rem;
+    background: var(--climb-warm);
+    color: #1b1330;
+    font-size: 1.1rem;
+  }
+
+  .done:hover {
+    filter: brightness(1.05);
+  }
+
+  .see:active,
+  .done:active {
+    transform: translateY(2px);
+  }
+
+  .done[aria-pressed="true"] {
+    background: var(--climb-soft);
+    color: var(--climb-ink);
+  }
+
+  .done[aria-pressed="true"] [data-off],
+  .done:not([aria-pressed="true"]) [data-on] {
+    display: none;
+  }
+
+  .around {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.7rem;
+  }
+
+  .around a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 52px;
+    padding: 0.4rem 1.1rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 16px;
+    background: var(--climb-card);
+    color: var(--climb-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .around .next {
+    margin-left: auto;
+  }
+
+  .src summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .src dl div {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0.25rem 0;
+    font-size: 0.95rem;
+  }
+
+  .src dt {
+    flex: none;
+    font-weight: 900;
+  }
+
+  .src dd {
+    margin: 0;
+  }
+
+  .src ul {
+    margin-top: 0.8rem;
+  }
+
+  .src li {
+    margin: 0.35rem 0;
+    font-size: 0.9rem;
+  }
+
+  .src a {
+    color: inherit;
+  }
+
+  @media (min-width: 720px) {
+    .mistakes,
+    .pair {
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .done {
+      width: auto;
+    }
+  }
+
+  @media (min-width: 980px) {
+    .top {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    /* the steps stand beside the picture: the guide under it would say them twice */
+    .top :global(.cl-guide) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,134 @@
+---
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { CLIMB_DRAFTS, CLIMB_LEVELS } from "@/data/climb/course";
+import { t } from "@/data/climb/text";
+
+/**
+ * The parts of the course as a short list that opens from the name of the part one is in, for
+ * whoever knows where they want to go; the snow school has the same (SnowJump.astro). A part leads
+ * to its first lesson that is not ticked yet; the addresses are the lessons' own (`#feet-hips`), so
+ * it works the same on the flat card and on the wall.
+ */
+const levels = CLIMB_LEVELS.map((level) => ({
+  name: level.name,
+  ids: CLIMB_DRAFTS.filter((l) => l.level === level.id).map((l) => l.id),
+}));
+---
+
+<nav class="jump" id="jump" data-jump hidden aria-labelledby="jump-h">
+  <p id="jump-h"><ClimbText text={t("去哪一段", "Go to", "Wohin?")} /></p>
+  <ul>
+    <li><a href="#foot"><ClimbText text={t("墙脚", "Foot of the wall", "Wandfuß")} /></a></li>
+    {
+      levels.map(({ name, ids }) => (
+        <li>
+          <a href={`#${ids[0]}`} data-ids={ids.join(" ")}>
+            <ClimbText text={name} />
+            <span class="count" data-level={ids.join(" ")}>
+              <span data-n>0</span>/{ids.length}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+    <li><a href="#top"><ClimbText text={t("墙顶，拉伸", "The top, stretching", "Oben, Dehnen")} /></a></li>
+  </ul>
+</nav>
+
+<script>
+  import { CLIMB_IDS } from "@/data/climb/course";
+  import { readProgress } from "@/data/climb/progress";
+
+  const list = document.querySelector<HTMLElement>("[data-jump]");
+  const openers = [...document.querySelectorAll<HTMLButtonElement>("[data-jump-open]")];
+  let from: HTMLButtonElement | null = null;
+
+  function show(opener: HTMLButtonElement | null): void {
+    if (!list) return;
+    list.hidden = !opener;
+    openers.forEach((b) => b.setAttribute("aria-expanded", String(b === opener)));
+    if (!opener) return;
+    from = opener;
+    const { done } = readProgress(CLIMB_IDS);
+    list.querySelectorAll<HTMLAnchorElement>("[data-ids]").forEach((a) => {
+      const ids = (a.dataset.ids ?? "").split(" ");
+      a.hash = ids.find((id) => !done.includes(id)) ?? ids[0];
+    });
+  }
+  openers.forEach((b) => b.addEventListener("click", () => show(list?.hidden ? b : null)));
+  list?.addEventListener("click", (e) => {
+    const link = (e.target as HTMLElement).closest("a");
+    if (!link) return;
+    show(null);
+    /* the same address twice in a row is no change to the browser, but one may have walked on meanwhile */
+    if (link.hash === location.hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  document.addEventListener("click", (e) => {
+    const at = e.target as HTMLElement;
+    if (list && !list.hidden && !at.closest("[data-jump], [data-jump-open]")) show(null);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !list || list.hidden) return;
+    show(null);
+    from?.focus();
+  });
+</script>
+
+<style>
+  .jump {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top, 0px)) + 52px);
+    left: 50%;
+    z-index: 1250;
+    box-sizing: border-box;
+    width: min(320px, 100vw - 32px);
+    max-height: calc(100svh - 80px);
+    padding: 0.7rem 0.6rem 0.6rem;
+    overflow-y: auto;
+    border: 3px solid var(--climb-line);
+    border-radius: 20px;
+    background: var(--climb-card);
+    color: var(--climb-ink);
+    transform: translateX(-50%);
+  }
+
+  .jump[hidden] {
+    display: none;
+  }
+
+  .jump p {
+    margin: 0 0.7rem 0.3rem;
+    color: var(--climb-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    min-height: 46px;
+    padding: 0 0.7rem;
+    border-radius: 12px;
+    color: inherit;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--climb-soft);
+  }
+
+  .count {
+    color: var(--climb-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

@@ -1,0 +1,164 @@
+---
+import ClimbJump from "@/components/climb/ClimbJump.astro";
+import ClimbMap from "@/components/climb/ClimbMap.astro";
+import ClimbPage from "@/components/climb/ClimbPage.astro";
+import ClimbStand from "@/components/climb/ClimbStand.astro";
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { CLIMB_LESSONS, lessonHref } from "@/data/climb/course";
+import { CLIMB_CARE, CLIMB_VALLEY } from "@/data/climb/route";
+import { t } from "@/data/climb/text";
+
+/**
+ * The climbing course's front page: a beginner's way from the foot of the wall to the top, laid
+ * out as one orange route (ClimbMap.astro). ClimbStand.astro stands the same page up as a wall to
+ * climb; without it, everything here is a flat page.
+ */
+---
+
+<ClimbPage
+  title={t("岩壁 · 攀岩入门", "The wall · Climbing from zero", "Die Wand · Klettern von null an")}
+  back={{ href: "/training/", text: t("训练室", "Training room", "Trainingsraum") }}
+  valley={CLIMB_VALLEY.open ? CLIMB_VALLEY.back : undefined}
+>
+  <main class="course" data-course>
+    <ClimbStand />
+    <header>
+      <h1 data-title><ClimbText text={t("攀岩\u200b入门", "Climbing from zero", "Klettern von null an")} /></h1>
+      <div class="start">
+        <p class="lead">
+          <ClimbText
+            text={t(
+              "从没上过墙也能学。站在墙脚抬头，沿着橙色的线，一个点一个点往上。",
+              "Never been on a wall? Start at its foot, look up and follow the orange route, hold by hold.",
+              "Noch nie an der Wand? Fang unten an, schau hoch und folge der orangen Route, Griff für Griff.",
+            )}
+          />
+        </p>
+        <a class="go" href={lessonHref(CLIMB_LESSONS[0].id)} data-go>
+          <span class="go-to">
+            <span data-again hidden><ClimbText text={t("接着爬", "Carry on", "Weiter")} /></span>
+            <span data-begin><ClimbText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
+          </span>
+          {CLIMB_LESSONS.map((l, i) => <strong data-name={l.id} hidden={i > 0}><ClimbText text={l.title} /></strong>)}
+          <span class="arrow" aria-hidden="true">↑</span>
+        </a>
+        <p class="care">
+          <ClimbText text={CLIMB_CARE} />
+        </p>
+      </div>
+    </header>
+    <ClimbMap />
+    <ClimbJump />
+  </main>
+</ClimbPage>
+
+<script>
+  import { CLIMB_IDS, lessonHref } from "@/data/climb/course";
+  import { readProgress } from "@/data/climb/progress";
+  import { nextLesson } from "@/data/snow/progress";
+
+  const go = document.querySelector<HTMLAnchorElement>("[data-go]");
+  function paint(): void {
+    if (!go) return;
+    const p = readProgress(CLIMB_IDS);
+    const next = nextLesson(p, CLIMB_IDS);
+    go.hidden = !next;
+    if (!next) return;
+    go.href = lessonHref(next);
+    go.querySelectorAll<HTMLElement>("[data-name]").forEach((n) => (n.hidden = n.dataset.name !== next));
+    const begun = p.done.length > 0;
+    go.querySelector<HTMLElement>("[data-again]")!.hidden = !begun;
+    go.querySelector<HTMLElement>("[data-begin]")!.hidden = begun;
+  }
+  paint();
+  window.addEventListener("pageshow", paint);
+</script>
+
+<style>
+  .course {
+    display: grid;
+    gap: 1.6rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.6rem max(16px, env(safe-area-inset-right, 0px)) 3rem max(16px, env(safe-area-inset-left, 0px));
+    color: var(--climb-ink);
+  }
+
+  header,
+  .start {
+    display: grid;
+    gap: 0.8rem;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.6rem, 11vw, 4.6rem);
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .lead {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .go {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.8rem;
+    min-height: 68px;
+    padding: 0.6rem 1.2rem;
+    border: 3px solid #1b1330;
+    border-radius: 20px;
+    background: var(--climb-warm);
+    box-shadow: 0 5px 0 #1b1330;
+    color: #1b1330;
+    text-decoration: none;
+  }
+
+  .go[hidden],
+  .go [hidden] {
+    display: none;
+  }
+
+  .go-to {
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .go strong {
+    grid-column: 1;
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  .arrow {
+    grid-area: 1 / 2 / 3 / 3;
+    font-size: 1.6rem;
+    font-weight: 900;
+  }
+
+  .go:hover {
+    filter: brightness(1.05);
+  }
+
+  .go:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #1b1330;
+  }
+
+  .care {
+    color: var(--climb-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+</style>

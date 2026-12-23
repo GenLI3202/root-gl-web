@@ -1,0 +1,467 @@
+---
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { CLIMB_DRAFTS, CLIMB_IDS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
+import { CLIMB_AFTER, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
+import { t } from "@/data/climb/text";
+import CLIMB from "@/training/climb.json";
+
+/**
+ * The course as a route card: the orange line from the mat to the top, hold after hold, in the
+ * order one climbs it. A lesson without its animation is named but leads nowhere yet. What is
+ * ticked off and the next lesson come from this browser's progress; the script below marks them,
+ * so without it the card is a plain list of links. Where the page stands up (ClimbStand.astro),
+ * these same signs and lines are pinned to the wall; the `data-` names are how it finds them.
+ */
+const pictures: Record<string, string> = CLIMB.pictures;
+const groups = CLIMB_LEVELS.map((level) => ({
+  level,
+  lessons: CLIMB_DRAFTS.map((lesson, i) => ({ lesson, i })).filter((x) => x.lesson.level === level.id),
+}));
+/** how far each part of the wall leans out, for the small drawing beside its name */
+const LEAN: Record<string, string> = {
+  ground: "M4 27H36M26 27V4",
+  feet: "M4 27H36M26 27V4",
+  holds: "M4 27H36M26 27V4",
+  balance: "M4 27H36M29 27L22 4",
+  steep: "M4 27H36M31 27L18 13V11H9",
+  top: "M4 27H36M16 27V8H34",
+};
+const words = {
+  here: t("你在这里", "You are here", "Du bist hier"),
+  done: t("学完了：", "Done: ", "Fertig: "),
+  soon: t("快来了", "Coming soon", "Kommt bald"),
+  gate: t("往上之前", "Before you go on", "Bevor es weitergeht"),
+  last: t("学完这门课", "At the end of the course", "Am Ende des Kurses"),
+  foot: t("墙脚", "Foot of the wall", "Wandfuß"),
+  top: t("墙顶", "The top", "Oben"),
+  warmup: t(
+    `每次上墙前：热身 ${CLIMB_WARMUP.minutes} 分钟`,
+    `Every time before you climb: ${CLIMB_WARMUP.minutes} min warm-up`,
+    `Vor jedem Klettern: ${CLIMB_WARMUP.minutes} min Aufwärmen`,
+  ),
+  after: t(
+    `下来以后：拉伸 ${CLIMB_AFTER.minutes} 分钟`,
+    `Once you are down: ${CLIMB_AFTER.minutes} min stretching`,
+    `Wenn du unten bist: ${CLIMB_AFTER.minutes} min Dehnen`,
+  ),
+};
+let side = 0;
+---
+
+<div class="map" data-map>
+  <p class="end" id="foot"><ClimbText text={words.foot} /></p>
+  {
+    groups.map(({ level, lessons }, l) => (
+      <section class="level" aria-labelledby={`cl-${level.id}`} data-level-id={level.id}>
+        <h2 id={`cl-${level.id}`} data-level-name>
+          <button type="button" data-jump-open aria-expanded="false" aria-controls="jump">
+            <svg viewBox="0 0 40 32" aria-hidden="true"><path d={LEAN[level.id]} /></svg>
+            <ClimbText text={level.name} />
+            <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}><span data-n>0</span>/{lessons.length}</span>
+            <svg class="more" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
+          </button>
+        </h2>
+        <ol>
+          {lessons.map(({ lesson, i }) => {
+            const open = CLIMB_IDS.includes(lesson.id);
+            const picture = pictures[lesson.parts[0].scene];
+            const Tag = open ? "a" : "div";
+            return (
+              <li class:list={["stop", side++ % 2 ? "right" : "left", !open && "soon"]} id={lesson.id} data-stop={lesson.id} data-pin>
+                <Tag class="way" href={open ? lessonHref(lesson.id) : undefined}>
+                  <span class="reach" aria-hidden="true" />
+                  <span class="sign" aria-hidden="true">
+                    <svg viewBox="0 0 64 56"><path d="M8 40C0 26 12 8 30 5C48 2 63 16 60 34C58 47 47 52 33 51C21 51 13 49 8 40Z" /></svg>
+                    <span class="num">{i + 1}</span>
+                    <span class="ok">✓</span>
+                  </span>
+                  <span class="card" data-card>
+                    {picture && open && <img src={picture} alt="" width="200" height="200" loading="lazy" decoding="async" />}
+                    <span class="words">
+                      <span class="here"><ClimbText text={words.here} /></span>
+                      <strong><span class="told"><ClimbText text={words.done} /></span><ClimbText text={lesson.title} /></strong>
+                      {!open && <span class="later"><ClimbText text={words.soon} /></span>}
+                      <span class="ask"><ClimbText text={lesson.ask} /></span>
+                    </span>
+                  </span>
+                </Tag>
+              </li>
+            );
+          })}
+        </ol>
+        <p class="gate" data-gate data-pin>
+          <b><ClimbText text={l === groups.length - 1 ? words.last : words.gate} /></b> <ClimbText text={CLIMB_GATES[level.id]} />
+        </p>
+        {level.id === "ground" && (
+          <div class="aside" data-warmup data-pin>
+            <p class="board" data-card>
+              <a href={CLIMB_WARMUP.href}><ClimbText text={words.warmup} /> →</a>
+              <small><ClimbText text={CLIMB_CARE} /></small>
+            </p>
+          </div>
+        )}
+      </section>
+    ))
+  }
+  <p class="end" id="top"><ClimbText text={words.top} /></p>
+  <div class="aside" data-after data-pin>
+    <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={words.after} /> →</a></p>
+  </div>
+</div>
+
+<script>
+  import { CLIMB_IDS } from "@/data/climb/course";
+  import { readProgress } from "@/data/climb/progress";
+  import { nextLesson } from "@/data/snow/progress";
+
+  function paint(): void {
+    const p = readProgress(CLIMB_IDS);
+    const next = nextLesson(p, CLIMB_IDS);
+    document.querySelectorAll<HTMLElement>("[data-stop]").forEach((el) => {
+      const id = el.dataset.stop ?? "";
+      el.classList.toggle("done", p.done.includes(id));
+      el.classList.toggle("next", id === next);
+      const link = el.querySelector("a");
+      if (id === next) link?.setAttribute("aria-current", "step");
+      else link?.removeAttribute("aria-current");
+    });
+    document.querySelectorAll<HTMLElement>("[data-level]").forEach((el) => {
+      const ids = (el.dataset.level ?? "").split(" ");
+      const n = el.querySelector("[data-n]");
+      if (n) n.textContent = String(ids.filter((id) => p.done.includes(id)).length);
+    });
+  }
+
+  paint();
+  /* the browser's back button brings the page back as it was, and another tab may have ticked something */
+  window.addEventListener("pageshow", paint);
+  window.addEventListener("storage", paint);
+</script>
+
+<style>
+  .map {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    color: var(--climb-ink);
+  }
+
+  /* the route: a chalk line behind the holds */
+  .map::before {
+    content: "";
+    position: absolute;
+    inset: 1.4rem auto 4.6rem 34px;
+    width: 0;
+    border-left: 4px dashed color-mix(in srgb, var(--climb-warm) 70%, transparent);
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  p,
+  h2 {
+    margin: 0;
+  }
+
+  .end {
+    position: relative;
+    display: inline-block;
+    padding: 0.15rem 1rem;
+    border-radius: 99px;
+    background: var(--climb-press);
+    color: var(--climb-press-ink);
+    font-size: 0.95rem;
+    font-weight: 800;
+  }
+
+  h2 {
+    position: relative;
+    margin: 1.4rem 0 0.4rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 16px;
+    background: var(--climb-soft);
+    font-size: 1.25rem;
+    font-weight: 900;
+    line-height: 1.25;
+  }
+
+  /* the name of a part opens the list of all parts (ClimbJump.astro) */
+  h2 button {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.4rem 1rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  h2 svg {
+    flex: none;
+    width: 38px;
+    height: 30px;
+  }
+
+  h2 path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  h2 .more {
+    width: 14px;
+    height: 10px;
+  }
+
+  h2 .more path {
+    stroke-width: 2;
+  }
+
+  .count {
+    margin-left: auto;
+    font-size: 0.95rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stop {
+    padding: 0.4rem 0;
+  }
+
+  .way {
+    position: relative;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6rem;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .reach {
+    display: none;
+  }
+
+  .sign {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 60px;
+    color: #1b1330;
+    font-size: 1.3rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .right .sign svg {
+    transform: scaleX(-1);
+  }
+
+  .sign svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .sign path {
+    fill: var(--climb-warm);
+    stroke: #1b1330;
+    stroke-width: 3.4;
+  }
+
+  :global(.climb-night) .sign path {
+    stroke: var(--climb-paper);
+  }
+
+  .sign > span {
+    position: relative;
+  }
+
+  .soon .sign path {
+    fill: #f3ddb8;
+  }
+
+  /* a ticked lesson says so to whoever listens to the page */
+  .done .told {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stop:not(.done) .told,
+  .aside small,
+  .ok,
+  .done .num,
+  .here {
+    display: none;
+  }
+
+  .done .ok {
+    display: inline;
+  }
+
+  .done .sign path {
+    fill: var(--climb-mark);
+  }
+
+  .next .sign {
+    filter: drop-shadow(0 0 0.35rem var(--climb-warm));
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 84px;
+    padding: 0.5rem 0.8rem 0.5rem 0.5rem;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    background: var(--climb-card);
+    transition: transform 0.15s ease;
+  }
+
+  .card:not(:has(img)) {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 64px;
+    padding-left: 1rem;
+  }
+
+  .soon .card {
+    border: 2.5px dashed color-mix(in srgb, var(--climb-line) 45%, transparent);
+    background: transparent;
+  }
+
+  .next .card {
+    border-color: var(--climb-warm);
+  }
+
+  .card img {
+    width: 84px;
+    height: 84px;
+    border-radius: 14px;
+  }
+
+  .words {
+    display: grid;
+    gap: 0.1rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .words strong {
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  .ask {
+    color: var(--climb-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .later {
+    justify-self: start;
+    padding: 0 0.6rem;
+    border-radius: 99px;
+    background: var(--climb-soft);
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.6;
+  }
+
+  .next .here {
+    display: block;
+    color: var(--climb-warm-ink);
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  a.way:hover .card {
+    transform: translateY(-2px);
+  }
+
+  a.way:focus-visible {
+    outline: none;
+  }
+
+  a.way:focus-visible .card {
+    outline: 3px dashed var(--climb-warm);
+    outline-offset: 3px;
+  }
+
+  /* the line across the wall */
+  .gate {
+    position: relative;
+    margin: 0.8rem 0 0;
+    padding: 0.7rem 0 0.4rem 82px;
+    border-top: 5px solid var(--climb-mark);
+    box-shadow: 0 -2.5px 0 var(--climb-line), inset 0 2.5px 0 var(--climb-line);
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+
+  .gate b {
+    display: block;
+    color: var(--climb-warm-ink);
+    font-size: 0.88rem;
+  }
+
+  .aside {
+    position: relative;
+    margin-top: 0.7rem;
+  }
+
+  .aside a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0.4rem 1.2rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 16px;
+    background: var(--climb-card);
+    color: var(--climb-ink);
+    font-weight: 800;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .aside a:hover {
+    background: var(--climb-soft);
+  }
+
+  @media (max-width: 420px) {
+    .card {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 0.6rem;
+    }
+
+    .card img {
+      width: 64px;
+      height: 64px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card {
+      transition: none;
+    }
+  }
+</style>

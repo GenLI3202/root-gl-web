@@ -1,0 +1,63 @@
+---
+import { ORIGINS, textParts } from "@/data/climb/text";
+import type { ClimbLesson, ClimbText } from "@/data/climb/types";
+import CLIMB from "@/training/climb.json";
+
+/**
+ * A lesson's animation. The player is built in the engine repo (docs/app/climb/, copied here by its
+ * build.py) and mounts itself on [data-climb]; this passes it what the lesson's steps and mistakes are
+ * called and say, for the guide under the picture. It sends "climb-beat" when a step comes up and takes "climb-show" (see player.js).
+ */
+interface Props {
+  lesson: ClimbLesson;
+}
+
+const { lesson } = Astro.props;
+const name = (x: ClimbText): string[] => [x.zh, x.en, x.de];
+/** a text for the guide, its marks as small labels */
+const words = (x: ClimbText): string[] =>
+  (["zh", "en", "de"] as const).map((lang) =>
+    textParts(x[lang])
+      .map((p) => (typeof p === "string" ? p.replace(/&/g, "&amp;").replace(/</g, "&lt;") : `<em>${ORIGINS[p.origin].label[lang]}</em>`))
+      .join(" "),
+  );
+const data = lesson.parts.map((p) => ({
+  id: p.scene,
+  name: name(p.name ?? lesson.title),
+  beats: Object.fromEntries(p.steps.map((s) => [s.id, name(s.name)])),
+  texts: Object.fromEntries(p.steps.map((s) => [s.id, words(s.text)])),
+  mistakes: Object.fromEntries(p.mistakes.filter((m) => m.id).map((m) => [m.id, name(m.name)])),
+  looks: Object.fromEntries(p.mistakes.filter((m) => m.id).map((m) => [m.id, words(m.look)])),
+  fixes: Object.fromEntries(p.mistakes.filter((m) => m.id).map((m) => [m.id, words(m.fix)])),
+  dial: p.dial && { name: name(p.dial.name), low: p.dial.low && name(p.dial.low) },
+}));
+const still = (CLIMB.pictures as Record<string, string>)[lesson.parts[0].scene];
+---
+
+<link rel="stylesheet" href={CLIMB.runtime.css} />
+<div class="climb-player" data-climb>
+  <script is:inline type="application/json" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />
+  <noscript><img src={still} alt="" width="400" height="400" /></noscript>
+</div>
+<script is:inline src={CLIMB.runtime.js} defer></script>
+
+<style>
+  /* room for the picture and its controls before the script draws them, so the page does not jump */
+  .climb-player {
+    min-width: 0;
+    min-height: min(108vw, 70vh);
+    scroll-margin-top: 0.8rem;
+    --font: var(--train-font);
+  }
+
+  .climb-player img {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 620px) {
+    .climb-player {
+      min-height: 26rem;
+    }
+  }
+</style>

@@ -1,0 +1,189 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { t } from "@/data/climb/text";
+import type { ClimbText as Text } from "@/data/climb/types";
+
+/**
+ * The climbing course's page shell: the training room's document with the climbing hall's palette
+ * (birch wall, lavender volumes, the orange route), light or dark like the rest of the site.
+ */
+interface Props {
+  title: Text;
+  back: { href: string; text: Text };
+  /** where the way back leads for someone who came from the valley, by language (CLIMB_VALLEY) */
+  valley?: Record<"en" | "zh" | "de", string>;
+}
+
+const { title, back, valley } = Astro.props;
+---
+
+<TrainingLayout title={title} look={{ body: "climb-room", colour: "#fff3e0" }}>
+  <script is:inline slot="head">
+    (() => {
+      const media = matchMedia("(prefers-color-scheme: dark)");
+      const paint = () => {
+        let stored = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch (_) {}
+        document.documentElement.classList.toggle("climb-night", stored === "dark" || (stored !== "light" && media.matches));
+      };
+      paint();
+      media.addEventListener?.("change", paint);
+    })();
+  </script>
+  <div class="climb-top">
+    <a class="climb-back" href={back.href} data-back>← <ClimbText text={back.text} /></a>
+    {valley && (
+      <a class="climb-back" href={valley.en} data-valley={JSON.stringify(valley)} hidden>
+        ← <ClimbText text={t("回山谷", "Back to the valley", "Zurück ins Tal")} />
+      </a>
+      <script is:inline>
+        (() => {
+          const KEY = "climb-from";
+          let from = new URLSearchParams(location.search).get("from");
+          try {
+            if (from === "valley") sessionStorage.setItem(KEY, from);
+            else from = sessionStorage.getItem(KEY);
+          } catch (_) {}
+          if (from !== "valley") return;
+          const link = document.querySelector("[data-valley]");
+          const ways = JSON.parse(link.dataset.valley);
+          const lead = () => (link.href = ways[document.documentElement.dataset.trainLang] || ways.en);
+          lead();
+          window.addEventListener("training-lang", lead);
+          link.hidden = false;
+          document.querySelector("[data-back]").hidden = true;
+        })();
+      </script>
+    )}
+    <TrainingLangSwitch />
+  </div>
+  <slot />
+</TrainingLayout>
+
+<style is:global>
+  body.climb-room {
+    /* the hall's palette, mixed from the training room's own colours */
+    --climb-ink: var(--train-ink);
+    --climb-muted: #665d80;
+    --climb-paper: #fff3e0;
+    --climb-card: #ffffff;
+    --climb-soft: #ebe3ff;
+    --climb-line: #1b1330;
+    --climb-warm: #ff7a2d;
+    --climb-warm-ink: #a83e00;
+    --climb-mark: #d4ff3f;
+    --climb-press: #1b1330;
+    --climb-press-ink: #ffffff;
+    --train-lime: var(--climb-paper);
+    --train-cream: var(--climb-card);
+    --ink: var(--climb-ink);
+    background: var(--climb-paper);
+    line-height: 1.6;
+  }
+
+  .climb-night body.climb-room {
+    --train-ink: #f4eeff;
+    --climb-muted: #bdb1dd;
+    --climb-paper: #1a1230;
+    --climb-card: #2a1f4a;
+    --climb-soft: #43346f;
+    --climb-line: #b6a2ff;
+    --climb-warm: #ff8a45;
+    --climb-warm-ink: #ffb083;
+    --climb-press: #f4eeff;
+    --climb-press-ink: #1a1230;
+    --cl-bad: #ff93a6;
+    color-scheme: dark;
+  }
+
+  body.climb-room .cl {
+    --cl-ink: var(--climb-ink);
+    --cl-line: var(--climb-line);
+    --cl-card: var(--climb-card);
+    --cl-soft: var(--climb-soft);
+    --cl-warm: var(--climb-warm);
+    --cl-warm-ink: var(--climb-warm-ink);
+    --cl-press: var(--climb-press);
+    --cl-press-ink: var(--climb-press-ink);
+  }
+
+  /* the hall in the evening: lamps on the wood, the sky outside gone blue */
+  .climb-night body.climb-room .cl {
+    --cl-sky1: #2b2a66;
+    --cl-sky2: #6d6bb0;
+  }
+
+  .climb-night .cl .w-face {
+    fill: #ecd9bd;
+  }
+
+  .climb-night .cl .w-side {
+    fill: #bf9f76;
+  }
+
+  .climb-night .cl .w-mat {
+    fill: #43337d;
+  }
+
+  .climb-night .cl .w-mat2 {
+    fill: #2a1f55;
+  }
+
+  .climb-night .cl .w-shadow {
+    stroke: #c09c70;
+  }
+
+  /* the site's own colours and serif weight stay outside */
+  body.climb-room :is(h1, h2, h3, p, li, strong) {
+    color: inherit;
+  }
+
+  body.climb-room :is(h1, h2, h3) {
+    font-weight: 900;
+  }
+
+  .climb-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.9rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.8rem max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .climb-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 48px;
+    color: var(--climb-ink);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .climb-back[hidden] {
+    display: none;
+  }
+
+  .climb-back:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .climb-room :is(button, a, summary, input):focus-visible {
+    outline: 3px dashed var(--climb-warm);
+    outline-offset: 3px;
+  }
+
+  .climb-room .lang-switch {
+    min-height: 48px;
+    border-color: var(--climb-line);
+    box-shadow: 0 4px 0 var(--climb-line);
+  }
+</style>

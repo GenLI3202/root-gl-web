@@ -36,9 +36,23 @@ const SIGNS: Record<TrainingVenueKey, string> = {
     '<circle cx="24" cy="16" r="13"/><path d="M11 16 H37 M24 3 V29 M14 6 C20 11 20 21 14 26 M34 6 C28 11 28 21 34 26"/>',
   iron: '<path d="M6 16 H42"/><rect x="9" y="7" width="5" height="18" rx="1.5"/><rect x="34" y="7" width="5" height="18" rx="1.5"/><rect x="4" y="10" width="5" height="12" rx="1.5"/><rect x="39" y="10" width="5" height="12" rx="1.5"/>',
 };
-/** the snow school is a course with its own front page, so its door is a link */
-const SNOW_SIGN =
-  '<path d="M3 29 L18 8 L25 17 L31 11 L45 29"/><path d="M13 15 L17 18 L20 14 L23 17"/><path d="M27 27 C31 28 37 26 41 23"/>';
+/** the two courses with front pages of their own, a wall to climb and a run to ride down: their doors are links */
+const COURSES = [
+  {
+    key: "wall",
+    href: "/training/climb/",
+    name: { zh: "岩壁", en: "The wall", de: "Die Wand" },
+    about: { zh: "攀岩入门", en: "Climbing from zero", de: "Klettern von null an" },
+    sign: '<path d="M8 29 V14 L17 9 V3 H42 M3 29 H13"/><circle cx="20" cy="16" r="2.6"/><path d="M8 20 L15 17 M10 27 L20 24 L25 29 M20 24 L23 19 L30 12"/><path d="M29 8 C31 5 37 6 37 9 C36 12 30 12 29 8 Z"/>',
+  },
+  {
+    key: "snow",
+    href: "/training/snow/",
+    name: { zh: "雪场", en: "Snow school", de: "Snowboardschule" },
+    about: { zh: "单板入门", en: "Snowboarding from zero", de: "Snowboarden von null an" },
+    sign: '<path d="M3 29 L18 8 L25 17 L31 11 L45 29"/><path d="M13 15 L17 18 L20 14 L23 17"/><path d="M27 27 C31 28 37 26 41 23"/>',
+  },
+];
 ---
 
 <section
@@ -80,15 +94,19 @@ const SNOW_SIGN =
         ),
       )
     }
-    <a class="door snow" href="/training/snow/">
-      <svg class="sign" viewBox="0 0 48 32" aria-hidden="true" set:html={SNOW_SIGN} />
-      <span class="door-name">
-        <Bi text={{ zh: "雪场", en: "Snow school", de: "Snowboardschule" }} />
-      </span>
-      <b class="door-count">
-        <Bi text={{ zh: "单板入门", en: "Snowboarding from zero", de: "Snowboarden von null an" }} />
-      </b>
-    </a>
+    {
+      COURSES.map((c) => (
+        <a class:list={["door", "course", c.key]} href={c.href}>
+          <svg class="sign" viewBox="0 0 48 32" aria-hidden="true" set:html={c.sign} />
+          <span class="door-name">
+            <Bi text={c.name} />
+          </span>
+          <b class="door-count">
+            <Bi text={c.about} />
+          </b>
+        </a>
+      ))
+    }
   </div>
 
   <div class="pick-row" role="group" aria-labelledby="pick-h">
@@ -153,6 +171,19 @@ const SNOW_SIGN =
     }
   </div>
 </section>
+<noscript>
+  <nav class="doors">
+    {
+      COURSES.map((c) => (
+        <a class:list={["door", "course", c.key]} href={c.href}>
+          <span class="door-name">
+            <Bi text={c.name} />
+          </span>
+        </a>
+      ))
+    }
+  </nav>
+</noscript>
 
 <style>
   .picker {
@@ -253,32 +284,45 @@ const SNOW_SIGN =
     outline-offset: 4px;
   }
 
-  /* the snow school: a course of its own, so a wide door in its own winter colours under the venues */
-  .door.snow {
-    grid-column: 1 / -1;
+  /* a course of its own: a wide door in its own colours under the venues, the two side by side */
+  .door.course {
+    grid-column: span 2;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.2rem 0.9rem;
     border-radius: 18px;
-    background: linear-gradient(100deg, #cfe5fd, #f6fbff);
-    color: #13264a;
     text-decoration: none;
     transform: none;
   }
 
-  a.door.snow:hover {
+  .door.snow {
+    background: linear-gradient(100deg, #cfe5fd, #f6fbff);
+    color: #13264a;
+  }
+
+  .door.wall {
+    background: linear-gradient(100deg, #ffdcb0, #fff3e0);
+    color: #1b1330;
+  }
+
+  .door.wall .sign circle,
+  .door.wall .sign path:last-child {
+    fill: #ff7a2d;
+  }
+
+  a.door.course:hover {
     background: #fff;
     box-shadow: 0 8px 0 var(--train-ink);
     transform: translateY(-2px);
   }
 
-  a.door.snow:active {
+  a.door.course:active {
     box-shadow: 0 2px 0 var(--train-ink);
     transform: translateY(4px);
   }
 
-  a.door.snow:focus-visible {
+  a.door.course:focus-visible {
     outline: 3px dashed var(--train-ink);
     outline-offset: 4px;
   }
