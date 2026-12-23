@@ -135,6 +135,8 @@ export interface WorldOptions {
   maxPixelRatio?: number;
   /** A small device: spend less on each picture where it does not show */
   lean?: boolean;
+  /** The live valley was asked for by name: it is shown however long a picture takes here */
+  insist?: boolean;
   /** Gusts, falling leaves, whoever is out and about. Off for reduced motion. */
   motion?: boolean;
   /** Freeze time, for repeatable screenshots */
@@ -324,8 +326,14 @@ export interface World {
 const STYLE_SECONDS = 0.9;
 /** Seconds for day to turn to night when the page's theme changes */
 const LIGHT_SECONDS = 1.2;
-/** A picture that takes this long means the valley cannot be shown live here at all */
+/**
+ * A picture that takes this long means the valley cannot be shown live here at all; the quickest of
+ * so many counts, as a machine may be busy with something else just then. One that takes several
+ * times as long is drawn in software: nobody is kept waiting for a second
+ */
 const TOO_SLOW_MS = 420;
+const SLOW_TRIES = 3;
+const HOPELESS_MS = TOO_SLOW_MS * 3;
 /** How near a pointer must come to the sun to take hold of it, in CSS pixels */
 const ORB_REACH = 34;
 /** Seconds in which the day comes most of the way back to now */
@@ -1355,7 +1363,14 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     await pipeline.warm(valley.scene, camera, pace);
     // Drawn in software, or on a card far too weak: better the still picture than a page that
     // stalls. The frames are watched later on too, for a machine that slows down
-    if (!options.still && (await pipeline.timePicture(valley.scene, camera, TOO_SLOW_MS)) >= TOO_SLOW_MS) {
+    let quickest = options.still || options.insist ? 0 : Infinity;
+    for (let tries = 0; tries < SLOW_TRIES && quickest >= TOO_SLOW_MS; tries += 1) {
+      const took = await pipeline.timePicture(valley.scene, camera, TOO_SLOW_MS);
+      quickest = Math.min(quickest, took);
+      if (took >= HOPELESS_MS) break;
+      await rest();
+    }
+    if (quickest >= TOO_SLOW_MS) {
       throw new Error(`One picture of the valley takes longer than ${TOO_SLOW_MS} ms here`);
     }
   } catch (error: unknown) {

@@ -790,6 +790,8 @@ export function mountWorld(root: HTMLElement): () => void {
         place,
         maxPixelRatio: settings.maxPixelRatio,
         lean: tier !== "full",
+        // As in `slowDown`: a tier in the address stays as asked
+        insist: asked !== null,
         motion: settings.motion,
         entry: entered ? "none" : "picture",
         paper: pagePaper(root),
