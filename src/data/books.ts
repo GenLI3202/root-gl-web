@@ -18,7 +18,6 @@ export interface Book {
   author: string;
   category: BookCategory;
   wereadId?: string;
-  recent?: boolean;
   about: Record<Locale, string>;
   characters?: string[];
   /** A line from the book worth keeping, shown above the characters */
@@ -43,7 +42,6 @@ export const BOOKS: Book[] = [
     titleEn: "Mao: A Biography",
     author: "罗斯·特里尔 Ross Terrill",
     category: "polecon",
-    recent: true,
     about: {
       en: "A biography of Mao Zedong by the Australian-American China scholar Ross Terrill.",
       zh: "澳大利亚裔美国汉学家罗斯·特里尔写的毛泽东传记。",
@@ -99,7 +97,7 @@ export const BOOKS: Book[] = [
     about: {
       en: "Jin Yong's wuxia novel about sect politics and power struggles, seen through Linghu Chong.",
       zh: "金庸写江湖门派与权力之争的武侠小说，主角令狐冲。",
-      de: "Jin Yongs Wuxia-Roman über Sektenpolitik und Machtkämpfe, erzählt durch Linghu Chong.",
+      de: "Jin Yongs Wuxia-Roman über rivalisierende Kampfkunstschulen und Machtkämpfe, erzählt aus der Sicht von Linghu Chong.",
     },
     characters: ["linghu-chong"],
   },
@@ -120,9 +118,9 @@ export const BOOKS: Book[] = [
       text: "给岁月以文明，而不是给文明以岁月。",
       source: "《三体 II · 黑暗森林》",
       translation: {
-        en: "Give civilization to the years, not years to civilization.",
+        en: "Give civilization to the years, not years to civilization. (My translation; the line plays on one ascribed to Pascal.)",
         zh: "改写自帕斯卡：给时光以生命，而不是给生命以时光。",
-        de: "Gib den Jahren Zivilisation, nicht der Zivilisation Jahre.",
+        de: "Gib den Jahren Zivilisation, nicht der Zivilisation Jahre. (Eigene Übersetzung; der Satz spielt auf einen an, der Pascal zugeschrieben wird.)",
       },
     },
   },

@@ -11,6 +11,11 @@ import {
   fretFrequency,
   pluck,
 } from "../components/notes/lib/karplus";
+import { keepAwake } from "../utils/awake";
+import { bubbles, GRAIN_RATE, grainy } from "../utils/grain";
+import type { Grain } from "../utils/grain";
+import { bufferOf, strike } from "../utils/strike";
+import type { Rings } from "../utils/strike";
 
 export interface SoundWeather {
   /** 0..1 */
@@ -38,6 +43,18 @@ const ROUND: readonly (keyof typeof CHORDS)[] = ["Em", "G", "C", "D", "Am", "Em"
 /** Seconds between two bursts of the bell and between two of the guitar's own phrases */
 const BELL_EVERY: readonly [number, number] = [7, 16];
 const PHRASE_EVERY: readonly [number, number] = [12, 26];
+
+/** A cow's bell, of sheet iron, not cast: its tones stand in no chord, and it is dull and short */
+const BELL: Rings = [[409, 1, 0.24], [622, 0.89, 0.2], [974, 0.79, 0.17], [1264, 0.7, 0.15], [1469, 0.62, 0.13], [1982, 0.55, 0.11]];
+
+/** Gusts, small waves one after another, and drops, each in a loop of a length of its own */
+const AIR = { seconds: 8.9, seed: 11, swell: 0.45, pace: 0.8 } as const;
+const WAVES = { seconds: 9.7, seed: 23, crumbs: 150, ring: 0.07, floor: 0.48, swell: 0.95, pace: 0.85 } as const;
+const DROPS = { seconds: 5.3, seed: 37, bright: true, crumbs: 130, ring: 0.0012, floor: 0.58, swell: 0.2, pace: 1.4 } as const;
+/** How loud the wind is when hardly any blows, and how much a gale adds */
+const WIND = { calm: 0.19, gale: 0.24 } as const;
+/** Bubbles a second along the shore */
+const BUBBLES = 9;
 
 const between = ([low, high]: readonly [number, number]): number =>
   low + Math.random() * (high - low);
@@ -77,13 +94,24 @@ export function createSoundscape(): Soundscape | null {
   west.connect(ambient);
   east.connect(ambient);
 
-  // Two seconds of noise, looped, is the raw stuff of wind, water and rain
-  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const samples = noise.getChannelData(0);
-  for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
-  const hiss = ctx.createBufferSource();
-  hiss.buffer = noise;
-  hiss.loop = true;
+  const loops: AudioBufferSourceNode[] = [];
+  const loop = (kind: Grain, more?: (samples: Float32Array) => void): AudioBufferSourceNode => {
+    const samples = grainy(kind);
+    more?.(samples);
+    const source = ctx.createBufferSource();
+    source.buffer = bufferOf(ctx, samples, GRAIN_RATE);
+    source.loop = true;
+    source.start();
+    loops.push(source);
+    return source;
+  };
+  const band = (type: BiquadFilterType, hertz: number, q: number): BiquadFilterNode => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = hertz;
+    filter.Q.value = q;
+    return filter;
+  };
 
   const slow = (hertz: number, depth: number, target: AudioParam): OscillatorNode => {
     const wave = ctx.createOscillator();
@@ -95,65 +123,46 @@ export function createSoundscape(): Soundscape | null {
     return wave;
   };
 
-  // Wind: a wide band of noise whose pitch and loudness wander
-  const windBand = ctx.createBiquadFilter();
-  windBand.type = "bandpass";
-  windBand.frequency.value = 330;
-  windBand.Q.value = 0.7;
+  // Wind: a wide band of gusts whose pitch and loudness wander
+  const windBand = band("bandpass", 330, 0.6);
   const wind = ctx.createGain();
-  wind.gain.value = 0.05;
+  wind.gain.value = WIND.calm;
   const windEast = ctx.createGain();
   windEast.gain.value = 0.4;
-  hiss.connect(windBand).connect(wind);
+  loop(AIR).connect(windBand).connect(wind);
   wind.connect(west);
   wind.connect(windEast).connect(east);
-  const waves = [slow(0.07, 150, windBand.frequency), slow(0.11, 0.02, wind.gain)];
+  const waves = [slow(0.07, 130, windBand.frequency), slow(0.11, 0.07, wind.gain)];
 
-  // Water: a narrower, higher band that swells and falls like small waves on a shore
-  const waterBand = ctx.createBiquadFilter();
-  waterBand.type = "bandpass";
-  waterBand.frequency.value = 950;
-  waterBand.Q.value = 0.9;
-  const waterTop = ctx.createBiquadFilter();
-  waterTop.type = "lowpass";
-  waterTop.frequency.value = 1900;
+  // Water: small waves on a shore, one after another, with bubbles in them
   const water = ctx.createGain();
-  water.gain.value = 0.028;
+  water.gain.value = 0.31;
   const waterWest = ctx.createGain();
-  waterWest.gain.value = 0.35;
-  hiss.connect(waterBand).connect(waterTop).connect(water);
+  waterWest.gain.value = 0.3;
+  const shore = loop(WAVES, (samples) => bubbles(samples, GRAIN_RATE, BUBBLES * WAVES.seconds, 5));
+  shore.connect(band("bandpass", 1150, 0.45)).connect(water);
   water.connect(east);
   water.connect(waterWest).connect(west);
-  waves.push(slow(0.19, 0.017, water.gain), slow(0.043, 120, waterBand.frequency));
+  waves.push(slow(0.13, 0.07, water.gain));
 
-  // Rain: the top of the noise, on both banks alike
-  const rainBand = ctx.createBiquadFilter();
-  rainBand.type = "highpass";
-  rainBand.frequency.value = 2800;
+  // Rain: single drops over a soft rush, on both banks alike
   const rain = ctx.createGain();
   rain.gain.value = 0;
-  hiss.connect(rainBand).connect(rain).connect(ambient);
-  hiss.start();
+  const drops = loop(DROPS);
+  drops.connect(band("bandpass", 1500, 0.4)).connect(rain);
+  drops.connect(band("bandpass", 440, 0.5)).connect(rain);
+  rain.connect(ambient);
 
-  /** One clank of a cowbell: two reedy tones a fifth and a bit apart, dying fast */
+  /** One clank of a cowbell: the clapper's knock, and the iron that rings after it */
   const clank = (at: number, loudness: number): void => {
-    const band = ctx.createBiquadFilter();
-    band.type = "bandpass";
-    band.frequency.value = 760;
-    band.Q.value = 1.4;
+    strike(ctx, west, BELL, { at, loud: loudness, pitch: 0.99 + Math.random() * 0.02, beside: 0.007 });
+    const knock = ctx.createBufferSource();
+    knock.buffer = drops.buffer;
     const shape = ctx.createGain();
-    shape.gain.setValueAtTime(0.0001, at);
-    shape.gain.exponentialRampToValueAtTime(loudness, at + 0.004);
-    shape.gain.exponentialRampToValueAtTime(0.0001, at + 0.42);
-    for (const hertz of [562, 845]) {
-      const tone = ctx.createOscillator();
-      tone.type = "square";
-      tone.frequency.value = hertz * (0.99 + Math.random() * 0.02);
-      tone.connect(band);
-      tone.start(at);
-      tone.stop(at + 0.5);
-    }
-    band.connect(shape).connect(west);
+    shape.gain.setValueAtTime(loudness * 2.5, at);
+    shape.gain.exponentialRampToValueAtTime(0.0001, at + 0.03);
+    knock.connect(band("bandpass", 2300, 0.7)).connect(shape).connect(west);
+    knock.start(at, Math.random() * 5, 0.04);
   };
 
   const notes = new Map<number, AudioBuffer>();
@@ -200,7 +209,7 @@ export function createSoundscape(): Soundscape | null {
     const strokes = 2 + Math.floor(Math.random() * 4);
     let at = now() + 0.05;
     for (let i = 0; i < strokes; i += 1) {
-      clank(at, 0.018 + Math.random() * 0.03);
+      clank(at, 0.03 + Math.random() * 0.04);
       at += 0.22 + Math.random() * 0.5;
     }
     bellTimer = window.setTimeout(ringBell, between(BELL_EVERY) * 1000);
@@ -218,15 +227,8 @@ export function createSoundscape(): Soundscape | null {
     window.clearTimeout(phraseTimer);
   };
 
-  const wake = (): void => {
-    if (ctx.state === "suspended") void ctx.resume();
-  };
   // A hidden page makes no sound
-  const onVisibility = (): void => {
-    if (document.hidden) void ctx.suspend();
-    else if (on) wake();
-  };
-  document.addEventListener("visibilitychange", onVisibility);
+  const { wake, stop } = keepAwake(ctx, () => on);
 
   return {
     setAmbient(next: boolean): void {
@@ -246,8 +248,8 @@ export function createSoundscape(): Soundscape | null {
       east.gain.setTargetAtTime(Math.sin((e * Math.PI) / 2), now(), 0.5);
     },
     setWeather(weather: SoundWeather): void {
-      rain.gain.setTargetAtTime(0.055 * weather.rain, now(), 1.2);
-      wind.gain.setTargetAtTime(0.035 + 0.05 * weather.wind, now(), 1.2);
+      rain.gain.setTargetAtTime(0.27 * weather.rain, now(), 1.2);
+      wind.gain.setTargetAtTime(WIND.calm + WIND.gale * weather.wind, now(), 1.2);
     },
     pluckString(index: number): void {
       wake();
@@ -264,9 +266,9 @@ export function createSoundscape(): Soundscape | null {
     dispose(): void {
       on = false;
       stopTimers();
-      document.removeEventListener("visibilitychange", onVisibility);
+      stop();
       for (const wave of waves) wave.stop();
-      hiss.stop();
+      for (const source of loops) source.stop();
       void ctx.close();
     },
   };

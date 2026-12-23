@@ -1,37 +1,39 @@
 {
   "nav.home":     "李根",
-  "nav.posts":    "文章",
+  "nav.posts":    "笔记",
   "nav.projects": "项目",
   "nav.hobbies":  "爱好",
   "nav.about":    "关于",
 
-  "footer.built":  "由 Astro 构建",
-  "footer.rights": "保留所有权利",
-  "theme.toggle":  "切换主题",
-  "lang.switch":   "语言",
+  "site.description": "慕尼黑工业大学博士研究员、华为博士实习生，研究本地能量管理。骑车，读书，偶尔弹吉他。",
 
-  "index.tagline":       "慕尼黑工业大学博士研究员。白天优化能源系统，周末骑车翻越阿尔卑斯山。",
-  "index.writing.title": "近期文章",
-  "index.writing.link":  "全部文章 →",
+  "footer.built":  "用 Astro 构建",
+  "theme.toggle":  "深色主题",
+  "lang.switch":   "语言",
+  "lang.name.en":  "English",
+  "lang.name.zh":  "中文",
+  "lang.name.de":  "Deutsch",
+  "nav.main":      "主导航",
+  "nav.menu":      "菜单",
+  "footer.social": "社交链接",
+  "footer.email":  "邮件",
+  "skip.content":  "跳到正文",
+
+  "index.writing.title": "近期笔记",
+  "index.writing.link":  "全部笔记 →",
   "index.projects.title":"精选项目",
   "index.projects.link": "全部项目 →",
 
   "about.title":          "关于",
-  "about.research.title": "研究",
-  "about.toolbox.title":  "技术栈",
-  "about.contact.title":  "联系我",
-  "about.contact.note":   "如果想聊聊能源市场、优化算法、慕尼黑骑行路线或书单推荐，欢迎来邮件。",
+  "about.contact.note":   "想聊能源市场，或者有慕尼黑以南的骑行路线、想推荐给我的书，都可以给我发邮件。",
 
   "projects.title":    "项目",
-  "projects.subtitle": "优化问题，现实约束，造出来的东西。约束孕育创造力。",
 
-  "hobbies.title":         "工作之外的生活",
-  "hobbies.intro":         "优化让思维保持敏锐。以下这些，让我的其他部分保持活力。",
+  "hobbies.title":         "工作之外",
+  "hobbies.intro":         "合上电脑，我会去骑车、看书，偶尔也弹一会儿吉他。",
   "hobbies.cycling.label": "骑行",
   "hobbies.reading.label": "阅读",
   "hobbies.guitar.label":  "吉他",
-  "hobbies.cycling.lead":  "我全年骑行——伊萨尔河畔的清晨独骑，以及与Across骑行俱乐部慕尼黑的集体骑行。在俱乐部，我担任骑行领队，同时负责俱乐部软件平台的建设。",
-  "hobbies.cycling.strava":"查看 Strava ↗",
-  "hobbies.cycling.acc":   "ACC ClubHub ↗",
-  "hobbies.guitar.lead":   "木吉他，主要靠自学，多在深夜弹奏。我从来没有创作过任何东西——重点不在于产出，而是在漫长的一天之后，那二十分钟里双手可以做一些与键盘和求解器毫无关联的事情。民谣、指弹，偶尔带点黑塞式的忧郁情调。仍在学习，大概会一直这样。"
+  "hobbies.cycling.lead":  "我一年四季都骑车。有时清早一个人沿着伊萨尔河骑，有时跟慕尼黑 Across 骑行俱乐部一起骑。我也在俱乐部带队，帮忙做网站。",
+  "hobbies.guitar.lead":   "我弹木吉他，基本靠自学。通常是夜深了，弹几首民谣，练练指弹。没写过自己的曲子，也还在学。"
 }

@@ -589,7 +589,7 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Nach einem Verkanter nicht aufspringen. Nackenschmerzen, Kribbeln oder Schwäche: liegen bleiben, Hilfe rufen. Starke Schmerzen oder Fehlstellung am Handgelenk: nicht bewegen, zum Arzt. Kopf gestoßen: Schluss für heute.",
       ),
     ],
-    src: ["nakaguchi-2002", "NZSIA-heel", "NZSIA-toe", "DSLV-blue", "CASI"],
+    src: ["nakaguchi-2002", "NZSIA-heel", "NZSIA-toe", "DSLV-blue", "CASI", "selector-edge"],
   },
   {
     id: "link",

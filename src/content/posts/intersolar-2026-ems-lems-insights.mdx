@@ -1,0 +1,201 @@
+---
+title: "From Battery Dispatch to Site Orchestration: Intersolar 2026 Notes"
+description: >-
+  Notes from Intersolar 2026 on AI data centers, BESS topology, hybrid control,
+  and the EMS/LEMS architecture that ties them together.
+pubDate: 2026-07-08
+locale: "en"
+canonicalSlug: "intersolar-2026-ems-lems-insights"
+translationKey: "intersolar-2026-ems-lems-insights"
+tags: ["energy", "BESS", "EMS", "conference"]
+---
+
+import Figure from "@/components/notes/Figure.astro";
+import IntersolarSketch from "@/components/notes/IntersolarSketch.astro";
+import Margin from "@/components/notes/Margin.astro";
+
+I came out of Intersolar 2026 with one sentence written in my notebook:
+
+> The EMS boundary is moving.
+
+That sounds abstract, but the pattern showed up again and again across very different
+sessions. AI data centers are creating faster load swings. Battery systems are being
+designed around grid-connection constraints, not only energy capacity. EV fleets are
+turning parking lots into controllable load portfolios. Residential batteries are scaling
+into virtual power plants where the cloud cannot micromanage every device.
+
+The common thread is this: an EMS or LEMS is no longer just the software layer that tells
+a battery when to charge and discharge. It is becoming the coordination layer for a site:
+topology, grid constraints, batteries, PV, EV charging, power electronics, BMS limits,
+tariffs, market events, and local fallback logic.
+
+For anyone building energy management for a site, that shift is the main takeaway.
+
+<Margin>The diagrams are sketches of ideas from the talks, redrawn for this note. No slides are reproduced.</Margin>
+
+## AI data centers make flexibility a power-quality problem
+
+The strongest opening signal came from the AI data-center sessions. The important point
+was not simply that data centers will consume more energy. It was that AI workloads can
+move between idle states and short compute peaks extremely quickly, and that fast movement
+stresses electrical infrastructure in a different way from a steady industrial load.
+
+That changes how BESS and e-STATCOM assets should be framed. In a classical storage
+story, a battery shifts energy across time: charge when power is cheap or abundant, then
+discharge when power is expensive or constrained. In the AI data-center story, storage
+also becomes part of power quality and resilience. It smooths load, supports voltage and
+reactive power, and helps the site ride through transients.
+
+The control problem also becomes layered. A campus-level asset can respond to aggregate
+load behavior and grid requirements. A building-level layer can handle ride-through and
+UPS coordination. Near-rack or server-level compensation can absorb very fast transients
+locally. None of these layers replaces the others. The hard part is coordinating them.
+
+That is why AI data centers are a useful stress test for EMS/LEMS design. If the system
+can coordinate grid-facing assets, site-level storage, power electronics, and fast local
+buffers under strict uptime requirements, the same architecture is likely to be useful in
+less extreme commercial and industrial sites too.
+
+<Figure caption="AI data-centre loads are not only larger; they also move on shorter time scales." wide>
+  <IntersolarSketch name="load" locale="en" />
+</Figure>
+
+## Topology comes before dispatch
+
+The Arcadis session made a second point very concrete: for grid-constrained data-center
+sites, the BESS control problem starts with the connection architecture.
+
+There are several ways to integrate storage into a data-center grid connection. A BESS
+can have its own substation, which keeps the data-center and storage assets clearly
+separated but increases cost and engineering effort. It can share the data-center
+substation through an existing busbar, which improves load proximity and can reduce cost
+but creates more intervention in existing assets. It can also connect at medium-voltage
+level, which can scale well but may sit further away from the load and introduce more
+complexity.
+
+From a pure battery-sizing perspective, these may look like engineering details. From an
+EMS perspective, they define the control boundary.
+
+Where the battery connects determines what the EMS can actually control, what it can
+measure, which constraints are binding, and who is accountable for grid-service proof. A
+dispatch schedule that looks optimal in a spreadsheet may not be feasible once busbar
+limits, transformer constraints, metering boundaries, and protection logic are included.
+
+This is one of the cleanest lessons from the conference: topology has to become a first
+class input to dispatch.
+
+<Figure caption="Where the battery connects sets the EMS boundary: three integration variants from the Arcadis session, redrawn." wide>
+  <IntersolarSketch name="topology" locale="en" />
+</Figure>
+
+## Power architecture is becoming a control surface
+
+The Greenscale session extended the same idea from topology into architecture. AI data
+centers are pushing power design away from static AC UPS blocks toward more layered and
+modular architectures: DC sidecars, TRU or SST-based conversion, DC distribution,
+near-rack storage, central BESS, colocated renewables, and grid-facing flexibility.
+
+The important shift is that architecture becomes part of the control surface. Near-rack
+storage may handle microsecond-to-millisecond transients. Central energy storage may
+buffer minutes-level behavior. Central BESS or grid-side assets may manage capacity,
+resilience, tariff exposure, and grid interaction.
+
+That pushes EMS/LEMS beyond battery dispatch. The coordination layer needs to understand
+which asset can respond on which time scale, where it sits electrically, what constraints
+come from power electronics, and how the site's workload changes the value of each
+response.
+
+This is also where AI data centers become relevant beyond their own sector. They are an
+extreme case, but the same architectural question appears in commercial sites with PV,
+BESS, EV charging, backup generation, and grid import limits. The site is no longer one
+load plus one battery. It is a small power system.
+
+<Figure caption="In a layered power architecture each layer answers on its own time scale, and the EMS coordinates across them." wide>
+  <IntersolarSketch name="layers" locale="en" />
+</Figure>
+
+## There is no single control algorithm
+
+The TU Munich talk on predictive control of modular multi-string BESS went deepest into
+control. It framed battery operation as a stack of
+decisions across time.
+
+At the fast layer, the system needs robust local control: seconds to minutes, rules, PID,
+and safety constraints. At the dispatch layer, it needs predictive decisions across hours
+or days: MPC, linear programming, MILP, forecasts, prices, and grid limits. At the asset
+life layer, it needs degradation-aware planning: warranty, usable energy, thermal limits,
+and lifetime profitability.
+
+The practical answer is not to crown one algorithm as the winner. Rule-based control is
+fast, simple, and robust, but it leaves efficiency potential unused. MPC and mathematical
+programming are transparent and constraint-aware, but they depend on model quality and
+forecast quality. Reinforcement learning can handle complex policies, but it introduces
+training effort and trust barriers.
+
+For a real EMS/LEMS, the likely architecture is hybrid: fast local rules for immediate
+response, predictive optimization for dispatch, BMS-informed constraints for safe
+operation, and long-horizon planning for lifetime value.
+
+<Figure caption="BESS control spans seconds, dispatch horizons and the asset's lifetime." wide>
+  <IntersolarSketch name="control" locale="en" />
+</Figure>
+
+## EV flexibility is the near-term C&I version
+
+The EV grid-integration sessions were less deep technically, but useful as market
+evidence. The pattern is already visible: EV charging can be controllable load, flexible
+storage, tariff response, and eventually V2G capacity.
+
+For a residential EV user, that may show up as smart charging or a reduced energy bill.
+For a fleet, the control problem becomes more site-like: vehicles have schedules,
+chargers have power limits, the grid connection has constraints, tariffs create time
+windows, and the operator cares about total cost of ownership.
+
+That is why commercial and industrial co-location feels like the near-term application
+layer. Put EV charging, BESS, PV, building load, and a constrained grid connection on the
+same site, and the EMS/LEMS problem becomes practical immediately. AI data centers are the
+extreme version, but fleet depots, logistics sites, campuses, and charging hubs are where
+the same logic can be deployed sooner.
+
+## VPP scale requires local autonomy
+
+The Tesla Powerwall session was a useful reminder that scale changes the control
+architecture. A virtual power plant with a small number of assets can rely on more
+centralized command logic. A VPP with hundreds of thousands or millions of devices cannot
+depend on the cloud making every device-level decision in real time.
+
+The better pattern is split control. The cloud coordinates market events, prices, grid
+service triggers, and fleet-level objectives. The local edge optimizes against household
+load, PV production, state of charge, backup reserve, user preferences, and device
+constraints. The edge returns forecasts and telemetry, while the cloud remains the market
+coordination layer.
+
+This matters for C&I sites too. A local EMS should be able to operate safely and
+economically when communication is slow, incomplete, or temporarily unavailable. The cloud
+can coordinate portfolios and markets, but local systems need enough intelligence to make
+asset-level decisions under constraints.
+
+That is a design principle, not just a Tesla-specific point: the larger the fleet, the
+more valuable distributed optimization becomes.
+
+<Figure caption="A VPP scales better when market coordination stays in the cloud and constraint-aware decisions move to the asset." wide>
+  <IntersolarSketch name="vpp" locale="en" />
+</Figure>
+
+## What the sessions have in common
+
+Read together, the sessions describe one shift from different sides. The site, not the
+battery, is becoming the unit an EMS has to manage. Its connection point, busbars and
+metering decide what can be controlled at all, as the Arcadis session showed. Its power
+architecture spreads the response over time scales from microseconds to minutes and longer,
+in the Greenscale picture. Its control has to be layered, with fast local rules under predictive
+dispatch under lifetime planning, as in the TU Munich talk. And once thousands of home
+batteries are pooled into a virtual power plant, the fast decisions have to stay local while the cloud coordinates the market, which
+was the point of the Tesla session.
+
+EV depots, logistics sites and campuses already put the same pieces on one grid connection:
+PV, storage, chargers, building load and an import limit. They are where this way of
+building an EMS is likely to show up first, well before the extreme case of an AI data
+centre.
+
+The battery is still central, but it is no longer the whole story.

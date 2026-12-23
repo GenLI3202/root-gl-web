@@ -9,8 +9,9 @@ import SNOW from "@/training/snow.json";
  * The snow school's service worker, for lessons without a signal on the mountain. It is registered
  * only when a visitor taps "save for offline" on the run (SnowOffline.astro), for /training/snow/ and
  * nothing else. It keeps the course's pages and what they load; pages come from the network when
- * there is one, files with a hash in their name from the store. Its cache is named after the
- * course's content, so a new version replaces the old one; removing it deletes both.
+ * there is one, files with a hash in their name from the store, and so does the voice, which is
+ * then asked for again behind. Its cache is named after the course's content, so a new version
+ * replaces the old one; removing it deletes both.
  */
 const PAGES = ["/training/snow/", WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
 /* the front door, which stands there before the hill is drawn */
@@ -66,6 +67,47 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/* The voice keeps its name when it is recorded again, so a saved one answers at once, whatever the line
+   is like, and is then renewed for the next time. The list of clips and the recording are of one making:
+   both come from the store or neither, and both are renewed or neither. */
+async function renew() {
+  const old = await Promise.all(VOICE.map((url) => caches.match(url, STORED)));
+  if (!old.every(Boolean)) return;
+  /* asked with what the store holds, so an unchanged file is not sent again */
+  const answers = await Promise.all(
+    VOICE.map((url, i) => {
+      const tag = old[i].headers.get("etag");
+      const date = old[i].headers.get("last-modified");
+      const headers = tag ? { "If-None-Match": tag } : date ? { "If-Modified-Since": date } : {};
+      return fetch(url, { cache: "no-store", headers });
+    }),
+  );
+  /* a hotel network's sign-in page is a good answer too: the kind of file is asked as well */
+  const kinds = [/json/, /audio/];
+  const good = (res, i) => res.status === 304 || (res.status === 200 && kinds[i].test(res.headers.get("content-type") || ""));
+  if (!answers.every(good)) return;
+  const bodies = await Promise.all(answers.map((res) => (res.status === 200 ? res.blob() : null)));
+  if (!(await caches.has(NAME))) return; /* removed in the meantime */
+  const cache = await caches.open(NAME);
+  /* the recording first: if the device has no room for it, the list stays as it was too */
+  for (const i of [1, 0]) if (bodies[i]) await cache.put(VOICE[i], new Response(bodies[i], { headers: answers[i].headers }));
+}
+
+/* which of the two each page has had from the store: renewing waits until it has both */
+const had = new Map();
+async function voice(event, path) {
+  const saved = VOICE.includes(path) ? await Promise.all(VOICE.map((url) => caches.match(url, STORED))) : [];
+  if (!saved.length || !saved.every(Boolean))
+    return fetch(event.request).catch(async () => (await caches.match(path, STORED)) || Response.error());
+  const paths = (had.get(event.clientId) || new Set()).add(path);
+  had.set(event.clientId, paths);
+  if (paths.size === VOICE.length) {
+    had.delete(event.clientId);
+    event.waitUntil(renew().catch(() => {}));
+  }
+  return saved[VOICE.indexOf(path)];
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -90,9 +132,8 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  /* the voice keeps its name when it is recorded again: from the network when there is one */
   if (url.pathname.startsWith("/training/voice/")) {
-    event.respondWith(fetch(request).catch(async () => (await caches.match(url.pathname, STORED)) || Response.error()));
+    event.respondWith(voice(event, url.pathname));
     return;
   }
   if (!/^\\/(_astro|training\\/runtime|fonts)\\/|^\\/models\\/route-|\\.(woff2|svg)$/.test(url.pathname)) return;

@@ -1,8 +1,7 @@
 /**
  * Runs the passes for one frame: the shadows; the G-buffer; the valley upside down and the lake
  * that holds it; and the drawing pass. While nothing in the valley moves, only the last two run,
- * over the pictures of the frame before. In the pixel style the whole picture is drawn small and
- * scaled up with hard edges.
+ * over the pictures of the frame before.
  */
 import {
   DepthTexture,
@@ -28,7 +27,7 @@ import type {
 } from "three";
 import { createCompositeMaterial } from "./composite";
 import type { CompositeMaterial } from "./composite";
-import { createCopyMaterial, fullscreenTriangle } from "./fullscreen";
+import { fullscreenTriangle } from "./fullscreen";
 import { PASS, createGBufferMaterials } from "./gbuffer";
 import type { GBufferMaterials } from "./gbuffer";
 import type { VerseState } from "./inscription";
@@ -75,8 +74,6 @@ export const LAYER_LAKE = 3;
 const MIRROR_MOVING = 1;
 const MIRROR_REST = 8;
 
-/** Height in pixels of the pixel style's picture */
-export const PIXEL_ROWS = 216;
 /** Looks a soft shadow edge takes, on a laptop and on a small device */
 const SHADE_TAPS = 10;
 const SHADE_TAPS_LEAN = 5;
@@ -143,7 +140,6 @@ export class Pipeline {
   readonly materials: GBufferMaterials;
   private readonly composite: CompositeMaterial;
   private readonly lakeMaterial: LakeMaterial;
-  private readonly copy = createCopyMaterial();
   private readonly shadows: Shadows;
   private readonly lights = { ...createLightUniforms(), ...createSkyUniforms() };
   private readonly shear = createShear();
@@ -153,7 +149,8 @@ export class Pipeline {
   private readonly reflection: WebGLRenderTarget;
   private readonly cosmos = small(true);
   private readonly lake = small(false);
-  private readonly coarse = small(false);
+  /** Takes the pictures nobody sees, drawn to get the programs ready */
+  private readonly scrap = small(false);
   private readonly cracks = new CrackPicture();
   /** When the cracks are looked at, and how much wider than drawn they stand open */
   private crackNow = 0;
@@ -176,7 +173,7 @@ export class Pipeline {
   private cssHeight = 1;
   private pixelRatio = 1;
   private ease = 0;
-  private style: StyleWeights = { spatial: 1, ink: 0, pixel: 0, coarse: 0 };
+  private style: StyleWeights = { spatial: 1, ink: 0 };
   private time = 0;
   private ringSlot = 0;
   /** Whether something hangs under the lake that has to be drawn for it */
@@ -537,15 +534,8 @@ export class Pipeline {
     // Count over every pass of this picture, not just the last one
     renderer.info.autoReset = false;
     renderer.info.reset();
-    const fullWidth = Math.floor(this.cssWidth * this.pixelRatio);
-    const fullHeight = Math.floor(this.cssHeight * this.pixelRatio);
-    const aspect = fullWidth / fullHeight;
-
-    // The pixel style draws the whole picture small; `coarse` steps the size down on the way
-    const rows = Math.round(fullHeight * (1 - style.coarse) + PIXEL_ROWS * style.coarse);
-    const height = Math.min(fullHeight, Math.max(PIXEL_ROWS, rows));
-    const direct = height >= fullHeight;
-    const width = direct ? fullWidth : Math.round(height * aspect);
+    const width = Math.floor(this.cssWidth * this.pixelRatio);
+    const height = Math.floor(this.cssHeight * this.pixelRatio);
     let kept = still;
     if (this.gbuffer.width !== width || this.gbuffer.height !== height) {
       kept = false;
@@ -638,18 +628,7 @@ export class Pipeline {
     this.time = time;
     u.uSpatial.value = style.spatial;
     u.uInkAll.value = style.ink;
-    u.uPixel.value = style.pixel;
-
-    if (direct) {
-      this.pass(this.composite, null);
-      return;
-    }
-    if (this.coarse.width !== width || this.coarse.height !== height) {
-      this.coarse.setSize(width, height);
-    }
-    this.pass(this.composite, this.coarse);
-    this.copy.uniforms.tSource.value = this.coarse.texture;
-    this.pass(this.copy, null);
+    this.pass(this.composite, null);
   }
 
   /** One flat pass over the whole of a picture */
@@ -661,7 +640,7 @@ export class Pipeline {
 
   /** The flat passes' programs, for getting ready before the first picture */
   private get flat(): readonly RawShaderMaterial[] {
-    return [this.lakeMaterial, this.composite, this.copy, this.cracks.material];
+    return [this.lakeMaterial, this.composite, this.cracks.material];
   }
 
   /** Size of the picture the drawing pass last produced, in pixels */
@@ -720,7 +699,7 @@ export class Pipeline {
     camera.layers.mask = layers;
     for (const material of this.flat) {
       this.quad.material = material;
-      renderer.setRenderTarget(this.coarse);
+      renderer.setRenderTarget(this.scrap);
       renderer.render(this.screen, this.screenCamera);
       await pace();
     }
@@ -732,12 +711,12 @@ export class Pipeline {
    * How long the graphics card takes over one picture, in milliseconds: draws two and times
    * the second, without holding up the page. Gives up waiting after `limit`.
    */
-  async timePicture(scene: Scene, camera: PerspectiveCamera, limit: number): Promise<number> {
+  async timePicture(scene: Scene, camera: PerspectiveCamera, limit: number, time = 0): Promise<number> {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     let took = 0;
     for (let i = 0; i < 2; i += 1) {
       const began = performance.now();
-      this.render(scene, camera, 0);
+      this.render(scene, camera, time);
       const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       gl.flush();
       // The first picture also readies the programs: it may take a few times as long
@@ -756,7 +735,7 @@ export class Pipeline {
 
   dispose(): void {
     this.gbuffer.depthTexture?.dispose();
-    for (const target of [this.gbuffer, this.reflection, this.cosmos, this.lake, this.coarse]) {
+    for (const target of [this.gbuffer, this.reflection, this.cosmos, this.lake, this.scrap]) {
       target.dispose();
     }
     this.shadows.dispose();
@@ -764,7 +743,7 @@ export class Pipeline {
     this.noiseSlot.value?.dispose();
     this.hatchSlot.value?.dispose();
     for (const material of Object.values(this.materials)) material.dispose();
-    for (const material of [this.composite, this.lakeMaterial, this.copy]) material.dispose();
+    for (const material of [this.composite, this.lakeMaterial]) material.dispose();
     this.quad.geometry.dispose();
     this.renderer.dispose();
   }

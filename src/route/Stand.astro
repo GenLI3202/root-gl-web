@@ -6,8 +6,11 @@
  * movement, and for whoever prefers it: the choice is kept in this browser under `store`.
  *
  * The page gives `.still` a picture of the first view to stand in for the world until it is drawn,
- * marks every pinned element with `data-pin`, and calls `standPage` (page.ts). <html> carries
- * `can-stand`, `stood` (standing, perhaps still loading) and `is-up` (the world is drawn).
+ * marks every pinned element with `data-pin` and its first button with `data-first`, and calls
+ * `standPage` (page.ts). <html> carries `can-stand`, `stood` (standing, perhaps still loading),
+ * `is-up` (the world is drawn) and `is-elsewhere` (it is about to be, but not at its first view).
+ *
+ * The way to the other view stands in the same corner of the window in both, wherever one is.
  */
 interface Props {
   /** localStorage key */
@@ -27,6 +30,10 @@ const { store, screens } = Astro.props;
   const root = document.documentElement;
   const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && "WebGL2RenderingContext" in window && !/[?&]flat\b/.test(location.search);
   root.classList.toggle("can-stand", able);
+  /* while the page loads nothing glides: a glide to the stop in the address would carry whoever comes
+     back away from the place the browser has just brought them to */
+  root.style.scrollBehavior = "auto";
+  addEventListener("load", () => setTimeout(() => root.style.removeProperty("scroll-behavior"), 100));
   if (able && !flat) {
     root.classList.add("stood");
     /* a script that never comes must not leave an empty world */
@@ -39,7 +46,7 @@ const { store, screens } = Astro.props;
   <div class="still"></div>
   <canvas data-scene></canvas>
 </div>
-<div class="views">
+<div class="views" data-views>
   <button type="button" data-view-to="flat"><slot name="flat" /></button>
   <button type="button" data-view-to="stood"><slot name="stood" /></button>
 </div>
@@ -50,10 +57,17 @@ const { store, screens } = Astro.props;
     display: none;
   }
 
-  /* on the flat page: a way to the world, for whoever chose the flat one before */
   html.can-stand .views {
-    display: flex;
-    justify-content: center;
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    z-index: 1100;
+    display: block;
+  }
+
+  .views [aria-busy="true"] {
+    opacity: 0.6;
+    cursor: progress;
   }
 
   html:not(.stood) .views [data-view-to="flat"],
@@ -89,7 +103,7 @@ const { store, screens } = Astro.props;
     background-size: auto 100%;
   }
 
-  html.stood.is-up .still {
+  html.stood:is(.is-up, .is-elsewhere) .still {
     display: none;
   }
 

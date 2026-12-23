@@ -11,9 +11,11 @@ import type { TrainingSport } from "@/data/training-sessions";
  */
 interface Props {
   venue: TrainingSport;
+  /** The id of the heading it stands under: with several rows on a page each gets a name of its own */
+  under?: string;
 }
 
-const { venue } = Astro.props;
+const { venue, under } = Astro.props;
 const moves = lessonsFor(venue)
   .map((l) => TRAINING_MOVES.find((m) => m.id === l.move))
   .filter((m) => m !== undefined);
@@ -22,7 +24,7 @@ const titleId = trainingId("lessons-title");
 
 {
   moves.length > 0 && (
-    <nav class="lessons" aria-labelledby={titleId} data-lesson-row={venue}>
+    <nav class="lessons" aria-labelledby={under ? `${under} ${titleId}` : titleId} data-lesson-row={venue}>
       <h3 id={titleId}>
         <Bi text={{ zh: "技术课 · 关键动作分步讲", en: "Technique lessons · key moves step by step", de: "Techniklektionen · Schlüsselübungen Schritt für Schritt" }} />
       </h3>

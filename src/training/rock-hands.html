@@ -1,0 +1,107 @@
+<link rel="stylesheet" href="/training/runtime/follow-4cdad64614.css">
+
+<main class="wrap" data-lang="zh">
+  <div class="top">
+    <h1><span lang="zh">手指热身 · 岩馆·手指</span><span lang="en">Finger warm-up · Climbing gym · fingers</span><span lang="de">Finger aufwärmen · Kletterhalle · Finger</span></h1>
+    <div class="top-r">
+      <span class="stick" id="prog">7 个动作 · 约 6 分钟</span>
+      <button class="tg lang" id="lang" aria-label="EN, switch to English">EN</button>
+    </div>
+  </div>
+  <p class="why"><span lang="zh">手指是攀岩最常伤的地方。手没活动开就去抠小点，肌腱会一下子吃满力。先花 6 分钟，从空手慢慢加到挂点。</span><span lang="en">Fingers get hurt more than anything else in climbing. Pull on small holds with stiff hands and the tendons take the full load at once. Take 6 minutes to build up, from empty hands to holding on.</span><span lang="de">Beim Klettern verletzen sich die Finger am häufigsten. Wer mit steifen Händen an kleine Griffe geht, belastet die Sehnen auf einen Schlag voll. Nimm dir 6 Minuten: erst mit leeren Händen, dann nach und nach am Griff.</span></p>
+  <p class="why not"><span lang="zh">手指正疼、肿着或刚受伤，今天别做。</span><span lang="en">Finger sore, swollen or just hurt? Not today.</span><span lang="de">Finger tut weh, ist geschwollen oder frisch verletzt? Heute nicht.</span></p>
+  <div class="player" id="player">
+  <div class="toolbar">
+    <div class="ctl">
+      <button class="cb" id="back" aria-label="−5s，后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒" data-shown="−5s">−5s</button>
+      <button class="cb" id="redo" aria-label="重做这一组" title="重做这一组" data-ta="重做这一组">↺</button>
+      <button class="cb main" id="play" aria-label="开始">▶</button>
+      <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
+    </div>
+    <div class="eyes" id="eyes" role="group" aria-label="视角" data-ta="视角">
+      <span class="seg"><button data-eye="iso" aria-pressed="false">45°</button><button data-eye="front" aria-pressed="false">正面</button><button data-eye="side" aria-pressed="false">侧面</button><button data-eye="back" aria-pressed="false">背面</button></span>
+      <button class="eb" id="eye0" aria-label="复位，回到默认角度" title="复位，回到默认角度" data-t="复位" data-ta="复位，回到默认角度">复位</button>
+      <button class="eb" id="split" aria-pressed="false" data-t="双视角">双视角</button>
+    </div>
+    <div class="ctl opts">
+      <button class="tg" id="snd" aria-pressed="true" data-t="声音">声音</button>
+      <button class="tg" id="mist" aria-pressed="false" data-t="易错点">易错点</button>
+      <button class="tg" id="crit" aria-pressed="false" data-t="小捣乱">小捣乱</button>
+    </div>
+  </div>
+  <div class="stage" id="stage" data-paused="已暂停">
+    <div class="panel main" tabindex="0" role="application" aria-label=""><canvas id="c0" aria-hidden="true" hidden></canvas><svg id="v0" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l0" aria-hidden="true"></span></div>
+    <div class="panel alt" tabindex="0" role="application" aria-label="" hidden><canvas id="c1" aria-hidden="true" hidden></canvas><svg id="v1" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l1" aria-hidden="true"></span></div>
+    <span id="hint" data-t="左右拖动换角度" hidden>左右拖动换角度</span>
+    <span class="sr" id="eyesay" aria-live="polite"></span>
+    <span class="stick phase" id="phase" data-t="预览">预览</span>
+    <div class="rep" id="rep"></div>
+    <div class="big" id="secs"></div>
+    <div class="nextup" id="nextup"></div>
+    <div class="dir" id="dir"></div>
+    <div class="count" id="count"></div>
+    <svg class="mmap" id="mmap" viewBox="-4 0 214 222" role="img" aria-label=""></svg>
+    <div class="whole" id="whole" aria-hidden="true" hidden><svg id="vw" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="全身">全身</span></div>
+    <div class="pip" id="pip" hidden><canvas id="cp" aria-hidden="true" hidden></canvas><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
+    <button class="fsb" id="fs" aria-pressed="false" aria-label="全屏" title="F"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="out" d="M7 2v5H2M13 2v5h5M18 13h-5v5M2 13h5v5"/></svg><span>全屏</span></button>
+  </div>
+  <div class="bar">
+    <div class="nm"><div class="nmrow"><h2 id="name">握拳张开</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p><a class="then" id="then" hidden></a></div>
+    <div class="tempo" id="tempo"></div>
+  </div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="notes">
+    <details><summary><span lang="zh">什么时候做</span><span lang="en">When</span><span lang="de">Wann</span></summary>
+    <p lang="zh">先让全身热起来，走走跳跳，或者先做「上墙之前」；手外科医生的建议是 5–10 分钟 [R102]。做完这节别歇太久，接着爬最容易的线，一条比一条难一点。德国登山协会的建议是先抓够约 120 个点，比如 8 条抱石、每条 15 个 [R97]，再去碰小点。</p>
+    <p lang="en">Get the whole body warm first by walking and hopping about, or with “Before the wall”; a hand surgeon’s advice is 5–10 minutes [R102]. Don’t rest long afterwards: go on to the easiest climbs, each a little harder than the last. The German Alpine Club suggests about 120 holds first, say 8 boulders of 15 [R97], before you touch small ones.</p>
+    <p lang="de">Erst den ganzen Körper warm machen, gehen und hüpfen oder „Vor der Wand“; ein Handchirurg rät zu 5–10 Minuten [R102]. Danach nicht lange pausieren: weiter mit den leichtesten Bouldern, jeder etwas schwerer als der letzte. Der Deutsche Alpenverein empfiehlt zuerst etwa 120 Griffe, zum Beispiel 8 Boulder mit je 15 [R97], bevor es an kleine Griffe geht.</p></details>
+    <details><summary><span lang="zh">什么时候别做</span><span lang="en">When not to</span><span lang="de">Wann nicht</span></summary>
+    <p lang="zh">手指正疼、肿着、弯不下去或伸不直，或者刚听到、感到“啪”的一声，这节不做，今天也不爬，去看医生 [R106][R107]。做到一半开始疼，马上停。手指大约长到 17 岁：还在长身体的人，手指一疼就停下去看医生，平时也别满抠 [R108]。</p>
+    <p lang="en">If a finger hurts, is swollen, won’t bend or straighten, or has just gone “pop”, skip this session, don’t climb today and see a doctor [R106][R107]. If it starts to hurt halfway, stop at once. Fingers grow until about 17: anyone still growing stops at the first finger pain, sees a doctor, and stays away from the full crimp [R108].</p>
+    <p lang="de">Tut ein Finger weh, ist er geschwollen, lässt er sich nicht beugen oder strecken oder hat es gerade „geknallt“, dann diese Einheit auslassen, heute nicht klettern und zum Arzt [R106][R107]. Fängt es unterwegs an wehzutun, sofort aufhören. Finger wachsen bis etwa 17: Wer noch wächst, hört beim ersten Fingerschmerz auf, geht zum Arzt und lässt den aufgestellten Griff mit Daumen weg [R108].</p></details>
+    <details><summary><span lang="zh">用多大力</span><span lang="en">How hard</span><span lang="de">Wie fest</span></summary>
+    <p lang="zh">最后两个动作脚一直踩在地上，手只接一部分体重，全程不吃力，还能好好说话。用张开手抓，不满抠。</p>
+    <p lang="en">In the last two moves the feet stay on the ground and the hands take only part of your weight. It never feels hard, and you can talk all the way through. Hold with an open hand, no full crimp.</p>
+    <p lang="de">Bei den letzten zwei Übungen bleiben die Füße am Boden, die Hände tragen nur einen Teil des Gewichts. Es wird nie anstrengend, reden geht die ganze Zeit. Mit offener Hand halten, nicht voll aufstellen.</p></details>
+    <details><summary><span lang="zh">缺东西怎么办</span><span lang="en">If something is missing</span><span lang="de">Wenn etwas fehlt</span></summary>
+    <p lang="zh">没有橡皮筋就空手撑开；墙上没有宽边，就把最后一个动作也放在大点上做；连大点都没有，做完前五个动作，直接去爬最容易的线。</p>
+    <p lang="en">No rubber band, open the fingers without one. No wide edge, do the last move on the jugs too. No jugs either, do the first five moves and go straight to the easiest climb.</p>
+    <p lang="de">Ohne Gummiband die Finger einfach so spreizen. Ohne breite Leiste auch die letzte Übung am Henkel machen. Ohne Henkel die ersten fünf Übungen machen und direkt in den leichtesten Boulder.</p></details>
+    <details><summary><span lang="zh">证据能说到哪</span><span lang="en">What the evidence says</span><span lang="de">Was belegt ist</span></summary>
+    <p lang="zh">攀岩的伤以手指最多 [R46]，但没有研究证明手指热身能防伤 [R103][R104]。一项 22 人的研究比了三种 10 分钟热身，都没有让手指力量变大 [R101]。所以它只是把力气一点一点加上去，让你在上小点之前先知道今天手指的状态。握拳张开和推墙的次数来自德国登山协会 [R97]，其余的次数和秒数是常见做法。</p>
+    <p lang="en">Fingers are hurt most in climbing [R46], but no study shows that warming them up prevents injury [R103][R104]. One study of 22 people compared three 10-minute warm-ups, and none made the fingers stronger [R101]. So all this does is add the load bit by bit and let you find out how your fingers feel today before you try small holds. The repeats for the fists and for the palm on the wall come from the German Alpine Club [R97]; the other repeats and seconds are common practice.</p>
+    <p lang="de">Beim Klettern verletzen sich die Finger am häufigsten [R46], aber keine Studie zeigt, dass Aufwärmen sie davor schützt [R103][R104]. Eine Studie mit 22 Personen verglich drei Aufwärmprogramme von je 10 Minuten, keines machte die Finger stärker [R101]. Die Einheit steigert also nur Schritt für Schritt die Last und zeigt dir vor den kleinen Griffen, wie es deinen Fingern heute geht. Die Wiederholungen beim Fäusteballen und an der Wand stammen vom Deutschen Alpenverein [R97], die übrigen Zahlen sind gängige Praxis.</p></details>
+    <p lang="zh">键盘：空格 暂停，← 后退 5 秒，→ 下一段，R 重做，M 易错点，F 全屏。</p>
+    <p lang="en">Keys: Space pause, ← back 5 s, → next part, R redo, M mistakes, F full screen.</p>
+    <p lang="de">Tastatur: Leertaste Pause, ← 5 s zurück, → nächster Teil, R wiederholen, M Fehler, F Vollbild.</p>
+  </div>
+  <section class="refs" aria-labelledby="refs-h">
+    <h3 id="refs-h" data-t="参考文献">参考文献</h3>
+    <p class="refs-note" lang="zh">页面里的 [R11] 等标号对应下表。标"只读到摘要"的结论只依据论文摘要。肌电数据来自 20–30 人的实验室样本，说明哪块肌肉在工作，不是训练处方。</p>
+    <p class="refs-note" lang="en">Tags such as [R11] on the page point to this list. Claims marked "abstract only" rest on the abstract alone. The EMG data come from lab samples of 20–30 people: they show which muscles work, not a training prescription.</p>
+    <p class="refs-note" lang="de">Kürzel wie [R11] auf der Seite verweisen auf diese Liste. Aussagen mit dem Vermerk „nur Abstract gelesen“ stützen sich allein auf die Zusammenfassung der Studie. Die EMG-Daten stammen aus Laborstichproben von 20–30 Personen: Sie zeigen, welche Muskeln arbeiten, sind aber keine Trainingsvorgabe.</p>
+    <ol>
+      <li><span class="rid">[R46]</span> Schöffl V, Popp D, Küpper T, Schöffl I. Injury trends in rock climbers: evaluation of a case series of 911 injuries between 2009 and 2012. <i>Wilderness Environ Med</i>. 2015;26(1):62-67. doi:<a href="https://doi.org/10.1016/j.wem.2014.08.013" target="_blank" rel="noopener">10.1016/j.wem.2014.08.013</a></li>
+      <li><span class="rid">[R91]</span> Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1-11. doi:<a href="https://doi.org/10.1139/apnm-2015-0235" target="_blank" rel="noopener">10.1139/apnm-2015-0235</a></li>
+      <li><span class="rid">[R97]</span> Auer J. Besser klettern – Verletzungen vorbeugen. <i>DAV Panorama</i>. 2022;(6). <a href="https://www.alpenverein.de/artikel/besser-klettern-verletzungen-vorbeugen_abb076b0-bc4c-4570-966f-b3d7368fd036" target="_blank" rel="noopener">alpenverein.de</a></li>
+      <li><span class="rid">[R98]</span> Wehbé MA, Hunter JM. Flexor tendon gliding in the hand. Part I: in vivo excursions; Part II: differential gliding. <i>J Hand Surg Am</i>. 1985;10(4):570-579. doi:<a href="https://doi.org/10.1016/s0363-5023(85)80085-x" target="_blank" rel="noopener">10.1016/s0363-5023(85)80085-x</a></li>
+      <li><span class="rid">[R99]</span> Korstanje JW, Schreuders TR, van der Sijde J, Hovius SE, Bosch JG, Selles RW. Ultrasonographic assessment of long finger tendon excursion in zone V during passive and active tendon gliding exercises. <i>J Hand Surg Am</i>. 2010;35(4):559-565. doi:<a href="https://doi.org/10.1016/j.jhsa.2010.01.010" target="_blank" rel="noopener">10.1016/j.jhsa.2010.01.010</a></li>
+      <li><span class="rid">[R100]</span> Devise M, Pasek L, Goislard de Monsabert B, Vigouroux L. Finger flexion to extension ratio in healthy climbers: a proposal for evaluation and rebalance. <i>Front Sports Act Living</i>. 2023;5:1243354. doi:<a href="https://doi.org/10.3389/fspor.2023.1243354" target="_blank" rel="noopener">10.3389/fspor.2023.1243354</a></li>
+      <li><span class="rid">[R101]</span> Han HP, Yang PS, Lee CL, Chang NJ. Comparing the effectiveness of 10-minute dynamic stretching, vibration rolling, and climbing-specific warm-ups on exercise performances in rock climbers. <i>J Sports Sci Med</i>. 2025;24(1):84-92. doi:<a href="https://doi.org/10.52082/jssm.2025.84" target="_blank" rel="noopener">10.52082/jssm.2025.84</a></li>
+      <li><span class="rid">[R102]</span> Schweizer A. Die 10 Regeln der Kletterverletzungsprophylaxe. Universitätsklinik Balgrist, Zürich. <a href="https://www.balgrist.ch/fileadmin/user_upload/Fachbereiche/Orthopaedie/Hand/Kletterverletzungsprophylaxe.pdf" target="_blank" rel="noopener">balgrist.ch</a></li>
+      <li><span class="rid">[R103]</span> Miro PH, vanSonnenberg E, Sabb DM, Schöffl V. Finger flexor pulley injuries in rock climbers. <i>Wilderness Environ Med</i>. 2021;32(2):247-258. doi:<a href="https://doi.org/10.1016/j.wem.2021.01.011" target="_blank" rel="noopener">10.1016/j.wem.2021.01.011</a></li>
+      <li><span class="rid">[R104]</span> Quarmby A, Zhang M, Geisler M, et al. Risk factors and injury prevention strategies for overuse injuries in adult climbers: a systematic review. <i>Front Sports Act Living</i>. 2023;5:1269870. doi:<a href="https://doi.org/10.3389/fspor.2023.1269870" target="_blank" rel="noopener">10.3389/fspor.2023.1269870</a></li>
+      <li><span class="rid">[R105]</span> Vigouroux L, Quaine F, Labarre-Vila A, Moutet F. Estimation of finger muscle tendon tensions and pulley forces during specific sport-climbing grip techniques. <i>J Biomech</i>. 2006;39(14):2583-2592. doi:<a href="https://doi.org/10.1016/j.jbiomech.2005.08.027" target="_blank" rel="noopener">10.1016/j.jbiomech.2005.08.027</a></li>
+      <li><span class="rid">[R106]</span> UIAA Medical Commission. Factsheet on sport climbing. <a href="https://theuiaa.org/documents/safety/UIAA_Medical_SportClimbing.pdf" target="_blank" rel="noopener">theuiaa.org</a></li>
+      <li><span class="rid">[R107]</span> NHS. Finger pain. Reviewed 2025. <a href="https://www.nhs.uk/symptoms/hand-pain/finger-pain/" target="_blank" rel="noopener">nhs.uk</a></li>
+      <li><span class="rid">[R108]</span> Cropper G. Growth plate injuries: information sheet. British Mountaineering Council, GB Climbing. 2024. <a href="https://services.thebmc.co.uk/media/files/240221_Growth%20Plate%20Injuries%20Info%20sheet_v1_0.pdf" target="_blank" rel="noopener">thebmc.co.uk</a></li>
+    </ol>
+    <p class="refs-note" lang="zh">音效：Freesound 上的 CC0 素材，编号 243748、538149、521645、583142、333916、459341、172631、320139、411462。</p>
+    <p class="refs-note" lang="en">Sound effects: CC0 clips from Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+    <p class="refs-note" lang="de">Soundeffekte: CC0-Aufnahmen von Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
+  </section>
+</main>
+
+<script type="application/json" id="follow-session">{"id": "ROCK_HANDS", "key": "follow-rock-hands-progress", "theme": "手指热身", "label": "岩馆·手指", "items": [{"ex": "fist_open", "sets": 1, "reps": 5}, {"ex": "tendon_glide", "sets": 1, "reps": 6}, {"ex": "wrist_roll", "sets": 1, "hold": 30}, {"ex": "wall_press", "sets": 1, "reps": 5}, {"ex": "finger_spread", "sets": 1, "reps": 10}, {"ex": "jug_sit", "sets": 1, "reps": 5}, {"ex": "open_edge_sit", "sets": 1, "reps": 5}], "light": true, "after": "手热了就别歇太久：接着爬最容易的线，一条比一条难一点。"}</script>
+<script src="/training/runtime/follow-5c2679d969.js" defer></script>

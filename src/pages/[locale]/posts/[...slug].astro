@@ -7,10 +7,13 @@ import {
   getPostSlug,
   getPostTranslationLinks,
   getPostsForLocale,
+  getSeriesPosts,
+  isPublished,
+  type PostEntry,
 } from "@/utils/posts";
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("posts", ({ data }) => !data.draft);
+  const allPosts = await getCollection("posts", isPublished);
 
   return SUPPORTED_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).flatMap((locale) =>
     getPostsForLocale(allPosts, locale).map((post) => ({
@@ -21,15 +24,23 @@ export async function getStaticPaths() {
 }
 
 const { allPosts, locale, post } = Astro.props as {
-  allPosts: Awaited<ReturnType<typeof getCollection<"posts">>>;
+  allPosts: PostEntry[];
   locale: Locale;
-  post: Awaited<ReturnType<typeof getCollection<"posts">>>[number];
+  post: PostEntry;
 };
 const { Content } = await render(post);
 const readingTime = estimateReadingTime(post.body, locale);
 const translationLinks = getPostTranslationLinks(allPosts, post);
+const seriesPosts = getSeriesPosts(allPosts, post);
+const ogImage = `/og/${locale}/${getPostSlug(post)}.png`;
 ---
 
-<PostLayout post={post} readingTime={readingTime} translationLinks={translationLinks}>
+<PostLayout
+  post={post}
+  readingTime={readingTime}
+  translationLinks={translationLinks}
+  seriesPosts={seriesPosts}
+  ogImage={ogImage}
+>
   <Content />
 </PostLayout>

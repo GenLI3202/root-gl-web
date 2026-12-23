@@ -1,0 +1,292 @@
+---
+/**
+ * Not-found page: a lost pixel rider at a fork in the road. One static page serves every
+ * language, so the copy, header and footer are rendered for all three and BaseLayout's
+ * pathLocale shows the one that matches the URL's locale prefix, on a full load and after
+ * a client-side swap alike.
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { Locale } from "@/i18n";
+
+interface Copy {
+  pageTitle: string;
+  description: string;
+  kicker: string;
+  title: string;
+  body: string;
+  home: string;
+  notes: string;
+  projects: string;
+  /** Link to the game at /play/, in the reader's language */
+  game: string;
+}
+
+const COPY: Record<Locale, Copy> = {
+  en: {
+    pageTitle: "Page not found — Gen Li",
+    description: "This page does not exist.",
+    kicker: "404 · off route",
+    title: "Wrong turn.",
+    body: "This road isn't on the map. The page may have moved, or the link took a shortcut that doesn't exist.",
+    home: "Back home",
+    notes: "Read the notes",
+    projects: "See the projects",
+    game: "Lost anyway? Go and pick a star instead →",
+  },
+  zh: {
+    pageTitle: "页面不存在 — 李根",
+    description: "这个页面不存在。",
+    kicker: "404 · 偏离路线",
+    title: "拐错弯了。",
+    body: "地图上没有这条路。页面可能搬走了，也可能链接抄了一条并不存在的近路。",
+    home: "回首页",
+    notes: "看笔记",
+    projects: "看项目",
+    game: "反正迷路了，不如去摘颗星 →",
+  },
+  de: {
+    pageTitle: "Seite nicht gefunden — Gen Li",
+    description: "Diese Seite gibt es nicht.",
+    kicker: "404 · vom Weg abgekommen",
+    title: "Falsch abgebogen.",
+    body: "Diese Straße steht auf keiner Karte. Die Seite ist vielleicht umgezogen, oder der Link hat eine Abkürzung genommen, die es nicht gibt.",
+    home: "Zur Startseite",
+    notes: "Zu den Notizen",
+    projects: "Zu den Projekten",
+    game: "Schon verirrt? Dann pflück dir einen Stern →",
+  },
+};
+
+const PREFIX: Record<Locale, string> = { en: "", zh: "/zh", de: "/de" };
+const PATH_LOCALE = {
+  en: { title: COPY.en.pageTitle, description: COPY.en.description },
+  zh: { title: COPY.zh.pageTitle, description: COPY.zh.description },
+  de: { title: COPY.de.pageTitle, description: COPY.de.description },
+};
+const LOCALES: Locale[] = ["en", "zh", "de"];
+
+// The rider, drawn on a 28 × 18 pixel grid from circles and line segments
+type Px = [number, number];
+const line = ([x0, y0]: Px, [x1, y1]: Px): Px[] => {
+  const out: Px[] = [];
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let i = 0; i <= n; i++) {
+    out.push([Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)]);
+  }
+  return out;
+};
+const ring = ([cx, cy]: Px, r: number): Px[] => {
+  const out: Px[] = [];
+  for (let a = 0; a < 360; a += 6) {
+    const t = (a * Math.PI) / 180;
+    out.push([Math.round(cx + r * Math.cos(t)), Math.round(cy + r * Math.sin(t))]);
+  }
+  return out;
+};
+const uniq = (px: Px[]): Px[] => [...new Map(px.map((p) => [p.join(","), p])).values()];
+
+const R: Px = [6, 13];
+const F: Px = [21, 13];
+const B: Px = [12, 13];
+const S: Px = [10, 8];
+const H: Px = [19, 8];
+const wheels = uniq([...ring(R, 4), ...ring(F, 4), R, F]);
+const frame = uniq([
+  ...line(R, B), ...line(R, S), ...line(S, B), ...line(S, H), ...line(B, H), ...line(H, F),
+  ...line(H, [20, 6]), ...line([20, 6], [22, 6]), ...line([9, 7], [11, 7]),
+]);
+const shorts = uniq([...line([10, 6], [13, 8]), ...line([11, 6], [13, 7])]);
+const rider = uniq([
+  ...line([10, 6], [16, 3]), ...line([11, 6], [16, 4]),
+  ...line([16, 3], [21, 6]),
+  ...line([13, 8], [15, 10]), ...line([15, 10], [12, 13]),
+  [18, 1], [19, 1], [17, 2], [18, 2], [19, 2], [20, 2], [18, 3], [19, 3],
+]);
+---
+
+<BaseLayout locale="en" pathLocale={PATH_LOCALE}>
+  <div class="lost container">
+    <div class="lost-art" aria-hidden="true">
+      <svg class="lost-rider" viewBox="0 0 28 18" shape-rendering="crispEdges">
+        <g class="px-wheels">{wheels.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</g>
+        <g class="px-frame">{frame.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</g>
+        <g class="px-rider">{rider.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</g>
+        <g class="px-shorts">{shorts.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</g>
+      </svg>
+      <span class="lost-q">?</span>
+      <svg class="lost-road" viewBox="0 0 320 60" preserveAspectRatio="none">
+        <path d="M0 40 C 80 38, 140 42, 180 40 C 220 38, 250 20, 320 12" class="road-a"></path>
+        <path d="M180 40 C 230 42, 270 52, 320 56" class="road-b"></path>
+      </svg>
+    </div>
+
+    {
+      LOCALES.map((l) => (
+        <section class="lost-copy" data-lang={l} data-variant-lang={l} lang={l}>
+          <p class="lost-kicker pixel">{COPY[l].kicker}</p>
+          <h1 class="lost-title">{COPY[l].title}</h1>
+          <p class="lost-body">{COPY[l].body}</p>
+          <ul class="lost-links" role="list">
+            <li><a href={`${PREFIX[l]}/`}>{COPY[l].home}</a></li>
+            <li><a href={`${PREFIX[l]}/posts/`}>{COPY[l].notes}</a></li>
+            <li><a href={`${PREFIX[l]}/projects/`}>{COPY[l].projects}</a></li>
+          </ul>
+          <p class="lost-game">
+            <a href={`${PREFIX[l]}/play/`}>{COPY[l].game}</a>
+          </p>
+        </section>
+      ))
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .lost {
+    max-width: 640px;
+    padding-block: 4rem 6rem;
+    text-align: center;
+  }
+
+  .lost-art {
+    position: relative;
+    width: min(100%, 320px);
+    margin: 0 auto 2rem;
+  }
+
+  .lost-rider {
+    display: block;
+    width: 168px;
+    height: auto;
+    margin: 0 auto;
+    animation: lost-bob 1.6s steps(2) infinite;
+  }
+
+  .px-wheels rect {
+    fill: var(--fg-muted);
+  }
+
+  .px-frame rect,
+  .px-rider rect {
+    fill: var(--fg);
+  }
+
+  .px-shorts rect {
+    fill: var(--accent);
+  }
+
+  .lost-q {
+    position: absolute;
+    top: -0.6rem;
+    left: calc(50% + 3.4rem);
+    font-family: var(--font-hand);
+    font-size: 2.2rem;
+    color: var(--accent-text);
+    animation: lost-wobble 2.4s ease-in-out infinite;
+  }
+
+  .lost-road {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-top: -6px;
+  }
+
+  .lost-road path {
+    fill: none;
+    stroke: var(--border-dark);
+    stroke-width: 2;
+    stroke-dasharray: 10 7;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lost-kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
+    color: var(--accent-text);
+  }
+
+  .lost-title {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-heading);
+    font-size: var(--text-3xl);
+    color: var(--fg);
+  }
+
+  .lost-body {
+    margin: 0 auto 1.75rem;
+    max-width: 32rem;
+    line-height: 1.75;
+    color: var(--fg-muted);
+  }
+
+  .lost-game {
+    margin: 1.5rem 0 0;
+  }
+
+  .lost-game a {
+    font-family: var(--font-hand);
+    font-size: 1.25rem;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-text) 40%, transparent);
+    text-underline-offset: 4px;
+  }
+
+  .lost-game a:hover,
+  .lost-game a:focus-visible {
+    text-decoration-color: var(--accent-text);
+  }
+
+  .lost-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lost-links a {
+    display: inline-block;
+    padding: 0.45rem 1rem;
+    border: 1.5px solid var(--fg);
+    border-radius: 999px;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+
+  .lost-links li:first-child a {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+
+  .lost-links a:hover,
+  .lost-links a:focus-visible {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+
+  @keyframes lost-bob {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes lost-wobble {
+    50% {
+      transform: rotate(10deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lost-rider,
+    .lost-q {
+      animation: none;
+    }
+  }
+</style>

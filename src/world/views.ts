@@ -86,6 +86,18 @@ export const OVERVIEW_SCROLL: Pose = {
   fov: 34,
 };
 
+/**
+ * What a phone's whole window opens on: from the near bank, low enough for the lake to hold the
+ * whole picture, so close that the things in it are large. The range and the pencil's bank at the
+ * left, the cliff and the ink's bank at the right, sky above them for the title, peonies at the
+ * foot. The first touch lifts the eye from here to the hanging scroll.
+ */
+export const OVERVIEW_SHORE: Pose = {
+  position: [-14.7, 5.1, 34.5],
+  target: [-10.2, 3.05, 0],
+  fov: 20.8,
+};
+
 /** Right before the hut on the far range: from here it is a cut to the summit itself */
 export const SUMMIT_AFAR: Pose = {
   position: [-101, 79, -350],
@@ -97,6 +109,8 @@ export const SUMMIT_AFAR: Pose = {
 export const TALL_ASPECT = 1.15;
 /** Narrower than this it is a scroll: the valley is looked at from above */
 export const SCROLL_ASPECT = 0.62;
+/** Narrower than this a window opens on the shore: every phone held upright, the small ones too */
+export const SHORE_ASPECT = 0.72;
 
 /** A view of `local` (in a prop's frame) from `eye` (same frame) */
 function look(place: Placement, eye: Vec3, local: Vec3, fov: number): Pose {
@@ -197,8 +211,9 @@ export const STATION_VIEWS: Record<StationId, StationView> = {
   },
 };
 
-export function poseFor(place: Place, aspect = 16 / 9): Pose {
+export function poseFor(place: Place, aspect = 16 / 9, ashore = false): Pose {
   if (place !== "overview") return STATION_VIEWS[place].pose;
+  if (ashore && aspect < SHORE_ASPECT) return OVERVIEW_SHORE;
   if (aspect < SCROLL_ASPECT) return OVERVIEW_SCROLL;
   return aspect < TALL_ASPECT ? OVERVIEW_TALL : OVERVIEW;
 }

@@ -67,7 +67,7 @@ export const CHARACTERS: Character[] = [
     note: {
       en: "He never asked for the job. Fate picked him, and he became the Swordholder anyway: a saviour by assignment, not ambition.",
       zh: "他从没想当救世主，是命运选中了他。被推到面壁者、执剑人的位置上，他接下了这份躲不开的使命。",
-      de: "Er wollte die Rolle nie. Das Schicksal hat ihn ausgewählt, und er wurde trotzdem zum Schwerthalter: ein Retter aus Auftrag, nicht aus Ehrgeiz.",
+      de: "Er wollte die Rolle nie. Das Schicksal hat ihn ausgewählt, und er wurde trotzdem zum Schwerthalter: ein Retter im Auftrag, nicht aus Ehrgeiz.",
     },
   },
   {

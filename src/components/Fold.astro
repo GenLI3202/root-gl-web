@@ -1,0 +1,55 @@
+---
+/**
+ * Something that waits until it is asked for: a line to press, and what opens under it.
+ * Built on <details>, so it works without JavaScript and the browser's search finds its text.
+ */
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<details class="fold">
+  <summary>{label}</summary>
+  <div class="fold-body"><slot /></div>
+</details>
+
+<style>
+  .fold > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 24px;
+    padding-block: 0.2rem;
+    color: var(--fg-muted);
+    cursor: pointer;
+    font-size: var(--text-sm);
+    list-style: none;
+    transition: color var(--transition);
+  }
+
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .fold > summary::before {
+    content: "+";
+    width: 0.8em;
+    color: var(--accent-text);
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .fold[open] > summary::before {
+    content: "–";
+  }
+
+  .fold > summary:hover {
+    color: var(--fg);
+  }
+
+  .fold-body {
+    padding-top: 0.6rem;
+  }
+</style>

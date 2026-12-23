@@ -1,9 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import HobbyReading from "@/components/HobbyReading.astro";
+import { HOBBY_TEASERS } from "@/data/hobbies";
 import { t, DEFAULT_LOCALE } from "@/i18n";
 ---
 
-<BaseLayout title={t(DEFAULT_LOCALE, "hobbies.reading.label")} locale={DEFAULT_LOCALE}>
+<BaseLayout title={t(DEFAULT_LOCALE, "hobbies.reading.label")} description={HOBBY_TEASERS.reading[DEFAULT_LOCALE]} locale={DEFAULT_LOCALE}>
   <HobbyReading locale={DEFAULT_LOCALE} />
 </BaseLayout>

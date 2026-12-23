@@ -248,13 +248,13 @@ void main() {
     ring = max(ring, hairline(from, q.w * grown, gx, gy) * fade);
     ring = max(ring, hairline(from, q.w * grown * 0.55, gx, gy) * fade * 0.6 * smoothstep(0.12, 0.3, age));
   }
-  // Rain: each drop its own small ring
+  // Rain: here and there a drop with a small ring of its own
   if (uRain > 0.001) {
     for (int k = 0; k < 2; k++) {
       vec2 g = wp.xz / 1.7 + float(k) * 0.5;
       float beat = uTime * 1.1 + cellHash(floor(g) + float(k) * 31.0).x * 7.0;
       vec4 h = cellHash(floor(g) + floor(beat) * 3.7 + float(k) * 11.0);
-      if (h.x > uRain * 0.7) continue;
+      if (h.x > uRain * 0.24) continue;
       vec2 from = (fract(g) - 0.25 - 0.5 * h.yz) * 1.7;
       ring = max(ring, hairline(from, fract(beat) * 0.42, gx, gy) * (1.0 - fract(beat)) * 0.8);
     }

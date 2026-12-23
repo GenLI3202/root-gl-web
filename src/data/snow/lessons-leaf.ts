@@ -140,9 +140,9 @@ export const LEAF_LESSONS: SnowLesson[] = [
     ],
     drill: [
       t(
-        "先飘短的：两三米就停。稳了再加长。",
-        "Start with short drifts: stop after two or three metres. Make them longer once they feel steady.",
-        "Fang mit kurzen Stücken an: nach zwei, drei Metern stoppen. Länger erst, wenn es sicher sitzt.",
+        "飘两三米就停。稳了再飘远一点。",
+        "Drift two or three metres, then stop. Go further once it feels steady.",
+        "Drifte zwei, drei Meter und halte an. Weiter erst, wenn es sicher sitzt.",
       ),
       t(
         "从坡上到坡下，左右各飘四次，速度一样，每次都停稳。",
@@ -184,7 +184,7 @@ export const LEAF_LESSONS: SnowLesson[] = [
         "Nimm eine breite, ruhige Piste der leichtesten Stufe (in China und Nordamerika Grün, in den Alpen meist Blau). Fast flaches Gelände macht Verkanten eher wahrscheinlicher.",
       ),
     ],
-    src: ["CASI", "NZSIA-heel", "DSLV-green"],
+    src: ["CASI", "NZSIA-heel", "DSLV-green", "CAN-green", "SO-coach"],
   },
   {
     id: "leaf-toe",

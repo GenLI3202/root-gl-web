@@ -1,17 +1,17 @@
-<link rel="stylesheet" href="/training/runtime/follow-4b4e12bc30.css">
+<link rel="stylesheet" href="/training/runtime/follow-4cdad64614.css">
 
-<div class="wrap" data-lang="zh">
+<main class="wrap" data-lang="zh">
   <div class="top">
     <h1><span lang="zh">质量课前夜 · 力量·轻量(次日有质量课)</span><span lang="en">Night before intervals · Strength · light (intervals tomorrow)</span><span lang="de">Abend vor den Intervallen · Kraft · leicht (morgen Intervalle)</span></h1>
     <div class="top-r">
       <span class="stick" id="prog">5 个动作 · 约 22 分钟</span>
-      <button class="tg lang" id="lang" aria-label="Switch to English">EN</button>
+      <button class="tg lang" id="lang" aria-label="EN, switch to English">EN</button>
     </div>
   </div>
   <div class="player" id="player">
   <div class="toolbar">
     <div class="ctl">
-      <button class="cb" id="back" aria-label="后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒">−5s</button>
+      <button class="cb" id="back" aria-label="−5s，后退 5 秒" title="后退 5 秒" data-ta="后退 5 秒" data-shown="−5s">−5s</button>
       <button class="cb" id="redo" aria-label="重做这一组" title="重做这一组" data-ta="重做这一组">↺</button>
       <button class="cb main" id="play" aria-label="开始">▶</button>
       <button class="cb" id="skip" aria-label="跳到下一段" title="跳到下一段" data-ta="跳到下一段">⏭</button>
@@ -28,8 +28,8 @@
     </div>
   </div>
   <div class="stage" id="stage" data-paused="已暂停">
-    <div class="panel main" tabindex="0" role="application" aria-label=""><svg id="v0" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l0" aria-hidden="true"></span></div>
-    <div class="panel alt" tabindex="0" role="application" aria-label="" hidden><svg id="v1" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l1" aria-hidden="true"></span></div>
+    <div class="panel main" tabindex="0" role="application" aria-label=""><canvas id="c0" aria-hidden="true" hidden></canvas><svg id="v0" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l0" aria-hidden="true"></span></div>
+    <div class="panel alt" tabindex="0" role="application" aria-label="" hidden><canvas id="c1" aria-hidden="true" hidden></canvas><svg id="v1" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><span class="vlab" id="l1" aria-hidden="true"></span></div>
     <span id="hint" data-t="左右拖动换角度" hidden>左右拖动换角度</span>
     <span class="sr" id="eyesay" aria-live="polite"></span>
     <span class="stick phase" id="phase" data-t="预览">预览</span>
@@ -39,11 +39,12 @@
     <div class="dir" id="dir"></div>
     <div class="count" id="count"></div>
     <svg class="mmap" id="mmap" viewBox="-4 0 214 222" role="img" aria-label=""></svg>
-    <div class="pip" id="pip" hidden><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
+    <div class="whole" id="whole" aria-hidden="true" hidden><svg id="vw" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="全身">全身</span></div>
+    <div class="pip" id="pip" hidden><canvas id="cp" aria-hidden="true" hidden></canvas><svg id="vp" preserveAspectRatio="xMidYMax meet"></svg><span class="vlab" data-t="下一个">下一个</span></div>
     <button class="fsb" id="fs" aria-pressed="false" aria-label="全屏" title="F"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="out" d="M7 2v5H2M13 2v5h5M18 13h-5v5M2 13h5v5"/></svg><span>全屏</span></button>
   </div>
   <div class="bar">
-    <div class="nm"><div class="nmrow"><h2 id="name">侧平板</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p></div>
+    <div class="nm"><div class="nmrow"><h2 id="name">侧平板</h2><span class="tags" id="tags"></span></div><p class="upnext" id="upnext"></p><p class="cue" id="cue"></p><p class="src" id="src"></p><a class="then" id="then" hidden></a></div>
     <div class="tempo" id="tempo"></div>
   </div>
   </div>
@@ -78,7 +79,7 @@
     <p class="refs-note" lang="en">Sound effects: CC0 clips from Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
     <p class="refs-note" lang="de">Soundeffekte: CC0-Aufnahmen von Freesound, IDs 243748, 538149, 521645, 583142, 333916, 459341, 172631, 320139, 411462.</p>
   </section>
-</div>
+</main>
 
 <script type="application/json" id="follow-session">{"id": "MS_light", "key": "follow-ms-light-progress", "theme": "质量课前夜", "label": "力量·轻量(次日有质量课)", "items": [{"ex": "side_plank", "sets": 2, "hold": 30}, {"ex": "supine_bridge", "sets": 2, "reps": 15, "tempo": "2/0/2"}, {"ex": "db_press", "sets": 2, "reps": 10, "tempo": "2/0/2", "fallback": "俯卧撑"}, {"ex": "db_row", "sets": 2, "reps": 10, "tempo": "2/0/2", "fallback": "俯卧眼镜蛇"}, {"ex": "step_up", "sets": 2, "reps": 8, "tempo": "2/0/2"}]}</script>
-<script src="/training/runtime/follow-5b1eefad61.js" defer></script>
+<script src="/training/runtime/follow-5c2679d969.js" defer></script>

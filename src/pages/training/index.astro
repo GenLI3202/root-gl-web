@@ -104,7 +104,7 @@ const SPORT_SECTIONS = [
             ))
           }
         </div>
-        <TrainingLessonRow venue="cycling" />
+        <TrainingLessonRow venue="cycling" under="all-h" />
       </section>
 
       {
@@ -125,7 +125,7 @@ const SPORT_SECTIONS = [
             <div class="grid">
               {sessions.map((s) => <TrainingSessionCard session={s} own={s.sports[0]} moves />)}
             </div>
-            <TrainingLessonRow venue={v.key} />
+            <TrainingLessonRow venue={v.key} under={id} />
           </section>
         ))
       }

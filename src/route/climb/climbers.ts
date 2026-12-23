@@ -121,7 +121,7 @@ export function sizeAt(id: string, stop: number, at: number, tall: boolean): num
 /** builds them one by one, with a breath between two: the page stays awake meanwhile */
 export async function makeClimbers(inks: Inks, spots: readonly Spot[], way: Way): Promise<Climbers> {
   const group = new Group();
-  const paint = { inks, rim: inks.rim("line", 0.017, 3.4), fine: inks.rim("line", 0.005, 1.2) };
+  const paint = { inks, rim: inks.rim("line", 0.017, 3.4) };
   const holdRim = inks.rim("line", 0.017, 3);
   const shown: Shown[] = [];
   const rooms = new Map<string, Room>();

@@ -1,10 +1,10 @@
 /**
- * The climber as a solid: round bars, a rounded trunk and two hands, put where the engine's bones
+ * The climber as a solid: round bars and a rounded trunk, put where the engine's bones
  * are (climber-core.js). A new pose only moves the points of the same mesh.
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3 } from "three";
 import type { ShaderMaterial } from "three";
-import { FINE, LINKS } from "./climber-core.js";
+import { LINKS } from "./climber-core.js";
 import type { Inks } from "../ink";
 import { withRim } from "../kit";
 
@@ -104,11 +104,10 @@ const LATHES = [BAG, COLLAR, MOUTH, CHALK].map((outline) => ({ outline, shape: l
 const BAND = latheOf([[1, -1], [1, 1]], 24);
 
 const BAR = barOf(14, 5);
-const FINGER = barOf(7, 2);
 const TRUNK = trunkOf(5, 8);
 const TRUNK_THICK = 0.068;
 const BODY = LINKS.length;
-const CORNERS_FROM = (BODY + FINE) * 8;
+const CORNERS_FROM = BODY * 8;
 const WAIST_FROM = CORNERS_FROM + 12;
 
 /** the shadow falls on this plane, in the climber's own frame: a point of it and the way out of it */
@@ -127,7 +126,6 @@ export interface Body {
 export interface BodyPaint {
   inks: Inks;
   rim: ShaderMaterial;
-  fine: ShaderMaterial;
   shade: string;
 }
 
@@ -233,7 +231,7 @@ function waist(bones: Float32Array, sway: Vector3, pos: Float32Array, nor: Float
     }
 }
 
-export function makeBody({ inks, rim, fine, shade }: BodyPaint, ground: Ground | null): Body {
+export function makeBody({ inks, rim, shade }: BodyPaint, ground: Ground | null): Body {
   const ink = (name: string): number => inks.names.get(name) ?? 0;
   const body = geometryOf([
     ...LINKS.map((name) => ({ shape: BAR, paint: ink(name) })),
@@ -241,11 +239,10 @@ export function makeBody({ inks, rim, fine, shade }: BodyPaint, ground: Ground |
     { shape: BAND, paint: ink("belt") },
     ...["bag", "collar", "mouth", "chalk"].map((name, i) => ({ shape: LATHES[i].shape, paint: ink(name) })),
   ]);
-  const hands = geometryOf(Array.from({ length: FINE }, () => ({ shape: FINGER, paint: ink("skin") })));
   const group = new Group();
-  const shells = [withRim(body.g, rim, true), withRim(hands.g, fine, true)];
-  for (const s of shells) s.geometry.boundingSphere = body.g.boundingSphere;
-  group.add(new Mesh(body.g, inks.surface), new Mesh(hands.g, inks.surface), ...shells);
+  const shell = withRim(body.g, rim, true);
+  shell.geometry.boundingSphere = body.g.boundingSphere;
+  group.add(new Mesh(body.g, inks.surface), shell);
 
   /* the same points once more, laid on the wall along the light */
   let dark: BufferAttribute | null = null;
@@ -272,10 +269,7 @@ export function makeBody({ inks, rim, fine, shade }: BodyPaint, ground: Ground |
       for (let i = 0; i < BODY; i += 1) at = bar(BAR, bones, i, p, q, at);
       at = trunk(bones, p, q, at);
       waist(bones, sway, p, q, at);
-      const [r, s] = [hands.pos.array as Float32Array, hands.nor.array as Float32Array];
-      at = 0;
-      for (let i = 0; i < FINE; i += 1) at = bar(FINGER, bones, BODY + i, r, s, at);
-      for (const t of [body.pos, body.nor, hands.pos, hands.nor]) t.needsUpdate = true;
+      for (const t of [body.pos, body.nor]) t.needsUpdate = true;
       if (!dark || !ground) return;
       const d = dark.array as Float32Array;
       const { normal, sun } = ground;
@@ -289,7 +283,7 @@ export function makeBody({ inks, rim, fine, shade }: BodyPaint, ground: Ground |
       dark.needsUpdate = true;
     },
     dispose() {
-      for (const g of [body.g, hands.g, darkness, ...shells.map((m) => m.geometry)]) g?.dispose();
+      for (const g of [body.g, darkness, shell.geometry]) g?.dispose();
     },
   };
 }

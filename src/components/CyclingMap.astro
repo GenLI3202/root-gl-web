@@ -142,6 +142,17 @@ const notes = HIGHLIGHTS.map((h) => ({
     font-family: var(--font-body);
   }
 
+  /* Leaflet's own blue is lost on the dark map: the credit is written in the page's ink on its paper */
+  .route-map :global(.leaflet-control-attribution) {
+    color: var(--fg-muted);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
+
+  .route-map :global(.leaflet-control-attribution a) {
+    color: var(--fg);
+    text-decoration: underline;
+  }
+
   .route-map :global(.route-note) {
     background: none;
     border: none;
@@ -157,12 +168,16 @@ const notes = HIGHLIGHTS.map((h) => ({
     line-height: 1.3;
     white-space: nowrap;
     color: var(--fg);
-    transform: translate(8px, -22px) rotate(-3deg);
+    transform: translate(calc(8px + var(--shift, 0px)), -22px) rotate(-3deg);
   }
 
   @media (max-width: 560px) {
     .route-map {
       height: 360px;
+    }
+
+    .route-map :global(.route-note span) {
+      font-size: 1rem;
     }
   }
 </style>
@@ -261,7 +276,7 @@ const notes = HIGHLIGHTS.map((h) => ({
     }
   }
   /** The first view frames rides within this distance of the typical ride; faraway trips stay a pan away */
-  const HOME_RADIUS_KM = 900;
+  const TYPICAL_RADIUS_KM = 900;
   const EARTH_RADIUS_KM = 6371;
 
   function distanceKm(a: [number, number], b: [number, number]): number {
@@ -324,7 +339,10 @@ const notes = HIGHLIGHTS.map((h) => ({
           { ...lineStyle(picked), lineJoin: "round" }
         );
         const tip = document.createElement("span");
-        tip.textContent = `${dateFormat.format(new Date(`${route.d}T00:00:00Z`))} · ${Math.round(route.km)} km`;
+        // A route that ran near a frequent start or end place gives its year alone
+        const when =
+          route.d.length === 4 ? route.d : dateFormat.format(new Date(`${route.d}T00:00:00Z`));
+        tip.textContent = `${when} · ${Math.round(route.km)} km`;
         line.bindTooltip(tip, { sticky: true });
         line.on("mouseover", () => line.setStyle({ weight: 5, opacity: 1 }).bringToFront());
         line.on("mouseout", () => line.setStyle(lineStyle(picked)));
@@ -347,11 +365,13 @@ const notes = HIGHLIGHTS.map((h) => ({
         lines.forEach((l) => l.line.setStyle(lineStyle(l.picked)));
       }
 
-      // A handwritten label at the middle of the longest piece of each highlight's first ride
+      // A handwritten label at the middle of the longest piece of each highlight's first ride.
+      // The routes come in no particular order, so the first is found by date (the longer ride
+      // on a day with two).
       const labels = notes.flatMap((note) => {
-        const first = lines.find(
-          (l) => l.route.d >= note.from && l.route.d <= note.to && l.route.km >= note.minKm
-        );
+        const first = lines
+          .filter((l) => l.route.d >= note.from && l.route.d <= note.to && l.route.km >= note.minKm)
+          .sort((a, b) => a.route.d.localeCompare(b.route.d) || b.route.km - a.route.km)[0];
         if (!first) return [];
         const longest = first.route.p.map((p) => decodePolyline(p)).sort((a, b) => b.length - a.length)[0];
         const [lat, lon] = longest[Math.floor(longest.length / 2)];
@@ -364,6 +384,45 @@ const notes = HIGHLIGHTS.map((h) => ({
         });
         return [{ year: first.year, marker }];
       });
+
+      /**
+       * Keep each label inside the map, moved sideways when it would run off an edge, and hide
+       * one that would land on a label placed before it (zooming in brings it back)
+       */
+      function tidyLabels(): void {
+        const frame = el.getBoundingClientRect();
+        const placed: DOMRect[] = [];
+        for (const { marker } of labels) {
+          const pin = marker.getElement();
+          const span = pin?.querySelector<HTMLElement>("span");
+          if (!pin || !span || !map.hasLayer(marker)) continue;
+          span.style.removeProperty("--shift");
+          span.style.removeProperty("visibility");
+          // A label for a ride out of the frame stays where it is, cut off with its ride
+          const at = pin.getBoundingClientRect();
+          const inFrame =
+            at.left >= frame.left && at.left <= frame.right &&
+            at.top >= frame.top && at.top <= frame.bottom;
+          if (!inFrame) continue;
+          let box = span.getBoundingClientRect();
+          const shift =
+            Math.max(0, frame.left + 4 - box.left) + Math.min(0, frame.right - 4 - box.right);
+          if (shift) {
+            span.style.setProperty("--shift", `${Math.round(shift)}px`);
+            box = span.getBoundingClientRect();
+          }
+          const clash = placed.some(
+            (other) =>
+              box.left < other.right &&
+              box.right > other.left &&
+              box.top < other.bottom &&
+              box.bottom > other.top
+          );
+          if (clash) span.style.visibility = "hidden";
+          else placed.push(box);
+        }
+      }
+      map.on("moveend zoomend resize", tidyLabels);
 
       function show(year: string): void {
         const visible = lines.filter((l) => year === "all" || l.year === year);
@@ -383,10 +442,11 @@ const notes = HIGHLIGHTS.map((h) => ({
         });
         if (!centers.length) return;
         const typical: [number, number] = [median(centers.map((c) => c[0])), median(centers.map((c) => c[1]))];
-        const near = visible.filter((_, i) => distanceKm(centers[i], typical) <= HOME_RADIUS_KM);
+        const near = visible.filter((_, i) => distanceKm(centers[i], typical) <= TYPICAL_RADIUS_KM);
         const bounds = L.latLngBounds([]);
         for (const l of near) bounds.extend(l.line.getBounds());
         map.fitBounds(bounds, { padding: [24, 24] });
+        tidyLabels();
       }
 
       const yearChips = wrap?.querySelectorAll<HTMLButtonElement>("button[data-year]") ?? [];

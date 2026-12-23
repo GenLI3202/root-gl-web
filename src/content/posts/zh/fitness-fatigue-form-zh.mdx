@@ -1,0 +1,86 @@
+---
+title: "用模型训练自己：体能、疲劳与状态"
+description: "训练软件里体能、疲劳、状态三条曲线，背后是一个 1975 年的冲量响应模型。把它放到两年半的每周骑行汇总上跑一遍，再看一次败得有用的拟合。"
+pubDate: 2026-12-09
+locale: "zh"
+canonicalSlug: "fitness-fatigue-form"
+translationKey: "fitness-fatigue-form"
+tags: ["骑行", "模型", "运动科学"]
+series: { id: "small-models", order: 2 }
+interactive: "调两个时间常数和爬升折算，查看 2024 年 2 月以来任意一周。"
+references:
+  - id: banister1975
+    text: "Banister, E. W., Calvert, T. W., Savage, M. V. & Bach, T. (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine 7, 57–61."
+  - id: busso2003
+    text: "Busso, T. (2003). Variable dose-response relationship between exercise training and performance. Medicine & Science in Sports & Exercise 35(7), 1188–1195."
+    url: "https://doi.org/10.1249/01.MSS.0000074465.13621.37"
+  - id: hellard2006
+    text: "Hellard, P., Avalos, M., Lacoste, L., Barale, F., Chatard, J.-C. & Millet, G. P. (2006). Assessing the limitations of the Banister model in monitoring training. Journal of Sports Sciences 24(5), 509–520."
+    url: "https://doi.org/10.1080/02640410500244697"
+---
+
+import Cite from "@/components/notes/Cite.astro";
+import FitnessCurves from "@/components/notes/FitnessCurves.astro";
+import Margin from "@/components/notes/Margin.astro";
+import TryIt from "@/components/notes/TryIt.astro";
+
+训练软件爱画三条曲线：体能、疲劳和状态。它们看着像测量值，其实是一个 1975 年的模型在两个时间常数下的输出，而模型只知道喂给它的东西。这篇笔记把这个模型放到本站骑行页面的记录上跑一遍，数据按周汇总，从 2024 年 2 月开始，再看看这几条曲线到底能不能预测什么。
+
+<Margin>进入本页的只有每周汇总：每周的小时数、公里数和爬升米数，不含单次骑行、路线和地点。</Margin>
+
+## 模型
+
+<Cite id="banister1975">Banister 等人（1975）</Cite>把运动员看成一个单输入、单输出的系统：输入是训练负荷，输出是运动表现。每次训练都同时推高两个方向相反的量：体能提高表现，消退得慢；疲劳压低表现，消退得快。按多数训练软件的写法，两者都是负荷的指数加权平均：
+
+$$
+\begin{gathered}
+F_w = a_1 F_{w-1} + (1 - a_1)\,L_w, \\
+G_w = a_2 G_{w-1} + (1 - a_2)\,L_w, \\
+a_i = e^{-7/\tau_i}
+\end{gathered}
+$$
+
+其中 $w$ 按周计数，$L_w$ 是当周负荷，$\tau_1$ 和 $\tau_2$ 是以天为单位的时间常数，状态则是两者之差 $F_w - G_w$。常用的默认值是体能 42 天、疲劳 7 天，也就是说，停练之后体能约 29 天减半，疲劳约 5 天减半。
+
+负荷稳定时，两条曲线都收敛到这个负荷，状态收敛到零。一段高强度训练让疲劳涨得比体能快，状态转负；随后减量一周，疲劳先退，状态转正。赛前减量的道理，全在这一摆里。
+
+## 什么算负荷
+
+训练软件通常用功率或心率计算负荷。这里的骑行记录两样都没有，只有移动时间、距离和爬升，所以负荷按小时计：移动时间，再加一项爬升折算，默认每 1,000 米爬升折合半小时。这项折算是估计值；拖动下面的滑块可以看到，它主要改变曲线的高低，对曲线形状影响很小。
+
+<Margin>骑行记录并不等于训练记录：一周没有骑车，在这里就按休息计，无论那一周还做了什么。</Margin>
+
+## 动手试试
+
+<TryIt
+  locale="zh"
+  hint="在图上拖动，或拉动周滑块，可以查看任意一周；把疲劳时间常数调短，红色的低谷会变得更深更窄。"
+>
+  <FitnessCurves locale="zh" />
+</TryIt>
+
+## 读这几条曲线
+
+这一节和下一节的数字，都取自写这篇笔记时，也就是 2026 年 12 月 9 日的数据：共 146 周、608 小时骑行，其中 39 周一次也没骑，这里面有 15 周连在一起，落在 2024/25 年的冬天。
+
+<Margin>交互图读取的骑行记录每天都在更新，图上的数字会渐渐和正文不同。</Margin>
+
+按默认设置，体能在 2026 年 9 月 14 日那一周达到峰值，每周 11.3 小时；状态也在同一周跌到最低点 −15.5。这一周独自贡献了 38 小时的负荷，疲劳远远跑在了体能前面。随后三周骑行量逐步减少，疲劳先退，到峰值后第四周，状态升到全程最高的 +5.8。这正是模型要描述的形状：一段集中的负荷挖出一个红色低谷，紧跟着的那段绿色，是疲劳比体能退得快。
+
+漫长的冬季空档，露出了模型的另一半。没有负荷时，两条曲线都只会衰减：疲劳两三周就退尽，体能要几个月，状态于是略微转正，再随体能一起慢慢回落到零。模型管这叫恢复充分，可它分不清休息和体能流失。
+
+## 它能预测什么吗
+
+模型许诺的是：第 $w$ 周的表现，取决于上一周结束时的状态：
+
+$$
+p_w = p_0 + k_1 F_{w-1} - k_2 G_{w-1}.
+$$
+
+只要每周都有一个表现测量值，就能用普通最小二乘求出 $p_0$、$k_1$ 和 $k_2$。骑行记录里唯一接近表现的数字是平均移动速度，所以交互图拿骑行至少一小时的那些周来拟合它，只除去第一周，因为它之前没有可用的状态；2026 年 12 月时一共 102 周。
+
+拟合只解释了约 1% 的方差（R² ≈ 0.01），按默认设置，疲劳系数的符号甚至是反的；把滑块调遍整个范围，R² 也都低于 0.04。平均速度取决于地形、风、交通，还有是独骑还是团骑；参与拟合的各周之间，平均速度相差约 3 km/h（一个标准差），而这些原因模型一个也看不到。
+
+所以这次拟合失败了，但败得有用：这个模型只能拟合每次都用同一种方式测得的数据。用定期测试的数据拟合运动员的研究发现，模型参数很难确定，体能项和疲劳项高度相关 <Cite id="hellard2006">（Hellard 等 2006）</Cite>；同一负荷造成的疲劳，还会随此前的训练量增大 <Cite id="busso2003">（Busso 2003）</Cite>。
+
+这几条曲线仍然很适合展示负荷怎样累积、怎样消退。要想把状态当作表现的预报，模型先得有一项反复进行的测试，比如用相同的强度骑同一段爬坡，或者每隔几周按同一方案做一次功率测试。

@@ -23,6 +23,8 @@ export interface Door {
   at: Vec3;
   within: number;
   facing: number;
+  /** From how near one is told of it, whichever way one looks, on foot and in the saddle */
+  near: number;
   /** Which way one looks when standing before it, and again on coming back */
   heading: number;
   back: Vec3;

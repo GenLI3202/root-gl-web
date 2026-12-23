@@ -135,6 +135,10 @@ export interface WorldOptions {
   maxPixelRatio?: number;
   /** A small device: spend less on each picture where it does not show */
   lean?: boolean;
+  /** Nobody has touched the picture yet: a phone's whole window sees the valley from the shore */
+  ashore?: boolean;
+  /** The live valley was asked for by name: it is shown however long a picture takes here */
+  insist?: boolean;
   /** Gusts, falling leaves, whoever is out and about. Off for reduced motion. */
   motion?: boolean;
   /** Freeze time, for repeatable screenshots */
@@ -162,6 +166,8 @@ export interface WorldOptions {
   verse?: Verse;
   /** The names on the signpost's blades, in the page's language */
   signs?: Signs;
+  /** What is painted over the summit hut's door, and beside the boards on its wall */
+  hut?: Signs;
   /** Called when the camera has moved, with every station marker's place on the canvas */
   /**
    * Where the stations' numbers stand. `cabin` is the cabin's place on the picture, given
@@ -176,6 +182,8 @@ export interface WorldOptions {
    * canvas it is; null when there is nothing
    */
   onOffer?: (offer: { what: Offer; x: number; y: number } | null) => void;
+  /** On a walk or a ride: the doors about, each of which `choose` goes through from here */
+  onDoors?: (doors: readonly DoorId[]) => void;
   /** On a walk: one has gone through a gate and is on another stage now */
   onStage?: (stage: Stage) => void;
   /** On a walk: on the bike now, or off it */
@@ -229,6 +237,8 @@ export interface World {
   ride(): void;
   /** On a walk: do what is offered here; false when nothing is */
   use(): boolean;
+  /** On a walk or a ride: go to one of the doors about and through it; false when it is not there */
+  choose(door: DoorId): boolean;
   /** On a walk: whether one is on the bike */
   riding(): boolean;
   /** The page behind a door did not take the visitor, or they are back by the browser's button */
@@ -237,8 +247,15 @@ export interface World {
   draw(more: number): void;
   /** On a walk: the sheet was closed by hand, and stays closed until the visitor goes on */
   closeSheet(): void;
+  /** From the shore, where a phone's picture begins, up to where the whole valley lies below */
+  rise(): void;
   /** Put the camera at a pose outside the station list (the lab) */
   setPose(pose: Pose): void;
+  /**
+   * Somebody has gone into the valley: a small device now fetches its buildings as they are looked
+   * at from near. Whoever goes up to a place or sets out on foot gets them without this
+   */
+  comeNear(): Promise<void>;
   /** Lay out the far banks without anybody setting out (the lab) */
   layOut(): Promise<void>;
   /** Play the entry: the picture comes alive; `instant` skips it. Resolves when done. */
@@ -318,8 +335,18 @@ export interface World {
 const STYLE_SECONDS = 0.9;
 /** Seconds for day to turn to night when the page's theme changes */
 const LIGHT_SECONDS = 1.2;
-/** A picture that takes this long means the valley cannot be shown live here at all */
+/**
+ * A picture that takes this long means the valley cannot be shown live here at all; the quickest of
+ * so many counts, as a machine may be busy with something else just then. One that takes several
+ * times as long is drawn in software: nobody is kept waiting for a second
+ */
 const TOO_SLOW_MS = 420;
+const SLOW_TRIES = 3;
+const HOPELESS_MS = TOO_SLOW_MS * 3;
+/** A card that needs no longer for a picture keeps up: when pictures come late, it is not for its sake */
+const EASY_MS = 28;
+/** One that needs no longer than this can still show the valley, made as easy as it gets */
+const BEARABLE_MS = 80;
 /** How near a pointer must come to the sun to take hold of it, in CSS pixels */
 const ORB_REACH = 34;
 /** Seconds in which the day comes most of the way back to now */
@@ -475,8 +502,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     // The boughs' cut-outs come with the valley; the strokes on its surfaces may follow it
     const cards = loadCards(options.lean ?? false);
     cards.catch(() => undefined);
-    const sheets = loadSheets(options.lean ? 256 : 512, pace);
-    valley = await buildValley(pipeline.materials, { lean: options.lean, pace });
+    const sheets = loadSheets(options.lean ?? false, pace);
+    valley = await buildValley(pipeline.materials, { lean: options.lean, pace, hut: options.hut });
     pipeline.setCards(await cards.catch(() => null));
     if (options.place === "train" || options.place === "longmen") {
       await Promise.all([valley.bringLongmen(), bringCarving()]);
@@ -544,6 +571,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     clockRead = performance.now();
     const next = hourNow();
     if (next !== hour) {
+      // A day turned by hand goes on from where the hand left it, and not from another hour's rest
+      if (shift !== 0) shift = ((REST_HOUR[hour] + shift - REST_HOUR[next] + 36) % 24) - 12;
       hour = next;
       lightFrom = light;
       lightT = 0;
@@ -579,8 +608,9 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   let diveDone: (() => void)[] = [];
 
   const aspectNow = (): number => (canvas.clientWidth || 16) / (canvas.clientHeight || 9);
-  const overview = (): Pose => poseFor("overview", aspectNow());
-  let rig = createRig(options.pose ?? poseFor(current, aspectNow()));
+  let ashore = options.ashore ?? false;
+  const overview = (): Pose => poseFor("overview", aspectNow(), ashore);
+  let rig = createRig(options.pose ?? (current === "overview" ? overview() : poseFor(current, aspectNow())));
   /** How far the picture is lifted, as a share of the canvas height, and where it is headed */
   let lift = 0;
   let liftTarget = 0;
@@ -683,6 +713,15 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     });
   };
 
+  /** What is seen from near, for a small device; when it does not come its stand-ins do */
+  const bringNear = async (): Promise<void> => {
+    const came = await valley.bringNear().catch((error: unknown) => {
+      if (import.meta.env.DEV) console.warn("The near models did not load", error);
+      return false;
+    });
+    if (came) dirty = true;
+  };
+
   /** A world point on the canvas, 0..1 from the lower left */
   const onScreen = (point: Vec3): [number, number] => {
     scratch.set(...point).project(camera);
@@ -742,6 +781,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     }
   };
   resize();
+  if (current !== "overview") void bringNear();
   if (current === "longmen") {
     void inscription?.prepare().then(() => (dirty = true));
     inscription?.begin(rigPose(rig), aspectNow());
@@ -753,7 +793,9 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     if (!options.onMarkers) return;
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
-    const hidden = play.kind !== "none";
+    // On the way up to the scroll nothing is marked yet: its names are set out once it is reached
+    const rising = !stroll && current === "overview" && rig.to === OVERVIEW_SCROLL && isFlying(rig);
+    const hidden = play.kind !== "none" || rising;
     const at = (x: number, y: number): { x: number; y: number } => ({
       x: (x * 0.5 + 0.5) * width,
       y: (1 - (y * 0.5 + 0.5)) * height,
@@ -839,6 +881,36 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   /** How far the picture has been made easier for this machine */
   let spared = 0;
   let givenUp = false;
+  /** Whether it is being found out why pictures come slowly, and the scene's time in the last one */
+  let weighing = false;
+  let shownAt = 0;
+  /**
+   * Pictures come slowly. That is the card's doing only if it takes long for one: a browser also holds
+   * them back in a window that is covered, and any machine is busy now and then. The scene spares
+   * itself first. Only when nothing is left to spare, and nobody is about in it, is it given up:
+   * whoever walks is never put out
+   */
+  const weigh = async (hopeless: boolean): Promise<void> => {
+    weighing = true;
+    const limit = hopeless ? BEARABLE_MS : EASY_MS;
+    let quickest = Infinity;
+    for (let tries = 0; tries < SLOW_TRIES && quickest >= limit && !disposed; tries += 1) {
+      quickest = Math.min(quickest, await pipeline.timePicture(valley.scene, camera, limit, shownAt));
+    }
+    weighing = false;
+    governor = createGovernor();
+    if (disposed || quickest < limit) return;
+    if (spared < EASE_MOST) {
+      spared = hopeless ? EASE_MOST : spared + 1;
+      pipeline.setEase(spared);
+      canvas.dataset.spared = String(spared);
+      dirty = true;
+      options.onSlow?.(false);
+    } else if (hopeless && !stroll) {
+      givenUp = true;
+      options.onSlow?.(true);
+    }
+  };
   let lastNow = 0;
   let warm = 6;
   let began = 0;
@@ -1111,10 +1183,20 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     return true;
   };
 
+  /** The doors the page has been told of */
+  let about = "";
+  const showDoors = (): void => {
+    const doors = play.kind === "none" ? stroll?.doors() ?? [] : [];
+    if (doors.join() === about) return;
+    about = doors.join();
+    options.onDoors?.(doors);
+  };
+
   /** Tell the page what can be done here, and where on the canvas that is */
   let offered = false;
   let ridden = options.ridden ?? false;
   const showOffer = (): void => {
+    showDoors();
     const offer = play.kind === "none" ? stroll?.offer() : null;
     if (offer) scratch.set(...offer.at).project(camera);
     const outside = scratch.z > 1 || Math.abs(scratch.x) > 0.96 || Math.abs(scratch.y) > 0.96;
@@ -1300,27 +1382,16 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     drawnAt = now;
     if (!live) valley.update(time, touch);
     pipeline.render(valley.scene, camera, time, !changed);
+    shownAt = time;
     if (moved) reportMarkers();
     if (stroll && moved) showOffer();
     canvas.dataset.frames = String(Number(canvas.dataset.frames ?? 0) + 1);
 
     // The first frames, drawn while textures settle, say nothing yet of how fast this machine is
-    if (live && measured && !givenUp && warm === 0) {
+    if (live && measured && !givenUp && !weighing && warm === 0) {
       const result = governorStep(governor, sinceLast);
       governor = result.next;
-      // The scene spares itself first. Only when nothing is left to spare, and nobody is about in
-      // it, is it given up: whoever walks is never put out
-      if (result.drop && spared < EASE_MOST) {
-        spared = result.hopeless ? EASE_MOST : spared + 1;
-        pipeline.setEase(spared);
-        canvas.dataset.spared = String(spared);
-        governor = createGovernor();
-        dirty = true;
-        options.onSlow?.(false);
-      } else if (result.hopeless && !stroll) {
-        givenUp = true;
-        options.onSlow?.(true);
-      }
+      if (result.hopeless || (result.drop && spared < EASE_MOST)) void weigh(result.hopeless);
     }
   };
   applyPose(rigPose(rig));
@@ -1339,7 +1410,14 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     await pipeline.warm(valley.scene, camera, pace);
     // Drawn in software, or on a card far too weak: better the still picture than a page that
     // stalls. The frames are watched later on too, for a machine that slows down
-    if (!options.still && (await pipeline.timePicture(valley.scene, camera, TOO_SLOW_MS)) >= TOO_SLOW_MS) {
+    let quickest = options.still || options.insist ? 0 : Infinity;
+    for (let tries = 0; tries < SLOW_TRIES && quickest >= TOO_SLOW_MS; tries += 1) {
+      const took = await pipeline.timePicture(valley.scene, camera, TOO_SLOW_MS);
+      quickest = Math.min(quickest, took);
+      if (took >= HOPELESS_MS) break;
+      await rest();
+    }
+    if (quickest >= TOO_SLOW_MS) {
       throw new Error(`One picture of the valley takes longer than ${TOO_SLOW_MS} ms here`);
     }
   } catch (error: unknown) {
@@ -1361,10 +1439,12 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     },
     goTo(place: Place, instant = false): void {
       if (play.kind !== "none") return;
+      ashore = false;
       lookYaw = 0;
       lookPitch = 0;
       endStroll();
       if (place === "train" || place === "longmen") bringLongmen();
+      if (place !== "overview") void bringNear();
       if (place !== "longmen") inscription?.end();
       // From the boulder to the Buddha by way of the bench, following the fold of the robe
       const look = current === "train" && place === "longmen" ? LOOKING_UP : undefined;
@@ -1381,10 +1461,22 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (look && motion) rig = flyTo(rig, SUMMIT_AFAR);
       const there = new Promise<void>((done) => window.setTimeout(done, look && motion ? rig.duration * 1000 : 0));
       ground ??= valley
-        .bringShores()
-        // Without them the valley is as large as it was
-        .catch((error: unknown) => console.warn("The far banks did not come.", error))
-        .then(() => readGround(valley.solids, pace));
+        .bringNear()
+        .then((came) => {
+          if (came) dirty = true;
+        })
+        .then(() =>
+          valley
+            .bringShores()
+            // Without them the valley is as large as it was
+            .catch((error: unknown) => console.warn("The far banks did not come.", error))
+        )
+        .then(() => readGround(valley.solids, pace))
+        .catch((error: unknown) => {
+          // One walks on the things themselves and not on their stand-ins: the next one tries again
+          ground = null;
+          throw error;
+        });
       const [read, { body, wheels }] = await Promise.all([ground, valley.bringWanderer()]);
       const stage = valleyStage(read, valley.beyond);
       // Back through a door that stands on another stage: the picture waits as it is until that
@@ -1434,6 +1526,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (play.kind === "none") stroll?.bike();
     },
     use: () => (play.kind === "none" ? stroll?.use() ?? false : false),
+    choose: (door: DoorId) => (play.kind === "none" ? stroll?.choose(door) ?? false : false),
     riding: () => stroll?.onBike ?? false,
     draw(more: number): void {
       stroll?.draw(more);
@@ -1454,10 +1547,15 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     closeSheet(): void {
       stroll?.closeSheet();
     },
+    rise(): void {
+      if (ashore && current === "overview" && !stroll) world.goTo("overview");
+      ashore = false;
+    },
     setPose(pose: Pose): void {
       rig = createRig(pose);
       dirty = true;
     },
+    comeNear: bringNear,
     async layOut(): Promise<void> {
       await valley.bringShores();
       dirty = true;

@@ -3,7 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostIndex from "@/components/PostIndex.astro";
 import { getCollection } from "astro:content";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "@/i18n";
-import { getPostLabels, getPostsForLocale, getPostsIndexUrl } from "@/utils/posts";
+import { getPostLabels, getPostsIndexUrl, getPostsWithFallback, isPublished } from "@/utils/posts";
 
 export async function getStaticPaths() {
   return SUPPORTED_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => ({
@@ -12,8 +12,9 @@ export async function getStaticPaths() {
 }
 
 const { locale } = Astro.params as { locale: Locale };
-const allPosts = await getCollection("posts", ({ data }) => !data.draft);
-const posts = getPostsForLocale(allPosts, locale);
+const allPosts = await getCollection("posts", isPublished);
+// Each language lists its own notes; one with none yet would list the English ones and say so
+const { posts, contentLocale } = getPostsWithFallback(allPosts, locale);
 const labels = getPostLabels(locale);
 const translationLinks = {
   en: getPostsIndexUrl("en"),
@@ -28,5 +29,5 @@ const translationLinks = {
   locale={locale}
   translationLinks={translationLinks}
 >
-  <PostIndex posts={posts} locale={locale} />
+  <PostIndex posts={posts} locale={locale} contentLocale={contentLocale} />
 </BaseLayout>

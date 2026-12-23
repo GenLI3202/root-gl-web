@@ -3,7 +3,7 @@ import type { Locale } from "@/i18n";
 /**
  * Rides worth remembering, in the order they appear on the cycling page. Each entry covers a
  * span of dates; the rides on those days (at least `minKm` each, which leaves out short rides
- * from the front door) are drawn as a route sketch and picked out on the map. Edit the words
+ * around town) are drawn as a route sketch and picked out on the map. Edit the words
  * freely: they are Gen's one-liners.
  */
 export interface Highlight {
@@ -30,7 +30,7 @@ export const HIGHLIGHTS: Highlight[] = [
     },
     note: {
       en: "Four days over the Brenner and through Trento. A broken cleat, a broken phone, and a night ride to reach Venice before sunrise.",
-      zh: "四天，翻过布伦纳山口，穿过特伦托。锁踏坏了，手机也坏了，最后夜骑赶在日出前到威尼斯。",
+      zh: "四天，翻过布伦纳山口，穿过特伦托。锁片坏了，手机也坏了，最后夜骑赶在日出前到威尼斯。",
       de: "Vier Tage über den Brenner und durch Trient. Ein kaputter Cleat, ein kaputtes Handy und eine Nachtfahrt, um Venedig vor Sonnenaufgang zu erreichen.",
     },
   },
@@ -95,7 +95,7 @@ export const HIGHLIGHTS: Highlight[] = [
     note: {
       en: "Day two ended early because the road was simply too bad. The rest was lakes and valleys.",
       zh: "第二天路况太差，提前收工。剩下的都是湖和山谷。",
-      de: "Tag zwei endete früher, weil die Straße einfach zu schlecht war. Der Rest war Seen und Täler.",
+      de: "Tag zwei endete früher, weil die Straße einfach zu schlecht war. Der Rest waren Seen und Täler.",
     },
   },
   {

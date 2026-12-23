@@ -33,6 +33,9 @@ export interface WorldCopy {
   stroll: string;
   strollHint: string;
   strollHintTouch: string;
+  /** The way to the plain face of the home page, and back */
+  toFlat: string;
+  toValley: string;
   /** What the doors are called on a narrow picture, in a word each; all places, and those in the cabin */
   doors: { summit: string; ride: string; train: string; lake: string };
   allPlaces: string;
@@ -58,6 +61,10 @@ export interface WorldCopy {
   /** The two doors on the summit: into the hut, and the board that leans beside it */
   goIn: string;
   takeBoard: string;
+  /** Told once one has come up there */
+  onTop: string;
+  /** Painted on the hut: over its door, and over the boards on its wall */
+  hut: [school: string, game: string];
   stick: string;
   /** The name of the space bar, on its key */
   space: string;
@@ -128,6 +135,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollHintTouch: "Tap the ground to walk there · stick to the rim to run · drag to look around",
     rideHint: "W and the bike follows the road, up to the snow · A D to steer · S to brake · Shift out of the saddle · F to get off",
     rideHintTouch: "Hold a finger still and the bike rides on, up to the snow · drag to look around",
+    toFlat: "Simple site",
+    toValley: "See the valley",
     doors: { summit: "Summit", ride: "Ride", train: "Climb", lake: "Stars" },
     allPlaces: "All places",
     inCabin: "In the cabin",
@@ -145,11 +154,13 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "Onto the wall",
     goIn: "Go in, to the slopes",
     takeBoard: "Take the board for a run",
+    onTop: "You made it to the top",
+    hut: ["Snow school", "Flying Snow"],
     stick: "Stick for walking and running",
     space: "Space",
     close: "Close",
     styleLabel: "Drawing style",
-    styles: { shanye: "Valley", pencil: "Pencil", ink: "Ink", pixel: "Pixels" },
+    styles: { shanye: "Valley", pencil: "Pencil", ink: "Ink" },
     stillNote: "Still picture: this device shows the valley as a drawing. Every place is linked below.",
     language: "Language",
     walk: "walk",
@@ -239,10 +250,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
         label: "Lake and boat",
         title: "The sky is in the water",
         lead:
-          "Most of the time it lies quite still. Pass over the water and fine cracks open, as in " +
-          "the glaze of old porcelain, and what lies beneath shines through. Press and hold for " +
-          "five seconds: the cracks close in, a light comes up from below, the boat glides over, " +
-          "and the way in is down.",
+          "Under it lies a sky full of stars. Press and hold the water for five seconds to go down, " +
+          "or walk to the end of the jetty and jump.",
         open: "Straight down, without the wait",
       },
       contact: {
@@ -306,6 +315,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollHintTouch: "点地面走过去 · 摇杆推到头就跑 · 拖动看四周",
     rideHint: "按 W，车自己沿着路走，一直到雪山顶 · A D 拐弯 · S 刹车 · Shift 站起来摇车 · F 下车",
     rideHintTouch: "手指按住不动，车就沿路往前，一直到雪山顶 · 拖动看四周",
+    toFlat: "平面网站",
+    toValley: "看山野",
     doors: { summit: "雪山", ride: "骑车", train: "攀岩", lake: "摘星" },
     allPlaces: "全部地点",
     inCabin: "木屋里",
@@ -323,11 +334,13 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "上岩壁",
     goIn: "进屋，去雪场",
     takeBoard: "拿起雪板，滑一趟",
+    onTop: "到山顶了",
+    hut: ["雪场", "飞雪连天"],
     stick: "走路和跑步的摇杆",
     space: "空格",
     close: "合上",
     styleLabel: "画风",
-    styles: { shanye: "山野", pencil: "彩铅", ink: "水墨", pixel: "像素" },
+    styles: { shanye: "山野", pencil: "彩铅", ink: "水墨" },
     stillNote: "这台设备上山谷是一张静止的画，所有去处都列在下面。",
     language: "语言",
     walk: "步行",
@@ -410,9 +423,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       lake: {
         label: "湖与小船",
         title: "天在水",
-        lead:
-          "平时它一动不动。鼠标或手指划过水面，会裂开几道瓷器开片那样的细纹，透出水下的东西。" +
-          "在水面上按住五秒：裂纹向你收拢，光从底下慢慢亮上来，小船滑到近旁，进去的路是往下走。",
+        lead: "水下是一片星空。在水面上按住五秒就能下去，走到码头尽头跳下去也行。",
         open: "不等了，直接跳下去",
       },
       contact: {
@@ -471,6 +482,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollHintTouch: "Tipp auf den Boden zum Hingehen · Stick bis zum Rand zum Rennen · Ziehen zum Umsehen",
     rideHint: "Mit W folgt das Rad der Straße bis hinauf zum Schnee · A D zum Lenken · S zum Bremsen · Umschalt aus dem Sattel · F zum Absteigen",
     rideHintTouch: "Finger ruhig halten, und das Rad fährt die Straße entlang bis zum Schnee · Ziehen zum Umsehen",
+    toFlat: "Einfache Seite",
+    toValley: "Ins Tal",
     doors: { summit: "Gipfel", ride: "Rad", train: "Klettern", lake: "Sterne" },
     allPlaces: "Alle Orte",
     inCabin: "In der Hütte",
@@ -488,11 +501,13 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "An die Wand",
     goIn: "Hinein, zur Piste",
     takeBoard: "Brett nehmen und los",
+    onTop: "Oben angekommen",
+    hut: ["Snowboardschule", "Fliegender Schnee"],
     stick: "Stick zum Gehen und Rennen",
     space: "Leertaste",
     close: "Schließen",
     styleLabel: "Zeichenstil",
-    styles: { shanye: "Tal", pencil: "Buntstift", ink: "Tusche", pixel: "Pixel" },
+    styles: { shanye: "Tal", pencil: "Buntstift", ink: "Tusche" },
     stillNote: "Standbild: Auf diesem Gerät ist das Tal eine Zeichnung. Alle Orte sind unten verlinkt.",
     language: "Sprache",
     walk: "zu Fuß",
@@ -582,10 +597,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
         label: "See und Boot",
         title: "Der Himmel liegt im Wasser",
         lead:
-          "Meistens liegt er ganz still. Fahr über das Wasser, und feine Risse öffnen sich wie in " +
-          "der Glasur alten Porzellans; was darunter liegt, schimmert durch. Fünf Sekunden " +
-          "gedrückt halten: Die Risse laufen auf dich zu, von unten kommt Licht herauf, das Boot " +
-          "gleitet herüber, und der Weg hinein führt nach unten.",
+          "Darunter liegt ein Himmel voller Sterne. Halt das Wasser fünf Sekunden lang gedrückt, " +
+          "dann geht es hinunter. Oder geh bis ans Ende des Stegs und spring.",
         open: "Gleich hinunter, ohne zu warten",
       },
       contact: {

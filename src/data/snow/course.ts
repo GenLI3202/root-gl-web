@@ -1,12 +1,13 @@
 import { NEXT_LESSONS } from "./lessons-next";
 import { TURN_LESSONS } from "./lessons-turn";
-import type { SnowLesson, SnowLevel } from "./types";
+import type { SnowKindId, SnowTold, SnowLevel, SnowText } from "./types";
 import { t } from "./text";
 import { FLAT_LESSONS } from "./lessons-flat";
 import { GENTLE_LESSONS } from "./lessons-gentle";
 import { LEAF_LESSONS } from "./lessons-leaf";
 import { LIFT_LESSONS } from "./lessons-lift";
 import { LODGE_LESSONS } from "./lessons-lodge";
+import { SNOW_STORY } from "./story";
 
 /** The levels, from the lift station down the run. `gate` is what opens the next one. */
 export const SNOW_LEVELS: SnowLevel[] = [
@@ -75,8 +76,17 @@ export const SNOW_LEVELS: SnowLevel[] = [
   },
 ];
 
+/** What a lesson is good for: five things, in a rider's own words */
+export const SNOW_KINDS: Record<SnowKindId, SnowText> = {
+  safe: t("安全", "Safety", "Sicherheit"),
+  stand: t("站得稳", "Balance", "Gleichgewicht"),
+  speed: t("管速度", "Speed control", "Tempo"),
+  steer: t("管方向", "Steering", "Lenken"),
+  around: t("平路和缆车", "Flats and lifts", "Flachstücke und Lifte"),
+};
+
 /** Every lesson, in the order of the run */
-export const SNOW_LESSONS: SnowLesson[] = [
+export const SNOW_LESSONS: SnowTold[] = [
   ...LODGE_LESSONS,
   ...FLAT_LESSONS,
   ...GENTLE_LESSONS,
@@ -84,6 +94,6 @@ export const SNOW_LESSONS: SnowLesson[] = [
   ...LIFT_LESSONS,
   ...TURN_LESSONS,
   ...NEXT_LESSONS,
-];
+].map((lesson) => ({ ...lesson, ...SNOW_STORY[lesson.id] }));
 
 export { lessonHref } from "./ids";

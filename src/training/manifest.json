@@ -1,7 +1,7 @@
 {
  "runtime": {
-  "js": "/training/runtime/follow-5b1eefad61.js",
-  "css": "/training/runtime/follow-4b4e12bc30.css"
+  "js": "/training/runtime/follow-5c2679d969.js",
+  "css": "/training/runtime/follow-4cdad64614.css"
  },
  "sessions": [
   {
@@ -780,6 +780,58 @@
      "ex": "active_hang",
      "sets": 2,
      "hold": 20
+    }
+   ]
+  },
+  {
+   "id": "ROCK_HANDS",
+   "slug": "rock-hands",
+   "theme": {
+    "zh": "手指热身",
+    "en": "Finger warm-up",
+    "de": "Finger aufwärmen"
+   },
+   "label": {
+    "zh": "岩馆·手指",
+    "en": "Climbing gym · fingers",
+    "de": "Kletterhalle · Finger"
+   },
+   "minutes": 6,
+   "items": [
+    {
+     "ex": "fist_open",
+     "sets": 1,
+     "reps": 5
+    },
+    {
+     "ex": "tendon_glide",
+     "sets": 1,
+     "reps": 6
+    },
+    {
+     "ex": "wrist_roll",
+     "sets": 1,
+     "hold": 30
+    },
+    {
+     "ex": "wall_press",
+     "sets": 1,
+     "reps": 5
+    },
+    {
+     "ex": "finger_spread",
+     "sets": 1,
+     "reps": 10
+    },
+    {
+     "ex": "jug_sit",
+     "sets": 1,
+     "reps": 5
+    },
+    {
+     "ex": "open_edge_sit",
+     "sets": 1,
+     "reps": 5
     }
    ]
   },
@@ -11500,6 +11552,447 @@
    "refs": [
     "R96"
    ]
+  },
+  "fist_open": {
+   "name": {
+    "zh": "握拳张开",
+    "en": "Fists and stars",
+    "de": "Faust und Stern"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    },
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "forearm_ext"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "两只手一起做，举到胸前。慢慢握成拳，握紧停一下；再张开，手指尽量伸直、分开。手还凉就先搓一搓、揣一会儿兜，再开始。",
+    "en": "Both hands together, up in front of your chest. Close them slowly into fists and hold for a moment; then open, fingers as straight and as wide as they go. If your hands are still cold, rub them or keep them in your pockets for a while first.",
+    "de": "Beide Hände zusammen, vor der Brust. Langsam zur Faust schließen und kurz halten; dann öffnen, die Finger so gerade und so weit wie möglich. Sind die Hände noch kalt, erst reiben oder eine Weile in die Taschen stecken."
+   },
+   "src": {
+    "zh": "依据：德国登山协会的攀岩热身里就有这一步，入门是 5 次：用力握拳，再把手指伸到最直、张到最开 [R97]",
+    "en": "Based on: the German Alpine Club’s warm-up for climbers has this very step, 5 times for beginners: make strong fists, then stretch and spread the fingers as far as they go [R97]",
+    "de": "Grundlage: Das Aufwärmprogramm des Deutschen Alpenvereins enthält genau diesen Schritt, auf der ersten Stufe 5-mal: Fäuste kraftvoll schließen, dann die Finger maximal strecken und spreizen [R97]"
+   },
+   "phases": [
+    {
+     "zh": "慢慢握紧",
+     "en": "Close slowly",
+     "de": "Schließen"
+    },
+    {
+     "zh": "握住",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "张到最开",
+     "en": "Open wide",
+     "de": "Weit öffnen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 只动指尖，没握到底",
+     "en": "✕ The fist never closes",
+     "de": "✕ Die Faust bleibt offen"
+    }
+   ],
+   "refs": [
+    "R97"
+   ]
+  },
+  "tendon_glide": {
+   "name": {
+    "zh": "勾指握拳",
+    "en": "Hook and fist",
+    "de": "Haken und Faust"
+   },
+   "muscles": [
+    {
+     "zh": "指深屈肌",
+     "en": "FDP",
+     "de": "Tiefer Fingerbeuger"
+    },
+    {
+     "zh": "指浅屈肌",
+     "en": "FDS",
+     "de": "Oberflächlicher Fingerbeuger"
+    },
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "forearm_ext"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "两只手一起做，手腕保持平直。先只弯指尖那两节，像个钩子，手指根部的指节不动；伸直；再整个握成拳；伸直。慢一点，不用力，每一节都弯到、伸到。",
+    "en": "Both hands together, wrists straight. First bend only the two joints near the fingertips, like a hook, while the big knuckles stay put; straighten; then close the whole fist; straighten. Slowly and without force, every joint all the way there and back.",
+    "de": "Beide Hände zusammen, Handgelenke gerade. Erst nur die zwei vorderen Fingergelenke beugen, wie ein Haken, die Grundgelenke bleiben ruhig; strecken; dann die ganze Faust schließen; strecken. Langsam und ohne Kraft, jedes Gelenk ganz hin und ganz zurück."
+   },
+   "src": {
+    "zh": "依据：勾指和握拳交替时，手指里两条屈指肌腱之间滑动得最多 [R98]，自己用力握拳比别人帮着弯，深层那条肌腱滑得更远，约 24 毫米对 14 毫米 [R99]（都只读到摘要，对象是手术中的手和 10 个健康人；没有研究看过它当热身有多大用）；次数是常见做法",
+    "en": "Based on: going from hook to fist makes the two bending tendons of a finger glide past each other the most [R98], and the deep tendon travels further when you close the fist yourself than when someone bends it for you, about 24 mm against 14 mm [R99] (abstracts only; hands during surgery, and 10 healthy people; no study has looked at how much it does as a warm-up). The number of repeats is common practice",
+    "de": "Grundlage: Beim Wechsel von Haken zu Faust gleiten die beiden Beugesehnen eines Fingers am weitesten aneinander vorbei [R98]; schließt man die Faust selbst, bewegt sich die tiefe Sehne weiter, als wenn jemand den Finger beugt, etwa 24 mm statt 14 mm [R99] (nur Abstracts gelesen; operierte Hände und 10 gesunde Personen; wie viel es beim Aufwärmen bringt, hat keine Studie untersucht). Die Zahl der Wiederholungen ist gängige Praxis"
+   },
+   "phases": [
+    {
+     "zh": "勾起指尖",
+     "en": "Hook the tips",
+     "de": "Haken"
+    },
+    {
+     "zh": "伸直",
+     "en": "Straighten",
+     "de": "Strecken"
+    },
+    {
+     "zh": "握成拳",
+     "en": "Make a fist",
+     "de": "Faust"
+    },
+    {
+     "zh": "伸直",
+     "en": "Straighten",
+     "de": "Strecken"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 勾指的时候，整只手一起弯",
+     "en": "✕ The whole hand bends",
+     "de": "✕ Die ganze Hand beugt sich"
+    }
+   ],
+   "refs": [
+    "R98",
+    "R99"
+   ]
+  },
+  "wrist_roll": {
+   "name": {
+    "zh": "松手转腕",
+    "en": "Loose wrist circles",
+    "de": "Lockere Handgelenkkreise"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    },
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "forearm_ext"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "手指放松，小臂不动，只让手腕慢慢画圈。十秒一个方向，再换过来。圈大小以不疼为准。",
+    "en": "Loose fingers, still forearms, and slow circles from the wrists only. Ten seconds one way, then the other. Make the circle as big as it goes without pain.",
+    "de": "Finger locker, Unterarme ruhig, nur die Handgelenke kreisen langsam. Zehn Sekunden in die eine Richtung, dann in die andere. Der Kreis ist so groß, wie es ohne Schmerz geht."
+   },
+   "src": {
+    "zh": "依据：常见的关节活动，没有找到专门研究它的论文",
+    "en": "Based on: a common way to move the joint; we found no study of it",
+    "de": "Grundlage: eine übliche Bewegung für das Gelenk; eine Studie dazu haben wir nicht gefunden"
+   },
+   "phases": [],
+   "mistakes": [
+    {
+     "zh": "✕ 整条小臂跟着晃",
+     "en": "✕ The forearm swings too",
+     "de": "✕ Der Unterarm schwingt mit"
+    }
+   ],
+   "refs": []
+  },
+  "wall_press": {
+   "name": {
+    "zh": "手掌推墙",
+    "en": "Palm on the wall",
+    "de": "Hand an die Wand"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    },
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "forearm_ext"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "整个手掌平贴在墙上，指尖朝上，手肘伸直。身体慢慢往前靠，让手腕多弯一点，小臂内侧有一点拉紧就停；再松开。只是活动开，不久拉，不压到疼。",
+    "en": "Put the whole palm flat on the wall, fingertips up, elbow straight. Lean in slowly so the wrist bends a little more, stop when the inside of the forearm feels slightly tight, and ease off. This only loosens the wrist: no long stretch, no pain.",
+    "de": "Die ganze Handfläche flach an die Wand, Fingerspitzen nach oben, Ellbogen gestreckt. Langsam nach vorn lehnen, bis das Handgelenk etwas weiter beugt und die Innenseite des Unterarms leicht zieht, dann wieder lösen. Nur beweglich machen: nicht lange dehnen, nicht in den Schmerz."
+   },
+   "src": {
+    "zh": "依据：德国登山协会的攀岩热身里，小臂的动态拉伸入门是每侧 5 次 [R97]，这里改成推墙来做；停得短，是因为每块肌肉静态拉 60 秒以上，随后的力量会暂时下降 [R91]（只读到摘要）",
+    "en": "Based on: the German Alpine Club’s warm-up for climbers starts with 5 moving stretches of each forearm [R97]; here a wall helps. The stops are short because holding a muscle for 60 s or more lowers strength for a while afterwards [R91] (abstract only)",
+    "de": "Grundlage: Das Aufwärmprogramm des Deutschen Alpenvereins beginnt mit 5 dynamischen Dehnungen je Unterarm [R97]; hier hilft die Wand. Die Pausen sind kurz, weil ein Muskel, den man 60 s oder länger dehnt, danach eine Weile weniger Kraft hat [R91] (nur Abstract gelesen)"
+   },
+   "phases": [
+    {
+     "zh": "慢慢往里靠",
+     "en": "Lean in",
+     "de": "Anlehnen"
+    },
+    {
+     "zh": "停住",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "松开",
+     "en": "Ease off",
+     "de": "Lösen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 掌根离开墙",
+     "en": "✕ The heel comes off",
+     "de": "✕ Handballen hebt ab"
+    }
+   ],
+   "refs": [
+    "R97",
+    "R91"
+   ]
+  },
+  "finger_spread": {
+   "name": {
+    "zh": "撑开手指",
+    "en": "Finger spread",
+    "de": "Finger spreizen"
+   },
+   "muscles": [
+    {
+     "zh": "前臂伸肌",
+     "en": "Forearm extensors",
+     "de": "Unterarmstrecker"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_ext"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "五个指尖并拢，套一根松一点的橡皮筋。五根手指一起往外撑，撑到最开停两秒，再慢慢收回来。没有橡皮筋就空手做，照样撑到最开。",
+    "en": "Bring all five fingertips together with a loose rubber band round them. Open all five against it, hold for two seconds at the widest, and let them close slowly. No band? Do it without, just as wide.",
+    "de": "Alle fünf Fingerspitzen zusammen, ein lockeres Gummiband darum. Alle fünf gegen das Band öffnen, zwei Sekunden ganz weit halten, langsam wieder schließen. Kein Gummiband? Dann ohne, genauso weit."
+   },
+   "src": {
+    "zh": "依据：攀岩者屈指的力气远大于伸指 [R100]（78 人）；用橡皮筋撑手指是攀岩圈的常见做法，没有研究测过它，也没有证明能少受伤",
+    "en": "Based on: climbers’ fingers are much stronger at closing than at opening [R100] (78 people). Opening the hand against a rubber band is common practice among climbers; no study has tested it, and it has not been shown to prevent injury",
+    "de": "Grundlage: Kletterfinger sind beim Beugen viel stärker als beim Strecken [R100] (78 Personen). Das Öffnen gegen ein Gummiband ist unter Kletternden üblich; untersucht hat es keine Studie, und dass es Verletzungen verhindert, ist nicht belegt"
+   },
+   "phases": [
+    {
+     "zh": "撑开",
+     "en": "Open",
+     "de": "Öffnen"
+    },
+    {
+     "zh": "撑住",
+     "en": "Hold it open",
+     "de": "Offen halten"
+    },
+    {
+     "zh": "慢慢收",
+     "en": "Close slowly",
+     "de": "Schließen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 只有拇指和食指在动",
+     "en": "✕ Only two fingers work",
+     "de": "✕ Nur zwei Finger arbeiten"
+    }
+   ],
+   "refs": [
+    "R100"
+   ]
+  },
+  "jug_sit": {
+   "name": {
+    "zh": "大点后坐",
+    "en": "Sit back on jugs",
+    "de": "Am Henkel zurücksetzen"
+   },
+   "muscles": [
+    {
+     "zh": "前臂屈肌",
+     "en": "Forearm flexors",
+     "de": "Unterarmbeuger"
+    },
+    {
+     "zh": "背阔肌",
+     "en": "Lats",
+     "de": "Latissimus"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": [
+     "lats"
+    ]
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "挑墙上最大、最好抓、胸口那么高的两个点。整只手握住，手臂伸直，两脚一直踩实，踩地或者踩大的脚点；屁股慢慢往后坐，让手接一点体重，停住，再站回来。每一次比上一次坐低一点，始终不吃力。",
+    "en": "Pick the two biggest, friendliest holds at chest height. Take them with the whole hand, arms straight, both feet planted all the time, on the ground or on big footholds. Sit back slowly so the hands take a little of your weight, stay, and stand up again. Go a little lower each time; it never feels hard.",
+    "de": "Such dir die zwei größten, besten Griffe auf Brusthöhe. Mit der ganzen Hand greifen, Arme gestreckt, beide Füße stehen die ganze Zeit fest, am Boden oder auf großen Tritten. Langsam mit dem Po zurück, bis die Hände etwas Gewicht tragen, bleiben und wieder aufstehen. Jedes Mal etwas tiefer, ohne dass es anstrengend wird."
+   },
+   "src": {
+    "zh": "依据：由轻到重再上难度，是手外科医生和攀岩协会一致的建议 [R97][R102]；脚踩地、坐几次、停几秒是常见做法，没有研究比较过",
+    "en": "Based on: going from light to heavy before anything hard is what both a hand surgeon and the Alpine Club advise [R97][R102]. Feet on the ground, how often and how long are common practice; no study has compared them",
+    "de": "Grundlage: Erst leicht, dann schwerer, dann schwierig, das raten ein Handchirurg und der Alpenverein [R97][R102]. Füße am Boden, wie oft und wie lange sind gängige Praxis; verglichen hat das keine Studie"
+   },
+   "phases": [
+    {
+     "zh": "慢慢往后坐",
+     "en": "Sit back",
+     "de": "Zurück"
+    },
+    {
+     "zh": "停住",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "慢慢站回来",
+     "en": "Stand up",
+     "de": "Aufstehen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 捏得太死",
+     "en": "✕ Squeezed too hard",
+     "de": "✕ Zu fest gedrückt"
+    }
+   ],
+   "refs": [
+    "R97",
+    "R102"
+   ]
+  },
+  "open_edge_sit": {
+   "name": {
+    "zh": "张手挂大边",
+    "en": "Open hand on a big edge",
+    "de": "Offene Hand an der breiten Leiste"
+   },
+   "muscles": [
+    {
+     "zh": "指深屈肌",
+     "en": "FDP",
+     "de": "Tiefer Fingerbeuger"
+    },
+    {
+     "zh": "指浅屈肌",
+     "en": "FDS",
+     "de": "Oberflächlicher Fingerbeuger"
+    }
+   ],
+   "regions": {
+    "main": [
+     "forearm_flex"
+    ],
+    "also": []
+   },
+   "equipment": [],
+   "cue": {
+    "zh": "换两个能放下整节手指的宽边。四根手指搭上去，微微弯着，指节不拱起来，拇指不压食指。脚还是踩实，照刚才那样一次比一次坐低一点。找不到宽边，就还用刚才的大点。",
+    "en": "Move to two edges wide enough for the whole last joint of your fingers. Lay four fingers over them, slightly bent, knuckles not arched up, thumb not on the index finger. Feet stay planted; sit back a little lower each time, as before. No wide edges? Stay on the jugs.",
+    "de": "Nimm zwei Leisten, auf die das ganze vordere Fingerglied passt. Vier Finger auflegen, leicht gebeugt, die Gelenke nicht aufgestellt, der Daumen nicht auf dem Zeigefinger. Die Füße stehen fest; wie eben jedes Mal etwas tiefer setzen. Keine breite Leiste? Dann bleib am Henkel."
+   },
+   "src": {
+    "zh": "依据：模型估算里，指节拱起来满抠时，手指根部滑车受的力比张开手大得多 [R105]；所以热身用张开手。次数和秒数是常见做法",
+    "en": "Based on: in a model, the full crimp with arched knuckles loads the pulley at the root of the finger far more than the open hand [R105], so the warm-up uses an open hand. Repeats and seconds are common practice",
+    "de": "Grundlage: Im Modell belastet der voll aufgestellte Griff das Ringband an der Fingerwurzel viel stärker als die offene Hand [R105], darum wärmst du mit offener Hand auf. Wiederholungen und Sekunden sind gängige Praxis"
+   },
+   "phases": [
+    {
+     "zh": "慢慢往后坐",
+     "en": "Sit back",
+     "de": "Zurück"
+    },
+    {
+     "zh": "停住",
+     "en": "Hold",
+     "de": "Halten"
+    },
+    {
+     "zh": "慢慢站回来",
+     "en": "Stand up",
+     "de": "Aufstehen"
+    }
+   ],
+   "mistakes": [
+    {
+     "zh": "✕ 满抠：指节拱起，拇指压上去",
+     "en": "✕ Full crimp, thumb on top",
+     "de": "✕ Voll aufgestellt, Daumen drauf"
+    }
+   ],
+   "refs": [
+    "R105"
+   ]
   }
  },
  "plans": [
@@ -11528,9 +12021,9 @@
       "ROCK_PUSH"
      ],
      "note": {
-      "zh": "每次爬之前做「上墙之前」；另外两天各做一节「拉力进阶」和「推拉平衡」。引体做不满 5 个就只做离心和锁定顶端那一停；指力只挂大把手（「指力板」的第一个动作，做完就收）。",
-      "en": "Do \"Before the wall\" before each climb; on two other days, one \"Pulling strength\" and one \"Push-pull balance\". If you can't do 5 pull-ups, do only the negatives and the top hold of the lock-off; for the fingers, only the jug hang (the first move of \"Fingerboard\", then stop).",
-      "de": "Mach vor jedem Klettern „Vor der Wand“; an zwei weiteren Tagen je eine Einheit „Zugkraft“ und „Push-Pull-Balance“. Schaffst du keine 5 Klimmzüge, mach nur die exzentrischen Wiederholungen und das Halten oben im Lock-off; für die Finger nur das Hängen am Henkel (die erste Übung von „Griffbrett“, danach Schluss)."
+      "zh": "每次爬之前做「上墙之前」和「手指热身」；另外两天各做一节「拉力进阶」和「推拉平衡」。引体做不满 5 个就只做离心和锁定顶端那一停；指力只挂大把手（「指力板」的第一个动作，做完就收）。",
+      "en": "Do \"Before the wall\" and \"Finger warm-up\" before each climb; on two other days, one \"Pulling strength\" and one \"Push-pull balance\". If you can't do 5 pull-ups, do only the negatives and the top hold of the lock-off; for the fingers, only the jug hang (the first move of \"Fingerboard\", then stop).",
+      "de": "Mach vor jedem Klettern „Vor der Wand“ und „Finger aufwärmen“; an zwei weiteren Tagen je eine Einheit „Zugkraft“ und „Push-Pull-Balance“. Schaffst du keine 5 Klimmzüge, mach nur die exzentrischen Wiederholungen und das Halten oben im Lock-off; für die Finger nur das Hängen am Henkel (die erste Übung von „Griffbrett“, danach Schluss)."
      }
     },
     {
@@ -12273,6 +12766,12 @@
   "R88": "Escamilla RF, Fleisig GS, Zheng N, et al. Effects of technique variations on knee biomechanics during the squat and leg press. <i>Med Sci Sports Exerc</i>. 2001;33(9):1552-1566. doi:<a href=\"https://doi.org/10.1097/00005768-200109000-00020\" target=\"_blank\" rel=\"noopener\">10.1097/00005768-200109000-00020</a>",
   "R89": "Fradkin AJ, Zazryn TR, Smoliga JM. Effects of warming-up on physical performance: a systematic review with meta-analysis. <i>J Strength Cond Res</i>. 2010;24(1):140-148. doi:<a href=\"https://doi.org/10.1519/JSC.0b013e3181c643a0\" target=\"_blank\" rel=\"noopener\">10.1519/JSC.0b013e3181c643a0</a>",
   "R91": "Behm DG, Blazevich AJ, Kay AD, McHugh M. Acute effects of muscle stretching on physical performance, range of motion, and injury incidence in healthy active individuals: a systematic review. <i>Appl Physiol Nutr Metab</i>. 2016;41(1):1-11. doi:<a href=\"https://doi.org/10.1139/apnm-2015-0235\" target=\"_blank\" rel=\"noopener\">10.1139/apnm-2015-0235</a>",
-  "R96": "Ingram LA, Tomkinson GR, d'Unienville NMA, et al. Optimising the dose of static stretching to improve flexibility: a systematic review, meta-analysis and multivariate meta-regression. <i>Sports Med</i>. 2025;55(3):597-617. doi:<a href=\"https://doi.org/10.1007/s40279-024-02143-9\" target=\"_blank\" rel=\"noopener\">10.1007/s40279-024-02143-9</a>"
+  "R96": "Ingram LA, Tomkinson GR, d'Unienville NMA, et al. Optimising the dose of static stretching to improve flexibility: a systematic review, meta-analysis and multivariate meta-regression. <i>Sports Med</i>. 2025;55(3):597-617. doi:<a href=\"https://doi.org/10.1007/s40279-024-02143-9\" target=\"_blank\" rel=\"noopener\">10.1007/s40279-024-02143-9</a>",
+  "R97": "Auer J. Besser klettern – Verletzungen vorbeugen. <i>DAV Panorama</i>. 2022;(6). <a href=\"https://www.alpenverein.de/artikel/besser-klettern-verletzungen-vorbeugen_abb076b0-bc4c-4570-966f-b3d7368fd036\" target=\"_blank\" rel=\"noopener\">alpenverein.de</a>",
+  "R98": "Wehbé MA, Hunter JM. Flexor tendon gliding in the hand. Part I: in vivo excursions; Part II: differential gliding. <i>J Hand Surg Am</i>. 1985;10(4):570-579. doi:<a href=\"https://doi.org/10.1016/s0363-5023(85)80085-x\" target=\"_blank\" rel=\"noopener\">10.1016/s0363-5023(85)80085-x</a>",
+  "R99": "Korstanje JW, Schreuders TR, van der Sijde J, Hovius SE, Bosch JG, Selles RW. Ultrasonographic assessment of long finger tendon excursion in zone V during passive and active tendon gliding exercises. <i>J Hand Surg Am</i>. 2010;35(4):559-565. doi:<a href=\"https://doi.org/10.1016/j.jhsa.2010.01.010\" target=\"_blank\" rel=\"noopener\">10.1016/j.jhsa.2010.01.010</a>",
+  "R100": "Devise M, Pasek L, Goislard de Monsabert B, Vigouroux L. Finger flexion to extension ratio in healthy climbers: a proposal for evaluation and rebalance. <i>Front Sports Act Living</i>. 2023;5:1243354. doi:<a href=\"https://doi.org/10.3389/fspor.2023.1243354\" target=\"_blank\" rel=\"noopener\">10.3389/fspor.2023.1243354</a>",
+  "R102": "Schweizer A. Die 10 Regeln der Kletterverletzungsprophylaxe. Universitätsklinik Balgrist, Zürich. <a href=\"https://www.balgrist.ch/fileadmin/user_upload/Fachbereiche/Orthopaedie/Hand/Kletterverletzungsprophylaxe.pdf\" target=\"_blank\" rel=\"noopener\">balgrist.ch</a>",
+  "R105": "Vigouroux L, Quaine F, Labarre-Vila A, Moutet F. Estimation of finger muscle tendon tensions and pulley forces during specific sport-climbing grip techniques. <i>J Biomech</i>. 2006;39(14):2583-2592. doi:<a href=\"https://doi.org/10.1016/j.jbiomech.2005.08.027\" target=\"_blank\" rel=\"noopener\">10.1016/j.jbiomech.2005.08.027</a>"
  }
 }

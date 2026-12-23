@@ -694,7 +694,7 @@ export const GROUND_LESSONS: ClimbLesson[] = [
         "Schmerz am Fingeransatz oder in der Hand, ein Knall oder am nächsten Tag ein dicker oder steifer Finger: aufhören. Bei Knall oder Schwellung zum Arzt.",
       ),
     ],
-    strength: ["ROCK_PREP"],
+    strength: ["ROCK_PREP", "ROCK_HANDS"],
     src: ["schweizer-2001", "schweizer-2012", "miro-2021", "oeav-boulder"],
   },
 ];

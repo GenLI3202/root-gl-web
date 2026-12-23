@@ -5,7 +5,7 @@
 import { Color, InstancedMesh, Mesh } from "three";
 import type { BufferGeometry, Material, Matrix4 } from "three";
 import { loadPack } from "../models/load";
-import type { ModelPack } from "../models/load";
+import type { Model, ModelPack } from "../models/load";
 import { BRIDGE_ANCHORS } from "./anchors";
 import type { Vec3 } from "./camera";
 import { Geo, MAT, composeMatrix } from "./kit";
@@ -25,31 +25,64 @@ export interface ValleyModels {
   full: ModelPack;
   /** Rough stand-ins of the same names, for the reflection and the distance */
   rough: ModelPack;
+  /**
+   * What the wide view does without, fetched when it is wanted and then in `full` and `rough` too;
+   * resolves to what has come. A small device has buildings, bike and rocks as they are looked at
+   * from near left out: they stand too far off to be drawn so. Any other has the rough cliff left
+   * out, which only the mountain shows
+   */
+  bringRest(): Promise<ModelPack>;
 }
 
 /** Several packs as one; of two models of a name the later one is kept */
-export const together = (packs: readonly ModelPack[]): ModelPack =>
+export const together = (packs: readonly ModelPack[]): Map<string, Model> =>
   new Map(packs.flatMap((pack) => [...pack]));
 
+/** A fetch that is made once; when it has failed, whoever asks next tries again */
+export function once<T>(job: () => Promise<T>): () => Promise<T> {
+  let running: Promise<T> | null = null;
+  return () => {
+    running ??= job().catch((error: unknown) => {
+      running = null;
+      throw error;
+    });
+    return running;
+  };
+}
+
 /**
- * Fetches all the valley's models; a `small` device takes the far things rough only. Without
- * them there is no valley to show: it rejects.
+ * Fetches the models the wide view shows; a `small` device takes the far things rough only.
+ * Without them there is no valley to show: it rejects.
  */
 export async function loadModels(small: boolean): Promise<ValleyModels> {
   const load = (name: string): Promise<ModelPack> => loadPack(`${base}/models/${name}.glb`);
-  const [near, nearRough, longmenRough, peaksRough, plants, ...finer] = await Promise.all([
-    load("world-near"),
-    load("world-near-lite"),
-    load("world-longmen-lite"),
+  const loadNear = async (name: string): Promise<ModelPack> => {
+    const pack = await load(name);
+    darkenDome(shapeOf(pack, "chapel"));
+    return pack;
+  };
+  const [nearRough, boulder, peaksRough, things, plants, ...finer] = await Promise.all([
+    loadNear("world-near-lite"),
+    load("world-boulder-lite"),
     load("world-peaks-lite"),
+    load("world-things"),
     load(small ? "world-plants-lite" : "world-plants"),
     // A small screen reads the cliff and the peaks by their outlines
-    ...(small ? [] : [load("world-longmen-far"), load("world-peaks")]),
+    ...(small
+      ? [load("world-longmen-lite")]
+      : [loadNear("world-near"), load("world-longmen-far"), load("world-peaks")]),
   ]);
-  for (const pack of [near, nearRough]) darkenDome(shapeOf(pack, "chapel"));
-  const rough = together([nearRough, longmenRough, peaksRough, plants]);
+  const rough = together([nearRough, boulder, peaksRough, plants, ...(small ? finer : [])]);
   // Full only as far as the wide view needs it: the carved cliff is fetched by `loadLongmen`
-  return { full: together([longmenRough, peaksRough, near, plants, ...finer]), rough };
+  const full = small
+    ? together([rough, things])
+    : together([boulder, peaksRough, things, plants, ...finer]);
+  const bringRest = once(async (): Promise<ModelPack> => {
+    const rest = await (small ? loadNear("world-near") : load("world-longmen-lite"));
+    for (const [name, model] of rest) (small ? full : rough).set(name, model);
+    return rest;
+  });
+  return { full, rough, bringRest };
 }
 
 /** Where the chapel's copper dome begins, above its windows and its belfry */

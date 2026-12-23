@@ -2,6 +2,8 @@
  * The visitor's ears: closed until they are opened with a click or a key, and only then is
  * anything of the sound loaded or made. Listens to the game, never changes it.
  */
+import { keepAwake } from "../../utils/awake";
+import type { Awake } from "../../utils/awake";
 import type { Heard } from "../sound/levels";
 import type { Noise, SnowSound } from "../sound/sound";
 import type { SnowGame } from "./game";
@@ -14,6 +16,7 @@ const STROKE = 0.3;
 export class Ears {
   on = false;
   private ctx: AudioContext | null = null;
+  private awake: Awake | null = null;
   private sound: SnowSound | null = null;
   private tower = -1;
   private stroke = 0;
@@ -25,11 +28,12 @@ export class Ears {
     if (this.on && !this.ctx) {
       // At once, while the browser still knows that somebody has pressed something
       this.ctx = new AudioContext();
-      void this.ctx.resume();
+      this.awake = keepAwake(this.ctx, () => this.on);
+      this.awake.wake();
       const { SnowSound } = await import("../sound/sound");
       this.sound = new SnowSound(this.ctx);
     }
-    if (this.on) await this.ctx?.resume();
+    if (this.on) this.awake?.wake();
     this.sound?.open(this.on);
     // After it has died away nothing is worked out any more
     if (!this.on) window.setTimeout(() => !this.on && void this.ctx?.suspend(), 400);
@@ -88,6 +92,7 @@ export class Ears {
 
   dispose(): void {
     this.on = false;
+    this.awake?.stop();
     void this.ctx?.close();
   }
 }

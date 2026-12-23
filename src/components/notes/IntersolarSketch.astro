@@ -1,0 +1,660 @@
+---
+/**
+ * Hand-drawn diagrams for the Intersolar 2026 note, drawn from the ideas in public conference
+ * talks (no slides reproduced). `name` picks one: load, topology, layers, control or vpp.
+ * Lines go through the shared #hand-wobble filter; labels use the hand font.
+ */
+import type { Locale } from "@/i18n";
+
+type SketchName = "load" | "topology" | "layers" | "control" | "vpp";
+
+interface Props {
+  name: SketchName;
+  locale: Locale;
+}
+
+const { name, locale } = Astro.props;
+
+interface SketchLabels {
+  load: {
+    aria: string;
+    steady: string;
+    ai: string;
+    idle: string;
+    peak: string;
+    edge: string;
+    time: string;
+  };
+  topology: {
+    aria: string;
+    grid: string;
+    dc: string;
+    bess: string;
+    mv: string;
+    a: string;
+    b: string;
+    c: string;
+    aPro: string;
+    aCon: string;
+    bPro: string;
+    bCon: string;
+    cPro: string;
+    cCon: string;
+  };
+  layers: {
+    aria: string;
+    rack: string;
+    central: string;
+    bess: string;
+    grid: string;
+    /** Six time-scale ticks, shortest first */
+    ticks: string[];
+  };
+  control: {
+    aria: string;
+    life: string;
+    lifeText: string;
+    lifeTime: string;
+    dispatch: string;
+    dispatchText: string;
+    dispatchTime: string;
+    local: string;
+    localText: string;
+    localTime: string;
+    down: string;
+    up: string;
+  };
+  vpp: {
+    aria: string;
+    central: string;
+    split: string;
+    everything: string;
+    events: string;
+    forecasts: string;
+    edge: string;
+  };
+}
+
+const LABELS: Record<Locale, SketchLabels> = {
+  en: {
+    load: {
+      aria: "A steady industrial load next to an AI training load that jumps between idle and peak",
+      steady: "steady industrial load",
+      ai: "AI training load",
+      idle: "idle",
+      peak: "compute peak",
+      edge: "edges in ms to s",
+      time: "time",
+    },
+    topology: {
+      aria: "Three ways to connect a battery to a data-centre grid connection",
+      grid: "HV grid",
+      dc: "data centre",
+      bess: "BESS",
+      mv: "MV",
+      a: "(a) own substation",
+      b: "(b) shared busbar",
+      c: "(c) at medium voltage",
+      aPro: "clear boundary",
+      aCon: "more cost, more engineering",
+      bPro: "close to the load",
+      bCon: "changes existing assets",
+      cPro: "scales well",
+      cCon: "further from the load",
+    },
+    layers: {
+      aria: "Which part of a layered power system answers on which time scale",
+      rack: "near-rack storage",
+      central: "UPS and central storage",
+      bess: "site BESS",
+      grid: "grid and market",
+      ticks: ["µs", "ms", "s", "min", "h", "days"],
+    },
+    control: {
+      aria: "Battery control as three layers on different time scales",
+      life: "lifetime",
+      lifeText: "degradation, warranty, usable energy",
+      lifeTime: "months to years",
+      dispatch: "dispatch",
+      dispatchText: "MPC, LP/MILP, forecasts, prices, grid limits",
+      dispatchTime: "hours to days",
+      local: "local control",
+      localText: "rules, PID, safety limits",
+      localTime: "seconds to minutes",
+      down: "limits, schedules",
+      up: "measurements, state",
+    },
+    vpp: {
+      aria: "Central control of every device against split control between cloud and local devices",
+      central: "central control",
+      split: "split control",
+      everything: "every decision from the cloud",
+      events: "events, prices",
+      forecasts: "forecasts",
+      edge: "local optimiser",
+    },
+  },
+  zh: {
+    load: {
+      aria: "稳定的工业负荷与在空闲和峰值之间跳变的 AI 训练负荷",
+      steady: "稳定的工业负荷",
+      ai: "AI 训练负荷",
+      idle: "空闲",
+      peak: "算力峰值",
+      edge: "毫秒到秒级的跳变",
+      time: "时间",
+    },
+    topology: {
+      aria: "储能接入数据中心并网点的三种方式",
+      grid: "高压电网",
+      dc: "数据中心",
+      bess: "BESS",
+      mv: "中压",
+      a: "(a) 独立变电站",
+      b: "(b) 共用母线",
+      c: "(c) 中压侧接入",
+      aPro: "边界清楚",
+      aCon: "成本和工程量更高",
+      bPro: "靠近负荷",
+      bCon: "要改动既有资产",
+      cPro: "便于扩展",
+      cCon: "离负荷更远",
+    },
+    layers: {
+      aria: "分层供电系统中各部分在哪个时间尺度上响应",
+      rack: "近机柜储能",
+      central: "UPS 与中央储能",
+      bess: "场站 BESS",
+      grid: "电网与市场",
+      ticks: ["微秒", "毫秒", "秒", "分钟", "小时", "天"],
+    },
+    control: {
+      aria: "电池控制在不同时间尺度上的三层",
+      life: "寿命层",
+      lifeText: "衰减、质保、可用能量",
+      lifeTime: "数月到数年",
+      dispatch: "调度层",
+      dispatchText: "MPC、LP/MILP、预测、价格、电网限制",
+      dispatchTime: "数小时到数天",
+      local: "本地控制层",
+      localText: "规则、PID、安全限制",
+      localTime: "数秒到数分钟",
+      down: "限值、计划",
+      up: "测量、状态",
+    },
+    vpp: {
+      aria: "云端集中控制每台设备，与云端和本地分工控制的对比",
+      central: "集中控制",
+      split: "分工控制",
+      everything: "每个决策都来自云端",
+      events: "事件、价格",
+      forecasts: "预测",
+      edge: "本地优化",
+    },
+  },
+  de: {
+    load: {
+      aria:
+        "Eine gleichmäßige Industrielast neben einer KI-Trainingslast, die zwischen Leerlauf " +
+        "und Rechenspitze springt",
+      steady: "gleichmäßige Industrielast",
+      ai: "KI-Trainingslast",
+      idle: "Leerlauf",
+      peak: "Rechenspitze",
+      edge: "Flanken in ms bis s",
+      time: "Zeit",
+    },
+    topology: {
+      aria:
+        "Drei Wege, einen Batteriespeicher an den Netzanschluss eines Rechenzentrums " +
+        "anzubinden",
+      grid: "Hochspannungsnetz",
+      dc: "RZ",
+      bess: "BESS",
+      mv: "MS",
+      a: "(a) eigenes Umspannwerk",
+      b: "(b) gemeinsame Sammelschiene",
+      c: "(c) auf Mittelspannungsebene",
+      aPro: "klare Abgrenzung",
+      aCon: "mehr Kosten, mehr Aufwand",
+      bPro: "nah an der Last",
+      bCon: "Eingriff in Bestandsanlagen",
+      cPro: "gut skalierbar",
+      cCon: "weiter weg von der Last",
+    },
+    layers: {
+      aria: "Welcher Teil eines geschichteten Energiesystems auf welcher Zeitskala reagiert",
+      rack: "Speicher am Rack",
+      central: "USV und zentraler Speicher",
+      bess: "BESS am Standort",
+      grid: "Netz und Markt",
+      ticks: ["µs", "ms", "s", "min", "h", "Tage"],
+    },
+    control: {
+      aria: "Batteriesteuerung als drei Ebenen auf unterschiedlichen Zeitskalen",
+      life: "Lebensdauer",
+      lifeText: "Alterung, Garantie, nutzbare Energie",
+      lifeTime: "Monate bis Jahre",
+      dispatch: "Einsatzplanung",
+      dispatchText: "MPC, LP/MILP, Prognosen, Preise, Netzgrenzen",
+      dispatchTime: "Stunden bis Tage",
+      local: "lokale Regelung",
+      localText: "regelbasiert, PID, Sicherheitsgrenzen",
+      localTime: "Sekunden bis Minuten",
+      down: "Grenzen, Fahrpläne",
+      up: "Messwerte, Zustand",
+    },
+    vpp: {
+      aria:
+        "Zentrale Steuerung jedes Geräts im Vergleich zu einer zwischen Cloud und lokalen " +
+        "Geräten geteilten Steuerung",
+      central: "zentrale Steuerung",
+      split: "geteilte Steuerung",
+      everything: "jede Entscheidung aus der Cloud",
+      events: "Ereignisse, Preise",
+      forecasts: "Prognosen",
+      edge: "lokaler Optimierer",
+    },
+  },
+};
+
+const t = LABELS[locale];
+
+/** Name of the scroll box that keeps the labels readable on narrow screens */
+const SCROLL_LABEL: Record<Locale, string> = {
+  en: "Figure, scrolls sideways on narrow screens",
+  zh: "插图，窄屏上可左右滚动",
+  de: "Abbildung, auf schmalen Bildschirmen seitlich scrollbar",
+};
+
+/** Shown under a figure that is wider than the column */
+const SCROLL_HINT: Record<Locale, string> = {
+  en: "Swipe sideways for the whole figure →",
+  zh: "左右滑动，看完整幅图 →",
+  de: "Zur Seite wischen für die ganze Abbildung →",
+};
+
+/** Small house outline with its base centred at (x, y) */
+const house = (x: number, y: number): string =>
+  `M${x - 13} ${y - 14} L${x} ${y - 27} L${x + 13} ${y - 14} M${x - 10} ${y - 16} V${y} H${x + 10} V${y - 16}`;
+
+/** Rough cloud outline around (cx, cy) */
+const cloud = (cx: number, cy: number): string =>
+  `M${cx - 44} ${cy + 14} a14 14 0 0 1 4 -26 a20 20 0 0 1 36 -9 a18 18 0 0 1 32 10 a13 13 0 0 1 12 25 z`;
+
+/** Transformer: two overlapping circles, top one centred at (x, y) */
+const transformer = (x: number, y: number): { x: number; y: number }[] => [
+  { x, y },
+  { x, y: y + 12 },
+];
+
+const vppHouses = [40, 90, 140, 190, 240, 290];
+const layerTicks = [150, 240, 330, 420, 510, 600];
+---
+
+<div class="sketch" data-sketch={name}>
+  <div class="sketch-scroll" tabindex="0" role="group" aria-label={SCROLL_LABEL[locale]}>
+  {
+    name === "load" && (
+      <svg viewBox="0 0 640 232" role="img" aria-label={t.load.aria}>
+        <text x="16" y="44" class="sk-hand">{t.load.steady}</text>
+        <g class="sk-line indigo" filter="url(#hand-wobble)">
+          <path d="M190 72 C 240 62, 290 80, 340 70 S 440 64, 490 74 S 580 66, 624 71" />
+        </g>
+        <text x="16" y="140" class="sk-hand">{t.load.ai}</text>
+        <g class="sk-line vermilion" filter="url(#hand-wobble)">
+          <path d="M190 192 H214 V128 H268 V192 H288 V128 H350 V192 H364 V128 H420 V192 H452 V128 H498 V178 H520 V128 H574 V192 H624" />
+        </g>
+        <text x="194" y="212" class="sk-small">{t.load.idle}</text>
+        <text x="290" y="120" class="sk-small">{t.load.peak}</text>
+        <g class="sk-line thin" filter="url(#hand-wobble)">
+          <path d="M367 214 L365 198" />
+        </g>
+        <text x="372" y="224" class="sk-small accent">{t.load.edge}</text>
+        <g class="sk-line thin" filter="url(#hand-wobble)">
+          <path d="M190 100 H620 M612 95 L620 100 L612 105" />
+        </g>
+        <text x="620" y="94" class="sk-small" text-anchor="end">{t.load.time}</text>
+      </svg>
+    )
+  }
+
+  {
+    name === "topology" && (
+      <svg viewBox="0 0 660 300" role="img" aria-label={t.topology.aria}>
+        {[0, 220, 440].map((ox, col) => {
+          const cx = ox + 110;
+          const title = [t.topology.a, t.topology.b, t.topology.c][col];
+          const pro = [t.topology.aPro, t.topology.bPro, t.topology.cPro][col];
+          const con = [t.topology.aCon, t.topology.bCon, t.topology.cCon][col];
+          return (
+            <g>
+              <text x={ox + 14} y="24" class="sk-hand">{title}</text>
+              <text x={ox + 14} y="46" class="sk-small">{t.topology.grid}</text>
+              <g class="sk-line indigo" filter="url(#hand-wobble)">
+                <path d={`M${ox + 14} 54 H${ox + 206}`} />
+              </g>
+              {col === 0 && (
+                <g class="sk-line indigo" filter="url(#hand-wobble)">
+                  <path d={`M${cx - 45} 54 V68 M${cx + 45} 54 V68 M${cx - 45} 101 V138 M${cx + 45} 101 V138`} />
+                  {[...transformer(cx - 45, 77), ...transformer(cx + 45, 77)].map((c) => (
+                    <circle cx={c.x} cy={c.y} r="9" />
+                  ))}
+                </g>
+              )}
+              {col === 1 && (
+                <g class="sk-line indigo" filter="url(#hand-wobble)">
+                  <path d={`M${cx} 54 V68 M${cx} 101 V122 M${cx - 45} 122 V150 M${cx + 45} 122 V150`} />
+                  {transformer(cx, 77).map((c) => <circle cx={c.x} cy={c.y} r="9" />)}
+                  <path class="bus" d={`M${cx - 70} 122 H${cx + 70}`} />
+                </g>
+              )}
+              {col === 2 && (
+                <g class="sk-line indigo" filter="url(#hand-wobble)">
+                  <path d={`M${cx} 54 V68 M${cx} 101 V122 M${cx - 45} 122 V146 M${cx - 45} 179 V194 M${cx + 80} 122 V194`} />
+                  {[...transformer(cx, 77), ...transformer(cx - 45, 155)].map((c) => (
+                    <circle cx={c.x} cy={c.y} r="9" />
+                  ))}
+                  <path class="bus" d={`M${cx - 70} 122 H${cx + 86}`} />
+                </g>
+              )}
+              {col === 2 && <text x={cx - 66} y="116" class="sk-small">{t.topology.mv}</text>}
+              {(() => {
+                const dcY = col === 0 ? 138 : col === 1 ? 150 : 194;
+                const bessX = col === 2 ? cx + 50 : cx + 15;
+                const bessY = col === 0 ? 138 : col === 1 ? 150 : 194;
+                return (
+                  <g>
+                    <g class="sk-line ink" filter="url(#hand-wobble)">
+                      <rect x={cx - 83} y={dcY} width="76" height="38" rx="3" />
+                    </g>
+                    <text x={cx - 45} y={dcY + 23} class="sk-small" text-anchor="middle">{t.topology.dc}</text>
+                    <g class="sk-line malachite" filter="url(#hand-wobble)">
+                      <rect x={bessX} y={bessY} width="60" height="38" rx="3" />
+                      <path d={`M${bessX + 22} ${bessY + 14} h16 v12 h-16 z M${bessX + 38} ${bessY + 18} h3 v4 h-3`} />
+                    </g>
+                    <text x={bessX + 30} y={bessY + 52} class="sk-small" text-anchor="middle">{t.topology.bess}</text>
+                  </g>
+                );
+              })()}
+              <text x={ox + 14} y="266" class="sk-hand green">+ {pro}</text>
+              <text x={ox + 14} y="288" class="sk-hand red">− {con}</text>
+            </g>
+          );
+        })}
+      </svg>
+    )
+  }
+
+  {
+    name === "layers" && (
+      <svg viewBox="0 0 640 214" role="img" aria-label={t.layers.aria}>
+        {[
+          { label: t.layers.rack, from: 150, to: 262, y: 22, cls: "vermilion" },
+          { label: t.layers.central, from: 300, to: 432, y: 62, cls: "gamboge" },
+          { label: t.layers.bess, from: 400, to: 528, y: 102, cls: "malachite" },
+          { label: t.layers.grid, from: 492, to: 612, y: 142, cls: "indigo" },
+        ].map((row) => (
+          <g>
+            <text x="16" y={row.y + 19} class="sk-hand">{row.label}</text>
+            <g class={`sk-band ${row.cls}`} filter="url(#hand-wobble)">
+              <rect x={row.from} y={row.y} width={row.to - row.from} height="26" rx="13" />
+            </g>
+          </g>
+        ))}
+        <g class="sk-line ink" filter="url(#hand-wobble)">
+          <path d="M140 184 H618" />
+          {layerTicks.map((x) => <path d={`M${x} 180 V188`} />)}
+        </g>
+        {layerTicks.map((x, i) => (
+          <text x={x} y="204" class="sk-small" text-anchor="middle">{t.layers.ticks[i]}</text>
+        ))}
+      </svg>
+    )
+  }
+
+  {
+    name === "control" && (
+      <svg viewBox="0 0 640 236" role="img" aria-label={t.control.aria}>
+        {[
+          { y: 12, title: t.control.life, text: t.control.lifeText, time: t.control.lifeTime, cls: "gamboge" },
+          { y: 88, title: t.control.dispatch, text: t.control.dispatchText, time: t.control.dispatchTime, cls: "indigo" },
+          { y: 164, title: t.control.local, text: t.control.localText, time: t.control.localTime, cls: "vermilion" },
+        ].map((layer) => (
+          <g>
+            <g class={`sk-line ${layer.cls}`} filter="url(#hand-wobble)">
+              <rect x="24" y={layer.y} width="592" height="56" rx="4" />
+            </g>
+            <text x="42" y={layer.y + 25} class="sk-hand">{layer.title}</text>
+            <text x="42" y={layer.y + 45} class="sk-small">{layer.text}</text>
+            <text x="600" y={layer.y + 25} class="sk-small accent" text-anchor="end">{layer.time}</text>
+          </g>
+        ))}
+        <g class="sk-line thin" filter="url(#hand-wobble)">
+          <path d="M150 70 V86 M146 80 L150 86 L154 80 M150 146 V162 M146 156 L150 162 L154 156" />
+          <path d="M490 86 V70 M486 76 L490 70 L494 76 M490 162 V146 M486 152 L490 146 L494 152" />
+        </g>
+        <text x="160" y="82" class="sk-small">{t.control.down}</text>
+        <text x="480" y="82" class="sk-small" text-anchor="end">{t.control.up}</text>
+      </svg>
+    )
+  }
+
+  {
+    name === "vpp" && (
+      <svg viewBox="0 0 660 262" role="img" aria-label={t.vpp.aria}>
+        {[0, 340].map((ox, panel) => {
+          const cx = ox + 165;
+          return (
+            <g>
+              <text x={ox + 14} y="24" class="sk-hand">{panel === 0 ? t.vpp.central : t.vpp.split}</text>
+              <g class="sk-line gamboge" filter="url(#hand-wobble)">
+                <path d={cloud(cx, 70)} />
+              </g>
+              <g class={`sk-line thin ${panel === 1 ? "dashed" : ""}`} filter="url(#hand-wobble)">
+                {vppHouses.map((hx) => <path d={`M${cx} 88 L${ox + hx} 176`} />)}
+              </g>
+              <g class="sk-line ink" filter="url(#hand-wobble)">
+                {vppHouses.map((hx) => <path d={house(ox + hx, 206)} />)}
+              </g>
+              {panel === 1 && (
+                <g class="sk-chip">
+                  {vppHouses.map((hx) => <rect x={ox + hx - 4} y="194" width="8" height="8" rx="1.5" />)}
+                </g>
+              )}
+              {panel === 0 ? (
+                <text x={cx} y="236" class="sk-small" text-anchor="middle">{t.vpp.everything}</text>
+              ) : (
+                <g>
+                  <text x={cx - 40} y="128" class="sk-small" text-anchor="end">↓ {t.vpp.events}</text>
+                  <text x={cx + 40} y="128" class="sk-small">↑ {t.vpp.forecasts}</text>
+                  <text x={cx} y="236" class="sk-small green-text" text-anchor="middle">■ {t.vpp.edge}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    )
+  }
+  </div>
+  <p class="sketch-hint" aria-hidden="true">{SCROLL_HINT[locale]}</p>
+</div>
+
+<script>
+  /**
+   * The right edge fades while there is more figure to see, and the hint goes once seen. A
+   * change of width (a narrower window, a phone turned upright) is checked as well as a scroll.
+   */
+  function watchSketchScroll(): void {
+    for (const scroller of document.querySelectorAll<HTMLElement>(".sketch-scroll")) {
+      if (scroller.dataset.watched) continue;
+      scroller.dataset.watched = "";
+      const update = (): void => {
+        const end = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
+        scroller.toggleAttribute("data-end", end);
+      };
+      scroller.addEventListener("scroll", update, { passive: true });
+      new ResizeObserver(update).observe(scroller);
+      update();
+    }
+  }
+
+  document.addEventListener("astro:page-load", watchSketchScroll);
+</script>
+
+<style>
+  /*
+   * The drawings use fixed viewBoxes with labels at 11.5 and 19 user units. In a column
+   * narrower than 36rem the drawing keeps a 36rem width, so labels stay at 10px or more, and
+   * the box scrolls sideways instead.
+   */
+  .sketch {
+    container-type: inline-size;
+  }
+
+  .sketch svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sketch-hint {
+    display: none;
+    margin: 0.25rem 0 0;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+    text-align: right;
+  }
+
+  .sketch-scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @container (max-width: 35.99rem) {
+    .sketch-scroll {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      padding: 0.25rem 0 0.5rem;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+
+    .sketch-scroll[data-end] {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    .sketch-scroll svg {
+      min-width: 36rem;
+    }
+
+    .sketch-hint {
+      display: block;
+    }
+
+    .sketch-scroll[data-end] + .sketch-hint {
+      visibility: hidden;
+    }
+
+    /* A mask clips what lies outside the box, the focus ring included */
+    .sketch-scroll:focus-visible {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  .sketch :global(.sk-hand) {
+    font-family: var(--font-hand);
+    font-size: 19px;
+    fill: var(--fg);
+  }
+
+  .sketch :global(.sk-small) {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    fill: var(--fg-muted);
+  }
+
+  .sketch :global(.accent) {
+    fill: var(--accent-text);
+  }
+
+  .sketch :global(.green),
+  .sketch :global(.green-text) {
+    fill: var(--pencil-malachite-text);
+  }
+
+  .sketch :global(.red) {
+    fill: var(--pencil-carmine-text);
+  }
+
+  .sketch :global(.sk-line) {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sketch :global(.sk-line.thin) {
+    stroke: var(--fg-muted);
+    stroke-width: 1.1;
+  }
+
+  .sketch :global(.sk-line.dashed) {
+    stroke-dasharray: 4 5;
+  }
+
+  .sketch :global(.sk-line.indigo) {
+    stroke: var(--pencil-indigo);
+  }
+
+  .sketch :global(.sk-line.vermilion) {
+    stroke: var(--pencil-vermilion);
+    stroke-width: 2.2;
+  }
+
+  .sketch :global(.sk-line.malachite) {
+    stroke: var(--pencil-malachite);
+  }
+
+  .sketch :global(.sk-line.gamboge) {
+    stroke: var(--pencil-gamboge-line);
+  }
+
+  .sketch :global(.sk-line .bus) {
+    stroke: var(--fg);
+    stroke-width: 3.2;
+  }
+
+  .sketch :global(.sk-band rect) {
+    stroke-width: 1.6;
+  }
+
+  .sketch :global(.sk-band.vermilion rect) {
+    fill: color-mix(in srgb, var(--pencil-vermilion) 22%, transparent);
+    stroke: var(--pencil-vermilion);
+  }
+
+  .sketch :global(.sk-band.gamboge rect) {
+    fill: color-mix(in srgb, var(--pencil-gamboge) 24%, transparent);
+    stroke: var(--pencil-gamboge-line);
+  }
+
+  .sketch :global(.sk-band.malachite rect) {
+    fill: color-mix(in srgb, var(--pencil-malachite) 22%, transparent);
+    stroke: var(--pencil-malachite);
+  }
+
+  .sketch :global(.sk-band.indigo rect) {
+    fill: color-mix(in srgb, var(--pencil-indigo) 20%, transparent);
+    stroke: var(--pencil-indigo);
+  }
+
+  .sketch :global(.sk-chip rect) {
+    fill: var(--pencil-malachite);
+  }
+</style>

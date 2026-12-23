@@ -305,7 +305,7 @@ export const STEEP_LESSONS: ClimbLesson[] = [
       ),
     ],
     strength: ["ROCK_TENSION"],
-    src: ["naturfreunde-technik", "lutter-2020", "schoffl-heel-2016", "oeav-boulder"],
+    src: ["naturfreunde-technik", "lutter-2020", "schoffl-heel-2016", "oeav-boulder", "chalkandcrag-de"],
   },
   {
     id: "steep-lock",
@@ -444,6 +444,6 @@ export const STEEP_LESSONS: ClimbLesson[] = [
       ),
     ],
     strength: ["ROCK_PULL"],
-    src: ["outdoor-weite", "de-wiki", "dav-technik"],
+    src: ["outdoor-weite", "de-wiki", "dav-technik", "philly-lock"],
   },
 ];

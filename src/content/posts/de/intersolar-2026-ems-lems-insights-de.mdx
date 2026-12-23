@@ -1,0 +1,215 @@
+---
+title: "Vom Batterie-Dispatch zur Standortkoordination: Notizen von der Intersolar 2026"
+description: >-
+  Notizen von der Intersolar 2026 zu KI-Rechenzentren, BESS-Topologie, hybrider Regelung
+  und der EMS/LEMS-Architektur, die all das zusammenhält.
+pubDate: 2026-07-08
+locale: "de"
+canonicalSlug: "intersolar-2026-ems-lems-insights"
+translationKey: "intersolar-2026-ems-lems-insights"
+tags: ["Energie", "BESS", "EMS", "Konferenz"]
+---
+
+import Figure from "@/components/notes/Figure.astro";
+import IntersolarSketch from "@/components/notes/IntersolarSketch.astro";
+import Margin from "@/components/notes/Margin.astro";
+
+Von der Intersolar 2026 bin ich mit einem Satz in meinem Notizbuch zurückgekommen:
+
+> Die Grenze des EMS verschiebt sich.
+
+Das klingt abstrakt, aber das Muster tauchte in sehr unterschiedlichen Sessions immer wieder
+auf. KI-Rechenzentren erzeugen schnellere Lastsprünge. Batteriesysteme werden um die Grenzen
+des Netzanschlusses herum ausgelegt, nicht nur um die Speicherkapazität. E-Fahrzeugflotten
+machen Parkplätze zu steuerbaren Lastportfolios. Heimspeicher wachsen zu virtuellen
+Kraftwerken zusammen, in denen die Cloud nicht jedes Gerät im Detail steuern kann.
+
+Der rote Faden ist dieser: Ein EMS oder LEMS ist nicht mehr nur die Softwareschicht, die einer
+Batterie sagt, wann sie laden und entladen soll. Es wird zur Koordinationsschicht für einen
+Standort: Topologie, Netzrestriktionen, Batterien, PV, Ladeinfrastruktur, Leistungselektronik,
+BMS-Grenzen, Tarife, Marktereignisse und lokale Rückfalllogik.
+
+Für alle, die ein Energiemanagement für einen Standort bauen, ist diese Verschiebung die
+wichtigste Erkenntnis.
+
+<Margin>Die Abbildungen sind Skizzen von Ideen aus den Vorträgen, für diese Notiz neu gezeichnet. Folien werden keine wiedergegeben.</Margin>
+
+## KI-Rechenzentren machen Flexibilität zu einer Frage der Spannungsqualität
+
+Das stärkste Signal zum Auftakt kam aus den Sessions zu KI-Rechenzentren. Der wichtige Punkt
+war nicht einfach, dass Rechenzentren mehr Energie verbrauchen werden. Er war, dass
+KI-Workloads extrem schnell zwischen Leerlauf und kurzen Rechenspitzen wechseln können und
+dass diese schnellen Wechsel die elektrische Infrastruktur anders belasten als eine
+gleichmäßige Industrielast.
+
+Das ändert, wie man BESS und e-STATCOM-Anlagen einordnen sollte. In der klassischen
+Speichergeschichte verschiebt eine Batterie Energie zeitlich: laden, wenn Strom billig oder
+reichlich vorhanden ist, entladen, wenn er teuer oder knapp ist. In der Geschichte der
+KI-Rechenzentren wird der Speicher außerdem Teil der Spannungsqualität und der Resilienz. Er
+glättet die Last, stützt Spannung und Blindleistung und hilft dem Standort, Transienten zu
+durchfahren.
+
+Auch das Regelungsproblem wird mehrschichtig. Eine Anlage auf Campusebene kann auf das
+aggregierte Lastverhalten und auf Anforderungen des Netzes reagieren. Eine Schicht auf
+Gebäudeebene kann das Durchfahren von Störungen und die Abstimmung mit der USV übernehmen.
+Kompensation nahe am Rack oder auf Serverebene kann sehr schnelle Transienten vor Ort
+abfangen. Keine dieser Schichten ersetzt die anderen. Schwierig ist es, sie zu koordinieren.
+
+Deshalb sind KI-Rechenzentren ein nützlicher Belastungstest für den Entwurf von EMS/LEMS. Wenn
+das System netzseitige Anlagen, Speicher auf Standortebene, Leistungselektronik und schnelle
+lokale Puffer unter strengen Verfügbarkeitsanforderungen koordinieren kann, ist dieselbe
+Architektur wahrscheinlich auch an weniger extremen Standorten in Gewerbe und Industrie
+nützlich.
+
+<Figure caption="Lasten von KI-Rechenzentren sind nicht nur größer, sie ändern sich auch auf kürzeren Zeitskalen." wide>
+  <IntersolarSketch name="load" locale="de" />
+</Figure>
+
+## Die Topologie kommt vor der Einsatzplanung
+
+Die Session von Arcadis hat einen zweiten Punkt sehr konkret gemacht: An Standorten von
+Rechenzentren mit knappem Netzanschluss beginnt das Regelungsproblem des BESS bei der
+Anschlussarchitektur.
+
+Es gibt mehrere Wege, einen Speicher in den Netzanschluss eines Rechenzentrums einzubinden.
+Ein BESS kann ein eigenes Umspannwerk bekommen; das hält Rechenzentrum und Speicher klar
+getrennt, erhöht aber Kosten und Engineering-Aufwand. Es kann über eine bestehende
+Sammelschiene das Umspannwerk des Rechenzentrums mitnutzen; das bringt den Speicher näher an
+die Last und kann Kosten senken, greift aber stärker in Bestandsanlagen ein. Es kann auch auf
+Mittelspannungsebene angeschlossen werden; das skaliert gut, liegt aber womöglich weiter von
+der Last entfernt und bringt mehr Komplexität mit.
+
+Aus Sicht der reinen Batteriedimensionierung mögen das technische Details sein. Aus Sicht des
+EMS legen sie die Regelungsgrenze fest.
+
+Wo die Batterie angeschlossen ist, bestimmt, was das EMS tatsächlich steuern und messen kann,
+welche Restriktionen bindend sind und wer für den Nachweis von Netzdienstleistungen
+verantwortlich ist. Ein Fahrplan, der in einer Tabellenkalkulation optimal aussieht, ist
+womöglich nicht umsetzbar, sobald Grenzen der Sammelschiene, Restriktionen der Transformatoren,
+die Grenzen des Messkonzepts und die Schutzlogik berücksichtigt werden.
+
+Das ist eine der klarsten Lehren der Konferenz: Die Topologie muss zu einer vollwertigen
+Eingangsgröße der Einsatzplanung werden.
+
+<Figure caption="Wo die Batterie angeschlossen ist, bestimmt die Grenze des EMS: drei Anbindungsvarianten aus der Arcadis-Session, neu gezeichnet." wide>
+  <IntersolarSketch name="topology" locale="de" />
+</Figure>
+
+## Die Versorgungsarchitektur wird zum Stellhebel
+
+Die Session von Greenscale hat denselben Gedanken von der Topologie auf die Architektur
+ausgeweitet. KI-Rechenzentren treiben die Auslegung der Stromversorgung weg von statischen
+AC-USV-Blöcken hin zu stärker geschichteten und modularen Architekturen: DC-Sidecars,
+Umwandlung mit TRU oder SST, DC-Verteilung, Speicher am Rack, zentrale BESS, erneuerbare
+Erzeugung am selben Standort und netzseitige Flexibilität.
+
+Die wichtige Verschiebung ist, dass die Architektur selbst zum Stellhebel wird. Speicher am
+Rack können Transienten im Bereich von Mikro- bis Millisekunden abfangen. Zentrale
+Energiespeicher können Vorgänge im Minutenbereich puffern. Zentrale BESS oder netzseitige
+Anlagen können Kapazität, Resilienz, Tarifrisiken und das Zusammenspiel mit dem Netz managen.
+
+Damit reicht das EMS/LEMS über die Einsatzplanung der Batterie hinaus. Die Koordinationsschicht
+muss verstehen, welche Anlage auf welcher Zeitskala reagieren kann, wo sie elektrisch sitzt,
+welche Restriktionen aus der Leistungselektronik kommen und wie die Arbeitslast des Standorts
+den Wert jeder Reaktion verändert.
+
+Hier werden KI-Rechenzentren auch über ihre eigene Branche hinaus relevant. Sie sind ein
+Extremfall, aber dieselbe Architekturfrage stellt sich an Gewerbestandorten mit PV, BESS,
+Ladeinfrastruktur, Notstromerzeugung und Grenzen für den Netzbezug. Der Standort ist nicht
+mehr eine Last plus eine Batterie. Er ist ein kleines Energiesystem.
+
+<Figure caption="In einer geschichteten Versorgungsarchitektur antwortet jede Schicht auf ihrer eigenen Zeitskala, und das EMS koordiniert über alle hinweg." wide>
+  <IntersolarSketch name="layers" locale="de" />
+</Figure>
+
+## Den einen Regelungsalgorithmus gibt es nicht
+
+Am tiefsten in die Regelung ging der Vortrag der TU München über prädiktive Regelung modularer
+Multi-String-BESS. Er beschrieb den Batteriebetrieb als einen Stapel von Entscheidungen über
+die Zeit.
+
+Auf der schnellen Ebene braucht das System eine robuste lokale Regelung: Sekunden bis Minuten,
+Regeln, PID und Sicherheitsrestriktionen. Auf der Ebene der Einsatzplanung braucht es
+vorausschauende Entscheidungen über Stunden oder Tage: MPC, lineare Optimierung, MILP,
+Prognosen, Preise und Netzgrenzen. Auf der Ebene der Anlagenlebensdauer braucht es eine
+Planung, die die Alterung berücksichtigt: Garantie, nutzbare Energie, thermische Grenzen und
+Wirtschaftlichkeit über die Lebensdauer.
+
+Die praktische Antwort ist nicht, einen Algorithmus zum Sieger zu küren. Regelbasierte
+Steuerung ist schnell, einfach und robust, lässt aber Effizienzpotenzial ungenutzt. MPC und
+mathematische Optimierung sind transparent und berücksichtigen Restriktionen, hängen aber von
+der Güte des Modells und der Prognosen ab. Reinforcement Learning kann komplexe Strategien
+abbilden, bringt aber Trainingsaufwand und Vertrauenshürden mit sich.
+
+Für ein echtes EMS/LEMS ist die wahrscheinliche Architektur hybrid: schnelle lokale Regeln für
+die unmittelbare Reaktion, prädiktive Optimierung für die Einsatzplanung, Restriktionen aus
+dem BMS für den sicheren Betrieb und langfristige Planung für den Wert über die Lebensdauer.
+
+<Figure caption="Die Regelung eines BESS reicht von Sekunden über die Horizonte der Einsatzplanung bis zur Lebensdauer der Anlage." wide>
+  <IntersolarSketch name="control" locale="de" />
+</Figure>
+
+## Flexibilität aus E-Fahrzeugen ist die kurzfristige Variante für Gewerbe und Industrie
+
+Die Sessions zur Netzintegration von E-Fahrzeugen gingen technisch weniger in die Tiefe, waren
+aber als Marktbeleg nützlich. Das Muster ist schon sichtbar: Laden kann steuerbare Last,
+flexibler Speicher und Reaktion auf Tarife sein und irgendwann auch V2G-Kapazität.
+
+Für private E-Auto-Nutzer zeigt sich das vielleicht als intelligentes Laden oder als
+niedrigere Stromrechnung. Für eine Flotte wird das Regelungsproblem standortähnlicher:
+Fahrzeuge haben Zeitpläne, Ladepunkte haben Leistungsgrenzen, der Netzanschluss hat
+Restriktionen, Tarife schaffen Zeitfenster, und den Betreiber interessieren die
+Gesamtbetriebskosten.
+
+Deshalb wirkt das Zusammenlegen an Standorten in Gewerbe und Industrie wie die
+Anwendungsebene, die als Nächstes kommt. Bringt man Ladeinfrastruktur, BESS, PV,
+Gebäudelast und einen knappen Netzanschluss an einem Standort zusammen, wird das
+EMS/LEMS-Problem sofort praktisch. KI-Rechenzentren sind die extreme Variante, aber in
+Flottendepots, an Logistikstandorten, auf Campus-Arealen und in Ladeparks lässt sich dieselbe
+Logik früher einsetzen.
+
+## Große VPPs brauchen lokale Autonomie
+
+Die Session zur Tesla Powerwall war eine nützliche Erinnerung daran, dass die Größe die
+Regelungsarchitektur verändert. Ein virtuelles Kraftwerk mit wenigen Anlagen kann sich auf
+eine stärker zentralisierte Steuerlogik verlassen. Ein VPP mit Hunderttausenden oder
+Millionen Geräten kann nicht davon abhängen, dass die Cloud jede Entscheidung auf
+Geräteebene in Echtzeit trifft.
+
+Das bessere Muster ist geteilte Steuerung. Die Cloud koordiniert Marktereignisse, Preise,
+Auslöser für Netzdienstleistungen und Ziele auf Flottenebene. Vor Ort optimiert die Edge
+gegen Haushaltslast, PV-Erzeugung, Ladezustand, Notstromreserve, Nutzerpräferenzen und die
+Restriktionen des Geräts. Die Edge liefert Prognosen und Telemetrie zurück, während die Cloud
+die Koordinationsschicht für den Markt bleibt.
+
+Das gilt auch für Standorte in Gewerbe und Industrie. Ein lokales EMS sollte sicher und
+wirtschaftlich arbeiten können, wenn die Kommunikation langsam, lückenhaft oder vorübergehend
+nicht verfügbar ist. Die Cloud kann Portfolios und Märkte koordinieren, aber lokale Systeme
+brauchen genug Intelligenz, um unter Restriktionen Entscheidungen auf Anlagenebene zu treffen.
+
+Das ist ein Entwurfsprinzip, nicht nur eine Besonderheit von Tesla: Je größer die Flotte,
+desto wertvoller wird verteilte Optimierung.
+
+<Figure caption="Ein VPP skaliert besser, wenn die Marktkoordination in der Cloud bleibt und Entscheidungen, die Restriktionen berücksichtigen, zur Anlage wandern." wide>
+  <IntersolarSketch name="vpp" locale="de" />
+</Figure>
+
+## Was die Sessions gemeinsam haben
+
+Zusammen gelesen beschreiben die Sessions eine Verschiebung von verschiedenen Seiten aus.
+Nicht mehr die Batterie, sondern der Standort wird zur Einheit, die ein EMS managen muss. Sein
+Netzanschlusspunkt, seine Sammelschienen und seine Messung entscheiden, was sich überhaupt
+steuern lässt, wie die Arcadis-Session gezeigt hat. Seine Versorgungsarchitektur verteilt die
+Reaktion auf Zeitskalen von Mikrosekunden bis Minuten und länger, im Bild von Greenscale. Seine Regelung
+muss geschichtet sein, mit schnellen lokalen Regeln unter der prädiktiven Einsatzplanung und
+dieser unter der Planung über die Lebensdauer, wie im Vortrag der TU München. Und sobald
+Tausende Heimspeicher zu einem virtuellen Kraftwerk gebündelt sind, müssen die schnellen
+Entscheidungen lokal bleiben, während die Cloud den Markt koordiniert; darum ging es in der
+Tesla-Session.
+
+Flottendepots für E-Fahrzeuge, Logistikstandorte und Campus-Areale bringen dieselben
+Bausteine schon heute an einem Netzanschluss zusammen: PV, Speicher, Ladepunkte, Gebäudelast
+und eine Bezugsgrenze. Dort wird diese Art, ein EMS zu bauen, wahrscheinlich zuerst
+auftauchen, lange vor dem Extremfall des KI-Rechenzentrums.
+
+Die Batterie steht weiterhin im Mittelpunkt, aber sie ist nicht mehr die ganze Geschichte.

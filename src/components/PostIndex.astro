@@ -1,48 +1,117 @@
 ---
 import type { Locale } from "@/i18n";
 import {
+  collectTags,
   formatPostDate,
   getPostLabels,
   getPostUrl,
+  getSeriesName,
   type PostEntry,
 } from "@/utils/posts";
+import { nameRanks, noteFilterKeys, seriesFilter, tagFilter } from "@/utils/notes-filter";
 
 interface Props {
   locale: Locale;
   posts: PostEntry[];
+  /** Language the notes are written in, when it differs from the page's */
+  contentLocale?: Locale;
 }
 
-const { locale, posts } = Astro.props;
+const { locale, posts, contentLocale = locale } = Astro.props;
+const noteLang = contentLocale !== locale ? contentLocale : undefined;
 const labels = getPostLabels(locale);
+// Only tags shared by two or more notes become filters; the rest stay on the note itself
+const tags = collectTags(posts, 2);
+const seriesIds = [...new Set(posts.map((p) => p.data.series?.id).filter(Boolean))] as string[];
 
-const postsByYear: Record<number, PostEntry[]> = {};
+const postsByYear = new Map<number, PostEntry[]>();
 for (const post of posts) {
   const year = post.data.pubDate.getFullYear();
-  if (!postsByYear[year]) postsByYear[year] = [];
-  postsByYear[year].push(post);
+  postsByYear.set(year, [...(postsByYear.get(year) ?? []), post]);
 }
+const years = [...postsByYear.keys()].sort((a, b) => b - a);
 
-const years = Object.keys(postsByYear)
-  .map(Number)
-  .sort((a, b) => b - a);
+const ranks = nameRanks(posts.map((post) => post.data.title), contentLocale);
+const rankOf = new Map(posts.map((post, i) => [post.id, ranks[i]]));
+const hasFilter = tags.length > 0 || seriesIds.length > 0;
 ---
 
-<div class="container posts-page">
-  <h1 class="page-title">{labels.indexTitle}</h1>
+<div class="container notes-page">
+  <header class="notes-head">
+    <h1 class="page-title pencil-rule">{labels.indexTitle}</h1>
+    <p class="notes-intro">{labels.indexIntro}</p>
+    {noteLang && posts.length > 0 && <p class="notes-intro notes-lang">{labels.inEnglish}</p>}
+  </header>
+
+  {
+    posts.length > 1 && (
+    <div class="notes-controls" data-notes-controls>
+    {hasFilter && (
+      <div class="notes-filter" role="group" aria-label={labels.filterBy} data-notes-filter>
+        <button type="button" class="chip" data-filter="" aria-pressed="true">
+          {labels.filterAll}
+        </button>
+        {seriesIds.map((id) => (
+          <button type="button" class="chip chip-series" data-filter={seriesFilter(id)} aria-pressed="false">
+            {getSeriesName(id, locale)}
+          </button>
+        ))}
+        {tags.map((tag) => (
+          <button type="button" class="chip" data-filter={tagFilter(tag)} aria-pressed="false">
+            #{tag}
+          </button>
+        ))}
+      </div>
+    )}
+      <div class="notes-sort" role="group" aria-label={labels.sortBy} data-notes-sort>
+        <button type="button" data-sort="date" aria-pressed="true">{labels.sortByDate}</button>
+        <button type="button" data-sort="name" aria-pressed="false">{labels.sortByName}</button>
+      </div>
+    </div>
+    )
+  }
+
+  {/* Outranks the scoped .notes-controls[data-astro-cid-*] rule, so the inert buttons stay
+      hidden without JavaScript */}
+  <noscript><style is:inline>div.notes-controls[data-notes-controls]{display:none}</style></noscript>
 
   {
     posts.length === 0 ? (
       <p class="empty-state">{labels.empty}</p>
     ) : (
       years.map((year) => (
-        <section class="year-group">
-          <h2 class="year-label">{year}</h2>
-          <ul class="post-list" role="list">
-            {postsByYear[year].map((post) => (
-              <li class="post-item">
-                <a href={getPostUrl(post)} class="post-link">
-                  <span class="post-title">{post.data.title}</span>
-                  <span class="post-date">{formatPostDate(post.data.pubDate, locale)}</span>
+        <section class="year-group" data-year-group>
+          <h2 class="year-label pixel">{year}</h2>
+          <ul class="note-list" role="list">
+            {(postsByYear.get(year) ?? []).map((post) => (
+              <li
+                class="note-item"
+                data-keys={noteFilterKeys(post.data.tags, post.data.series?.id)}
+                data-name-rank={rankOf.get(post.id)}
+              >
+                <a href={getPostUrl(post)} class="note-link">
+                  <span class="note-date pixel">{formatPostDate(post.data.pubDate, locale)}</span>
+                  <span class="note-body">
+                    <span class="note-title" lang={noteLang}>
+                      {post.data.title}
+                      {post.data.draft && <span class="stamp">{labels.draft}</span>}
+                    </span>
+                    {post.data.description && (
+                      <span class="note-desc" lang={noteLang}>{post.data.description}</span>
+                    )}
+                    {post.data.interactive && (
+                      <span class="note-play">
+                        <span class="hand">{labels.tryItLead}</span><span lang={noteLang}>{
+                          post.data.interactive
+                        }</span>
+                      </span>
+                    )}
+                    {post.data.series && (
+                      <span class="note-series">
+                        {getSeriesName(post.data.series.id, locale)} · {post.data.series.order}
+                      </span>
+                    )}
+                  </span>
                 </a>
               </li>
             ))}
@@ -51,19 +120,177 @@ const years = Object.keys(postsByYear)
       ))
     )
   }
+
+  {/* By name there are no years: the script moves the notes here, and back again by date */}
+  <ul class="note-list" role="list" data-by-name hidden></ul>
 </div>
 
+<script>
+  import { matchesFilter, notesUrl, parseNotesHash, type NoteSort } from "@/utils/notes-filter";
+
+  /**
+   * One filter at a time and one of two orders, both kept in the URL hash (#tag:bess&sort=name).
+   * By date the notes stand under their years, as in the HTML; by name they are one list.
+   */
+  function initNotesList(): void {
+    const controls = document.querySelector<HTMLElement>("[data-notes-controls]");
+    const byName = document.querySelector<HTMLElement>("[data-by-name]");
+    if (!controls || !byName || controls.dataset.ready) return;
+    const chips = Array.from(controls.querySelectorAll<HTMLButtonElement>("[data-filter]"));
+    const orders = Array.from(controls.querySelectorAll<HTMLButtonElement>("[data-sort]"));
+    const yearGroups = Array.from(document.querySelectorAll<HTMLElement>("[data-year-group]"));
+    const items = Array.from(document.querySelectorAll<HTMLElement>(".note-item"));
+    const homes = new Map(items.map((item) => [item, item.parentElement]));
+    const rank = (item: HTMLElement): number => Number(item.dataset.nameRank);
+    const alphabetical = [...items].sort((a, b) => rank(a) - rank(b));
+
+    const known = chips.map((chip) => chip.dataset.filter ?? "");
+    let view = parseNotesHash(location.hash, known);
+    let placed: NoteSort = "date";
+
+    function place(sort: NoteSort): void {
+      if (sort === placed) return;
+      if (sort === "name") byName?.append(...alphabetical);
+      else for (const item of items) homes.get(item)?.append(item);
+      placed = sort;
+    }
+
+    function apply(): void {
+      for (const chip of chips) {
+        chip.setAttribute("aria-pressed", String(chip.dataset.filter === view.filter));
+      }
+      for (const order of orders) {
+        order.setAttribute("aria-pressed", String(order.dataset.sort === view.sort));
+      }
+      for (const item of items) {
+        item.hidden = !matchesFilter(item.dataset.keys ?? "", view.filter);
+      }
+      place(view.sort);
+      if (byName) byName.hidden = view.sort !== "name";
+      for (const yearGroup of yearGroups) {
+        yearGroup.hidden = !yearGroup.querySelector(".note-item:not([hidden])");
+      }
+    }
+
+    controls.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (!button) return;
+      const { filter, sort } = button.dataset;
+      view = {
+        filter: filter ?? view.filter,
+        sort: sort ? (sort === "name" ? "name" : "date") : view.sort,
+      };
+      apply();
+      // Keep the router's own entry state, or Back from a note would not swap the page
+      history.replaceState(
+        { ...history.state },
+        "",
+        notesUrl(view, location.pathname, location.search)
+      );
+    });
+
+    apply();
+    controls.dataset.ready = "true";
+  }
+
+  document.addEventListener("astro:page-load", initNotesList);
+</script>
+
 <style>
-  .posts-page {
-    padding-block: 4rem;
+  .notes-page {
+    padding-block: 3.5rem 4rem;
+  }
+
+  .notes-head {
+    margin-bottom: 2rem;
   }
 
   .page-title {
-    font-size: var(--text-2xl);
     font-family: var(--font-heading);
+    font-size: var(--text-3xl);
     font-weight: 700;
-    letter-spacing: 0;
-    margin-bottom: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .notes-intro {
+    color: var(--fg-muted);
+    max-width: 34rem;
+  }
+
+  .notes-lang {
+    margin-top: 0.4rem;
+    font-size: var(--text-sm);
+  }
+
+  .notes-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .notes-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .notes-sort {
+    display: flex;
+    gap: 1.1rem;
+    margin-left: auto;
+  }
+
+  .notes-sort button {
+    min-height: 24px;
+    padding: 0.2rem 0;
+    border: 0;
+    border-bottom: 1.5px solid transparent;
+    background: none;
+    color: var(--fg-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm);
+    transition: color var(--transition), border-color var(--transition);
+  }
+
+  .notes-sort button:hover {
+    color: var(--fg);
+  }
+
+  .notes-sort button[aria-pressed="true"] {
+    border-bottom-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .chip {
+    background: transparent;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-pill);
+    color: var(--fg-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm);
+    padding: 0.25rem 0.75rem;
+    transition: border-color var(--transition), color var(--transition),
+      background var(--transition);
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+
+  .chip[aria-pressed="true"] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .chip-series {
+    border-style: dashed;
   }
 
   .empty-state {
@@ -72,54 +299,114 @@ const years = Object.keys(postsByYear)
   }
 
   .year-group {
-    margin-bottom: 2.5rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .year-group[hidden] {
+    display: none;
   }
 
   .year-label {
     color: var(--fg-muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-weight: 400;
     margin-bottom: 0.5rem;
-    text-transform: uppercase;
   }
 
-  .post-list {
+  .note-list {
     list-style: none;
   }
 
-  .post-item {
-    border-bottom: 1px solid var(--border);
+  .note-list[hidden] {
+    display: none;
   }
 
-  .post-item:first-child {
-    border-top: 1px solid var(--border);
+  .note-item {
+    border-bottom: 1px dashed var(--border-dark);
   }
 
-  .post-link {
-    align-items: baseline;
-    display: flex;
+  .note-item[hidden] {
+    display: none;
+  }
+
+  .note-link {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
     gap: 1rem;
-    justify-content: space-between;
-    padding-block: 0.875rem;
+    padding-block: 1.05rem;
+    color: inherit;
     text-decoration: none;
   }
 
-  .post-title {
+  .note-date {
+    color: var(--fg-muted);
+    padding-top: 0.25rem;
+    white-space: nowrap;
+  }
+
+  .note-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .note-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
     color: var(--fg);
-    font-size: var(--text-base);
-    font-weight: 500;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.35;
     transition: color var(--transition);
   }
 
-  .post-link:hover .post-title {
-    color: var(--accent);
+  .note-link:hover .note-title {
+    color: var(--accent-text);
   }
 
-  .post-date {
+  .note-desc {
     color: var(--fg-muted);
-    flex-shrink: 0;
     font-size: var(--text-sm);
-    white-space: nowrap;
+    line-height: 1.55;
+  }
+
+  .note-play {
+    color: var(--fg);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .note-play .hand {
+    font-size: 1.1rem;
+  }
+
+  .note-series {
+    color: var(--fg-muted);
+    font-family: var(--font-pixel);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+  }
+
+  :global(html:lang(zh)) .page-title,
+  :global(html:lang(zh)) .note-title {
+    font-family: var(--font-cjk-heading);
+    font-weight: 400;
+  }
+
+  @media (max-width: 560px) {
+    .notes-sort {
+      margin-left: 0;
+    }
+
+    .note-link {
+      grid-template-columns: 1fr;
+      gap: 0.3rem;
+    }
+
+    .note-date {
+      order: 2;
+    }
   }
 </style>

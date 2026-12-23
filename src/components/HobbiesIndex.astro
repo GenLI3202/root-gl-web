@@ -2,8 +2,9 @@
 import HandIcon from "@/components/HandIcon.astro";
 import { t, localizeUrl, type Locale } from "@/i18n";
 import { LIBRARY } from "@/data/library";
+import { formatDate, formatNumber, loadCycling } from "@/utils/cycling";
 import type { HandIconName } from "@/components/hand-icons";
-import type { HobbyId } from "@/data/hobbies";
+import { HOBBY_TEASERS, type HobbyId } from "@/data/hobbies";
 
 interface Props {
   locale: Locale;
@@ -19,27 +20,29 @@ interface HobbyEntry {
 
 const { locale } = Astro.props;
 
+const rides = loadCycling();
+const km = rides ? formatNumber(locale, Math.round(rides.all.km / 100) * 100) : "";
+const since = rides
+  ? formatDate(locale, new Date(`${rides.first}T00:00:00Z`), { month: "long", year: "numeric" })
+  : "";
+
 const ENTRIES: HobbyEntry[] = [
   {
     id: "cycling",
     icon: "bike",
     illustration: "/images/hobbies/cyclist-rider.svg",
-    teaser: {
-      en: "Group rides with Across Cycling Club Munich, as one of its ride leaders.",
-      zh: "跟 Across 骑行俱乐部团骑，我是领骑之一。",
-      de: "Gruppenausfahrten mit dem Across Cycling Club München, als einer der Fahrtenleiter.",
+    teaser: HOBBY_TEASERS.cycling,
+    fact: {
+      en: `about ${km} km since ${since}`,
+      zh: `从${since}起，约 ${km} 公里`,
+      de: `rund ${km} km seit ${since}`,
     },
-    fact: { en: "≈ 5 100 km a year", zh: "每年约 5 100 公里", de: "ca. 5 100 km pro Jahr" },
   },
   {
     id: "reading",
     icon: "book",
     illustration: "/images/hobbies/study.svg",
-    teaser: {
-      en: "Wuxia, science fiction, and lately how politics and economies work.",
-      zh: "武侠、科幻，最近在读现实里的政治和经济。",
-      de: "Wuxia, Science-Fiction und gerade Politik und Wirtschaft.",
-    },
+    teaser: HOBBY_TEASERS.reading,
     fact: {
       en: `${LIBRARY.length} books on the shelf`,
       zh: `书架上 ${LIBRARY.length} 本书`,
@@ -50,11 +53,7 @@ const ENTRIES: HobbyEntry[] = [
     id: "guitar",
     icon: "guitar",
     illustration: "/images/hobbies/guitar-singing.svg",
-    teaser: {
-      en: "Acoustic, self-taught, mostly late at night.",
-      zh: "木吉他，自学，多在深夜。",
-      de: "Akustikgitarre, autodidaktisch, meist spät abends.",
-    },
+    teaser: HOBBY_TEASERS.guitar,
     fact: { en: "Folk & fingerpicking", zh: "民谣与指弹", de: "Folk & Fingerpicking" },
   },
 ];
@@ -204,7 +203,7 @@ const ENTRIES: HobbyEntry[] = [
   }
 
   .entry:hover .entry-arrow {
-    color: var(--accent);
+    color: var(--accent-text);
     transform: translateX(6px);
   }
 

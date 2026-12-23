@@ -143,6 +143,9 @@ export class ComicPipeline {
     this.gbuffer = this.makeBuffer();
     this.sky = new SkyMap(this.renderer, innerWidth < 820 ? SKY_WIDTH_SMALL : SKY_WIDTH);
     this.planets = new PlanetMaps(innerWidth < 820 ? 0.5 : 1);
+    // A phone takes the graphics memory back while the page is out of sight. three.js loads its
+    // own things again by itself; what was painted on the card has to be painted once more
+    canvas.addEventListener("webglcontextrestored", this.repaint);
     this.ghost = new WebGLRenderTarget(1, 1, {
       depthBuffer: true,
       minFilter: NearestFilter,
@@ -276,6 +279,11 @@ export class ComicPipeline {
     HATCH_GAP.value = HATCH_PITCH * this.pixelRatio;
     this.panelMaterial.uniforms.uRes.value.set(cssWidth, cssHeight);
   }
+
+  private readonly repaint = (): void => {
+    this.sky.paint(this.renderer);
+    this.planets.again();
+  };
 
   /**
    * Gets everything ready that would hold up the first pictures: compiles what `scene` and the
@@ -413,6 +421,7 @@ export class ComicPipeline {
 
   dispose(): void {
     this.light.dispose();
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.repaint);
     this.sky.dispose();
     this.planets.dispose();
     this.gbuffer.dispose();

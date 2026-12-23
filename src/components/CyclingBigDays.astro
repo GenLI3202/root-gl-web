@@ -1,4 +1,5 @@
 ---
+import Fold from "@/components/Fold.astro";
 import { HIGHLIGHTS } from "@/data/cycling-highlights";
 import type { Locale } from "@/i18n";
 import {
@@ -19,9 +20,14 @@ interface Props {
   locale: Locale;
   rides: Ride[];
   days: (n: number) => string;
+  /** Opens the trips before the latest ones */
+  earlier: string;
 }
 
-const { locale, rides, days } = Astro.props;
+const { locale, rides, days, earlier } = Astro.props;
+
+/** Trips shown at once, the latest first */
+const SHOWN = 3;
 
 const WIDTH = 320;
 const HEIGHT = 190;
@@ -37,7 +43,7 @@ function utc(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }
 
-const cards = HIGHLIGHTS.map((h) => {
+const cards = [...HIGHLIGHTS].sort((a, b) => b.from.localeCompare(a.from)).map((h) => {
   const inRange = rides.filter((r) => r.d >= h.from && r.d <= h.to && r.km >= (h.minKm ?? 0));
   const span = Math.round((utc(h.to).getTime() - utc(h.from).getTime()) / 86_400_000) + 1;
   return {
@@ -51,25 +57,39 @@ const cards = HIGHLIGHTS.map((h) => {
 });
 ---
 
-<ul class="postcards" role="list">
-  {cards.map((card) => (
-    <li class="postcard" data-highlight={card.id}>
-      <div class="sketch" aria-hidden="true">
-        {card.paths.length > 0 && (
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMid meet">
-            {card.paths.map((d) => <path d={d} />)}
-          </svg>
-        )}
-      </div>
-      <div class="text">
-        <p class="when">{card.when}</p>
-        <h3 class="title">{card.title}</h3>
-        <p class="note hand">{card.note}</p>
-        <p class="facts">{card.facts}</p>
-      </div>
-    </li>
-  ))}
-</ul>
+{(() => {
+  const postcards = (list: typeof cards) => (
+    <ul class="postcards" role="list">
+      {list.map((card) => (
+        <li class="postcard" data-highlight={card.id}>
+          <div class="sketch" aria-hidden="true">
+            {card.paths.length > 0 && (
+              <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="xMidYMid meet">
+                {card.paths.map((d) => <path d={d} />)}
+              </svg>
+            )}
+          </div>
+          <div class="text">
+            <p class="when">{card.when}</p>
+            <h3 class="title">{card.title}</h3>
+            <p class="note hand">{card.note}</p>
+            <p class="facts">{card.facts}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <>
+      {postcards(cards.slice(0, SHOWN))}
+      {cards.length > SHOWN && (
+        <div class="earlier">
+          <Fold label={earlier}>{postcards(cards.slice(SHOWN))}</Fold>
+        </div>
+      )}
+    </>
+  );
+})()}
 
 <style>
   .postcards {
@@ -77,6 +97,10 @@ const cards = HIGHLIGHTS.map((h) => {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
     gap: 1.25rem;
+  }
+
+  .earlier {
+    margin-top: 1rem;
   }
 
   .postcard {

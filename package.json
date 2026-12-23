@@ -3,10 +3,16 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
+    "predev": "node scripts/subset-fonts.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/subset-fonts.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "test:iphone": "npm run build && IPHONE=1 playwright test --project=iphone",
     "update:reading": "node scripts/update-reading.mjs",
     "update:cycling": "node scripts/update-cycling.mjs",
     "authorize:strava": "node scripts/authorize-strava.mjs"
@@ -19,15 +25,30 @@
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource/long-cang": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@vercel/analytics": "^2.0.1",
     "astro": "^5.0.0",
+    "katex": "^0.19.1",
     "leaflet": "^1.9.4",
+    "lxgw-wenkai-webfont": "^1.7.0",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "satori": "^0.64.3",
     "tailwindcss": "^3.4.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "wawoff2": "^2.0.1"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.10",
+    "@playwright/test": "^1.65.2",
     "@types/leaflet": "^1.9.22",
     "@types/three": "^0.187.0",
-    "typescript": "^5.0.0"
+    "subset-font": "^2.10.0",
+    "typescript": "^5.0.0",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
   }
 }

@@ -18,6 +18,7 @@ import {
 /**
  * One square per day, a row of weeks per year, coloured by that day's distance. Days before
  * the first recorded ride and after the latest one are left out, so a gap never reads as rest.
+ * On a narrow screen the grid scrolls sideways while the years stay pinned at its left edge.
  */
 interface Props {
   data: CyclingData;
@@ -79,31 +80,44 @@ const blocks = [...data.years].reverse().map((summary, row) => {
 });
 
 const height = blocks.length * (blockHeight + YEAR_GAP) - YEAR_GAP;
+/** Where each year's label sits, as a share of the grid's height */
+const yearTop = (top: number): string => `${((top + MONTH_BAND + 3.5 * pitch) / height) * 100}%`;
 ---
 
 <div class="scroll">
-  <svg viewBox={`0 0 ${WIDTH} ${height}`} role="img" aria-label={title} class="calendar">
-    {blocks.map((block) => (
-      <g>
-        <text class="year" x="0" y={block.top + MONTH_BAND + 3.5 * pitch + 4}>{block.year}</text>
-        {block.months.map((m) => (
-          <text class="month" x={m.x} y={m.y}>{m.text}</text>
-        ))}
-        {block.cells.map((c) => (
-          <rect
-            class={`cell l${c.level}`}
-            x={c.x}
-            y={c.y}
-            width={cell}
-            height={cell}
-            rx="2"
-            data-tip-title={c.tipTitle}
-            data-tip={c.tip}
-          />
-        ))}
-      </g>
-    ))}
-  </svg>
+  <div class="calendar-row">
+    <div class="years" aria-hidden="true">
+      {blocks.map((block) => (
+        <span class="year" style={`top: ${yearTop(block.top)}`}>{block.year}</span>
+      ))}
+    </div>
+    <svg
+      viewBox={`${LEFT} 0 ${WIDTH - LEFT} ${height}`}
+      role="img"
+      aria-label={title}
+      class="calendar"
+    >
+      {blocks.map((block) => (
+        <g>
+          {block.months.map((m) => (
+            <text class="month" x={m.x} y={m.y}>{m.text}</text>
+          ))}
+          {block.cells.map((c) => (
+            <rect
+              class={`cell l${c.level}`}
+              x={c.x}
+              y={c.y}
+              width={cell}
+              height={cell}
+              rx="2"
+              data-tip-title={c.tipTitle}
+              data-tip={c.tip}
+            />
+          ))}
+        </g>
+      ))}
+    </svg>
+  </div>
 </div>
 
 <style>
@@ -111,23 +125,41 @@ const height = blocks.length * (blockHeight + YEAR_GAP) - YEAR_GAP;
     overflow-x: auto;
   }
 
+  .calendar-row {
+    display: flex;
+    min-width: 720px;
+  }
+
+  /* The years stay in view at the left edge while the weeks scroll under them */
+  .years {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: 0 0 2.75rem;
+    background: var(--surface);
+  }
+
   .calendar {
     display: block;
-    width: 100%;
-    min-width: 720px;
+    flex: 1 1 auto;
+    min-width: 0;
     height: auto;
   }
 
-  .year,
+  .year {
+    position: absolute;
+    left: 0;
+    transform: translateY(-50%);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--fg);
+  }
+
   .month {
     font-family: var(--font-body);
     fill: var(--fg-muted);
-  }
-
-  .year {
-    font-size: 12px;
-    font-weight: 600;
-    fill: var(--fg);
   }
 
   .month {

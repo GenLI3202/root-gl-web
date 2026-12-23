@@ -1,11 +1,24 @@
 ---
 import Nav from "@/components/Nav.astro";
 import Footer from "@/components/Footer.astro";
-import { getLocaleFromUrl, type Locale } from "@/i18n";
-import { ViewTransitions } from "astro:transitions";
+import HomeViewChoice from "@/components/HomeViewChoice.astro";
+import { getLocaleFromUrl, t, SUPPORTED_LOCALES, type Locale } from "@/i18n";
+import { ClientRouter } from "astro:transitions";
+import type { TransitionDirectionalAnimations } from "astro";
 import Analytics from "@vercel/analytics/astro";
-import Letters from "@/components/Letters.astro";
+import { getAlternateLinks, getLocalePaths, normalizePath } from "@/utils/alternates";
+import { getFeed } from "@/utils/feeds";
+import { getSiteCardPath } from "@/utils/og";
 import "@/styles/global.css";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import playfairLatin from
+  "@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2?url";
+
+interface PathLocaleCopy {
+  /** Full document title */
+  title: string;
+  description: string;
+}
 
 interface Props {
   title?: string;
@@ -13,24 +26,70 @@ interface Props {
   ogImage?: string;
   locale?: Locale;
   translationLinks?: Partial<Record<Locale, string>>;
+  /**
+   * One static page for every language (the 404 page): header, footer, title and description
+   * are rendered for each language, and the URL prefix picks one before the first paint.
+   */
+  pathLocale?: Record<Locale, PathLocaleCopy>;
 }
 
 const inferredLocale = getLocaleFromUrl(Astro.url) as Locale;
+const DEFAULT_PATH_LOCALE: Locale = "en";
 
 const {
   title = "Gen Li",
-  description = "PhD researcher at TU Munich and PhD intern at Huawei, working on local energy management. Cyclist, reader, occasional guitarist.",
-  ogImage = "/og-default.png",
+  description: descriptionProp,
+  ogImage: ogImageProp,
   locale = inferredLocale,
   translationLinks = {},
+  pathLocale,
 } = Astro.props;
+const ogImage = ogImageProp ?? getSiteCardPath(pathLocale ? DEFAULT_PATH_LOCALE : locale);
+const description =
+  pathLocale?.en.description ?? descriptionProp ?? t(locale, "site.description");
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
+/** Language versions of the header and footer: all three on a pathLocale page */
+const chromeLocales: readonly Locale[] = pathLocale ? SUPPORTED_LOCALES : [locale];
+const HOME_LINKS: Partial<Record<Locale, string>> = { en: "/", zh: "/zh/", de: "/de/" };
+const chromeLinks = pathLocale ? HOME_LINKS : translationLinks;
+const pathLocaleAttrs: Record<string, string> = pathLocale
+  ? Object.fromEntries([
+      ["data-path-locale", DEFAULT_PATH_LOCALE],
+      ...SUPPORTED_LOCALES.flatMap((l) => [
+        [`data-title-${l}`, pathLocale[l].title],
+        [`data-description-${l}`, pathLocale[l].description],
+      ]),
+    ])
+  : {};
+
+const canonicalURL = new URL(normalizePath(Astro.url.pathname), Astro.site);
+// A page that stands in for missing URLs has no address of its own to declare
+const alternateLinks = pathLocale
+  ? []
+  : getAlternateLinks(
+      getLocalePaths(Astro.url.pathname, locale, translationLinks),
+      Astro.site ?? Astro.url.origin
+    );
+
+/** Page turn: keyframes live in global.css; reduced motion switches them off there */
+const PAGE_TURN: TransitionDirectionalAnimations = {
+  forwards: {
+    old: { name: "page-leave", duration: "320ms", easing: "cubic-bezier(0.4, 0, 1, 1)", fillMode: "both" },
+    new: { name: "page-enter", duration: "360ms", easing: "cubic-bezier(0, 0, 0.2, 1)", delay: "140ms", fillMode: "both" },
+  },
+  backwards: {
+    old: { name: "page-leave-back", duration: "260ms", easing: "cubic-bezier(0.4, 0, 1, 1)", fillMode: "both" },
+    new: { name: "page-enter-back", duration: "380ms", easing: "cubic-bezier(0, 0, 0.2, 1)", delay: "100ms", fillMode: "both" },
+  },
+};
+/** The name a title ends with: 李根 on Chinese pages, Gen Li elsewhere, as in the header */
+const siteName = t(locale, "nav.home");
+const fullTitle =
+  pathLocale?.en.title ?? (title === "Gen Li" ? siteName : `${title} — ${siteName}`);
 ---
 
 <!doctype html>
-<html lang={locale} class="scroll-smooth">
+<html lang={locale} class="scroll-smooth" {...pathLocaleAttrs}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -39,13 +98,14 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
     <!-- Primary meta -->
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalURL} />
 
-    <!-- The stored theme before the first paint, and again after every client-side swap: the router
-         replaces the attributes of <html>, and does not run an inline script twice -->
+    <!-- Before the first paint, and again after every client-side swap (the router replaces the
+         attributes of <html>, and an inline script it has already run is not run again): the
+         stored theme, and on a pathLocale page the language of the URL -->
     <script is:inline>
       (function () {
-        function applyTheme() {
+        function applyRootState() {
+          var root = document.documentElement;
           var stored = null;
           try {
             stored = localStorage.getItem("theme");
@@ -53,14 +113,42 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
             stored = null;
           }
           var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var dark = stored === "dark" || (!stored && prefersDark);
-          document.documentElement.classList.toggle("theme-dark", dark);
+          root.classList.toggle("theme-dark", stored === "dark" || (!stored && prefersDark));
+
+          if (!root.hasAttribute("data-path-locale")) return;
+          var match = location.pathname.match(/^\/(zh|de)(?:\/|$)/);
+          var lang = match ? match[1] : "en";
+          root.setAttribute("data-path-locale", lang);
+          root.lang = lang;
+          var title = root.getAttribute("data-title-" + lang);
+          if (title) document.title = title;
+          var description = root.getAttribute("data-description-" + lang);
+          var meta = document.querySelector('meta[name="description"]');
+          if (description && meta) meta.setAttribute("content", description);
         }
-        applyTheme();
-        document.addEventListener("astro:after-swap", applyTheme);
+        applyRootState();
+        document.addEventListener("astro:after-swap", applyRootState);
       })();
     </script>
-    <ViewTransitions />
+
+    <HomeViewChoice />
+
+    {pathLocale && <meta name="robots" content="noindex" />}
+    {!pathLocale && <link rel="canonical" href={canonicalURL} />}
+    {
+      alternateLinks.map(({ hreflang, href }) => (
+        <link rel="alternate" hreflang={hreflang} href={href} />
+      ))
+    }
+
+    <!-- Fonts of the first paint: body text, and headings except on Chinese pages (WenKai) -->
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    {
+      locale !== "zh" && (
+        <link rel="preload" href={playfairLatin} as="font" type="font/woff2" crossorigin />
+      )
+    }
+    <ClientRouter />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -81,14 +169,13 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
     <link
       rel="alternate"
       type="application/rss+xml"
-      title="Gen Li — Posts"
-      href="/rss.xml"
+      title={getFeed(locale).title}
+      href={getFeed(locale).url}
     />
 
     <!-- Sitemap -->
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <Letters />
     <slot name="head" />
   </head>
   <body>
@@ -99,11 +186,83 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
         <feDisplacementMap in="SourceGraphic" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </svg>
-    <Nav locale={locale} translationLinks={translationLinks} />
-    <main id="main-content">
+    {
+      chromeLocales.map((l) => (
+        <div
+          class="chrome-variant"
+          data-variant-lang={pathLocale ? l : undefined}
+          lang={pathLocale ? l : undefined}
+        >
+          <a class="skip-link" href="#main-content" data-skip-link>{t(l, "skip.content")}</a>
+          <Nav locale={l} translationLinks={chromeLinks} idSuffix={l === locale ? "" : `-${l}`} />
+        </div>
+      ))
+    }
+    <main id="main-content" tabindex="-1" transition:name="page" transition:animate={PAGE_TURN}>
       <slot />
     </main>
-    <Footer />
+    {
+      chromeLocales.map((l) => (
+        <div
+          class="chrome-variant"
+          data-variant-lang={pathLocale ? l : undefined}
+          lang={pathLocale ? l : undefined}
+        >
+          <Footer locale={l} />
+        </div>
+      ))
+    }
     <Analytics />
   </body>
 </html>
+
+<script>
+  // The skip link moves focus as well as scroll, so the next Tab starts inside the content
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element | null)?.closest("[data-skip-link]");
+    if (!link) return;
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+  });
+</script>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 200;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-sm);
+    background: var(--fg);
+    color: var(--bg);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: none;
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  #main-content:focus {
+    outline: none;
+  }
+
+  /* Wrappers only: the header inside stays sticky to the page */
+  .chrome-variant {
+    display: contents;
+  }
+</style>
+
+<style is:global>
+  /* pathLocale pages: only the version in the URL's language is shown and read out */
+  html[data-path-locale="en"] [data-variant-lang]:not([data-variant-lang="en"]),
+  html[data-path-locale="zh"] [data-variant-lang]:not([data-variant-lang="zh"]),
+  html[data-path-locale="de"] [data-variant-lang]:not([data-variant-lang="de"]) {
+    display: none;
+  }
+</style>

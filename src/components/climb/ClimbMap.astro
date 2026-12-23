@@ -4,10 +4,11 @@ import { CLIMB_DRAFTS, CLIMB_IDS, CLIMB_LEVELS, lessonHref } from "@/data/climb/
 import { CLIMB_AFTER, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
 import CLIMB from "@/training/climb.json";
+import "@/styles/course-map.css";
 
 /**
- * The course as a route card: the orange line from the mat to the top, hold after hold, in the
- * order one climbs it. A lesson without its animation is named but leads nowhere yet. What is
+ * The course as a route card, part after part in the order one climbs them; how it lies flat is in
+ * `course-map.css`. A lesson without its animation is named but leads nowhere yet. What is
  * ticked off and the next lesson come from this browser's progress; the script below marks them,
  * so without it the card is a plain list of links. Where the page stands up (ClimbStand.astro),
  * these same signs and lines are pinned to the wall; the `data-` names are how it finds them.
@@ -54,6 +55,12 @@ let side = 0;
     groups.map(({ level, lessons }, l) => (
       <section class="level" aria-labelledby={`cl-${level.id}`} data-level-id={level.id}>
         <h2 id={`cl-${level.id}`} data-level-name>
+          <a class="into" href={lessonHref(lessons[0].lesson.id)} data-into={lessons.map((x) => x.lesson.id).filter((id) => CLIMB_IDS.includes(id)).join(" ")}>
+            <svg viewBox="0 0 40 32" aria-hidden="true"><path d={LEAN[level.id]} /></svg>
+            <ClimbText text={level.name} />
+            <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}><span data-n>0</span>/{lessons.length}</span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
           <button type="button" data-jump-open aria-expanded="false" aria-controls="jump">
             <svg viewBox="0 0 40 32" aria-hidden="true"><path d={LEAN[level.id]} /></svg>
             <ClimbText text={level.name} />
@@ -61,7 +68,7 @@ let side = 0;
             <svg class="more" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
           </button>
         </h2>
-        <ol>
+        <ol style={`--wide: ${Math.max(4, lessons.length)}`}>
           {lessons.map(({ lesson, i }) => {
             const open = CLIMB_IDS.includes(lesson.id);
             const picture = pictures[lesson.parts[0].scene];
@@ -110,7 +117,7 @@ let side = 0;
 </div>
 
 <script>
-  import { CLIMB_IDS } from "@/data/climb/course";
+  import { CLIMB_IDS, lessonHref } from "@/data/climb/course";
   import { readProgress } from "@/data/climb/progress";
   import { nextLesson } from "@/data/snow/progress";
 
@@ -130,9 +137,15 @@ let side = 0;
       const n = el.querySelector("[data-n]");
       if (n) n.textContent = String(ids.filter((id) => p.done.includes(id)).length);
     });
+    /* a part's name leads to where one is in it */
+    document.querySelectorAll<HTMLAnchorElement>("[data-into]").forEach((a) => {
+      const ids = (a.dataset.into ?? "").split(" ");
+      a.href = lessonHref(ids.find((id) => !p.done.includes(id)) ?? ids[0]);
+    });
   }
 
   paint();
+  document.querySelector<HTMLElement>("[data-map]")?.toggleAttribute("data-painted", true);
   /* the browser's back button brings the page back as it was, and another tab may have ticked something */
   window.addEventListener("pageshow", paint);
   window.addEventListener("storage", paint);
@@ -140,6 +153,14 @@ let side = 0;
 
 <style>
   .map {
+    --map-ink: var(--climb-ink);
+    --map-line: var(--climb-line);
+    --map-bar: var(--climb-soft);
+    --map-card: var(--climb-card);
+    --map-warm: var(--climb-warm);
+    --map-warm-ink: var(--climb-warm-ink);
+    --map-muted: var(--climb-muted);
+
     position: relative;
     max-width: 720px;
     margin: 0 auto;

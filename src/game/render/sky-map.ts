@@ -62,6 +62,11 @@ export class SkyMap {
       magFilter: LinearFilter,
       wrapS: RepeatWrapping,
     });
+    this.paint(renderer);
+  }
+
+  /** Works the picture out: once at the start, and again when the graphics card has lost it. */
+  paint(renderer: WebGLRenderer): void {
     const material = new ShaderMaterial({
       vertexShader: FULLSCREEN_VERTEX,
       fragmentShader: SKY_FRAGMENT,

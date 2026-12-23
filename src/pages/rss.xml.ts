@@ -1,19 +1,20 @@
 import rss from "@astrojs/rss";
 import { getCollection } from "astro:content";
 import type { APIContext } from "astro";
-import { DEFAULT_LOCALE } from "@/i18n";
-import { getPostUrl, getPostsForLocale } from "@/utils/posts";
+import { feedLanguageTag, getFeed } from "@/utils/feeds";
+import { getPostUrl, getPostsForLocale, isPublished } from "@/utils/posts";
 
-export async function GET(context: APIContext) {
-  const posts = await getCollection("posts", ({ data }) => !data.draft);
-  const sorted = getPostsForLocale(posts, DEFAULT_LOCALE);
+/** The English notes; Chinese and German have feeds of their own */
+export async function GET(context: APIContext): Promise<Response> {
+  const feed = getFeed("en");
+  const posts = await getCollection("posts", isPublished);
 
   return rss({
-    title: "Gen Li",
-    description:
-      "PhD Researcher at TU Munich. Writing on energy systems, cycling, and books.",
+    title: feed.title,
+    description: feed.description,
     site: context.site!,
-    items: sorted.map((post) => ({
+    customData: feedLanguageTag(feed),
+    items: getPostsForLocale(posts, "en").map((post) => ({
       title: post.data.title,
       pubDate: post.data.pubDate,
       description: post.data.description,

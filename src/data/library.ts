@@ -39,7 +39,7 @@ export interface ReadingStats {
   hoursTimeZone: string;
 }
 
-export interface ShelfBook extends Omit<Book, "titleEn" | "about" | "recent"> {
+export interface ShelfBook extends Omit<Book, "titleEn" | "about"> {
   titleEn?: string;
   about?: Record<Locale, string>;
   /** WeRead title when the shelf shows a shorter one */
@@ -138,7 +138,7 @@ const linkedIds = new Set(BOOKS.map((b) => b.wereadId).filter(Boolean));
 
 const curated: ShelfBook[] = BOOKS.map((book) => {
   const synced = book.wereadId ? syncedById.get(book.wereadId) : undefined;
-  return { ...book, reading: synced, recent: synced ? isRecent(synced) : Boolean(book.recent) };
+  return { ...book, reading: synced, recent: isRecent(synced) };
 });
 
 const fromWeread: ShelfBook[] = SYNCED.filter(
@@ -176,9 +176,9 @@ export function toHours(seconds: number): number {
   return hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours);
 }
 
-/** Most recently read first; hand-written books without WeRead data follow their ribbon */
+/** Most recently read first; hand-written books without WeRead data come last */
 function recency(book: ShelfBook): number {
-  return book.reading?.lastReadAt ?? (book.recent ? NOW_SECONDS : 0);
+  return book.reading?.lastReadAt ?? 0;
 }
 
 export const LIBRARY: ShelfBook[] = [...curated, ...fromWeread].sort(

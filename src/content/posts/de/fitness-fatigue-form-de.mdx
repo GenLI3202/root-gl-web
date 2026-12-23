@@ -1,0 +1,86 @@
+---
+title: "Mit einem Modell trainieren: Fitness, Ermüdung und Form"
+description: "Das Fitness-Ermüdungs-Modell von 1975 hinter den Kurven für Fitness, Ermüdung und Form in Trainings-Apps, angewandt auf die Wochensummen aus zweieinhalb Jahren Radfahren, und eine Anpassung, die aus einem nützlichen Grund scheitert."
+pubDate: 2026-12-09
+locale: "de"
+canonicalSlug: "fitness-fatigue-form"
+translationKey: "fitness-fatigue-form"
+tags: ["Radfahren", "Modelle", "Sportwissenschaft"]
+series: { id: "small-models", order: 2 }
+interactive: "Ändere die beiden Zeitkonstanten und den Höhenmeterzuschlag und lies jede Woche seit Februar 2024 ab."
+references:
+  - id: banister1975
+    text: "Banister, E. W., Calvert, T. W., Savage, M. V. & Bach, T. (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine 7, 57–61."
+  - id: busso2003
+    text: "Busso, T. (2003). Variable dose-response relationship between exercise training and performance. Medicine & Science in Sports & Exercise 35(7), 1188–1195."
+    url: "https://doi.org/10.1249/01.MSS.0000074465.13621.37"
+  - id: hellard2006
+    text: "Hellard, P., Avalos, M., Lacoste, L., Barale, F., Chatard, J.-C. & Millet, G. P. (2006). Assessing the limitations of the Banister model in monitoring training. Journal of Sports Sciences 24(5), 509–520."
+    url: "https://doi.org/10.1080/02640410500244697"
+---
+
+import Cite from "@/components/notes/Cite.astro";
+import FitnessCurves from "@/components/notes/FitnessCurves.astro";
+import Margin from "@/components/notes/Margin.astro";
+import TryIt from "@/components/notes/TryIt.astro";
+
+Trainings-Apps zeigen gern drei Kurven: Fitness, Ermüdung und Form. Sie sehen aus wie Messwerte, sind aber das Ergebnis eines Modells von 1975 mit zwei Zeitkonstanten, und das Modell weiß nur, womit es gefüttert wird. Diese Notiz rechnet das Modell mit den Fahrten, die auf der Radseite dieser Website erfasst sind, wochenweise summiert seit Februar 2024, und fragt dann, ob die Kurven irgendetwas vorhersagen.
+
+<Margin>Auf diese Seite gelangen nur Wochensummen: Stunden, Kilometer und Höhenmeter pro Woche. Keine einzelnen Fahrten, Routen oder Orte.</Margin>
+
+## Das Modell
+
+<Cite id="banister1975">Banister und Kollegen (1975)</Cite> betrachteten einen Athleten als System mit einem Eingang, der Trainingsbelastung, und einem Ausgang, der Leistung. Jede Einheit erhöht zwei Größen, die in entgegengesetzte Richtungen ziehen. Die Fitness hebt die Leistung und klingt langsam ab; die Ermüdung senkt sie und klingt schnell ab. In der Form, die die meisten Trainings-Apps verwenden, sind beide exponentiell gewichtete Mittelwerte der Belastung:
+
+$$
+\begin{gathered}
+F_w = a_1 F_{w-1} + (1 - a_1)\,L_w, \\
+G_w = a_2 G_{w-1} + (1 - a_2)\,L_w, \\
+a_i = e^{-7/\tau_i}
+\end{gathered}
+$$
+
+Dabei zählt $w$ die Wochen, $L_w$ ist die Belastung der Woche, und $\tau_1$ und $\tau_2$ sind die Zeitkonstanten in Tagen. Die Form ist die Differenz $F_w - G_w$. Üblich sind 42 Tage für die Fitness und 7 für die Ermüdung; ohne Training halbiert sich die Fitness also in etwa 29 Tagen und die Ermüdung in etwa 5.
+
+Bei gleichbleibender Belastung pendeln sich beide Kurven auf diese Belastung ein, und die Form pendelt sich bei null ein. Ein harter Block treibt die Ermüdung schneller nach oben als die Fitness, und die Form wird negativ; eine leichtere Woche danach lässt zuerst die Ermüdung abfließen, und die Form schwingt ins Positive. Dieser Umschwung ist die ganze Idee des Taperings.
+
+## Was als Belastung zählt
+
+Apps berechnen die Belastung aus Leistung oder Herzfrequenz. Das Fahrtenbuch hier hat beides nicht, nur Fahrzeit, Distanz und Höhenmeter, deshalb wird die Belastung in Stunden gezählt: Fahrzeit plus ein Zuschlag für die Höhenmeter, standardmäßig eine halbe Stunde je 1.000 Höhenmeter. Der Zuschlag ist geschätzt. Der Regler unten zeigt, dass er die Höhe der Kurven stärker verändert als ihren Verlauf.
+
+<Margin>Ein Fahrtenbuch ist kein Trainingstagebuch. Eine Woche ohne Radfahren zählt hier als Pause, egal was sonst in ihr passiert ist.</Margin>
+
+## Ausprobieren
+
+<TryIt
+  locale="de"
+  hint="Fahr mit dem Zeiger über das Diagramm oder nimm den Wochenregler, um jede Woche abzulesen. Verkürze die Zeitkonstante der Ermüdung, und die roten Täler werden tiefer und schmaler."
+>
+  <FitnessCurves locale="de" />
+</TryIt>
+
+## Die Kurven lesen
+
+Die Zahlen in diesem und im nächsten Abschnitt sind die vom 9. Dezember 2026, als ich diese Notiz geschrieben habe. Bis dahin umfassten die Daten 146 Wochen und 608 Stunden auf dem Rad. In 39 dieser Wochen gibt es gar keine Fahrt, 15 davon am Stück im Winter 2024/25.
+
+<Margin>Das interaktive Modell liest das Fahrtenbuch, das täglich aktualisiert wird; seine Zahlen entfernen sich deshalb mit der Zeit von denen im Text.</Margin>
+
+Mit den Standardeinstellungen erreicht die Fitness in der Woche ab dem 14. September 2026 ihr Maximum mit 11,3 Stunden pro Woche, und die Form erreicht in derselben Woche ihren Tiefpunkt, −15,5. Allein diese Woche brachte 38 Stunden Belastung, die Ermüdung sprang also weit vor die Fitness. In den drei Wochen danach wurde immer weniger gefahren, die Ermüdung floss ab, und vier Wochen nach der Spitze war die Form am höchsten, +5,8. Im Diagramm ist das genau das Muster, für das das Modell gebaut wurde: Ein Belastungsblock gräbt ein rotes Tal, und das Grün danach ist Ermüdung, die schneller abfließt als Fitness.
+
+Die lange Winterpause zeigt die andere Hälfte des Modells. Ohne Belastung klingen beide Kurven nur ab, die Ermüdung innerhalb von zwei, drei Wochen und die Fitness über Monate; die Form wird leicht positiv und sinkt mit der Fitness langsam wieder auf null. Das Modell nennt das Frische. Es kann Erholung nicht von Fitnessverlust unterscheiden.
+
+## Sagt es etwas vorher?
+
+Das Versprechen des Modells ist, dass die Leistung in Woche $w$ dem Zustand am Ende der Vorwoche folgt:
+
+$$
+p_w = p_0 + k_1 F_{w-1} - k_2 G_{w-1}.
+$$
+
+Liegt für jede Woche eine Leistungsmessung vor, ergeben sich $p_0$, $k_1$ und $k_2$ aus der gewöhnlichen Methode der kleinsten Quadrate. Die einzige leistungsähnliche Zahl im Fahrtenbuch ist die durchschnittliche Fahrgeschwindigkeit, also passt das interaktive Modell diese an, und zwar für jede Woche mit mindestens einer Stunde Fahrzeit außer der ersten, die keine Vorwoche hat: 102 Wochen im Dezember 2026.
+
+Die Anpassung erklärt etwa 1 % der Varianz (R² ≈ 0,01). Bei den Standardeinstellungen hat der Ermüdungskoeffizient sogar das falsche Vorzeichen, und im gesamten Bereich der Regler bleibt R² unter 0,04. Die Durchschnittsgeschwindigkeit hängt von Gelände, Wind und Verkehr ab und davon, ob man allein oder in der Gruppe fährt; über die angepassten Wochen streut sie um etwa 3 km/h (eine Standardabweichung), aus Gründen, die das Modell nicht sieht.
+
+Die Anpassung scheitert also, und sie scheitert aus einem nützlichen Grund. Das Modell lässt sich nur an eine Messung anpassen, die jedes Mal auf dieselbe Weise entsteht. Studien, die es an Athleten mit regelmäßigen Tests angepasst haben, fanden seine Parameter schwer bestimmbar, mit stark korrelierten Fitness- und Ermüdungstermen <Cite id="hellard2006">(Hellard et al. 2006)</Cite>, und stellten fest, dass die Ermüdung, die eine bestimmte Belastung auslöst, mit dem vorangegangenen Training wächst <Cite id="busso2003">(Busso 2003)</Cite>.
+
+Als Bild dafür, wie sich Belastung aufbaut und wieder abfließt, taugen die Kurven trotzdem. Um die Form als Prognose zu lesen, braucht das Modell zuerst einen wiederholten Test: denselben Anstieg mit derselben Anstrengung oder einen Leistungstest, der alle paar Wochen auf dieselbe Weise gemacht wird.

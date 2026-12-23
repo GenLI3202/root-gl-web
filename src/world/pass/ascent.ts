@@ -10,9 +10,12 @@ import { composeMatrix } from "../kit";
 import { many } from "../models";
 import type { Pace } from "../pace";
 import type { GBufferMaterials } from "../render/gbuffer";
+import type { Signs } from "../render/signboard";
 import { LAYER_MIRROR_ONLY } from "../render/pipeline";
 import { FRAME, PIECES, RANGE_PLACE, placeOf } from "./below";
 import { buildFarLand, buildLake, buildLand, buildSnowPatches } from "./ground";
+import { buildHutSigns } from "./hut-signs";
+import { buildIcefall } from "./icefall";
 import { casting, placed, seen, standing } from "./placing";
 import {
   buildFigures,
@@ -41,6 +44,8 @@ export interface AscentOptions {
   full: ModelPack;
   /** The mountain's own; what has not come is stood in for by plain shapes */
   models: ModelPack;
+  /** What is painted over the hut's door, and beside the boards on its wall */
+  hut?: Signs;
   pace: Pace;
 }
 
@@ -99,6 +104,8 @@ export async function raiseMountain(options: AscentOptions): Promise<Ascent> {
   const racks = casting(seen(place(own(buildRacks().build()), "pass-racks")));
   const figures = seen(place(own(buildFigures().build()), "pass-figures"));
   await pace();
+  const ice = casting(seen(place(own(buildIcefall(small)), "pass-ice")));
+  await pace();
   const run = seen(place(own(buildRun(small)), "pass-run"));
   await pace();
   const lift = ([["lift-tower", liftTowers()], ["lift-chair", liftChairs()]] as const).flatMap(([name, matrices]) => {
@@ -129,9 +136,12 @@ export async function raiseMountain(options: AscentOptions): Promise<Ascent> {
     ...single("pass-board-a", standing({ at: atHut([3.42, 0.02, 0.42]), heading: HUT.heading + 0.06 })),
     ...single("pass-board-b", standing({ at: atHut([4.02, 0.02, 0.4]), heading: HUT.heading - 0.08 })),
   ];
+  const words = await buildHutSigns(options.hut);
+  const signs = seen(place(own(words), "pass-hut-signs", standing(HUT)));
   // The valley's things as finely as this device has them; in the lake their rough copies do
   const below = PIECES.flatMap((piece): Mesh[] => {
-    const plain = rough.get(piece.model);
+    // Without its rough copy a thing is still there, and stands in the lake as it is
+    const plain = rough.get(piece.model) ?? full.get(piece.model);
     if (!plain) return [];
     // A phone has cliff and Buddha in one piece, made for this distance
     const whole = known.get("pass-cliff");
@@ -156,11 +166,11 @@ export async function raiseMountain(options: AscentOptions): Promise<Ascent> {
 
   return {
     things: [
-      land, hills, ...range, patches, lake, road, banks, stakes, racks, figures, ...walls, ...kerbs, ...rocks, ...hut,
-      ...boards, run, ...lift, ...below, ...woods.near, ...woods.far,
+      land, hills, ...range, patches, lake, road, banks, stakes, racks, figures, ice, ...walls, ...kerbs, ...rocks, ...hut,
+      ...boards, signs, run, ...lift, ...below, ...woods.near, ...woods.far,
       ...woods.hills, ...grass,
     ],
-    solids: [land, road, banks, ...walls, ...kerbs, ...rocks, ...hut, ...woods.near],
+    solids: [land, road, banks, ice, ...walls, ...kerbs, ...rocks, ...hut, ...woods.near],
     geometries,
   };
 }

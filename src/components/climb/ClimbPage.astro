@@ -36,7 +36,7 @@ const { title, back, valley } = Astro.props;
       media.addEventListener?.("change", paint);
     })();
   </script>
-  <div class="climb-top">
+  <header class="climb-top">
     <a class="climb-back" href={back.href} data-back>← <ClimbText text={back.text} /></a>
     {valley && (
       <a class="climb-back" href={valley.en} data-valley={JSON.stringify(valley)} hidden>
@@ -62,7 +62,7 @@ const { title, back, valley } = Astro.props;
       </script>
     )}
     <TrainingLangSwitch />
-  </div>
+  </header>
   <slot />
 </TrainingLayout>
 

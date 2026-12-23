@@ -300,6 +300,13 @@ const EX = {
     de: "Medizinball-Rotationswurf an die Wand",
   },
   suitcase: { zh: "单侧负重行走", en: "Suitcase carry", de: "Suitcase Carry" },
+  fistOpen: { zh: "握拳张开", en: "Fists and stars", de: "Faust und Stern" },
+  tendonGlide: { zh: "勾指握拳", en: "Hook and fist", de: "Haken und Faust" },
+  wristRoll: { zh: "松手转腕", en: "Loose wrist circles", de: "Lockere Handgelenkkreise" },
+  wallPress: { zh: "手掌推墙", en: "Palm on the wall", de: "Hand an die Wand" },
+  fingerSpread: { zh: "撑开手指", en: "Finger spread", de: "Finger spreizen" },
+  jugSit: { zh: "大点后坐", en: "Sit back on jugs", de: "Am Henkel zurücksetzen" },
+  openEdgeSit: { zh: "张手挂大边", en: "Open hand on a big edge", de: "Offene Hand an der breiten Leiste" },
   activeHang: { zh: "主动悬挂", en: "Active hang", de: "Aktiver Hang" },
   scapPull: { zh: "肩胛引体", en: "Scapular pull-up", de: "Schulterblatt-Klimmzug" },
   pullup: { zh: "引体向上", en: "Pull-up", de: "Klimmzug" },
@@ -654,8 +661,8 @@ export const SPORT_SESSIONS: TrainingSession[] = [
 ];
 
 /**
- * Climbing-gym sessions: they need a pull-up bar, a fingerboard and a box. They mirror the ROCK_PREP, ROCK_PULL,
- * ROCK_FINGER, ROCK_CORE and ROCK_LEGS templates in the planner.
+ * Climbing-gym sessions: they need a pull-up bar, a fingerboard and a box. They mirror the ROCK_PREP,
+ * ROCK_HANDS, ROCK_PULL, ROCK_FINGER, ROCK_CORE and ROCK_LEGS templates in the planner.
  */
 export const ROCK_GYM_SESSIONS: TrainingSession[] = [
   {
@@ -673,6 +680,22 @@ export const ROCK_GYM_SESSIONS: TrainingSession[] = [
     sports: ["bouldering"],
     areas: ["shoulder", "hips"],
     href: "/training/rock-prep/",
+  },
+  {
+    id: "ROCK_HANDS",
+    name: { zh: "手指热身", en: "Finger warm-up", de: "Finger aufwärmen" },
+    plan: { zh: "岩馆 · 手指", en: "Climbing gym · fingers", de: "Kletterhalle · Finger" },
+    minutes: 6,
+    level: 1,
+    focus: [
+      { zh: "手指", en: "Fingers", de: "Finger" },
+      { zh: "手腕", en: "Wrists", de: "Handgelenke" },
+    ],
+    gear: { zh: "大点就够", en: "Just big holds", de: "Nur große Griffe" },
+    exercises: [EX.fistOpen, EX.tendonGlide, EX.wristRoll, EX.wallPress, EX.fingerSpread, EX.jugSit, EX.openEdgeSit],
+    sports: ["bouldering"],
+    areas: ["shoulder"],
+    href: "/training/rock-hands/",
   },
   {
     id: "ROCK_PULL",

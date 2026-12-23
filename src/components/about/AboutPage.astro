@@ -1,0 +1,763 @@
+---
+/**
+ * The About page as a cycling roadbook: the CV is a route with numbered stages on an elevation
+ * profile, then a cue sheet, a kit list, rest-day pursuits and the finish (contact).
+ * Every fact here is public on the CV or the live site. The profile's distance axis is time;
+ * its elevation is drawn by hand and says so.
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import HandIcon from "@/components/HandIcon.astro";
+import Fold from "@/components/Fold.astro";
+import { t, type Locale } from "@/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+interface Stage {
+  /** Start of the stage as a decimal year, for its place on the profile */
+  at: number;
+  when: Record<Locale, string>;
+  title: Record<Locale, string>;
+  note: Record<Locale, string>;
+}
+
+const { locale } = Astro.props;
+const L = (en: string, zh: string, de: string): Record<Locale, string> => ({ en, zh, de });
+
+const PATENT = "https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2025026594";
+
+const STAGES: Stage[] = [
+  {
+    at: 2014.7,
+    when: L("2014 – 2018", "2014 – 2018", "2014 – 2018"),
+    title: L("Jilin University, Changchun", "吉林大学，长春", "Jilin-Universität, Changchun"),
+    note: L(
+      "B.Sc. in Pure and Applied Mathematics. My hometown, Luoyang, is further south.",
+      "在长春读了四年数学，拿到纯粹与应用数学学士学位。我的家乡洛阳还在更南边。",
+      "B.Sc. in Reiner und Angewandter Mathematik. Meine Heimatstadt Luoyang liegt weiter südlich."
+    ),
+  },
+  {
+    at: 2019.8,
+    when: L("2019 – 2023", "2019 – 2023", "2019 – 2023"),
+    title: L("TU Munich", "慕尼黑工业大学", "TU München"),
+    note: L(
+      "M.Sc. in Mathematics in Operations Research.",
+      "运筹学方向数学硕士。",
+      "M.Sc. Mathematics in Operations Research."
+    ),
+  },
+  {
+    at: 2021.9,
+    when: L("Dec 2021 – Dec 2022", "2021.12 – 2022.12", "Dez. 2021 – Dez. 2022"),
+    title: L("Siemens AG", "西门子股份公司", "Siemens AG"),
+    note: L(
+      `I started as a working student and then wrote my master's thesis here: a stochastic mixed-integer model that chooses sites for EV charging stations while the grid capacity is uncertain. It led to a <a href="${PATENT}" target="_blank" rel="noopener noreferrer">PCT patent application</a>, WO2025026594.`,
+      `先做学生助理，后来在这里写硕士论文：并网容量还不确定的时候，用随机混合整数规划决定电动汽车充电站建在哪儿。这项工作后来有了一份 <a href="${PATENT}" target="_blank" rel="noopener noreferrer">PCT 专利申请</a>，WO2025026594。`,
+      `Erst Werkstudent, dann Masterarbeit: ein stochastisches gemischt-ganzzahliges Modell dafür, wo Ladestationen entstehen sollen, wenn die Netzanschlussleistung unsicher ist. Daraus ging eine <a href="${PATENT}" target="_blank" rel="noopener noreferrer">PCT-Patentanmeldung</a> hervor, WO2025026594.`
+    ),
+  },
+  {
+    at: 2022.45,
+    when: L("Jun – Dec 2022", "2022.06 – 2022.12", "Juni – Dez. 2022"),
+    title: L("RENAIO Assets", "RENAIO Assets", "RENAIO Assets"),
+    note: L("Working student.", "学生助理。", "Werkstudent."),
+  },
+  {
+    at: 2023.0,
+    when: L("since Jan 2023", "2023.01 起", "seit Jan. 2023"),
+    title: L("TUM Center for Energy Markets", "慕尼黑工业大学能源市场中心", "TUM Center for Energy Markets"),
+    note: L(
+      `I started my PhD in May 2023, at the <a href="https://www.ep.mgt.tum.de/en/cem/home/" target="_blank" rel="noopener noreferrer">Center for Energy Markets</a>. I work on stochastic and robust optimization for energy systems under uncertainty.`,
+      `2023 年 5 月开始在<a href="https://www.ep.mgt.tum.de/en/cem/home/" target="_blank" rel="noopener noreferrer">能源市场中心</a>读博，研究怎样用随机优化和鲁棒优化处理能源系统里的不确定性。`,
+      `Seit Mai 2023 promoviere ich am <a href="https://www.ep.mgt.tum.de/cem/home/" target="_blank" rel="noopener noreferrer">Center for Energy Markets</a> über stochastische und robuste Optimierung von Energiesystemen unter Unsicherheit.`
+    ),
+  },
+  {
+    at: 2023.45,
+    when: L("since Jan 2023", "2023.01 起", "seit Jan. 2023"),
+    title: L("Across Cycling Club Munich", "慕尼黑 Across 骑行俱乐部", "Across Cycling Club München"),
+    note: L(
+      `I help run <a href="https://www.across-cc.de/" target="_blank" rel="noopener noreferrer">Across</a>, lead group rides and help build the club's website.`,
+      `我参与管理 <a href="https://www.across-cc.de/" target="_blank" rel="noopener noreferrer">Across</a>，平时带队骑车，也帮忙做俱乐部的网站。`,
+      `Ich kümmere mich mit um die Organisation von <a href="https://www.across-cc.de/" target="_blank" rel="noopener noreferrer">Across</a>, leite Gruppenausfahrten und arbeite an der Website mit.`
+    ),
+  },
+  {
+    at: 2024.5,
+    when: L("2024", "2024", "2024"),
+    title: L("Talks", "学术报告", "Vorträge"),
+    note: L(
+      "A talk at OR2024 in Munich and a poster at the INFORMS Annual Meeting 2024 in Seattle.",
+      "在慕尼黑的 OR2024 做了口头报告，在西雅图的 INFORMS 2024 年会展示了海报。",
+      "Ein Vortrag auf der OR2024 in München und ein Poster auf dem INFORMS Annual Meeting 2024 in Seattle."
+    ),
+  },
+  {
+    at: 2025.5,
+    when: L("2025", "2025", "2025"),
+    title: L("Huawei TechArena 2025", "华为 TechArena 2025", "Huawei TechArena 2025"),
+    note: L(
+      "I entered on my own and made it to the global final.",
+      "一个人参赛，进了全球决赛。",
+      "Allein angetreten und bis ins weltweite Finale gekommen."
+    ),
+  },
+  {
+    at: 2026.1,
+    when: L("since 2026", "2026 起", "seit 2026"),
+    title: L("Huawei, Nuremberg", "华为，纽伦堡", "Huawei, Nürnberg"),
+    note: L("PhD intern.", "博士实习。", "PhD-Praktikant."),
+  },
+];
+
+const COPY = {
+  description: L(
+    "Gen Li is doing a PhD in mathematics at TU Munich, on optimization for energy systems, and rides with Across Cycling Club Munich. His CV as a cycling roadbook.",
+    "李根，在慕尼黑工业大学读数学博士，研究能源系统优化，也在慕尼黑 Across 骑行俱乐部带队骑车。这份履历排成了一本骑行路书。",
+    "Gen Li promoviert in Mathematik an der TU München über die Optimierung von Energiesystemen und fährt beim Across Cycling Club München. Sein Lebenslauf als Roadbook."
+  ),
+  kicker: L("Roadbook · Gen Li", "路书 · 李根", "Roadbook · Gen Li"),
+  intro: L(
+    "I'm Gen Li (李根). I'm doing a PhD in mathematics at TU Munich and study how to run energy systems while prices, demand and the weather are uncertain. I live in Munich and ride out of the city whenever I can, so I've laid out my CV like a cycling roadbook.",
+    "我是李根，在慕尼黑工业大学读数学博士。我研究的是，电价、用电需求和天气都还不确定的时候，能源系统该怎么运行。我住在慕尼黑，一有机会就骑车出城，这份履历也就照着骑行路书的样子排了。",
+    "Ich bin Gen Li (李根) und promoviere in Mathematik an der TU München. Ich untersuche, wie sich Energiesysteme betreiben lassen, wenn Strompreise, Verbrauch und Wetter noch ungewiss sind. Ich lebe in München und fahre bei jeder Gelegenheit mit dem Rad aus der Stadt, deshalb ist mein Lebenslauf wie ein Roadbook aufgebaut."
+  ),
+  profile: L("Elevation profile", "爬升图", "Höhenprofil"),
+  profileNote: L(
+    "The horizontal axis shows the years. The hills are drawn by hand.",
+    "横轴是年份，山坡是手画的。",
+    "Auf der waagerechten Achse stehen die Jahre. Die Hügel sind von Hand gezeichnet."
+  ),
+  here: L("you are here", "你在这里", "du bist hier"),
+  cues: L("Cue sheet", "路线单", "Streckenplan"),
+  kit: L("Kit list", "装备清单", "Packliste"),
+  kitOpen: L("What I work with", "平时用的工具", "Womit ich arbeite"),
+  rest: L("Rest days", "休息日", "Ruhetage"),
+  restRides: L("Rides", "骑行", "Touren"),
+  restRidesText: L(
+    "I've ridden over the Splügen Pass, alone from Munich to Venice, and about 985 km on a bikepacking trip through Austria. There is more on the <a href='/hobbies/cycling/'>cycling page</a>.",
+    "骑车翻过施普吕根山口，一个人从慕尼黑骑到过威尼斯，还在奥地利骑过一趟约 985 公里的长途。更多的在<a href='/zh/hobbies/cycling/'>骑行页</a>。",
+    "Ich bin über den Splügenpass gefahren, allein von München nach Venedig und auf einer Bikepacking-Tour rund 985 km durch Österreich. Mehr davon steht auf der <a href='/de/hobbies/cycling/'>Radseite</a>."
+  ),
+  restOther: L("Off the bike", "下了车", "Ohne Rad"),
+  restOtherText: L(
+    "Badminton, running, handstands, hiking, basketball, bouldering, and the <a href='/hobbies/guitar/'>guitar</a>.",
+    "羽毛球、跑步、倒立、徒步、篮球、抱石，还有<a href='/zh/hobbies/guitar/'>吉他</a>。",
+    "Badminton, Laufen, Handstand, Wandern, Basketball, Bouldern und die <a href='/de/hobbies/guitar/'>Gitarre</a>."
+  ),
+  restBooks: L("Books", "书", "Bücher"),
+  restBooksText: L(
+    "Hermann Hesse is my favorite writer. I also read Pamuk, Murakami, Maugham, Liu Cixin and Jin Yong. In a museum I look for the Blue Rider painters first. My books are in <a href='/hobbies/reading/'>the study</a>.",
+    "我最喜欢黑塞，也读帕慕克、村上春树、毛姆、刘慈欣和金庸。逛美术馆，最喜欢看蓝骑士画派。想看看我读过的书，可以进<a href='/zh/hobbies/reading/'>书房</a>逛逛。",
+    "Am liebsten lese ich Hermann Hesse, außerdem Pamuk, Murakami, Maugham, Liu Cixin und Jin Yong. Im Museum sehe ich mir am liebsten die Bilder des Blauen Reiters an. Meine Bücher stehen im <a href='/de/hobbies/reading/'>Lesezimmer</a>."
+  ),
+  finish: L("Finish", "终点", "Ziel"),
+};
+
+const KIT: { label: Record<Locale, string>; items: string[] }[] = [
+  { label: L("Optimization", "优化", "Optimierung"), items: ["Pyomo · CPLEX · Gurobi", "MILP · Stochastic Programming", "Robust Optimization"] },
+  { label: L("Languages", "编程语言", "Sprachen"), items: ["Python", "R · MATLAB", "JavaScript · TypeScript"] },
+  { label: L("Python stack", "Python 生态", "Python-Stack"), items: ["FastAPI · SQLAlchemy", "Pandas · NumPy", "Plotly · Dash"] },
+  { label: L("Web & deploy", "网页与部署", "Web & Deployment"), items: ["Astro · Svelte", "Vercel · GitHub Actions", "Tailwind CSS"] },
+];
+
+const CONTACTS = [
+  { href: "mailto:hiligen723@gmail.com", icon: "mail", label: "hiligen723@gmail.com" },
+  { href: "https://github.com/GenLI3202", icon: "code", label: "github.com/GenLI3202" },
+  { href: "https://www.linkedin.com/in/gen-li-tum723", icon: "linkedin", label: "linkedin.com/in/gen-li-tum723" },
+  { href: "https://www.strava.com/athletes/119635546", icon: "bike", label: "Strava" },
+] as const;
+
+// Profile geometry, in percent of the drawing box so the labels stay HTML-sized on phones
+const Y0 = 2014;
+const Y1 = 2027.2;
+const now = new Date();
+const nowYear = now.getUTCFullYear() + now.getUTCMonth() / 12;
+const xOf = (year: number): number => 3 + ((year - Y0) / (Y1 - Y0)) * 94;
+
+/** Hand-placed heights (0 = top, 100 = bottom): a long climb with a few false flats */
+const KNOTS: [number, number][] = [
+  [2014, 88], [2015.5, 80], [2017, 74], [2018.4, 70], [2019.2, 72], [2020.5, 62],
+  [2021.6, 56], [2022.4, 46], [2023.1, 48], [2024, 38], [2025, 30], [2026, 22], [2027.2, 14],
+];
+const yOf = (year: number): number => {
+  const i = Math.max(1, KNOTS.findIndex(([k]) => k >= year));
+  const [xa, ya] = KNOTS[i - 1];
+  const [xb, yb] = KNOTS[i] ?? KNOTS[KNOTS.length - 1];
+  const s = xb === xa ? 0 : (year - xa) / (xb - xa);
+  return ya + (yb - ya) * (s * s * (3 - 2 * s));
+};
+
+const pts: [number, number][] = [];
+for (let y = Y0; y <= Y1 + 1e-9; y += 0.1) pts.push([xOf(y), yOf(y)]);
+const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join(" ");
+const area = `${line} L${xOf(Y1).toFixed(2)} 100 L${xOf(Y0).toFixed(2)} 100 Z`;
+const ticks = [2014, 2016, 2018, 2020, 2022, 2024, 2026];
+/**
+ * Every other pin stands on a tall stem so neighbours clear each other; a tall pin within
+ * TALLER_GAP years of the previous tall one gets a taller stem still.
+ */
+const TALLER_GAP = 1.2;
+const markers = STAGES.map((s, i) => ({
+  n: i + 1,
+  x: xOf(s.at),
+  y: yOf(s.at),
+  title: s.title[locale],
+  tall: i % 2 === 1,
+  taller: i % 2 === 1 && i >= 2 && s.at - STAGES[i - 2].at < TALLER_GAP,
+}));
+const here = { x: xOf(Math.min(nowYear, Y1)), y: yOf(Math.min(nowYear, Y1)) };
+const home = locale === "en" ? "" : `/${locale}`;
+---
+
+<BaseLayout title={t(locale, "about.title")} description={COPY.description[locale]} locale={locale}>
+  <div class="roadbook container">
+    <header class="rb-head">
+      <p class="rb-kicker pixel">{COPY.kicker[locale]}</p>
+      <h1 class="rb-title pencil-rule">{t(locale, "about.title")}</h1>
+      <p class="rb-intro">{COPY.intro[locale]}</p>
+    </header>
+
+    <section class="rb-section" aria-labelledby="rb-profile">
+      <h2 id="rb-profile" class="rb-h2">{COPY.profile[locale]}</h2>
+      <div class="rb-profile">
+        <svg class="rb-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <pattern id="rb-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <line x1="0" y1="0" x2="0" y2="3" class="rb-hatch-line"></line>
+            </pattern>
+          </defs>
+          <path d={area} class="rb-area"></path>
+          <path d={line} class="rb-line"></path>
+          {ticks.map((y) => <line x1={xOf(y)} x2={xOf(y)} y1="97" y2="100" class="rb-tick" />)}
+        </svg>
+        {
+          markers.map((m) => (
+            <a
+              class:list={["rb-marker", { "rb-tall": m.tall, "rb-taller": m.taller }]}
+              href={`#stage-${m.n}`}
+              style={`left:${m.x}%;top:${m.y}%`}
+              aria-label={`${m.n}. ${m.title}`}
+            >
+              {m.n}
+            </a>
+          ))
+        }
+        <span class="rb-here" style={`left:${here.x}%;top:${here.y}%`}>
+          <span class="rb-here-flag">{COPY.here[locale]}</span>
+        </span>
+        {ticks.map((y) => <span class="rb-year pixel" style={`left:${xOf(y)}%`}>{y}</span>)}
+      </div>
+      <p class="rb-caption">{COPY.profileNote[locale]}</p>
+    </section>
+
+    <section class="rb-section" aria-labelledby="rb-cues">
+      <h2 id="rb-cues" class="rb-h2">{COPY.cues[locale]}</h2>
+      <ol class="rb-cues">
+        {
+          STAGES.map((s, i) => (
+            <li id={`stage-${i + 1}`}>
+              <span class="rb-num pixel" aria-hidden="true">{i + 1}</span>
+              <details class="rb-cue">
+                <summary>
+                  <span class="rb-when pixel">{s.when[locale]}</span>
+                  <h3 class="rb-cue-title">{s.title[locale]}</h3>
+                </summary>
+                <p class="rb-cue-note" set:html={s.note[locale]} />
+              </details>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="rb-more">
+        <a href={`${home}/projects/`}>{locale === "zh" ? "沿途做过的项目 →" : locale === "de" ? "Projekte unterwegs →" : "Projects along the way →"}</a>
+        <a href={`${home}/posts/`}>{locale === "zh" ? "路上的笔记 →" : locale === "de" ? "Notizen von unterwegs →" : "Notes from the road →"}</a>
+      </p>
+    </section>
+
+    <section class="rb-section" aria-labelledby="rb-kit">
+      <h2 id="rb-kit" class="rb-h2">{COPY.kit[locale]}</h2>
+      <Fold label={COPY.kitOpen[locale]}>
+      <div class="rb-kit">
+        {
+          KIT.map((g) => (
+            <div class="rb-kit-group">
+              <h3 class="rb-kit-label">{g.label[locale]}</h3>
+              <ul>
+                {g.items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      </Fold>
+    </section>
+
+    <section class="rb-section" aria-labelledby="rb-rest">
+      <h2 id="rb-rest" class="rb-h2">{COPY.rest[locale]}</h2>
+      <dl class="rb-rest">
+        <dt>{COPY.restRides[locale]}</dt>
+        <dd set:html={COPY.restRidesText[locale]} />
+        <dt>{COPY.restOther[locale]}</dt>
+        <dd set:html={COPY.restOtherText[locale]} />
+        <dt>{COPY.restBooks[locale]}</dt>
+        <dd set:html={COPY.restBooksText[locale]} />
+      </dl>
+    </section>
+
+    <section class="rb-section rb-finish" aria-labelledby="rb-finish">
+      <h2 id="rb-finish" class="rb-h2">{COPY.finish[locale]}</h2>
+      <p>{t(locale, "about.contact.note")}</p>
+      <div class="rb-contacts">
+        {
+          CONTACTS.map((c) => (
+            <a
+              href={c.href}
+              class="rb-contact"
+              {...(c.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              <HandIcon name={c.icon} size={20} />
+              <span>{c.label}</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  /** A pin on the profile leads to its stage: open the stage a hash names */
+  function openStage(hash: string): void {
+    if (!/^#stage-\d+$/.test(hash)) return;
+    const cue = document.querySelector(hash)?.querySelector("details");
+    if (cue) cue.open = true;
+  }
+
+  // The router moves within a page without a hashchange event, so the press itself is heard
+  document.addEventListener("click", (event) => {
+    const pin = (event.target as Element | null)?.closest<HTMLAnchorElement>("a.rb-marker");
+    if (pin) openStage(pin.hash);
+  });
+  document.addEventListener("astro:page-load", () => openStage(location.hash));
+</script>
+
+<style>
+  .roadbook {
+    max-width: 720px;
+    padding-block: 3.5rem 6rem;
+  }
+
+  .rb-kicker {
+    margin: 0 0 0.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--accent-text);
+  }
+
+  .rb-title {
+    margin: 0 0 1.5rem;
+    font-family: var(--font-heading);
+    font-size: var(--text-3xl);
+    color: var(--fg);
+  }
+
+  .rb-intro {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.75;
+    color: var(--fg);
+  }
+
+  .rb-section {
+    margin-top: 3.25rem;
+  }
+
+  .rb-h2 {
+    margin: 0 0 1rem;
+    font-family: var(--font-hand);
+    font-size: 1.6rem;
+    font-weight: 400;
+    color: var(--fg);
+  }
+
+  /* Profile */
+  .rb-profile {
+    position: relative;
+    height: 11rem;
+    margin: 4rem 0 1.75rem;
+  }
+
+  .rb-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .rb-area {
+    fill: url(#rb-hatch);
+    opacity: 0.55;
+  }
+
+  .rb-hatch-line {
+    stroke: var(--pencil-sienna);
+    stroke-width: 0.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rb-line {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    filter: url(#hand-wobble);
+  }
+
+  .rb-tick {
+    stroke: var(--border-dark);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rb-marker {
+    --stem: 0.55rem;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    transform: translate(-50%, calc(-100% - var(--stem)));
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--bg);
+    font-family: var(--font-pixel);
+    font-size: 0.7rem;
+    line-height: 1;
+    color: var(--accent-text);
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), transform var(--transition);
+  }
+
+  .rb-marker.rb-tall {
+    --stem: 2.3rem;
+  }
+
+  .rb-marker.rb-taller {
+    --stem: 3.9rem;
+  }
+
+  .rb-marker::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 1.5px;
+    height: calc(var(--stem) + 2px);
+    margin-left: -0.75px;
+    background: var(--accent);
+  }
+
+  .rb-marker::before {
+    content: "";
+    position: absolute;
+    top: calc(100% + var(--stem));
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .rb-marker:hover,
+  .rb-marker:focus-visible {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+
+  .rb-marker:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  .rb-here {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .rb-here::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 2px;
+    height: 3rem;
+    background: var(--fg);
+  }
+
+  .rb-here-flag {
+    position: absolute;
+    right: -0.1rem;
+    bottom: 3rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 2px;
+    background: var(--fg);
+    color: var(--bg);
+    font-family: var(--font-hand);
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .rb-year {
+    position: absolute;
+    top: 100%;
+    margin-top: 0.3rem;
+    transform: translateX(-50%);
+    font-size: 0.62rem;
+    color: var(--fg-muted);
+  }
+
+  .rb-caption {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  /* Cue sheet */
+  .rb-cues {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .rb-cues li {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: 0.75rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 5rem;
+  }
+
+  .rb-cues li:target {
+    background: var(--accent-soft);
+  }
+
+  .rb-cue summary {
+    position: relative;
+    display: block;
+    padding-right: 1.5rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .rb-cue summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rb-cue summary::after {
+    content: "+";
+    position: absolute;
+    top: 0.5rem;
+    right: 0.25rem;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  .rb-cue[open] summary::after {
+    content: "–";
+  }
+
+  .rb-cue summary:hover .rb-cue-title {
+    color: var(--accent-text);
+  }
+
+  .rb-num {
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    font-size: 0.72rem;
+    color: var(--accent-text);
+  }
+
+  .rb-when {
+    font-size: 0.66rem;
+    color: var(--fg-muted);
+  }
+
+  .rb-cue-title {
+    margin: 0.1rem 0 0;
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .rb-cue-note {
+    margin: 0.35rem 0 0;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--fg-muted);
+  }
+
+  .rb-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 1rem 0 0;
+    font-size: var(--text-sm);
+  }
+
+  /* Kit */
+  .rb-kit {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
+  }
+
+  .rb-kit-label {
+    margin: 0 0 0.35rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .rb-kit ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rb-kit li {
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+
+  .rb-kit li::before {
+    content: "□ ";
+    color: var(--border-dark);
+  }
+
+  /* Rest days */
+  .rb-rest {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.6rem 1.25rem;
+    margin: 0;
+  }
+
+  .rb-rest dt {
+    font-weight: 600;
+    font-size: var(--text-sm);
+    color: var(--fg);
+  }
+
+  .rb-rest dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--fg-muted);
+  }
+
+  /* Finish */
+  .rb-finish p {
+    margin: 0 0 1rem;
+    line-height: 1.75;
+    color: var(--fg);
+  }
+
+  .rb-contacts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .rb-contact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: fit-content;
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition: color var(--transition);
+  }
+
+  .rb-contact:hover,
+  .rb-contact:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .roadbook :global(a:not(.rb-marker):not(.rb-contact)) {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--border-dark);
+    text-underline-offset: 3px;
+    transition: color var(--transition), text-decoration-color var(--transition);
+  }
+
+  .roadbook :global(a:not(.rb-marker):not(.rb-contact):hover) {
+    color: var(--accent-text);
+    text-decoration-color: var(--accent);
+  }
+
+  @media (max-width: 560px) {
+    .rb-profile {
+      height: 9rem;
+      margin-top: 4.75rem;
+    }
+
+    /* 24 px targets; the tall stem lifts every other pin clear of its neighbour (WCAG 2.5.8) */
+    .rb-marker {
+      width: 1.5rem;
+      height: 1.5rem;
+      font-size: 0.65rem;
+    }
+
+    .rb-marker.rb-tall {
+      --stem: 2.6rem;
+    }
+
+    .rb-marker.rb-taller {
+      --stem: 4.2rem;
+    }
+
+    /* The flag rides above the tall pins; the profile's margin leaves room under the heading */
+    .rb-here::before {
+      height: 3.5rem;
+    }
+
+    .rb-here-flag {
+      bottom: 3.5rem;
+    }
+
+    .rb-kit,
+    .rb-rest {
+      grid-template-columns: 1fr;
+    }
+
+    .rb-rest dd {
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rb-marker {
+      transition: none;
+    }
+  }
+</style>

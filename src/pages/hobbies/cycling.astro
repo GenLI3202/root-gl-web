@@ -1,9 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import HobbyCycling from "@/components/HobbyCycling.astro";
+import { HOBBY_TEASERS } from "@/data/hobbies";
 import { t, DEFAULT_LOCALE } from "@/i18n";
 ---
 
-<BaseLayout title={t(DEFAULT_LOCALE, "hobbies.cycling.label")} locale={DEFAULT_LOCALE}>
+<BaseLayout title={t(DEFAULT_LOCALE, "hobbies.cycling.label")} description={HOBBY_TEASERS.cycling[DEFAULT_LOCALE]} locale={DEFAULT_LOCALE}>
   <HobbyCycling locale={DEFAULT_LOCALE} />
 </BaseLayout>

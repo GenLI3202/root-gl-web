@@ -18,7 +18,7 @@ import { HOUSE, MARKER_MARGIN, labelSide, scrollMarkers, spreadMarkers } from ".
 import type { Box } from "./markers";
 import { giveWay } from "./pace";
 import { probeGraphics } from "./probe";
-import { decideTier, isSoftwareRenderer, lowerTier, tierSettings } from "./quality";
+import { decideTier, isSlowConnection, isSoftwareRenderer, lowerTier, tierSettings } from "./quality";
 import type { Tier } from "./quality";
 import {
   CABIN_STATIONS,
@@ -36,8 +36,12 @@ import { mountStroll } from "./ui-stroll";
 const IN_CABIN: readonly string[] = CABIN_STATIONS.filter((id) => id !== "ride");
 
 const STYLE_KEY = "world-style";
+/** Which face of the home page was chosen (`HomeViewChoice.astro`) */
+const HOME_VIEW_KEY = "home-view";
 const ENTERED_KEY = "world-entered";
 /** One went into the lake off the jetty, on foot: out of the game one comes back to its boards */
+/** How long a page in sight waits for a graphics card that was taken away */
+const CARD_WAIT_MS = 5000;
 const JUMPED_KEY = "world-jumped";
 /** A press that moves less than this many pixels is a click, not a drag */
 const CLICK_SLOP = 6;
@@ -55,12 +59,15 @@ const HOLD_LOOK_MS = 120;
 const MARKER_TIE = 15;
 /** Length of the line by which a number pinned at the edge points to its thing */
 const MARKER_POINT = 24;
+/** Hours of the dial from which and until which it is night, for whoever turns the day by hand */
+const NIGHT_FROM = 19.5;
+const NIGHT_TO = 6;
 /** If the camera has not reported its arrival by then, the sheet opens anyway */
 const ARRIVE_TIMEOUT_MS = 2600;
 
 interface NavigatorHints {
   deviceMemory?: number;
-  connection?: { saveData?: boolean };
+  connection?: { saveData?: boolean; effectiveType?: string };
 }
 
 function readStore(store: "local" | "session", key: string): string | null {
@@ -110,6 +117,13 @@ function signsOf(canvas: HTMLCanvasElement): Signs | undefined {
   return words && family ? { words, family } : undefined;
 }
 
+/** What is painted on the summit hut, and the hand it is painted in */
+function hutOf(canvas: HTMLCanvasElement): Signs | undefined {
+  const words = canvas.dataset.hut?.split("|");
+  const family = getComputedStyle(canvas).getPropertyValue("--font-hand").trim();
+  return words && family ? { words, family } : undefined;
+}
+
 /** Milliseconds for the deep of the fall to cover the page before it leaves for the game */
 const VEIL_MS = 160;
 /** The same for a door into another page: the colour of its threshold */
@@ -136,11 +150,16 @@ function isTyping(target: EventTarget | null): boolean {
   return target.closest("input, textarea, select, [contenteditable]") !== null;
 }
 
+export interface CoverHooks {
+  /** In the whole window there is no live valley after all: the page goes on without it */
+  onNone?: () => void;
+}
+
 /**
  * Bring the cover to life. Returns a function that takes everything down again, for when the
  * visitor leaves the page.
  */
-export function mountWorld(root: HTMLElement): () => void {
+export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void {
   const stage = root.querySelector<HTMLElement>("[data-world-stage]");
   const canvas = root.querySelector<HTMLCanvasElement>("[data-world-canvas]");
   if (!stage || !canvas) return () => undefined;
@@ -150,12 +169,11 @@ export function mountWorld(root: HTMLElement): () => void {
   const hints = navigator as Navigator & NavigatorHints;
   const forced = new URLSearchParams(location.search).get("tier");
   const asked =
-    forced === "still" || forced === "pixel" || forced === "light" || forced === "full"
-      ? forced
-      : null;
+    forced === "still" || forced === "light" || forced === "full" ? forced : null;
   const device = {
     reducedMotion,
-    saveData: hints.connection?.saveData === true,
+    // Whoever has asked for the valley by its button has said that it may be fetched
+    saveData: hints.connection?.saveData === true && readStore("local", HOME_VIEW_KEY) !== "valley",
     width: window.innerWidth,
     memory: hints.deviceMemory,
     cores: navigator.hardwareConcurrency,
@@ -166,21 +184,26 @@ export function mountWorld(root: HTMLElement): () => void {
   const graphics = asked || tier === "still" ? null : probeGraphics();
   const settings = tierSettings(tier, reducedMotion);
 
-  const fromPlay = new URLSearchParams(location.search).get("from") === "play";
+  let fromPlay = new URLSearchParams(location.search).get("from") === "play";
   /** The door the visitor has just come back through: they stand before it again */
   const jumped = fromPlay && readStore("session", JUMPED_KEY) === "1";
   writeStore("session", JUMPED_KEY, "");
-  const backDoor: DoorId | null = jumped ? "lake" : doorFrom(location.search);
+  let backDoor: DoorId | null = jumped ? "lake" : doorFrom(location.search);
   const stored = readStore("local", STYLE_KEY);
-  let style: StyleId = isStyleId(stored) ? stored : settings.pixelFirst ? "pixel" : "shanye";
+  let style: StyleId = isStyleId(stored) ? stored : "shanye";
   let place: Place = placeFromHash(location.hash) ?? (fromPlay ? "lake" : (backDoor ? DOOR_NAMES[backDoor].place : "overview"));
+  /** The valley is the page: it has the whole window from the first paint, and nothing to go back to */
+  const whole = root.dataset.whole !== undefined;
+  /** Nobody has asked for anything yet: there is the valley, and one word of invitation */
+  let quiet = whole && place === "overview" && backDoor === null;
   let entered =
+    whole ||
     readStore("session", ENTERED_KEY) === "1" ||
     place !== "overview" ||
     backDoor !== null ||
     reducedMotion ||
     !settings.live;
-  let immersive = false;
+  let immersive = whole;
   let world: World | null = null;
   let disposed = false;
   let arriveTimer = 0;
@@ -296,6 +319,21 @@ export function mountWorld(root: HTMLElement): () => void {
     history.replaceState(history.state, "", url);
   };
 
+  /** The first thing somebody does: numbers, pens and what else helps to get about come out */
+  const wake = (): void => {
+    if (whole) comeNear();
+    if (!quiet) return;
+    quiet = false;
+    flag("data-quiet", false);
+    markers.forEach((one) => one.removeAttribute("data-hovered"));
+  };
+
+  /** Somebody would like to see what there is: a phone's eye leaves the shore for that */
+  const lookAbout = (): void => {
+    wake();
+    world?.rise();
+  };
+
   /** Whoever walks through the valley has a page of their own to steer them */
   const stroll = mountStroll({
     root,
@@ -308,6 +346,7 @@ export function mountWorld(root: HTMLElement): () => void {
     write: (key, value) => writeStore("local", key, value),
     onBegin: () => {
       setImmersive(true);
+      wake();
       window.clearTimeout(arriveTimer);
       moves += 1;
       byKeyboard = false;
@@ -323,6 +362,7 @@ export function mountWorld(root: HTMLElement): () => void {
   const go = (next: Place, instant = false): void => {
     stroll.end();
     moves += 1;
+    wake();
     if (!entered) {
       markEntered();
       void world?.enter(true);
@@ -357,12 +397,20 @@ export function mountWorld(root: HTMLElement): () => void {
     world?.setStyle(next, instant);
   };
 
+  /** Somebody is inside: what they may walk up to is fetched ahead, unless that takes long here */
+  const comeNear = (): void => {
+    if (!isSlowConnection(hints.connection)) void world?.comeNear();
+  };
+
   const setImmersive = (on: boolean): void => {
     if (immersive === on) return;
+    // On the page nobody walks: the stick goes, and a finger on the picture scrolls again
+    if (!on && stroll.walking()) go("overview");
     immersive = on;
     flag("data-immersive", on);
     document.documentElement.classList.toggle("world-immersive", on);
     world?.resize();
+    if (on) comeNear();
     if (on) {
       root.querySelector<HTMLElement>("[data-world-exit]")?.focus({ preventScroll: true });
     } else {
@@ -372,6 +420,8 @@ export function mountWorld(root: HTMLElement): () => void {
   };
 
   const enter = async (): Promise<void> => {
+    // There is nothing left to come into: the invitation leads down into the valley
+    if (whole) return stroll.begin();
     if (!world) {
       // Only the still picture is there: nothing to come alive
       markEntered();
@@ -468,6 +518,19 @@ export function mountWorld(root: HTMLElement): () => void {
     }
   };
 
+  /** The scene goes, and the still picture is back in its place */
+  const takeDown = (): void => {
+    world?.dispose();
+    world = null;
+    stroll.end();
+    flag("data-live", false);
+    leaveDeep();
+    // The sound's switch goes with the scene, so the sound must not outlive it
+    setSound(false);
+    offer("scene", false);
+    paperHeld = false;
+  };
+
   /**
    * Frames stay slow. The scene makes its own picture easier, and that is all that happens to
    * somebody who walks through it; only when it cannot be drawn here at all (`hopeless`) and
@@ -481,16 +544,12 @@ export function mountWorld(root: HTMLElement): () => void {
     if (!lower || (lower === "still" && !hopeless)) return;
     tier = lower;
     root.dataset.tier = tier;
+    if (lower === "still" && whole && onNone) {
+      onNone();
+      return;
+    }
     if (lower === "still") {
-      world?.dispose();
-      world = null;
-      stroll.end();
-      flag("data-live", false);
-      leaveDeep();
-      // The sound's switch goes with the scene, so the sound must not outlive it
-      setSound(false);
-      offer("scene", false);
-      paperHeld = false;
+      takeDown();
       if (immersive) setImmersive(false);
       showPoster();
       if (place !== "overview") openPaper(place);
@@ -750,6 +809,10 @@ export function mountWorld(root: HTMLElement): () => void {
 
   /** No scene after all: the still picture stays, with every place still in reach */
   const stayStill = (): void => {
+    if (whole && onNone) {
+      onNone();
+      return;
+    }
     leaveDeep();
     endArrival();
     tier = "still";
@@ -783,11 +846,15 @@ export function mountWorld(root: HTMLElement): () => void {
         place,
         maxPixelRatio: settings.maxPixelRatio,
         lean: tier !== "full",
+        ashore: quiet,
+        // As in `slowDown`: a tier in the address stays as asked
+        insist: asked !== null,
         motion: settings.motion,
         entry: entered ? "none" : "picture",
         paper: pagePaper(root),
         verse: verseOf(canvas),
         signs: signsOf(canvas),
+        hut: hutOf(canvas),
         now: clockFromAddress(location.search),
         weather: askedWeather,
         returning: fromPlay && !jumped,
@@ -796,6 +863,7 @@ export function mountWorld(root: HTMLElement): () => void {
           if (stroll.walking()) openPaper(id);
         },
         onOffer: stroll.offer,
+        onDoors: stroll.doors,
         onRiding: stroll.riding,
         onStage: ({ name }) => (root.dataset.stage = name),
         ridden: stroll.ridden(),
@@ -821,6 +889,7 @@ export function mountWorld(root: HTMLElement): () => void {
       }
       world = made;
       catchUp(made, madeStill);
+      if (immersive && !quiet) comeNear();
       // The cover may have been scrolled away, or the tab hidden, while the valley was built
       pause();
       offer("scene", true);
@@ -917,6 +986,7 @@ export function mountWorld(root: HTMLElement): () => void {
   root.dataset.tier = tier;
   root.dataset.place = place;
   flag("data-entered", entered);
+  flag("data-quiet", quiet);
   if (!settings.live) {
     leaveDeep();
     endArrival();
@@ -1005,7 +1075,7 @@ export function mountWorld(root: HTMLElement): () => void {
       return;
     }
     if (target.closest("[data-world-exit]")) {
-      setImmersive(false);
+      if (!whole) setImmersive(false);
       return;
     }
     if (target.closest("[data-world-star]")) {
@@ -1029,6 +1099,8 @@ export function mountWorld(root: HTMLElement): () => void {
 
   listen(document, "keydown", (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    // Whoever goes about by keyboard needs the numbers and the dials there to go to
+    if (event.key === "Tab") lookAbout();
     if (isTyping(event.target)) return;
     if (stroll.walking()) {
       if (stroll.key(event)) return;
@@ -1044,7 +1116,7 @@ export function mountWorld(root: HTMLElement): () => void {
     const inside = immersive || root.contains(document.activeElement);
     if (!inside) return;
     if (event.key === "Escape" && place === "overview") {
-      if (immersive) setImmersive(false);
+      if (immersive && !whole) setImmersive(false);
       return;
     }
     // Arrow keys keep their usual job on the style buttons, and Up and Down inside a
@@ -1107,9 +1179,24 @@ export function mountWorld(root: HTMLElement): () => void {
     lastY: number;
     /** The press has hold of the sun or the moon */
     orb: boolean;
+    /** A finger's first touch of the quiet valley: it brings the names out, and goes nowhere yet */
+    first: boolean;
   }
   let press: Press | null = null;
   let hoverFrame = 0;
+  /**
+   * Whoever leaves the sun under the horizon wants the night, and whoever brings it up the day: in
+   * the whole window, where no other switch is, the page's theme goes with it
+   */
+  const keepHour = (): void => {
+    if (!whole || !world) return;
+    const hour = world.dial();
+    const night = hour >= NIGHT_FROM || hour < NIGHT_TO;
+    const page = document.documentElement;
+    if (night === page.classList.contains("theme-dark")) return;
+    page.classList.toggle("theme-dark", night);
+    writeStore("local", "theme", night ? "dark" : "light");
+  };
   const endPress = (): void => {
     if (press?.lake) world?.holdEnd();
     if (press?.orb) world?.releaseOrb();
@@ -1127,7 +1214,7 @@ export function mountWorld(root: HTMLElement): () => void {
     const water = entered && (!stroll.walking() || reading === "lake");
     const lake = (!orb && water && world?.holdStart(event.clientX, event.clientY)) || false;
     const [x, y] = [event.clientX, event.clientY];
-    press = { x, y, lastX: x, lastY: y, id: event.pointerId, dragged: false, lake, orb };
+    press = { x, y, lastX: x, lastY: y, id: event.pointerId, dragged: false, lake, orb, first: quiet && event.pointerType !== "mouse" };
     if (stroll.walking() && !orb && !lake) stroll.press(event);
     if (orb) canvas.style.cursor = "grabbing";
     if (immersive || orb) canvas.setPointerCapture(event.pointerId);
@@ -1181,14 +1268,21 @@ export function mountWorld(root: HTMLElement): () => void {
       hoverFrame = 0;
       const over = entered ? world?.pick(clientX, clientY) : null;
       canvas.style.cursor = world?.onOrb(clientX, clientY) ? "grab" : over ? "pointer" : "";
+      // While the valley is quiet a thing says its name only to whoever points at it
+      if (quiet) markers.forEach((one, id) => one.toggleAttribute("data-hovered", id === over));
     });
   });
   const release = (event: PointerEvent): void => {
     if (!press || press.id !== event.pointerId) return;
     const wasClick = !press.dragged && !press.orb && event.type === "pointerup";
-    const onLake = press.lake;
+    const { lake: onLake, first, orb } = press;
     canvas.style.cursor = "";
+    if (orb) keepHour();
     endPress();
+    if (first && wasClick) {
+      lookAbout();
+      return;
+    }
     if (stroll.lift() || !wasClick || !world || !entered) return;
     const hit = world.pick(event.clientX, event.clientY);
     byKeyboard = false;
@@ -1201,6 +1295,7 @@ export function mountWorld(root: HTMLElement): () => void {
     if (hit === "guitar" && (soundOn || place === "guitar")) soundscape()?.strum();
     if (hit) go(hit);
     else if (place !== "overview" && !onLake) go("overview");
+    else if (!onLake) wake();
   };
   listen(canvas, "pointerup", release);
   listen(canvas, "pointercancel", release);
@@ -1256,6 +1351,40 @@ export function mountWorld(root: HTMLElement): () => void {
   listen(document, "visibilitychange", pause);
 
   listen(window, "pageshow", shownAgain);
+
+  // A phone short of memory takes the graphics card away from a page left in the background, and
+  // with it all that was drawn. The still picture stands in until the card is back and the valley
+  // made anew; without it for long, the still picture is what stays
+  let cardTimer = 0;
+  listen(canvas, "webglcontextlost", (event: Event) => {
+    if (!world) return;
+    // Only then does the browser give it back
+    event.preventDefault();
+    takeDown();
+    // The new one draws its own first pictures, and nobody comes through a door again
+    delete canvas.dataset.frames;
+    delete canvas.dataset.walker;
+    fromPlay = false;
+    backDoor = null;
+    endArrival();
+    showPoster();
+    const giveUp = (): void => {
+      // Behind another page nothing is given back yet
+      if (document.hidden) cardTimer = window.setTimeout(giveUp, CARD_WAIT_MS);
+      else {
+        cardTimer = 0;
+        stayStill();
+      }
+    };
+    cardTimer = window.setTimeout(giveUp, CARD_WAIT_MS);
+  });
+  listen(canvas, "webglcontextrestored", () => {
+    if (!cardTimer) return;
+    window.clearTimeout(cardTimer);
+    cardTimer = 0;
+    void startScene();
+  });
+  cleanups.push(() => window.clearTimeout(cardTimer));
 
   if (settings.live) {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));

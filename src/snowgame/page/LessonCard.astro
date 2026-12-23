@@ -1,5 +1,6 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
+import { captionsOf } from "@/data/lessons/told";
 import { SNOW_LESSONS } from "@/data/snow/course";
 import { WORDS } from "@/snowgame/play/words";
 import { LESSON, SKILLS } from "@/snowgame/sim/skills";
@@ -15,6 +16,7 @@ const lessons = SKILLS.flatMap((skill) => {
     name: name(part.name ?? lesson.title),
     beats: Object.fromEntries(part.steps.map((s) => [s.id, name(s.name)])),
     mistakes: {},
+    caps: captionsOf(lesson, part.scene, false).caps,
   };
   return [{ skill, lesson, part, data: JSON.stringify([scene]).replace(/</g, "\\u003c") }];
 });
@@ -68,8 +70,29 @@ const lessons = SKILLS.flatMap((skill) => {
     --font: var(--train-font);
   }
 
-  /* On the chair the lesson is a glance: the picture and its play button are enough */
-  .snow-player :global(:is(.sn-views, .sn-layers, .sn-hint, .sn-wrong, .sn-speed)) {
+  /* On the chair the lesson is a glance: the picture and its captions, which have their own pause */
+  .snow-player :global(:is(.sn-bar, .sn-views, .sn-layers, .sn-hint, .sn-wrong, .sn-speed)) {
     display: none;
+  }
+
+  /* a phone held sideways: picture and captions in what the name leaves of the window */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .snow-player {
+      min-height: 0;
+    }
+
+    .snow-player :global(.sn-frame) {
+      height: max(200px, calc(100svh - 146px));
+    }
+
+    .snow-player :global(.sn-stage) {
+      flex: 1 1 0;
+      max-height: none;
+      aspect-ratio: auto;
+    }
+
+    .snow-player :global(.sn-weight) {
+      display: none;
+    }
   }
 </style>

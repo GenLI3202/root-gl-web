@@ -27,7 +27,7 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     <SnowStand />
     <header>
       <h1 id="door" data-plaque data-pin><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
-      <div class="start">
+      <div class="start" data-first>
         <p class="lead">
           <SnowText
             text={t(
@@ -118,6 +118,27 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
   /* on the flat page the caution and the save button come before the list, as one reads them */
   .care {
     order: -1;
+  }
+
+  /* flat and wide: the head and the notice stand on the same edges as the parts below them */
+  @media (min-width: 900px) {
+    :global(html:not(.stood)) :is(header, .start, .sheet) {
+      max-width: 1120px;
+    }
+
+    :global(html:not(.stood)) :is(.start, .sheet) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1.3rem;
+      align-items: start;
+    }
+
+    :global(html:not(.stood)) .lead {
+      grid-column: 1 / -1;
+    }
+
+    :global(html:not(.stood)) .care {
+      order: 0;
+    }
   }
 
   h1 {

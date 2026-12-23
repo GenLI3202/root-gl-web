@@ -1,10 +1,101 @@
 /* ============================================
-   gen-web Design System
-   Warm paper, ink, and a red pen (cycling red)
+   gen-web Design System · 山野手帐 2.0
+   Warm paper, ink, a red pen, and a box of coloured pencils.
+   Reading pages stay quiet; colour and motion are accents.
    Principle: Progressive Disclosure
    ============================================ */
 
-/* The typefaces are asked for in the page's head: components/Letters.astro */
+/* Self-hosted fonts (all SIL OFL 1.1). Every family is split by unicode-range, so a page
+   downloads only the slices its text needs. Chinese body text uses the system UI font.
+   LXGW WenKai is cut down at build time to the characters of Chinese headings, navigation and
+   hand-written notes (scripts/subset-fonts.mjs, run by "predev" and "prebuild"). Long Cang,
+   the brush title of the reading room, is imported by StudyHeader.astro. */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/playfair-display/wght.css";
+@import "@fontsource-variable/playfair-display/wght-italic.css";
+@import "@fontsource-variable/caveat/wght.css";
+@import "./fonts/subset/wenkai.css";
+
+/* Ark Pixel 10 px (TakWolf, OFL 1.1, licence in ./fonts/ark-pixel/OFL.txt), cut into a
+   Latin file and a CJK file */
+@font-face {
+  font-family: "Ark Pixel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ark-pixel/ark-pixel-10px-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026,
+    U+2190-2193, U+2212;
+}
+
+@font-face {
+  font-family: "Ark Pixel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ark-pixel/ark-pixel-10px-cjk.woff2") format("woff2");
+  unicode-range: U+3000-303F, U+3400-9FFF, U+FF00-FFEF;
+}
+
+/* Metric-matched stand-ins drawn until Inter and Playfair Display arrive, so titles and nav
+   keep their line breaks when the web font swaps in. size-adjust is the ratio of average Latin
+   character widths (Inter over Arial, Playfair over Georgia); the overrides are each web font's
+   ascent and descent divided by size-adjust. */
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+    U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+    U+FFFD;
+}
+
+@font-face {
+  font-family: "Playfair Fallback";
+  font-style: normal;
+  font-weight: 400;
+  src: local("Georgia");
+  size-adjust: 101.39%;
+  ascent-override: 106.72%;
+  descent-override: 24.76%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+    U+FFFD;
+}
+
+@font-face {
+  font-family: "Playfair Fallback";
+  font-style: normal;
+  font-weight: 700;
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  size-adjust: 101.39%;
+  ascent-override: 106.72%;
+  descent-override: 24.76%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+    U+FFFD;
+}
 
 @tailwind base;
 @tailwind components;
@@ -14,6 +105,9 @@
    Design Tokens — Light Mode (default)
    ---------------------------------------- */
 :root {
+  /* The tone of the picture behind a door of the valley, until the picture itself has come */
+  --world-summit: #c7a686;
+  --world-rock: #c6ac77;
   /* Core — warm paper and ink */
   --bg:           #FBF9F4;
   --fg:           #1F1D1A;
@@ -21,16 +115,48 @@
 
   /* Accent — Cycling Red */
   --accent:       #E63946;
-  /* the accent as small text in the training room */
-  --accent-text:  #C8202D;
-  /* the training room's sticker type */
-  --train-font:   var(--font-cjk);
   --accent-soft:  rgba(230, 57, 70, 0.08);
   --accent-hover: #C1121F;
   --on-accent:    #FFFFFF;
+  /* The accent as small text (5.4:1 on --bg, 5.0:1 on --surface) and as a button fill under
+     --on-accent (6.2:1); --accent itself stays for strokes, rules and large marks */
+  --accent-text:  #C8202D;
+  --accent-fill:  #C1121F;
 
   /* Highlighter stroke behind key words */
   --marker:       rgba(230, 57, 70, 0.16);
+
+  /* Coloured pencils: one Chinese pigment name, one Western name each. Use them for
+     drawings, charts and small accents; coloured text uses the -text versions below. */
+  --pencil-indigo:    #2E4A66;  /* 花青 huaqing · indigo */
+  --pencil-gamboge:   #D49A12;  /* 藤黄 tenghuang · gamboge */
+  --pencil-sienna:    #A65A35;  /* 赭石 zheshi · burnt sienna */
+  --pencil-carmine:   #A32B3A;  /* 胭脂 yanzhi · carmine */
+  --pencil-azurite:   #2F76B0;  /* 石青 shiqing · azurite */
+  --pencil-malachite: #3D8A68;  /* 石绿 shilü · malachite */
+  --pencil-vermilion: #C8402F;  /* 朱砂 zhusha · vermilion */
+  /* Gamboge is too pale for lines on paper (2.2:1); lines, marks and outlines in charts use
+     this deeper shade, 3:1 or more on --bg and --surface. Fills may keep --pencil-gamboge. */
+  --pencil-gamboge-line: #A27508;
+  --huaqing:   var(--pencil-indigo);
+  --tenghuang: var(--pencil-gamboge);
+  --zheshi:    var(--pencil-sienna);
+  --yanzhi:    var(--pencil-carmine);
+  --shiqing:   var(--pencil-azurite);
+  --shilv:     var(--pencil-malachite);
+  --zhusha:    var(--pencil-vermilion);
+  /* The pencils darkened just enough to be read as text: at least 4.6:1 on --bg and --surface */
+  --pencil-indigo-text:    #2E4A66;
+  --pencil-gamboge-text:   #8B650C;
+  --pencil-sienna-text:    #A05733;
+  --pencil-carmine-text:   #A32B3A;
+  --pencil-azurite-text:   #2C6FA6;
+  --pencil-malachite-text: #347759;
+  --pencil-vermilion-text: #C03D2D;
+  /* The burgundy of Gen's Lapierre, sampled from public/images/sketches/bike.webp */
+  --lapierre:  #7A2F35;
+  /* Graphite for pencil rules under headings */
+  --graphite:  rgba(40, 38, 34, 0.55);
 
   /* Surfaces */
   --surface:      #F3EFE6;
@@ -47,7 +173,9 @@
   --train-lav:    #b6a2ff;
   --train-orange: #ff7a2d;
   --train-pink:   #ff9ec7;
-  --train-muted:  #1b13308c;
+  --train-muted:  #1b13309e;
+  /* the room's sticker type: the site's self-hosted Inter, heavy, over the system Chinese face */
+  --train-font:   var(--font-cjk);
 
   /* Reading-room bookcases and spines, one muted tint per category */
   --shelf-literature: #D9E2D0;
@@ -74,7 +202,7 @@
   --leaf:             #6E8758;
   --clay:             #8C4A34;
   /* Study room, 写意 layer: brush font, lit walnut, ivory books, sun, garden ink */
-  --font-brush:       "Long Cang", "Caveat", "Segoe Print", cursive;
+  --font-brush:       "Long Cang", "Caveat Variable", "Segoe Print", cursive;
   --room-plaster:     rgba(150, 128, 98, 0.07);
   --room-ceiling:     #E7DFCE;
   --room-sun:         rgba(255, 236, 192, 0.42);
@@ -163,6 +291,10 @@
   /* Dimmed page behind a modal dialog */
   --scrim: rgba(31, 29, 26, 0.38);
 
+  /* Code blocks: a slate board in both themes (Shiki's github-dark colours the tokens) */
+  --code-bg: #24292E;
+  --code-fg: #D8DEE4;
+
   /* Warm tints for project stages and covers */
   --tint-amber: #F3E3C7;
   --tint-sage:  #DDE7D3;
@@ -177,12 +309,14 @@
   --ride-4: var(--accent);
 
   /* Typography */
-  --font-heading: "Playfair Display", Georgia, serif;
-  --font-body:    "Inter", system-ui, -apple-system, sans-serif;
-  --font-cjk:     "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-cjk-heading: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono:    "JetBrains Mono", "Fira Code", monospace;
-  --font-hand:    "Caveat", "Long Cang", "Segoe Print", cursive;
+  --font-heading: "Playfair Display Variable", "Playfair Fallback", Georgia, serif;
+  --font-body:    "Inter Variable", "Inter Fallback", system-ui, -apple-system, sans-serif;
+  --font-cjk:     "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --font-cjk-heading: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  --font-mono:    "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  --font-hand:    "Caveat Variable", "Segoe Print", cursive;
+  --font-pixel:   "Ark Pixel", ui-monospace, monospace;
 
   /* Type scale */
   --text-xs:   0.75rem;    /* 12px */
@@ -222,23 +356,50 @@
 /* ----------------------------------------
    Design Tokens — Dark Mode
    ---------------------------------------- */
+/* 夜山 · night mountain: indigo paper written on in chalk, the same night as the game */
 .theme-dark {
-  --bg:           #15130F;
-  --fg:           #EDE8DE;
-  --fg-muted:     #A39D91;
+  --world-summit: #a78b7e;
+  --world-rock: #4c4e61;
+  --bg:           #161C2E;
+  --fg:           #ECE8DC;
+  --fg-muted:     #A7ACBC;
 
-  --accent:       #FF6B6B;
-  --accent-text:  #FF6B6B;
-  --accent-soft:  rgba(255, 107, 107, 0.12);
-  --accent-hover: #FF8F8F;
+  --accent:       #FF7F70;
+  --accent-soft:  rgba(255, 127, 112, 0.13);
+  --accent-hover: #FFA294;
+  /* Coral reads on the night paper (6.9:1 on --bg, 6.2:1 on --surface); a filled coral button
+     takes night ink for its label (6.9:1) */
+  --accent-text:  #FF7F70;
+  --accent-fill:  #FF7F70;
+  --on-accent:    #161C2E;
 
-  --marker:       rgba(255, 107, 107, 0.22);
+  --marker:       rgba(255, 127, 112, 0.24);
 
-  --surface:      #1E1B16;
-  --border:       #2E2A23;
-  --border-dark:  #403A30;
+  --surface:      #1D2439;
+  --border:       #2C3550;
+  --border-dark:  #3E4A6C;
 
-  --grain-opacity: 0.18;
+  --grain-opacity: 0.22;
+
+  /* Chalk versions of the pencils */
+  --pencil-indigo:    #93B4D4;
+  --pencil-gamboge:   #F0C75E;
+  --pencil-sienna:    #DDA07A;
+  --pencil-carmine:   #E88690;
+  --pencil-azurite:   #84BCEB;
+  --pencil-malachite: #8FCBAA;
+  --pencil-vermilion: #F5826E;
+  --pencil-gamboge-line: #F0C75E;
+  /* The chalk pencils already read as text: 6.0:1 or more on --bg and --surface */
+  --pencil-indigo-text:    #93B4D4;
+  --pencil-gamboge-text:   #F0C75E;
+  --pencil-sienna-text:    #DDA07A;
+  --pencil-carmine-text:   #E88690;
+  --pencil-azurite-text:   #84BCEB;
+  --pencil-malachite-text: #8FCBAA;
+  --pencil-vermilion-text: #F5826E;
+  --lapierre:         #D9727A;
+  --graphite:         rgba(236, 232, 220, 0.5);
 
   --shelf-literature: #2E3529;
   --shelf-ideas:      #322C3A;
@@ -347,11 +508,11 @@
   --card-scrim:          rgba(9, 12, 32, 0.74);
   --card-shadow:         0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 220, 160, 0.08);
 
-  --tint-amber: #3A2F1E;
-  --tint-sage:  #29331F;
-  --tint-sky:   #22303A;
-  --tint-rose:  #3A2724;
-  --tint-lilac: #2F2A3A;
+  --tint-amber: #3A3326;
+  --tint-sage:  #24332C;
+  --tint-sky:   #213149;
+  --tint-rose:  #3A2933;
+  --tint-lilac: #2C2B49;
 
   --shadow-sm:    0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -405,14 +566,23 @@ body::before {
   mix-blend-mode: screen;
 }
 
+/* Chinese hand-written notes use WenKai; other languages never fetch it for a stray symbol */
 html:lang(zh) {
   --font-heading: var(--font-cjk-heading);
   --font-body: var(--font-cjk);
+  --font-hand: "Caveat Variable", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", cursive;
 }
 
 html:lang(zh) body {
   line-height: 1.75;
   letter-spacing: 0;
+}
+
+/* LXGW WenKai ships one weight; a synthesised bold smears the brush strokes. The training room
+   (data-train-lang) writes its headings with a heavy grotesque and sets their weight itself. */
+html:lang(zh):where(:not([data-train-lang])) :is(h1, h2, h3, h4) {
+  font-weight: 400;
+  font-synthesis: none;
 }
 
 /* ----------------------------------------
@@ -435,7 +605,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color var(--transition);
@@ -467,6 +637,7 @@ a:hover {
   font-size: var(--text-lg);
   line-height: 1.8;
   max-width: var(--container-width);
+  counter-reset: figure;
 }
 
 .prose h2 {
@@ -486,7 +657,7 @@ a:hover {
 }
 
 .prose a {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .prose code {
@@ -498,8 +669,8 @@ a:hover {
 }
 
 .prose pre {
-  background: #1e1e1e;
-  color: #d4d4d4;
+  background: var(--code-bg);
+  color: var(--code-fg);
   padding: 1.25rem 1.5rem;
   border-radius: 8px;
   overflow-x: auto;
@@ -550,6 +721,23 @@ a:hover {
   margin-block: 0;
 }
 
+/* Figures inside notes are numbered: "Fig. 2 ·" / "图 2 ·" */
+.prose figure.figure figcaption::before {
+  counter-increment: figure;
+  content: "Fig. " counter(figure) " · ";
+  font-family: var(--font-pixel);
+  font-size: 0.85em;
+  color: var(--accent-text);
+}
+
+html:lang(zh) .prose figure.figure figcaption::before {
+  content: "图 " counter(figure) " · ";
+}
+
+html:lang(de) .prose figure.figure figcaption::before {
+  content: "Abb. " counter(figure) " · ";
+}
+
 .prose figcaption {
   border-bottom: 1px solid var(--border);
   color: var(--fg-muted);
@@ -577,7 +765,7 @@ a:hover {
 }
 
 .prose .image-slot-title {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -609,7 +797,7 @@ a:hover {
 
 .tag:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ----------------------------------------
@@ -619,7 +807,7 @@ a:hover {
   font-family: var(--font-hand);
   font-weight: 500;
   line-height: 1.2;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Marker stroke under a word, slightly uneven like a real highlighter */
@@ -640,6 +828,127 @@ a:hover {
 }
 
 /* ----------------------------------------
+   Sketchbook details: pencil rules, red-pen notes, stamps, pixel labels
+   ---------------------------------------- */
+
+/* A graphite line under a heading that draws itself once, left to right. On pages that
+   support scroll-driven animation, prose headings draw as they enter the view. */
+.pencil-rule {
+  position: relative;
+  padding-bottom: 0.45em;
+}
+
+.pencil-rule::after {
+  content: "";
+  position: absolute;
+  left: -0.1em;
+  bottom: 0;
+  width: min(100%, 14em);
+  height: 0.42em;
+  background: var(--graphite);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 40 5, 80 8.5, 120 6.2 S 200 4.6, 240 6.8 S 285 7.4, 298 5.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6 8.4 C 60 7.2, 110 9, 170 7.4 S 260 6.6, 292 7.8' fill='none' stroke='black' stroke-opacity='0.45' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E") left center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 40 5, 80 8.5, 120 6.2 S 200 4.6, 240 6.8 S 285 7.4, 298 5.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M6 8.4 C 60 7.2, 110 9, 170 7.4 S 260 6.6, 292 7.8' fill='none' stroke='black' stroke-opacity='0.45' stroke-width='0.9' stroke-linecap='round'/%3E%3C/svg%3E") left center / 100% 100% no-repeat;
+  animation: pencil-draw 900ms var(--ease-out) 200ms both;
+}
+
+.pencil-rule.is-red::after {
+  background: var(--accent);
+}
+
+@keyframes pencil-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+@supports (animation-timeline: view()) {
+  .prose .pencil-rule::after,
+  .pencil-rule.on-scroll::after {
+    animation: pencil-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 30%;
+  }
+}
+
+/* Red-pen note in the margin: in the flow on narrow pages, beside the text when there is room */
+.margin-note {
+  display: block;
+  margin: 0.25rem 0 1.25rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  line-height: 1.25;
+  color: var(--accent-text);
+  transform: rotate(-0.6deg);
+}
+
+html:lang(zh) .margin-note {
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+/* A red stamp, e.g. 草稿 / DRAFT on unpublished posts in development */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.25em 0.6em 0.2em;
+  border: 2px solid var(--pencil-vermilion);
+  border-radius: 3px;
+  color: var(--pencil-vermilion-text);
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+
+.theme-dark .stamp {
+  mix-blend-mode: screen;
+}
+
+/* Pixel type for small numbers and labels: km, Hz, dates on the road book */
+.pixel {
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* ----------------------------------------
+   Page turns (Astro ClientRouter): the old page slides away like a turned leaf,
+   the new one is already underneath
+   ---------------------------------------- */
+@keyframes page-leave {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: perspective(1800px) translateX(-3%) rotateY(8deg); }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateX(1.5%); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes page-leave-back {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateX(2%); }
+}
+
+@keyframes page-enter-back {
+  from { opacity: 0; transform: perspective(1800px) translateX(-3%) rotateY(8deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+::view-transition-old(page),
+::view-transition-new(page) {
+  transform-origin: left center;
+}
+
+/* ----------------------------------------
    Reduced motion
    ---------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
@@ -648,6 +957,17 @@ a:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .pencil-rule::after {
+    animation: none !important;
+    clip-path: none;
   }
 }
 

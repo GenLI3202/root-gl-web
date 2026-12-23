@@ -1,0 +1,38 @@
+---
+/**
+ * The home page has two faces: the valley, in the whole window, and a plain page of text. Which one
+ * a visitor gets is decided here, before the first paint and again after every page the router
+ * swaps in: <html> carries `can-valley` where there is a way to it and `in-valley` while it is
+ * shown. Without a script, without WebGL 2, for visitors who ask for less movement or save data,
+ * and for whoever has chosen it, the home page is plain. Whoever comes back through one of the
+ * valley's doors comes back into the valley. `?view=valley` and `?view=flat` ask for one outright,
+ * and so does a tier in the address.
+ */
+---
+
+<script is:inline>
+  (function () {
+    function decide() {
+      var root = document.documentElement;
+      var home = /^\/(?:(?:zh|de)\/?)?$/.test(location.pathname);
+      var search = location.search;
+      var asked = /[?&]view=(valley|flat)(?:&|$)/.exec(search);
+      var stored = null;
+      try {
+        stored = localStorage.getItem("home-view");
+      } catch (e) {
+        stored = null;
+      }
+      var able = "WebGL2RenderingContext" in window;
+      var calm =
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        Boolean(navigator.connection && navigator.connection.saveData);
+      var back = /[?&]from=(snow|snowgame|climb|play)(?:&|$)/.test(search);
+      var valley = asked ? asked[1] === "valley" : back || (stored ? stored === "valley" : !calm);
+      root.classList.toggle("can-valley", home && able);
+      root.classList.toggle("in-valley", home && (/[?&]tier=/.test(search) || (able && valley)));
+    }
+    decide();
+    document.addEventListener("astro:after-swap", decide);
+  })();
+</script>

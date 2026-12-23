@@ -6,11 +6,18 @@ import type { HandIconName } from "@/components/hand-icons";
 import SayHello from "@/components/SayHello.astro";
 import MunichClock from "@/components/MunichClock.astro";
 import PaperSketch from "@/components/PaperSketch.astro";
+import HomeSwitch from "@/components/HomeSwitch.astro";
 import WorldCover from "@/components/WorldCover.astro";
-import "@/styles/valley.css";
-import { t, localizeUrl, DEFAULT_LOCALE, type Locale } from "@/i18n";
+import { t, localizeUrl, type Locale } from "@/i18n";
 import { NOW_ITEMS, NOW_UPDATED } from "@/data/now";
-import { formatPostDate, getPostLabels, getPostUrl, getPostsForLocale } from "@/utils/posts";
+import { PROJECTS } from "@/data/projects";
+import {
+  formatPostDate,
+  getPostLabels,
+  getPostUrl,
+  getPostsWithFallback,
+  isPublished,
+} from "@/utils/posts";
 
 interface Props {
   locale: Locale;
@@ -20,8 +27,7 @@ interface HomeCopy {
   hello: string;
   nameLine: string;
   motto: string;
-  intro: string[];
-  notebook: string;
+  intro: string;
   lately: string;
   updated: string;
   sealNote: string;
@@ -29,12 +35,11 @@ interface HomeCopy {
 
 const { locale } = Astro.props;
 
-const allPosts = await getCollection("posts", ({ data }) => !data.draft);
-const localePosts = getPostsForLocale(allPosts, locale);
-// Locales without their own posts show the English ones instead of an empty list
-const recentPosts = (
-  localePosts.length > 0 ? localePosts : getPostsForLocale(allPosts, DEFAULT_LOCALE)
-).slice(0, 4);
+const allPosts = await getCollection("posts", isPublished);
+// Locales without their own notes show the English ones, marked as English
+const { posts: localePosts, contentLocale } = getPostsWithFallback(allPosts, locale);
+const recentPosts = localePosts.slice(0, 3);
+const noteLang = contentLocale !== locale ? contentLocale : undefined;
 
 const COPY: Record<Locale, HomeCopy> = {
   en: {
@@ -43,22 +48,10 @@ const COPY: Record<Locale, HomeCopy> = {
     motto:
       "Seeking the beauty of order and the flow of energy, across nature, algorithms, " +
       "and the open road.",
-    intro: [
-      "I am someone <span class='marker'>deeply moved by beauty</span> in all its forms. " +
-        "Rather than defining myself by titles or resumes, I prefer to see myself as an " +
-        "explorer guided by intuition, harmony, and vitality.",
-      "To me, mathematics and modeling are not cold abstractions, but a quiet kind of " +
-        "aesthetics: a way to glimpse the hidden elegance beneath a complex world. With this " +
-        "sensibility, I am drawn to nature, renewable energy, and the evolving world of AI " +
-        "Agents, imagining a cleaner, gentler flow of energy through mathematical clarity and " +
-        "autonomous intelligence.",
-      "Away from the screen, I look for that same resonance in everyday life. I love cycling " +
-        "and staying active, feeling the wind and the pulse of my own energy out in nature. " +
-        "I am an avid reader, and every now and then, I still pick up my somewhat rusty " +
-        "guitar, not to play perfectly, just to enjoy a few unhurried chords.",
-    ],
-    notebook:
-      "This site is my notebook: research notes, rides, books, and the occasional guitar evening.",
+    intro:
+      "I am <span class='marker'>deeply moved by beauty</span>, and I find it in mathematics, out in nature and in " +
+      "books. I'm doing a PhD at TU Munich on optimization for energy systems. Away from the screen I " +
+      "ride, read, and now and then pick up my somewhat rusty guitar.",
     lately: "Lately",
     updated: "updated",
     sealNote: "my name, stamped",
@@ -67,18 +60,10 @@ const COPY: Record<Locale, HomeCopy> = {
     hello: "你好，欢迎来坐坐",
     nameLine: "我是李根。",
     motto: "在自然、算法与风之间，寻找美的秩序与能量的流动。",
-    intro: [
-      "我是一个<span class='marker'>容易被美好事物打动</span>的人。" +
-        "比起用头衔或履历来介绍自己，我更愿意说，自己是一个追随直觉与美感的探索者。",
-      "在我眼里，数学和建模并不是冰冷的公式，而是一种极简的美学——" +
-        "它让我得以捕捉复杂世界里隐秘的秩序。带着这份敏锐，我热爱自然与新能源，" +
-        "也对 AI Agent（人工智能体）充满好奇，希望用数学的优雅和智能体的灵动，" +
-        "去参与一种更温柔、更可持续的能量流动。",
-      "屏幕之外，我把同样的热情留给了生活里的质感。我喜欢在骑行和运动中感受风的阻力与" +
-        "身体的能量，去触摸真实的山川；也喜欢在书页间安静地漫游。偶尔兴致来了，" +
-        "还会抱起那把有些生疏的吉他，不求精准，只为弹几段取悦当下的旋律。",
-    ],
-    notebook: "这个网站是我的笔记本：研究、骑行、读书，偶尔还有一晚吉他。",
+    intro:
+      "我是一个<span class='marker'>容易被美好事物打动</span>的人，在数学里、山野间和书里都常常遇见它们。" +
+      "我在慕尼黑工业大学读博，研究能源系统的优化。离开屏幕，就去骑车、看书，" +
+      "偶尔抱起那把有些生疏的吉他。",
     lately: "最近",
     updated: "更新于",
     sealNote: "我的名章",
@@ -89,60 +74,20 @@ const COPY: Record<Locale, HomeCopy> = {
     motto:
       "Auf der Suche nach der Schönheit der Ordnung und dem Fluss der Energie, in der " +
       "Natur, in Algorithmen und auf offener Straße.",
-    intro: [
-      "Ich bin jemand, den <span class='marker'>Schönes leicht berührt</span>. Statt mich " +
-        "über Titel oder Lebenslauf zu beschreiben, sehe ich mich lieber als Entdecker, der " +
-        "seiner Intuition und seinem Sinn für Schönheit folgt.",
-      "Mathematik und Modellierung sind für mich keine kalten Formeln, sondern eine schlichte " +
-        "Form von Ästhetik: Sie lassen mich die verborgene Ordnung in einer komplexen Welt " +
-        "erkennen. Aus diesem Gespür heraus liebe ich die Natur und erneuerbare Energien und " +
-        "bin neugierig auf KI-Agenten. Mit der Klarheit der Mathematik und der Beweglichkeit " +
-        "autonomer Agenten möchte ich zu einem sanfteren, nachhaltigeren Energiefluss beitragen.",
-      "Abseits des Bildschirms suche ich dieselbe Resonanz im Alltag. Beim Radfahren und beim " +
-        "Sport spüre ich den Wind und die eigene Kraft draußen in den Bergen. Ich verliere mich " +
-        "gern still zwischen Buchseiten. Und ab und zu nehme ich meine etwas eingerostete " +
-        "Gitarre in die Hand, nicht um perfekt zu spielen, sondern für ein paar Akkorde ohne Eile.",
-    ],
-    notebook:
-      "Diese Seite ist mein Notizbuch: Forschung, Ausfahrten, Bücher und ab und zu ein Gitarrenabend.",
+    intro:
+      "Ich bin jemand, den <span class='marker'>Schönes leicht berührt</span>, in der Mathematik, draußen in der " +
+      "Natur und in Büchern. Ich promoviere an der TU München über die Optimierung von " +
+      "Energiesystemen. Abseits des Bildschirms fahre ich Rad, lese und nehme ab und zu meine " +
+      "etwas eingerostete Gitarre in die Hand.",
     lately: "Gerade",
     updated: "aktualisiert",
     sealNote: "mein Namensstempel",
   },
 };
 
-const PROJECTS = [
-  {
-    title: "MAMODA Web Dashboard",
-    description: {
-      en: "Interactive knowledge hub for sustainable mining decisions. Multi-objective optimization with stakeholder-guided decision-making.",
-      zh: "可持续采矿决策的交互式知识平台，融合多目标优化与利益相关方引导决策。",
-      de: "Interaktive Wissensplattform für nachhaltige Bergbauentscheidungen mit Multi-Ziel-Optimierung.",
-    },
-    tags: ["Python", "FastAPI", "Plotly"],
-    href: "https://mamoda-web-dashboard.vercel.app/",
-  },
-  {
-    title: "ACC ClubHub",
-    description: {
-      en: "Digital hub for Across Cycling Club Munich: events, routes, gear guides, and training notes.",
-      zh: "慕尼黑 Across 骑行俱乐部的线上基地：活动、路线、装备指南和训练笔记。",
-      de: "Digitaler Treffpunkt des Across Cycling Club München: Events, Routen, Ausrüstung und Training.",
-    },
-    tags: ["Astro", "TypeScript"],
-    href: "https://www.across-cc.de/",
-  },
-  {
-    title: "EV Charging Optimizer",
-    description: {
-      en: "Stochastic MILP model for optimal EV charging station placement under grid uncertainty. PCT patent WO2025026594.",
-      zh: "基于随机混合整数规划的电动汽车充电站选址优化模型，PCT 专利 WO2025026594。",
-      de: "Stochastisches MILP-Modell für optimale EV-Ladestation-Platzierung. PCT-Patent WO2025026594.",
-    },
-    tags: ["Python", "Pyomo", "CPLEX"],
-    href: "https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2025026594",
-  },
-];
+/** The projects the home page picks, in this order; words and links come from the project data */
+const SELECTED = ["mamoda", "across", "ev-optimizer"];
+const selectedProjects = SELECTED.flatMap((id) => PROJECTS.filter((project) => project.id === id));
 
 interface IdentityTag {
   icon: HandIconName;
@@ -158,7 +103,7 @@ const trainingHref = `/training/?back=${encodeURIComponent(localizeUrl("/", loca
 
 const IDENTITY_TAGS: Record<Locale, IdentityTag[]> = {
   en: [
-    { icon: "bolt", label: "Energy Research", title: "Energy systems optimization", href: "/about/" },
+    { icon: "bolt", label: "Energy Research", title: "Energy systems optimization", href: "/projects/" },
     { icon: "bike", label: "Cyclist", title: "Across Cycling Club Munich", href: "/hobbies/cycling/" },
     { icon: "book", label: "Reader", title: "Sci-fi, Wuxia, Literature", href: "/hobbies/reading/" },
     { icon: "guitar", label: "Guitar", title: "Acoustic guitar", href: "/hobbies/guitar/" },
@@ -171,14 +116,14 @@ const IDENTITY_TAGS: Record<Locale, IdentityTag[]> = {
     },
   ],
   zh: [
-    { icon: "bolt", label: "能源研究", title: "能源系统优化", href: "/zh/about/" },
-    { icon: "bike", label: "骑行者", title: "Across骑行俱乐部慕尼黑", href: "/zh/hobbies/cycling/" },
+    { icon: "bolt", label: "能源研究", title: "能源系统优化", href: "/zh/projects/" },
+    { icon: "bike", label: "骑行者", title: "慕尼黑 Across 骑行俱乐部", href: "/zh/hobbies/cycling/" },
     { icon: "book", label: "读书人", title: "科幻、武侠、文学", href: "/zh/hobbies/reading/" },
     { icon: "guitar", label: "吉他", title: "民谣木吉他", href: "/zh/hobbies/guitar/" },
     { icon: "dumbbell", label: "训练室", title: "跟练力量课", href: trainingHref, reload: true },
   ],
   de: [
-    { icon: "bolt", label: "Energieforschung", title: "Energiesystemoptimierung", href: "/de/about/" },
+    { icon: "bolt", label: "Energieforschung", title: "Energiesystemoptimierung", href: "/de/projects/" },
     { icon: "bike", label: "Radfahrer", title: "Across Cycling Club München", href: "/de/hobbies/cycling/" },
     { icon: "book", label: "Leser", title: "Sci-Fi, Wuxia, Literatur", href: "/de/hobbies/reading/" },
     { icon: "guitar", label: "Gitarre", title: "Akustikgitarre", href: "/de/hobbies/guitar/" },
@@ -205,7 +150,10 @@ function isExternal(href: string): boolean {
 }
 ---
 
+{/* The two faces of this page, and the way from one to the other: see HomeViewChoice */}
+<div data-home>
 <WorldCover locale={locale} />
+<div class="home-flat">
 
 <!-- ── Hero ─────────────────────────────── -->
 <section class="hero">
@@ -226,11 +174,8 @@ function isExternal(href: string): boolean {
     </div>
 
     <p class="hero-motto">{copy.motto}</p>
-    <div class="hero-intro">
-      {copy.intro.map((paragraph) => <p set:html={paragraph} />)}
-    </div>
+    <p class="hero-intro" set:html={copy.intro} />
     <PaperSketch locale={locale} art="baima" side="right" top="-16rem" reach="60px" size={0.75} />
-    <p class="hero-notebook">{copy.notebook}</p>
 
     <MunichClock locale={locale} />
 
@@ -296,10 +241,7 @@ function isExternal(href: string): boolean {
             <a href={getPostUrl(post)} class="post-link">
               <span class="post-date">{formatPostDate(post.data.pubDate, locale)}</span>
               <span class="post-body">
-                <span class="post-title">{post.data.title}</span>
-                {post.data.description && (
-                  <span class="post-desc">{post.data.description}</span>
-                )}
+                <span class="post-title" lang={noteLang}>{post.data.title}</span>
               </span>
             </a>
           </li>
@@ -320,17 +262,12 @@ function isExternal(href: string): boolean {
     </div>
 
     <ul class="project-list" role="list">
-      {PROJECTS.map((project) => (
+      {selectedProjects.map((project) => (
         <li class="project-card">
-          <a href={project.href} class="project-link" target="_blank" rel="noopener noreferrer">
+          <a href={project.href[locale]} class="project-link" target="_blank" rel="noopener noreferrer">
             <div class="project-content">
-              <h3 class="project-title">{project.title}</h3>
-              <p class="project-desc">{project.description[locale]}</p>
-              <div class="project-tags">
-                {project.tags.map((tag) => (
-                  <span class="tag">{tag}</span>
-                ))}
-              </div>
+              <h3 class="project-title">{project.title[locale]}</h3>
+              <p class="project-desc">{project.summary[locale]}</p>
             </div>
             <span class="project-arrow" aria-hidden="true">↗</span>
           </a>
@@ -341,6 +278,9 @@ function isExternal(href: string): boolean {
 </section>
 
 <SayHello locale={locale} />
+</div>
+<HomeSwitch locale={locale} />
+</div>
 
 <style>
   /* ── Hero ── */
@@ -411,17 +351,6 @@ function isExternal(href: string): boolean {
     margin-bottom: 0.75rem;
   }
 
-  .hero-intro p + p {
-    margin-top: 0.9rem;
-  }
-
-  .hero-notebook {
-    font-size: var(--text-base);
-    color: var(--fg-muted);
-    max-width: 38rem;
-    margin-bottom: 1.5rem;
-  }
-
   .hero-tags {
     display: flex;
     flex-wrap: wrap;
@@ -477,7 +406,7 @@ function isExternal(href: string): boolean {
   }
 
   .section-link:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .empty-state {
@@ -538,7 +467,7 @@ function isExternal(href: string): boolean {
   }
 
   a.now-link:hover .now-icon {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .now-label {
@@ -546,7 +475,7 @@ function isExternal(href: string): boolean {
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .now-text {
@@ -594,18 +523,8 @@ function isExternal(href: string): boolean {
     transition: color var(--transition);
   }
 
-  .post-desc {
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-    line-height: 1.5;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
   .post-link:hover .post-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── Project list ── */
@@ -642,20 +561,13 @@ function isExternal(href: string): boolean {
   }
 
   .project-link:hover .project-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .project-desc {
     font-size: var(--text-sm);
     color: var(--fg-muted);
     line-height: 1.5;
-    margin-bottom: 0.625rem;
-  }
-
-  .project-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
   }
 
   .project-arrow {
@@ -670,7 +582,7 @@ function isExternal(href: string): boolean {
   .project-link:hover .project-arrow {
     opacity: 1;
     transform: translate(0, 0);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── Mobile ── */

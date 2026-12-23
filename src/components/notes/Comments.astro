@@ -1,0 +1,173 @@
+---
+/**
+ * Comments under a note. Nothing is loaded from elsewhere until the reader presses the button;
+ * then the Giscus widget comes in, in the page's language and theme.
+ */
+import type { Locale } from "@/i18n";
+import { COMMENTS, commentsAttributes } from "@/data/comments";
+
+interface Props {
+  locale: Locale;
+  translationKey: string;
+}
+
+interface CommentsCopy {
+  title: string;
+  button: string;
+  note: string;
+  error: string;
+}
+
+const COPY: Record<Locale, CommentsCopy> = {
+  en: {
+    title: "Comments",
+    button: "Read or leave a comment",
+    note: "They are kept on GitHub, and load through giscus.app once you press the button. Writing one takes a GitHub account.",
+    error: "The comments could not be loaded. Try again in a moment.",
+  },
+  zh: {
+    title: "留言",
+    button: "看留言，或者写一条",
+    note: "留言存在 GitHub 上，点了按钮才会从 giscus.app 加载。写留言要有 GitHub 账号。",
+    error: "留言没有加载出来，过一会儿再试试。",
+  },
+  de: {
+    title: "Kommentare",
+    button: "Kommentare lesen oder schreiben",
+    note: "Sie liegen bei GitHub und werden erst nach dem Klick über giscus.app geladen. Zum Schreiben brauchst du ein GitHub-Konto.",
+    error: "Die Kommentare ließen sich nicht laden. Versuch es gleich noch einmal.",
+  },
+};
+
+const { locale, translationKey } = Astro.props;
+const copy = COPY[locale];
+const attributes = commentsAttributes(COMMENTS, translationKey, locale);
+---
+
+<section
+  class="comments"
+  aria-labelledby="comments-title"
+  data-comments={JSON.stringify(attributes)}
+>
+  <h2 class="comments-title" id="comments-title">{copy.title}</h2>
+  <div data-comments-invite>
+    <button class="comments-open" type="button" data-comments-open>{copy.button}</button>
+    <p class="comments-note">{copy.note}</p>
+    <p class="comments-note" role="alert" data-comments-error hidden>{copy.error}</p>
+  </div>
+  <div class="giscus" data-comments-thread tabindex="-1"></div>
+</section>
+
+{/* The button needs the script; outranks the scoped rules, as in PostIndex */}
+<noscript><style is:inline>section.comments[data-comments]{display:none}</style></noscript>
+
+<script>
+  import { COMMENTS_ORIGIN, commentsTheme } from "@/data/comments";
+
+  const root = document.documentElement;
+  const theme = (): string => commentsTheme(root.classList.contains("theme-dark"));
+
+  function openComments(section: HTMLElement): void {
+    const thread = section.querySelector<HTMLElement>("[data-comments-thread]");
+    const invite = section.querySelector<HTMLElement>("[data-comments-invite]");
+    const error = section.querySelector<HTMLElement>("[data-comments-error]");
+    if (!thread || !invite || !error || section.querySelector("script")) return;
+
+    const attributes = JSON.parse(section.dataset.comments ?? "{}") as Record<string, string>;
+    const script = document.createElement("script");
+    script.src = `${COMMENTS_ORIGIN}/client.js`;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    for (const [name, value] of Object.entries(attributes)) script.setAttribute(name, value);
+    script.setAttribute("data-theme", theme());
+    // Back from signing in, the widget tidies the address and drops the router's entry state
+    // with it; without that state, Back would change the address and not the page
+    const entry: unknown = history.state;
+    script.addEventListener("load", () => {
+      if (!history.state) history.replaceState(entry, "", location.href);
+      invite.hidden = true;
+      thread.focus({ preventScroll: true });
+    });
+    script.addEventListener("error", () => {
+      script.remove();
+      error.hidden = false;
+    });
+    error.hidden = true;
+    section.append(script);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element | null)?.closest("[data-comments-open]");
+    const section = button?.closest<HTMLElement>("[data-comments]");
+    if (section) openComments(section);
+  });
+
+  // Signing in at GitHub leads back here with ?giscus=…: the reader has asked for them already
+  document.addEventListener("astro:page-load", () => {
+    if (!new URLSearchParams(location.search).has("giscus")) return;
+    const section = document.querySelector<HTMLElement>("[data-comments]");
+    if (section) openComments(section);
+  });
+
+  // The widget is a page of its own: tell it when this one turns to night or day
+  new MutationObserver(() => {
+    const frame = document.querySelector<HTMLIFrameElement>("iframe.giscus-frame");
+    frame?.contentWindow?.postMessage(
+      { giscus: { setConfig: { theme: theme() } } },
+      COMMENTS_ORIGIN
+    );
+  }).observe(root, { attributes: true, attributeFilter: ["class"] });
+</script>
+
+<style>
+  .comments {
+    border-top: 1px solid var(--border-dark);
+    margin-top: 3rem;
+    padding-top: 1rem;
+  }
+
+  .comments-title {
+    margin-bottom: 0.9rem;
+    font-family: var(--font-pixel);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--fg-muted);
+  }
+
+  .comments-open {
+    padding: 0.55rem 1.1rem;
+    border: 1.5px solid var(--fg);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transition: color var(--transition), border-color var(--transition);
+  }
+
+  .comments-open:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .comments-note {
+    max-width: 34rem;
+    margin-top: 0.75rem;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .giscus:focus {
+    outline: none;
+  }
+
+  .comments :global(.giscus-frame) {
+    width: 100%;
+    border: 0;
+    color-scheme: auto;
+  }
+</style>

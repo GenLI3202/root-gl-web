@@ -1,37 +1,39 @@
 {
   "nav.home":     "Gen Li",
-  "nav.posts":    "Beiträge",
+  "nav.posts":    "Notizen",
   "nav.projects": "Projekte",
   "nav.hobbies":  "Hobbys",
   "nav.about":    "Über mich",
 
-  "footer.built":  "Erstellt mit Astro",
-  "footer.rights": "Alle Rechte vorbehalten",
-  "theme.toggle":  "Theme wechseln",
-  "lang.switch":   "Sprache",
+  "site.description": "Doktorand an der TU München und PhD-Praktikant bei Huawei, forscht zu lokalem Energiemanagement. Radfahrer, Leser, gelegentlich Gitarrist.",
 
-  "index.tagline":       "Doktorand an der TU München. Energiesysteme tagsüber optimieren, am Wochenende die Alpen überqueren.",
-  "index.writing.title": "Aktuelle Beiträge",
-  "index.writing.link":  "Alle Beiträge →",
+  "footer.built":  "Erstellt mit Astro",
+  "theme.toggle":  "Dunkles Design",
+  "lang.switch":   "Sprache",
+  "lang.name.en":  "English",
+  "lang.name.zh":  "中文",
+  "lang.name.de":  "Deutsch",
+  "nav.main":      "Hauptnavigation",
+  "nav.menu":      "Menü",
+  "footer.social": "Links und Kontakt",
+  "footer.email":  "E-Mail",
+  "skip.content":  "Zum Inhalt springen",
+
+  "index.writing.title": "Neueste Notizen",
+  "index.writing.link":  "Alle Notizen →",
   "index.projects.title":"Ausgewählte Projekte",
   "index.projects.link": "Alle Projekte →",
 
   "about.title":          "Über mich",
-  "about.research.title": "Forschung",
-  "about.toolbox.title":  "Werkzeugkasten",
-  "about.contact.title":  "Kontakt",
-  "about.contact.note":   "Ich freue mich über Nachrichten zu Energiemärkten, Optimierung, Münchner Fahrradrouten oder Buchempfehlungen. Am besten per E-Mail.",
+  "about.contact.note":   "Schreib mir über Energiemärkte, eine schöne Route südlich von München oder ein Buch, das ich lesen sollte. Am besten erreichst du mich per E-Mail.",
 
   "projects.title":    "Projekte",
-  "projects.subtitle": "Optimierungsprobleme, reale Constraints, gebaute Dinge. Constraints fördern Einfallsreichtum.",
 
-  "hobbies.title":         "Leben jenseits des Whiteboards",
-  "hobbies.intro":         "Optimierung hält den Geist scharf. Alles hier unten hält den Rest von mir am Leben.",
+  "hobbies.title":         "Leben neben der Arbeit",
+  "hobbies.intro":         "Wenn ich den Laptop zuklappe, fahre ich Rad, lese oder greife ab und zu zur Gitarre.",
   "hobbies.cycling.label": "Radfahren",
   "hobbies.reading.label": "Lesen",
   "hobbies.guitar.label":  "Gitarre",
-  "hobbies.cycling.lead":  "Ich fahre das ganze Jahr — solo an frühen Morgen an der Isar und bei Gruppenausfahrten mit dem Across Cycling Club München, wo ich als Fahrtenleiter fungiere und die Softwareinfrastruktur des Clubs betreue.",
-  "hobbies.cycling.strava":"Auf Strava ansehen ↗",
-  "hobbies.cycling.acc":   "ACC ClubHub ↗",
-  "hobbies.guitar.lead":   "Akustikgitarre, größtenteils autodidaktisch, meist spät abends. Ich habe nie etwas komponiert — darum geht es nicht. Es geht um die zwanzig Minuten nach einem langen Tag, in denen meine Hände etwas tun, das nichts mit einer Tastatur oder einem Solver zu tun hat. Folk, Fingerpicking, gelegentlich Hesse-ähnliche Songwriter-Stimmung. Noch am Lernen. Wahrscheinlich für immer."
+  "hobbies.cycling.lead":  "Ich fahre das ganze Jahr über Rad, mal frühmorgens allein an der Isar entlang, mal mit dem Across Cycling Club München. Dort leite ich Gruppenausfahrten und arbeite an der Website mit.",
+  "hobbies.guitar.lead":   "Das Gitarrespielen habe ich mir größtenteils selbst beigebracht. Meist spiele ich spätabends, vor allem Folk und Fingerpicking. Ein eigenes Stück habe ich nie geschrieben, und ich lerne immer noch dazu."
 }

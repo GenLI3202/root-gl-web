@@ -159,7 +159,7 @@ export const FEET_LESSONS: ClimbLesson[] = [
         "Üb den Fußwechsel zuerst ganz knapp über der Matte.",
       ),
     ],
-    src: ["dav-technik", "dav-schein", "de-wiki", "balas-2014"],
+    src: ["dav-technik", "dav-schein", "de-wiki", "balas-2014", "climbing-feet"],
   },
   {
     id: "feet-arms",
@@ -442,7 +442,7 @@ export const FEET_LESSONS: ClimbLesson[] = [
       t("腿开到不疼为止。髋或膝盖疼，就停。", "Open your legs only as far as it does not hurt. Stop if a hip or knee hurts.", "Dreh die Knie nur so weit nach außen, wie es nicht wehtut. Bei Schmerz in Hüfte oder Knie: aufhören."),
     ],
     strength: ["ROCK_LEGS"],
-    src: ["quaine-1997", "young-2024", "zampagni-2011", "dav-technik"],
+    src: ["quaine-1997", "young-2024", "zampagni-2011", "dav-technik", "chalkandcrag-de"],
   },
   {
     id: "feet-stand",

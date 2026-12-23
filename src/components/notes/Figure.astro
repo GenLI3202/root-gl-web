@@ -1,0 +1,18 @@
+---
+/**
+ * A numbered figure. Put an image, SVG or a widget in the slot; the caption is numbered by
+ * CSS ("Fig. 2 ·", "图 2 ·"). `wide` lets it run into the right margin on large screens.
+ */
+interface Props {
+  caption: string;
+  wide?: boolean;
+  id?: string;
+}
+
+const { caption, wide = false, id } = Astro.props;
+---
+
+<figure class:list={["figure", { "figure-wide": wide }]} id={id}>
+  <slot />
+  <figcaption set:html={caption} />
+</figure>

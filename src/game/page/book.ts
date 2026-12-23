@@ -70,6 +70,7 @@ export class Book {
     this.root.setAttribute("aria-label", text.page);
     const sheet = el("div", "zx-book-sheet", this.root);
     this.image = el("img", "zx-book-page", sheet);
+    this.image.alt = "";
     this.empty = el("p", "zx-book-empty", sheet, text.pageEmpty);
     const bar = el("div", "zx-book-bar", this.root);
     this.older = el("button", "zx-book-button zx-book-turn", bar, "‹");

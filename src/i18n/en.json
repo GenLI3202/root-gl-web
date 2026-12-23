@@ -1,37 +1,39 @@
 {
   "nav.home":     "Gen Li",
-  "nav.posts":    "Posts",
+  "nav.posts":    "Notes",
   "nav.projects": "Projects",
   "nav.hobbies":  "Hobbies",
   "nav.about":    "About",
 
-  "footer.built":  "Built with Astro",
-  "footer.rights": "All rights reserved",
-  "theme.toggle":  "Toggle theme",
-  "lang.switch":   "Language",
+  "site.description": "PhD researcher at TU Munich and PhD intern at Huawei, working on local energy management. Cyclist, reader, occasional guitarist.",
 
-  "index.tagline":       "PhD Researcher at TU Munich. Optimizing energy systems by day, leading cyclists through Munich by night.",
-  "index.writing.title": "Recent Writing",
-  "index.writing.link":  "All posts →",
+  "footer.built":  "Built with Astro",
+  "theme.toggle":  "Dark theme",
+  "lang.switch":   "Language",
+  "lang.name.en":  "English",
+  "lang.name.zh":  "中文",
+  "lang.name.de":  "Deutsch",
+  "nav.main":      "Main navigation",
+  "nav.menu":      "Menu",
+  "footer.social": "Social links",
+  "footer.email":  "Email",
+  "skip.content":  "Skip to content",
+
+  "index.writing.title": "Recent notes",
+  "index.writing.link":  "All notes →",
   "index.projects.title":"Selected Projects",
   "index.projects.link": "All projects →",
 
   "about.title":          "About",
-  "about.research.title": "Research",
-  "about.toolbox.title":  "Toolbox",
-  "about.contact.title":  "Get in Touch",
-  "about.contact.note":   "I'm always happy to talk about energy markets, optimisation, cycling routes in Munich, or book recommendations. The best way to reach me is email.",
+  "about.contact.note":   "Write to me about energy markets, a good route south of Munich, or a book I should read. Email is the best way to reach me.",
 
   "projects.title":    "Projects",
-  "projects.subtitle": "Optimization problems, real-world constraints, built things. Constraints breed resourcefulness.",
 
-  "hobbies.title":         "Life Beyond the Whiteboard",
-  "hobbies.intro":         "Optimisation keeps the mind sharp. Everything below keeps the rest of me alive.",
+  "hobbies.title":         "Life outside work",
+  "hobbies.intro":         "When I close my laptop, I go for a ride, read a book or now and then pick up the guitar.",
   "hobbies.cycling.label": "Cycling",
   "hobbies.reading.label": "Reading",
   "hobbies.guitar.label":  "Guitar",
-  "hobbies.cycling.lead":  "I ride year-round — solo early mornings on the Isar, and group rides with Across Cycling Club Munich, where I serve as ride leader and help build the club's software infrastructure.",
-  "hobbies.cycling.strava":"View on Strava ↗",
-  "hobbies.cycling.acc":   "ACC ClubHub ↗",
-  "hobbies.guitar.lead":   "Acoustic guitar, mostly self-taught, mostly late at night. I've never composed anything — it's not about output. It's about the twenty minutes after a long day when my hands do something that doesn't involve a keyboard or a solver. Folk, fingerpicking, the odd Hesse-adjacent singer-songwriter mood. Still learning. Probably always will be."
+  "hobbies.cycling.lead":  "I ride all year round, sometimes on my own along the Isar early in the morning, sometimes with Across Cycling Club Munich. I lead group rides there and help build the club's website.",
+  "hobbies.guitar.lead":   "I taught myself most of what I know on the acoustic guitar. I usually play late at night, mostly folk and fingerpicking. I've never written a song of my own, and I'm still learning."
 }

@@ -235,7 +235,12 @@ export function climbText(locale: Locale, meters: number): string {
 
 /** A ride's simplified track: encoded polyline pieces from public/data/cycling-routes.json */
 export interface Route {
+  /**
+   * Ride date, YYYY-MM-DD; the year alone for a ride under 100 km whose track ran near a
+   * frequent start or end place (src/utils/ride-privacy.mjs)
+   */
   d: string;
+  /** Ride length; for a route given by its year alone, the length of the track shown */
   km: number;
   p: string[];
 }

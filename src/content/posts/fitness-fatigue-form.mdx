@@ -1,0 +1,83 @@
+---
+title: "Training yourself with a model: fitness, fatigue and form"
+description: "The 1975 impulse-response model behind the fitness, fatigue and form curves in training apps, run on two and a half years of weekly riding totals, and a fit that fails for a useful reason."
+pubDate: 2026-12-09
+tags: ["cycling", "models", "sports science"]
+series: { id: "small-models", order: 2 }
+interactive: "Change the two time constants and the climbing allowance, then read off any week since February 2024."
+references:
+  - id: banister1975
+    text: "Banister, E. W., Calvert, T. W., Savage, M. V. & Bach, T. (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine 7, 57–61."
+  - id: busso2003
+    text: "Busso, T. (2003). Variable dose-response relationship between exercise training and performance. Medicine & Science in Sports & Exercise 35(7), 1188–1195."
+    url: "https://doi.org/10.1249/01.MSS.0000074465.13621.37"
+  - id: hellard2006
+    text: "Hellard, P., Avalos, M., Lacoste, L., Barale, F., Chatard, J.-C. & Millet, G. P. (2006). Assessing the limitations of the Banister model in monitoring training. Journal of Sports Sciences 24(5), 509–520."
+    url: "https://doi.org/10.1080/02640410500244697"
+---
+
+import Cite from "@/components/notes/Cite.astro";
+import FitnessCurves from "@/components/notes/FitnessCurves.astro";
+import Margin from "@/components/notes/Margin.astro";
+import TryIt from "@/components/notes/TryIt.astro";
+
+Training apps like to show three curves: fitness, fatigue and form. They look like measurements, but they are the output of a model from 1975 with two time constants, and the model only knows what it is fed. This note runs that model on the rides logged on this site's cycling page, summed by week since February 2024, and then asks whether the curves predict anything.
+
+<Margin>Only weekly totals reach this page: hours, kilometres and metres climbed per week. No single rides, routes or places.</Margin>
+
+## The model
+
+<Cite id="banister1975">Banister and colleagues (1975)</Cite> treated an athlete as a system with one input, training load, and one output, performance. Every session adds to two quantities that pull in opposite directions. Fitness raises performance and fades slowly; fatigue lowers it and fades fast. In the form most training apps use, both are exponentially weighted averages of the load:
+
+$$
+\begin{gathered}
+F_w = a_1 F_{w-1} + (1 - a_1)\,L_w, \\
+G_w = a_2 G_{w-1} + (1 - a_2)\,L_w, \\
+a_i = e^{-7/\tau_i}
+\end{gathered}
+$$
+
+Here $w$ counts weeks, $L_w$ is the week's load, and $\tau_1$ and $\tau_2$ are the time constants in days. Form is the difference $F_w - G_w$. The usual defaults are 42 days for fitness and 7 for fatigue, so without training fitness halves in about 29 days and fatigue in about 5.
+
+Under a steady load both curves settle at that load and form settles at zero. A hard block pushes fatigue up faster than fitness and form goes negative; a lighter week afterwards lets fatigue drain first and form swings positive. That swing is the whole idea of a taper.
+
+## What counts as load
+
+Apps compute load from power or heart rate. The ride log here has neither, only moving time, distance and climbing, so load is counted in hours: moving time plus an allowance for climbing, by default half an hour for every 1,000 m. The allowance is a guess. The slider below shows that it changes the height of the curves more than their shape.
+
+<Margin>A log of rides is not a log of training. A week without riding counts as rest here, whatever else happened in it.</Margin>
+
+## Try it
+
+<TryIt
+  locale="en"
+  hint="Drag across the chart, or use the week slider, to read any week. Shorten the fatigue time constant and the red troughs get deeper and narrower."
+>
+  <FitnessCurves locale="en" />
+</TryIt>
+
+## Reading the curves
+
+The figures in this section and the next are those of 9 December 2026, when I wrote this note. By then the data covered 146 weeks and 608 hours of riding. In 39 of those weeks there is no ride at all, 15 of them in a row over the winter of 2024/25.
+
+<Margin>The widget reads the ride log, which is updated every day, so its numbers move on from the ones in the text.</Margin>
+
+With the default settings, fitness peaks in the week of 14 September 2026 at 11.3 hours per week, and form reaches its lowest point, −15.5, in the same week. That week alone added 38 hours of load, so fatigue jumped far ahead of fitness. Over the next three weeks the riding tapered off, fatigue drained, and four weeks after the peak form was at its highest, +5.8. On the chart this is the pattern the model was built to describe: a block of load digs a red trough, and the green that follows is fatigue leaving faster than fitness.
+
+The long winter gap shows the other half of the model. With no load both curves only decay, fatigue within two or three weeks and fitness over months, so form turns slightly positive and slowly sinks back to zero together with fitness. The model calls this freshness. It has no way to tell rest from losing fitness.
+
+## Does it predict anything?
+
+The model's promise is that performance in week $w$ tracks the state at the end of the week before:
+
+$$
+p_w = p_0 + k_1 F_{w-1} - k_2 G_{w-1}.
+$$
+
+Given a performance measurement for each week, $p_0$, $k_1$ and $k_2$ follow from ordinary least squares. The only performance-like number in the ride log is the average moving speed, so the widget fits that, on every week with at least an hour of riding except the first, which has no week before it: 102 weeks in December 2026.
+
+The fit explains about 1 % of the variance (R² ≈ 0.01). At the default settings the fatigue coefficient even comes out with the wrong sign, and anywhere in the range of the sliders R² stays below 0.04. Average speed depends on terrain, wind, traffic and whether a ride is ridden alone or in a group; across the fitted weeks it scatters by about 3 km/h (one standard deviation) for reasons the model cannot see.
+
+So the fit fails, and it fails for a useful reason. The model can only be fitted to a measurement taken the same way each time. Studies that fitted it to athletes with regular tests found its parameters hard to pin down, with the fitness and fatigue terms strongly correlated <Cite id="hellard2006">(Hellard et al. 2006)</Cite>, and found that the fatigue a given load causes grows with the training that came before it <Cite id="busso2003">(Busso 2003)</Cite>.
+
+The curves are still a good picture of how load piles up and drains away. To read form as a forecast, the model first needs a repeated test: the same climb at the same effort, or a power test done the same way every few weeks.

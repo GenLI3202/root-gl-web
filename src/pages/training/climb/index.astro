@@ -24,7 +24,7 @@ import { t } from "@/data/climb/text";
     <ClimbStand />
     <header>
       <h1 data-title><ClimbText text={t("攀岩\u200b入门", "Climbing from zero", "Klettern von null an")} /></h1>
-      <div class="start">
+      <div class="start" data-first>
         <p class="lead">
           <ClimbText
             text={t(
@@ -91,6 +91,23 @@ import { t } from "@/data/climb/text";
     width: 100%;
     max-width: 720px;
     margin: 0 auto;
+  }
+
+  /* flat and wide: the head stands on the same edges as the parts below it */
+  @media (min-width: 900px) {
+    :global(html:not(.stood)) :is(header, .start) {
+      max-width: 1120px;
+    }
+
+    :global(html:not(.stood)) .start {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1.3rem;
+      align-items: center;
+    }
+
+    :global(html:not(.stood)) .lead {
+      grid-column: 1 / -1;
+    }
   }
 
   h1 {

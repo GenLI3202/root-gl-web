@@ -1,6 +1,8 @@
 ---
 import type { Locale } from "@/i18n";
 import { seeded, sketchCurve, type Point } from "@/utils/sketch";
+// Long Cang draws only this page's brush title, cut to its characters by scripts/subset-fonts.mjs
+import "@/styles/fonts/subset/long-cang.css";
 
 /**
  * Header band of the reading room: the brush-written title with a cinnabar seal, a spaced
@@ -30,8 +32,8 @@ const COPY: Record<Locale, HeaderCopy> = {
     title: "书房",
     seal: "闲读",
     subtitle: "My Library",
-    tagline: ["一室书香，阅见更大的世界。", "书籍是山水，推门即远行。"],
-    night: "月照江南，书伴长夜。",
+    tagline: ["这里摆着一些我在微信读书上读过的书。", "进来吧，挑个书架看看。"],
+    night: "灯还亮着，挑个书架看看。",
     quote: ["粗缯大布裹生涯，", "腹有诗书气自华。"],
     author: "苏轼",
   },
@@ -40,10 +42,10 @@ const COPY: Record<Locale, HeaderCopy> = {
     seal: "书房",
     subtitle: "Shūfáng · My Library",
     tagline: [
-      "One room of books, a wider world.",
-      "Books are hills and rivers: open the door and go.",
+      "Here are some of the books I've read on WeChat Reading.",
+      "Come in and pick a bookcase.",
     ],
-    night: "Moon over the southern rivers, books through the long night.",
+    night: "The light is still on. Pick a bookcase.",
     quote: [
       "A life wrapped in coarse silk and plain cloth;",
       "with poems and books within, the spirit shines.",
@@ -51,14 +53,14 @@ const COPY: Record<Locale, HeaderCopy> = {
     author: "Su Shi",
   },
   de: {
-    title: "Das Studierzimmer",
+    title: "Das Lesezimmer",
     seal: "书房",
     subtitle: "Shūfáng · Meine Bibliothek",
     tagline: [
-      "Ein Zimmer voller Bücher, eine weitere Welt.",
-      "Bücher sind Berge und Flüsse: Tür auf, und los.",
+      "Hier stehen einige der Bücher, die ich in WeChat Reading gelesen habe.",
+      "Komm herein und such dir ein Regal aus.",
     ],
-    night: "Mond über dem Süden der Flüsse, Bücher für die lange Nacht.",
+    night: "Das Licht brennt noch. Such dir ein Regal aus.",
     quote: [
       "Ein Leben in grobe Seide und schlichtes Tuch gehüllt;",
       "wer Verse und Bücher in sich trägt, dem strahlt der Geist von selbst.",
@@ -210,6 +212,9 @@ const RIDGES: string[] = [
    * A long title pushes the couplet onto a second line, still at the right.
    */
   .study-head {
+    /* Height of the night scene's own strip under the words, in the dark theme */
+    --night-band: 5.5rem;
+
     position: relative;
     display: flex;
     flex-wrap: wrap;
@@ -217,7 +222,28 @@ const RIDGES: string[] = [
     gap: 1rem 2rem;
     padding: 0.5rem 0 1.25rem;
     isolation: isolate;
+  }
+
+  :global(.theme-dark) .study-head {
+    padding-bottom: calc(0.75rem + var(--night-band));
+  }
+
+  /* The night sky, faded out at the top and the sides so it has no edge */
+  .study-head::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    pointer-events: none;
     background: linear-gradient(to bottom, var(--night-sky), transparent);
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+      linear-gradient(to bottom, transparent, black 2.5rem);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, black 15%, black 85%, transparent),
+      linear-gradient(to bottom, transparent, black 2.5rem);
+    mask-composite: intersect;
   }
 
   .head-hills {
@@ -242,18 +268,21 @@ const RIDGES: string[] = [
     fill: var(--room-ink);
   }
 
-  /* Night layer: only the dark theme raises --night-opacity */
+  /*
+   * Night layer: only the dark theme raises --night-opacity. It keeps to its strip under the
+   * words, as wide as the drawing is at that height, so moon and roofs never sit on text.
+   */
   .head-night {
     position: absolute;
     z-index: -1;
-    right: 12rem;
-    bottom: 0;
-    width: min(70%, 40rem);
-    height: 100%;
+    right: 4rem;
+    bottom: 0.25rem;
+    width: min(100%, calc(var(--night-band) * 4));
+    height: var(--night-band);
     pointer-events: none;
     opacity: var(--night-opacity);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 30%, black 85%, transparent);
-    mask-image: linear-gradient(to right, transparent, black 30%, black 85%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 35%, black 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 35%, black 92%, transparent);
   }
 
   .night-halo {
@@ -369,9 +398,9 @@ const RIDGES: string[] = [
     line-height: 1;
     letter-spacing: 0.1em;
     color: var(--on-accent);
-    background: var(--accent);
+    background: var(--accent-fill);
     border-radius: 3px 2px 4px 2px;
-    box-shadow: inset 0 0 0 1.5px var(--accent), inset 0 0 0 2.5px var(--on-accent);
+    box-shadow: inset 0 0 0 1.5px var(--accent-fill), inset 0 0 0 2.5px var(--on-accent);
     opacity: 0.92;
   }
 
@@ -472,10 +501,6 @@ const RIDGES: string[] = [
 
     .head-night {
       right: 0;
-      width: 100%;
-      height: 45%;
-      top: 0;
-      bottom: auto;
     }
 
     .head-hills {

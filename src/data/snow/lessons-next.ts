@@ -470,6 +470,13 @@ export const NEXT_LESSONS: SnowLesson[] = [
         ],
       },
     ],
+    drill: [
+      t(
+        "每趟开始前先看一眼脚下：是硬的、湿的，还是新雪。再想这一趟的弯怎么转。",
+        "Before every run look at what is under you: hard, wet or new. Then decide how to turn on it.",
+        "Schau vor jeder Abfahrt, was unter dir liegt: hart, nass oder neu. Dann überleg, wie du darauf Kurven fährst.",
+      ),
+    ],
     pass: [
       t(
         "踩上冰面不慌，知道等过去再转弯",
@@ -526,7 +533,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
             id: "heel",
             name: t("慢慢换到后刃", "Roll slowly to the heel edge", "Langsam auf die Fersenkante"),
             text: t(
-              "像摇椅一样慢慢换过去，两边都不停留太久。",
+              "像摇椅一样慢慢换过去，中间别让板放平太久。",
               "Rock over like a chair, never staying long in between.",
               "Wie ein Schaukelstuhl hinüberwiegen, dazwischen nicht lange flach bleiben.",
             ),
@@ -583,7 +590,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "Verbindungswege sind schmal und voll, auch mit Fußgängern. Vor dem Überholen rufen und Abstand halten.",
       ),
     ],
-    src: ["CASI", "FIS"],
+    src: ["CASI", "FIS", "selector-edge"],
   },
   {
     id: "switch",

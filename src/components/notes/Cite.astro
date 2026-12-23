@@ -1,0 +1,27 @@
+---
+/**
+ * An author-year citation that links to the reference list at the end of the note.
+ * `id` must match an entry in the note's `references` frontmatter.
+ * Usage in MDX: <Cite id="birge2011">Birge & Louveaux (2011)</Cite>
+ *
+ * The link closes the file, right after the styles: any whitespace after it would be rendered
+ * as a space between the citation and the punctuation that follows it.
+ */
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<style>
+  .cite {
+    color: inherit;
+    text-decoration: underline dotted var(--accent);
+    text-underline-offset: 3px;
+  }
+
+  .cite:hover {
+    color: var(--accent-text);
+  }
+</style><a class="cite" href={`#ref-${id}`} data-cite={id}><slot /></a>

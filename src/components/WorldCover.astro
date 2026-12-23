@@ -62,9 +62,8 @@ const doors = Object.entries(openTo)
 /** The still picture by day and by night: a dark page has the blue hour */
 const POSTER = { day: "/world/cover.webp", night: "/world/cover-night.webp" };
 /**
- * The same two as an upright phone's live picture frames them, so that nothing jumps when the
- * valley comes to life. The stage there is min(74svh, 128vw) high, and the stills are as wide
- * as 1 to 1.28 high: a window up to 3:5 shows them all but whole.
+ * The same two as an upright phone's live picture frames them in its whole window, so that nothing
+ * jumps when the valley comes to life
  */
 const NARROW_POSTER = {
   day: "/world/cover-narrow.webp",
@@ -72,7 +71,7 @@ const NARROW_POSTER = {
   media: "(max-width: 640px) and (max-aspect-ratio: 3/5)",
 };
 
-/** One small drawing per style: the whole valley, a pencil, a brush, a handheld */
+/** One small drawing per style: the whole valley, a pencil, a brush */
 /** A small speaker with two waves */
 const SOUND_ICON =
   "M3 8 H6 L10 4.5 V15.5 L6 12 H3 Z M13 7.6 Q14.8 10 13 12.4 M15.2 5.6 Q18.4 10 15.2 14.4";
@@ -81,7 +80,6 @@ const STYLE_ICONS: Record<StyleId, string> = {
   shanye: "M2 15 L7 6 L10 10 L13 4 L18 15 Z M5 17 Q10 15 15 17",
   pencil: "M4 16 L5 12 L14 3 L17 6 L8 15 Z M12.5 4.5 L15.5 7.5 M4 16 L8 15",
   ink: "M10 2 C12 6 13 9 10 13 C7 9 8 6 10 2 Z M10 13 L10 18 M5 18 L15 18",
-  pixel: "M4 3 H16 V17 H4 Z M6.5 5.5 H13.5 V10 H6.5 Z M7 13 H9 M8 12 V14 M12.5 12.5 H13 M14 14 H14.5",
 };
 ---
 
@@ -101,8 +99,8 @@ const STYLE_ICONS: Record<StyleId, string> = {
         data-day={NARROW_POSTER.day}
         data-night={NARROW_POSTER.night}
         media={NARROW_POSTER.media}
-        width="1080"
-        height="1383"
+        width="721"
+        height="1505"
       />
       <img
         class="world-poster"
@@ -111,8 +109,8 @@ const STYLE_ICONS: Record<StyleId, string> = {
         data-night={POSTER.night}
         alt={copy.coverAlt}
         width="1920"
-        height="1080"
-        decoding="async"
+        height="1440"
+        decoding="sync"
         fetchpriority="high"
       />
     </picture>
@@ -121,6 +119,16 @@ const STYLE_ICONS: Record<StyleId, string> = {
       // remember whether the valley has been entered (or a place is addressed directly).
       (() => {
         const root = document.currentScript.closest("[data-world]");
+        // On the plain face of the home page nothing of the valley is fetched, not even its picture
+        const home = root.closest("[data-home]");
+        const page = document.documentElement;
+        if (home && !page.classList.contains("in-valley")) return;
+        // On the other the valley is the page, and has the window from the first paint
+        if (home && !/[?&]tier=still/.test(location.search)) {
+          root.setAttribute("data-whole", "");
+          root.setAttribute("data-immersive", "");
+          page.classList.add("world-immersive");
+        }
         const poster = root.querySelector("[data-world-poster]");
         const narrow = root.querySelector("[data-world-poster-narrow]");
         let entered = location.hash.length > 1 || /[?&]from=play/.test(location.search);
@@ -166,16 +174,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
     </script>
     <!-- Parsed by now is all that the first picture shows (see `rel="expect"` on the home pages) -->
     <span id="valley-stage" hidden></span>
-    <noscript>
-      <img
-        class="world-poster"
-        src={POSTER.day}
-        alt={copy.coverAlt}
-        width="1920"
-        height="1080"
-      />
-    </noscript>
-    <canvas class="world-canvas" data-world-canvas data-verse={VERSE} data-signs={names} aria-hidden="true"></canvas>
+    <canvas class="world-canvas" data-world-canvas data-verse={VERSE} data-signs={names} data-hut={copy.hut.join("|")} aria-hidden="true"></canvas>
 
     <div class="world-head">
       <p class="world-title">{copy.title}</p>
@@ -265,12 +264,20 @@ const STYLE_ICONS: Record<StyleId, string> = {
       <kbd class="key-use">F</kbd>
       <kbd class="key-leap">{copy.space}</kbd>
       <span class="offer-ride">{copy.getOn}</span>
-      <span class="offer-lake">{copy.jumpIn}</span>
       <span class="offer-leap">{copy.jumpOver}</span>
-      <span class="offer-climb">{copy.handOn}</span>
-      <span class="offer-snow">{copy.goIn}</span>
-      <span class="offer-snowgame">{copy.takeBoard}</span>
     </button>
+
+    <div class="world-ways" data-world-ways hidden>
+      <p class="ways-top hand" role="status">{copy.onTop}</p>
+      {([["snow", copy.goIn], ["snowgame", copy.takeBoard], ["climb", copy.handOn], ["lake", copy.jumpIn]] as const).map(
+        ([way, words]) => (
+          <button type="button" data-way={way} hidden>
+            <kbd aria-hidden="true">{way === "lake" ? copy.space : "F"}</kbd>
+            {words}
+          </button>
+        )
+      )}
+    </div>
 
     <div class="world-pad">
       <div class="pad-stick" data-pad-stick role="img" aria-label={copy.stick}>
@@ -280,10 +287,6 @@ const STYLE_ICONS: Record<StyleId, string> = {
         <button type="button" data-pad-ride>
           <span class="pad-on">{copy.rideShort}</span>
           <span class="pad-off">{copy.getOff}</span>
-          <span class="pad-climb">{copy.handOn}</span>
-          <span class="pad-snow">{copy.goIn}</span>
-          <span class="pad-snowgame">{copy.takeBoard}</span>
-          <span class="pad-lake">{copy.jumpIn}</span>
         </button>
         <button type="button" data-pad-jump>
           <span class="pad-jump">{copy.jump}</span>
@@ -342,19 +345,14 @@ const STYLE_ICONS: Record<StyleId, string> = {
 </section>
 
 <script>
-  import { mountWorld } from "@/world/ui";
+  import { lowerCover, raiseCover } from "@/world/cover";
 
-  let unmount: (() => void) | null = null;
-
+  // On the home page its switch does this, as the page may be plain (`HomeSwitch.astro`)
   document.addEventListener("astro:page-load", () => {
-    unmount?.();
     const root = document.querySelector<HTMLElement>("[data-world]");
-    unmount = root ? mountWorld(root) : null;
+    if (root && !root.closest("[data-home]")) void raiseCover(root);
   });
-  document.addEventListener("astro:before-swap", () => {
-    unmount?.();
-    unmount = null;
-  });
+  document.addEventListener("astro:before-swap", lowerCover);
 </script>
 
 <style is:global>
@@ -1125,19 +1123,17 @@ const STYLE_ICONS: Record<StyleId, string> = {
   }
 
   .world-offer[data-what="ride"] .offer-ride,
-  .world-offer[data-what="lake"] .offer-lake,
-  .world-offer[data-what="leap"] .offer-leap,
-  .world-offer[data-what="climb"] .offer-climb,
-  .world-offer[data-what="snow"] .offer-snow,
-  .world-offer[data-what="snowgame"] .offer-snowgame {
+  .world-offer[data-what="leap"] .offer-leap {
     display: inline;
   }
 
-  .world-offer:not([data-what="lake"], [data-what="leap"]) .key-use,
-  .world-offer:is([data-what="lake"], [data-what="leap"]) .key-leap {
+  .world-offer[data-what="ride"] .key-use,
+  .world-offer[data-what="leap"] .key-leap,
+  .world-ways [data-key] kbd {
     display: inline-grid;
   }
 
+  .world-ways kbd,
   .world-offer kbd {
     min-width: 1.4rem;
     height: 1.4rem;
@@ -1155,11 +1151,106 @@ const STYLE_ICONS: Record<StyleId, string> = {
     border-color: var(--accent);
   }
 
+  /* The doors about: large buttons side by side along the lower edge, over everything else there */
+  .world-ways {
+    position: absolute;
+    right: 1rem;
+    bottom: clamp(0.9rem, 3vw, 2rem);
+    left: 1rem;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .world-ways[hidden],
+  .world-ways [hidden],
+  .world-ways kbd,
+  .world[data-reading] .world-ways,
+  .world:not([data-walking]) .world-ways {
+    display: none;
+  }
+
+  .world-ways button {
+    display: inline-flex;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.4rem;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--on-accent);
+    text-align: center;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    background: var(--accent-fill);
+    border: 0;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.24);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .world-ways button:hover,
+  .world-ways button:focus-visible {
+    transform: translateY(-2px);
+  }
+
+  .world-ways button:active {
+    transform: none;
+  }
+
+  /* They stand where the hint does */
+  .world[data-ways][data-walking] .world-hint {
+    visibility: hidden;
+  }
+
+  .world-ways kbd {
+    color: inherit;
+    border-color: currentColor;
+  }
+
+  .ways-top {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    color: var(--fg);
+    text-align: center;
+    text-shadow:
+      0 0 0.2em var(--bg),
+      0 0 0.4em var(--bg),
+      0 0 0.7em var(--bg);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .world[data-on-top] .ways-top {
+    opacity: 1;
+  }
+
   /* Thumbs: the stick on the left, leaping and the bike on the right. What can be done stands on
      the button there, and not on a slip over the thing as well */
   @media (pointer: coarse) {
-    .world .world-offer {
+    .world .world-offer,
+    .world .world-ways kbd {
       display: none;
+    }
+
+    /* Two halves of the lower edge; stick, pad and the way back stand above them */
+    .world-ways {
+      right: 0.75rem;
+      bottom: max(0.9rem, env(safe-area-inset-bottom, 0px));
+      left: 0.75rem;
+    }
+
+    .world-ways button {
+      flex: 1 1 9rem;
+      padding: 0.5rem 0.9rem;
     }
 
     .world[data-walking]:not([data-reading]) .world-pad {
@@ -1212,8 +1303,13 @@ const STYLE_ICONS: Record<StyleId, string> = {
       border-radius: var(--radius-pill);
     }
 
+    /* Nobody leaps off the saddle */
+    .world[data-riding] [data-pad-jump] {
+      display: none;
+    }
+
     .pad-buttons button:active,
-    .world[data-offer]:not([data-offer="leap"]) [data-pad-ride],
+    .world[data-offer="ride"] [data-pad-ride],
     .world[data-offer="leap"] [data-pad-jump] {
       color: var(--accent-text);
       background: var(--bg);
@@ -1227,17 +1323,33 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
     .world:not([data-offer="leap"]) .pad-jump,
     .world[data-offer="leap"] .pad-leap,
-    .world:not([data-riding]):is(:not([data-offer]), [data-offer="ride"], [data-offer="leap"]) .pad-on,
-    .world[data-riding] .pad-off,
-    .world[data-offer="climb"] .pad-climb,
-    .world[data-offer="snow"] .pad-snow,
-    .world[data-offer="snowgame"] .pad-snowgame,
-    .world[data-offer="lake"] .pad-lake {
+    .world:not([data-riding]) .pad-on,
+    .world[data-riding] .pad-off {
       display: inline;
     }
 
     .world[data-walking] .world-seal {
       display: none;
+    }
+  }
+
+  /* What looks small is still 44 px high to a finger */
+  @media (pointer: coarse) {
+    .world .world-ghost,
+    .world-dial button {
+      position: relative;
+    }
+
+    .world .world-exit,
+    .world[data-walking]:not([data-reading]) .world-overview {
+      position: absolute;
+    }
+
+    .world-ghost::after,
+    .world-dial button::after {
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) 0;
+      content: "";
     }
   }
 
@@ -1277,7 +1389,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
     gap: 0.15rem;
   }
 
-  /* The sound switch stands a little apart from the four pens */
+  /* The sound switch stands a little apart from the three pens */
   .world-dial .dial-sound {
     margin-left: 0.35rem;
   }
@@ -1354,6 +1466,13 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
   .world-dial button[aria-pressed="true"] span {
     display: inline;
+  }
+
+  /* Three small drawings alone tell nobody what they do: where there is room, each has its name */
+  @media (min-width: 1400px) {
+    .dial-styles button span {
+      display: inline;
+    }
   }
 
   .world[data-immersive] .world-exit {
@@ -1434,6 +1553,118 @@ const STYLE_ICONS: Record<StyleId, string> = {
     /* The hint and the way back to the whole valley stand above the way out, not under it */
     .world[data-live][data-immersive] .world-bar {
       bottom: 3.6rem;
+    }
+
+    /* Its two buttons lie side by side: one above the other they lay on the lake's slip */
+    .world[data-live][data-immersive]:not([data-walking], [data-reading]) .world-bar {
+      flex-flow: row wrap;
+      justify-content: center;
+    }
+
+    .world[data-live][data-immersive]:not([data-walking], [data-reading]) .world-hint {
+      flex-basis: 100%;
+    }
+
+    /* On foot and in the saddle there is what one needs then: the stick, the bike, and one small
+       way back to the whole valley in the corner no thumb is in */
+    .world[data-walking]:not([data-reading]) :is(.world-dial, .world-exit) {
+      display: none;
+    }
+
+    .world[data-live][data-immersive][data-walking]:not([data-reading]) .world-bar {
+      inset: max(0.9rem, env(safe-area-inset-top, 0px)) 1rem max(0.9rem, env(safe-area-inset-bottom, 0px));
+      justify-content: flex-end;
+      width: auto;
+      max-width: none;
+      pointer-events: none;
+      transform: none;
+    }
+
+    .world[data-walking]:not([data-reading]) .world-overview {
+      position: absolute;
+      top: 0;
+      left: 0;
+      min-height: 2.75rem;
+      pointer-events: auto;
+    }
+  }
+
+  /* ── In the whole window ───────────────── */
+  /* The valley and nothing else: a title that goes by, one light word of invitation, and in the
+     corner the way to the plain page. All that helps to get about waits for the first touch */
+  .world[data-whole] {
+    margin: 0;
+  }
+
+  .world[data-whole] :is(.world-exit, .world-seal, .world-still-note) {
+    display: none;
+  }
+
+  .world[data-whole][data-whole][data-whole][data-quiet][data-live] :is(.world-dial, .world-walk, .world-all, .world-hint, .world-house),
+  .world[data-whole][data-whole][data-whole][data-quiet][data-live] .world-marker:not(:focus-visible, [data-hovered]) {
+    display: none;
+  }
+
+  .world[data-whole][data-js][data-live][data-quiet] .world-marker[data-hovered] {
+    visibility: visible;
+    pointer-events: none;
+  }
+
+  .world[data-whole][data-js][data-live][data-quiet] .world-marker[data-hovered] .marker-label {
+    opacity: 1;
+  }
+
+  .world[data-whole][data-quiet][data-live]:not([data-walking], [data-reading]) .world-enter {
+    display: inline-flex;
+    min-height: 2.75rem;
+    padding: 0.4rem 1.2rem;
+    color: var(--fg);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow: none;
+  }
+
+  .world[data-whole][data-quiet][data-live] .world-enter:is(:hover, :focus-visible) {
+    color: var(--accent-text);
+    background: var(--bg);
+  }
+
+  .world[data-whole][data-quiet]:not([data-arriving], [data-returning]) .world-head {
+    display: block;
+    animation: title-goes-by 5.5s ease both;
+  }
+
+  @keyframes title-goes-by {
+    0%,
+    100% {
+      opacity: 0;
+    }
+
+    18%,
+    72% {
+      opacity: 1;
+    }
+  }
+
+  /* On a phone the invitation lies by the left thumb, in one row with the switch: nothing covers the
+     peonies at the foot of the picture */
+  @media (max-width: 640px) {
+    .world[data-whole][data-whole][data-quiet][data-live][data-immersive]:not([data-walking], [data-reading]) .world-bar {
+      bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      left: max(12px, env(safe-area-inset-left, 0px));
+      justify-content: flex-start;
+      max-width: calc(100% - 9.5rem);
+      transform: none;
+    }
+  }
+
+  @media (pointer: fine) and (min-width: 700px) {
+    /* Left of the switch in the corner */
+    .world[data-whole][data-live][data-immersive][data-walking]:not([data-reading]) .world-bar {
+      right: 13rem;
+    }
+
+    .world[data-whole][data-walking] .world-hint {
+      margin-right: 7rem;
     }
   }
 

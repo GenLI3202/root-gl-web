@@ -1,0 +1,100 @@
+---
+title: "What a forecast is worth: VSS and EVPI on a two-decision model"
+description: "A two-stage stochastic program small enough to solve with a pencil. Drag the probability of a high peak and watch the value of the stochastic solution and of perfect information move."
+pubDate: 2026-03-15
+updatedDate: 2026-12-09
+tags: ["optimization", "stochastic programming", "energy"]
+series: { id: "small-models", order: 1 }
+interactive: "Drag the probability of a high peak; the scenario tree, the cost curve, VSS and EVPI redraw."
+featured: true
+references:
+  - id: birge2011
+    text: "Birge, J. R. & Louveaux, F. (2011). Introduction to Stochastic Programming, 2nd ed. Springer, New York."
+    url: "https://doi.org/10.1007/978-1-4614-0237-4"
+  - id: madansky1960
+    text: "Madansky, A. (1960). Inequalities for stochastic linear programming problems. Management Science 6(2), 197–204."
+    url: "https://doi.org/10.1287/mnsc.6.2.197"
+  - id: wo2025026594
+    text: "International patent application WO2025026594 (PCT), assignee Siemens AG, published 2025."
+    url: "https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2025026594"
+---
+
+import Cite from "@/components/notes/Cite.astro";
+import Margin from "@/components/notes/Margin.astro";
+import TryIt from "@/components/notes/TryIt.astro";
+import TwoStage from "@/components/notes/TwoStage.astro";
+
+Every optimization model starts with a simplification it cannot fully defend. Demand goes in as one number when it is really a spread of numbers, and the "optimal" plan then meets a future that never read the assumptions. Stochastic programming keeps the spread inside the model. Two quantities tell you whether that was worth the extra work: the **value of the stochastic solution** (VSS) and the **expected value of perfect information** (EVPI).
+
+This note builds the smallest problem where both are interesting: one decision now, one decision later, two possible futures. It is small enough to solve with a pencil, and the widget further down lets you drag the probabilities and watch both numbers move.
+
+<Margin>All numbers in this note are made up. They are chosen so the arithmetic stays readable.</Margin>
+
+## The problem
+
+A site has to reserve grid-connection capacity a year before it knows its peak load. Reserving costs $c$ = €60 per kW. Next year's peak $\xi$ will be either 400 kW or 1,000 kW, and the high one comes with probability $p$. Whatever the reservation does not cover has to be bought later, once the peak is known: a late upgrade, rented storage, a penalty. That costs $q$ = €150 per kW.
+
+So the first-stage decision is $x$, the capacity reserved now. The second-stage decision is the shortfall $y = \max(\xi - x, 0)$, covered after the uncertainty has resolved. The planner minimises today's cost plus the expected cost of tomorrow's repair:
+
+$$
+\min_{x \ge 0}\; c\,x \;+\; \mathbb{E}_{\xi}\!\left[\, q \max(\xi - x,\, 0) \,\right]
+$$
+
+The expected repair cost is piecewise linear in $x$ and bends at each scenario peak, so the minimum always sits at 0, 400 or 1,000 kW. Its slope says when one more kilowatt is worth reserving:
+
+$$
+\frac{\mathrm{d}}{\mathrm{d}x}\,\mathbb{E}[\text{cost}] \;=\; c - q\,P(\xi > x).
+$$
+
+Between 400 and 1,000 kW the chance of needing the extra kilowatt is $p$, so the slope there is $c - qp$. Reserving the high peak pays off once $p > c/q$, which is $0.4$ with these prices. Below that, reserve 400 kW and repair if the high peak comes. This is the newsvendor rule in another coat.
+
+<Margin>The switch sits at p = c / q. Raise the repair price and it moves left.</Margin>
+
+## Three ways to decide
+
+**Plan for the average.** Replace $\xi$ by its mean $\bar\xi = 400 + 600p$ and reserve exactly that. Then score this plan honestly, against both futures. The result is called EEV, the *expected result of using the expected-value solution*.
+
+**Plan with the scenarios.** Solve the problem above. Its optimal value is RP, the value of the *recourse problem*.
+
+**Wait and see.** If you could see the peak before reserving, you would reserve exactly that peak and never repair. Averaged over the futures this gives WS, the *wait-and-see* value.
+
+For a minimisation these three are always ordered, and the two gaps between them have names <Cite id="madansky1960">(Madansky 1960)</Cite>:
+
+$$
+\begin{gathered}
+\mathrm{WS} \;\le\; \mathrm{RP} \;\le\; \mathrm{EEV}, \\
+\mathrm{EVPI} = \mathrm{RP} - \mathrm{WS}, \\
+\mathrm{VSS} = \mathrm{EEV} - \mathrm{RP}.
+\end{gathered}
+$$
+
+EVPI is the most a perfect forecast could be worth to you. VSS is what you lose by planning for the average instead of for the scenarios. <Cite id="birge2011">Birge and Louveaux (2011)</Cite> derive both bounds and show when each one is zero.
+
+With $p = 0.3$ the arithmetic fits on a napkin. The stochastic plan reserves 400 kW and costs $60 \cdot 400 + 0.3 \cdot 150 \cdot 600$ = €51,000. The average peak is 580 kW; reserving that costs $60 \cdot 580 + 0.3 \cdot 150 \cdot 420$ = €53,700 once the high future is priced in, so VSS is €2,700. A perfect forecast would let you reserve 400 or 1,000 kW as needed, at an expected $60 \cdot 580$ = €34,800, so EVPI is €16,200.
+
+## Try it
+
+<TryIt
+  locale="en"
+  hint="Drag the probability past 0.40 and watch the reservation jump from 400 to 1,000 kW. Then raise the repair price: the jump moves to a lower probability."
+>
+  <TwoStage locale="en" />
+</TryIt>
+
+## What the curves say
+
+The EVPI curve is a tent. It rises from zero at $p = 0$, peaks exactly at $p = c/q$ and falls back to zero at $p = 1$. At either end there is nothing to forecast. In the middle, at the switch point, the two reservations cost the same in expectation, and knowing the future would let you avoid paying for the wrong one. With the default prices that is worth €21,600.
+
+The VSS curve has two humps and touches zero at $p = c/q$, which is where EVPI is largest. At the switch point the expected cost is flat between 400 and 1,000 kW, so any reservation in between, including the average of 640 kW, is optimal. Planning for the average costs nothing there. On either side of the switch, the average lands between the two peaks and buys capacity that is only sometimes useful. On the left it reserves more than the likely low peak needs; on the right it falls short of the peak that has become likely. The right hump is higher, reaching €8,100 at $p = 0.7$, because every missing kilowatt there is repaired at €150.
+
+So the two numbers answer different questions. EVPI asks how much a better forecast would help; VSS asks whether thinking in scenarios beats thinking in averages, given the forecast you have. A problem can have a large EVPI and a VSS of zero.
+
+<Margin>EV, the mean-value problem's own cost (€34,800 at p = 0.3), is not EEV. EV never meets the high peak, so it looks cheap.</Margin>
+
+One trap is worth naming. The mean-value problem has its own optimal cost, often written EV, which here is $c\,\bar\xi$. It is tempting to compare RP with EV, but EV is scored in a world where the peak always equals its average. That world never arrives. VSS has to be measured with EEV: take the mean-value plan and pay for it in every scenario.
+
+## Where this shows up
+
+The model is small on purpose. My master thesis at Siemens asked a larger version of the same question, where to site EV charging when the grid connection available at each site is uncertain, and wrote it as a stochastic mixed-integer program <Cite id="wo2025026594">(WO2025026594)</Cite>. Real versions have integer siting choices, many scenarios and coupled network limits, so nothing is solved on a napkin. VSS and EVPI are still computed the same way: solve the stochastic program; solve the mean-value problem and price its plan in every scenario; solve each scenario on its own and average.
+
+None of the probabilities in a real study are known well either. That is the case for drawing the whole curve instead of reporting a single VSS: whoever has to decide can see how far the answer moves when $p$ does.

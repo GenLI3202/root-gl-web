@@ -33,11 +33,13 @@ async function picture(url: string): Promise<ImageBitmap> {
   return createImageBitmap(await response.blob(), { colorSpaceConversion: "none" });
 }
 
-/** Every repeating sheet as one texture; `size` is a layer's side in pixels */
-export async function loadSheets(size: number, pace: Pace): Promise<Sheets> {
+/** Every repeating sheet as one texture; half as large for a `small` device */
+export async function loadSheets(small: boolean, pace: Pace): Promise<Sheets> {
+  /** A layer's side in pixels, as the pictures have it */
+  const size = small ? 256 : 512;
   const wanted = Object.entries(table.sheets).map(([name, sheet]) => ({
     ...sheet,
-    url: `${FOLDER}/${name}.webp`,
+    url: `${FOLDER}/${name}${small ? "-small" : ""}.webp`,
   }));
   const pictures = await Promise.all(wanted.map(({ url }) => picture(url)));
   const depth = Math.max(...wanted.map(({ id }) => id)) + 1;

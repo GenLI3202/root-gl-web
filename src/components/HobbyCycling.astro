@@ -37,6 +37,7 @@ interface CyclingCopy {
   mapHint: string;
   bigTitle: string;
   days: (n: number) => string;
+  earlier: string;
   nerdSummary: string;
   nerdIntro: string;
   yoyTitle: string;
@@ -57,14 +58,14 @@ const COPY: Record<Locale, CyclingCopy> = {
   en: {
     kicker: "Isar mornings, weekends south of Munich",
     findMe: "Where to find me",
-    stravaNote: "Every ride, logged.",
-    clubNote: "Group rides, routes, and the club site I help build.",
+    stravaNote: "My rides on Strava.",
+    clubNote: "Group rides and routes on the club's website.",
     clubName: "Across Cycling Club",
     empty: "The rides appear after the first Strava sync.",
     odometer: (since, km, percent, everests) =>
-      `Since ${since} the wheels have turned about <span class="marker">${km} km</span>, ${percent} % of the way around the planet, and climbed the height of Everest ${everests}×. One pedal stroke at a time.`,
-    noTargets: "No targets, no streaks. Just rides.",
-    mapTitle: "Where the wheels have been",
+      `Since ${since} I've ridden about <span class="marker">${km} km</span>. That is ${percent}% of the way around the Earth. The climbing adds up to about ${everests} times the height of Everest.`,
+    noTargets: "No targets, no streaks.",
+    mapTitle: "Where I've ridden",
     mapAll: "All years",
     mapFilter: "Show rides from",
     mapLabel: "Map of my rides",
@@ -75,13 +76,14 @@ const COPY: Record<Locale, CyclingCopy> = {
     mapHint: "On a phone, move the map with two fingers.",
     bigTitle: "Days worth remembering",
     days: (n) => (n === 1 ? "1 day" : `${n} days`),
-    nerdSummary: "For the number nerds",
-    nerdIntro: "Totals and year-by-year comparisons, for the curious. Nothing to chase. Synced from Strava once a day.",
+    earlier: "Earlier trips",
+    nerdSummary: "The totals, year by year",
+    nerdIntro: "These numbers come from Strava once a day.",
     yoyTitle: "Distance, year over year",
-    yoyCaption: "Running total from 1 January. Hover or use the arrow keys to compare any date.",
-    yoyHint: "Use the left and right arrow keys to compare dates",
+    yoyCaption: "Each line adds up the distance from 1 January. Move the pointer over the chart to compare the years, or use ← and → to go a week at a time.",
+    yoyHint: "Use the left and right arrow keys to go a week at a time",
     calendarTitle: "Riding days",
-    calendarCaption: "One square per day. A darker square is a longer day.",
+    calendarCaption: "One square per day. The stronger the colour, the farther I rode.",
     noRide: "no ride",
     keyTitle: "Length",
     mixTitle: "How long the rides are",
@@ -91,14 +93,14 @@ const COPY: Record<Locale, CyclingCopy> = {
   zh: {
     kicker: "伊萨尔河的清晨，慕尼黑以南的周末",
     findMe: "在哪找到我",
-    stravaNote: "每一次骑行的记录。",
-    clubNote: "团骑、路线，还有我参与建设的俱乐部网站。",
+    stravaNote: "我在 Strava 上的骑行记录。",
+    clubNote: "去俱乐部网站看团骑活动和路线。",
     clubName: "Across 骑行俱乐部",
     empty: "首次同步 Strava 之后，这里会出现骑行记录。",
     odometer: (since, km, percent, everests) =>
-      `自 ${since}以来，车轮大约转了 <span class="marker">${km} 公里</span>，绕地球 ${percent}%，累计爬升相当于 ${everests} 座珠峰。一脚一脚踩出来的。`,
-    noTargets: "没有目标，没有连续打卡，只有骑行。",
-    mapTitle: "车轮到过的地方",
+      `从 ${since}到现在，我骑了约 <span class="marker">${km} 公里</span>，相当于地球周长的 ${percent}%。爬升加起来，约有 ${everests} 座珠峰那么高。`,
+    noTargets: "不定目标，也不打卡。",
+    mapTitle: "我骑过的路线",
     mapAll: "全部年份",
     mapFilter: "按年份显示",
     mapLabel: "骑行路线地图",
@@ -109,13 +111,14 @@ const COPY: Record<Locale, CyclingCopy> = {
     mapHint: "手机上请用两根手指移动地图。",
     bigTitle: "值得记住的日子",
     days: (n) => `${n} 天`,
-    nerdSummary: "给爱看数字的人",
-    nerdIntro: "累计数字和逐年对比，给好奇的人看。没有什么要追的。数据每天从 Strava 自动同步。",
+    earlier: "更早的几次",
+    nerdSummary: "累计数字和历年对比",
+    nerdIntro: "这些数字每天从 Strava 自动同步。",
     yoyTitle: "累计里程，逐年对比",
-    yoyCaption: "自 1 月 1 日起的累计距离。悬停或用方向键对比任意日期。",
-    yoyHint: "用左右方向键对比日期",
+    yoyCaption: "每条线从当年 1 月 1 日开始累计里程。鼠标移上去可以比较各年，也可以用左右方向键一周一周地看。",
+    yoyHint: "用左右方向键前后移动一周",
     calendarTitle: "骑行日历",
-    calendarCaption: "每天一格，颜色越深，当天骑得越远。",
+    calendarCaption: "每天一格，颜色越浓，当天骑得越远。",
     noRide: "未骑行",
     keyTitle: "距离",
     mixTitle: "骑行距离分布",
@@ -123,16 +126,16 @@ const COPY: Record<Locale, CyclingCopy> = {
     columns: ["年份", "次数", "骑行天数", "距离 km", "爬升 m", "时长 h", "最长 km", "百公里以上", "均速 km/h"],
   },
   de: {
-    kicker: "Isar-Morgen, Wochenenden südlich von München",
+    kicker: "morgens an der Isar, am Wochenende südlich von München",
     findMe: "Wo du mich findest",
-    stravaNote: "Jede Ausfahrt, protokolliert.",
-    clubNote: "Gruppenausfahrten, Routen und die Club-Website, an der ich mitbaue.",
+    stravaNote: "Meine Ausfahrten auf Strava.",
+    clubNote: "Gruppenausfahrten und Routen auf der Clubwebsite.",
     clubName: "Across Cycling Club",
     empty: "Die Fahrten erscheinen nach dem ersten Strava-Sync.",
     odometer: (since, km, percent, everests) =>
-      `Seit ${since} haben sich die Räder rund <span class="marker">${km} km</span> gedreht, ${percent} % um die Erde, und die Höhe des Everest ${everests}-mal erklommen. Pedaltritt für Pedaltritt.`,
-    noTargets: "Keine Ziele, keine Serien. Nur Fahrten.",
-    mapTitle: "Wo die Räder waren",
+      `Seit ${since} bin ich rund <span class="marker">${km} km</span> gefahren. Das sind ${percent} % des Erdumfangs. Die Höhenmeter ergeben zusammen etwa ${everests}-mal den Mount Everest.`,
+    noTargets: "Keine Ziele, keine Serien.",
+    mapTitle: "Wo ich gefahren bin",
     mapAll: "Alle Jahre",
     mapFilter: "Fahrten anzeigen aus",
     mapLabel: "Karte meiner Fahrten",
@@ -143,13 +146,14 @@ const COPY: Record<Locale, CyclingCopy> = {
     mapHint: "Am Handy die Karte mit zwei Fingern bewegen.",
     bigTitle: "Tage, die bleiben",
     days: (n) => (n === 1 ? "1 Tag" : `${n} Tage`),
-    nerdSummary: "Für Zahlenmenschen",
-    nerdIntro: "Summen und Jahresvergleiche für Neugierige. Nichts, dem man hinterherjagen muss. Einmal täglich von Strava synchronisiert.",
+    earlier: "Frühere Touren",
+    nerdSummary: "Alle Zahlen, Jahr für Jahr",
+    nerdIntro: "Die Zahlen kommen einmal am Tag von Strava.",
     yoyTitle: "Distanz im Jahresvergleich",
-    yoyCaption: "Laufende Summe seit 1. Januar. Mit der Maus oder den Pfeiltasten jedes Datum vergleichen.",
-    yoyHint: "Mit den Pfeiltasten links und rechts Daten vergleichen",
+    yoyCaption: "Jede Linie zählt die Kilometer ab dem 1. Januar. Fahr mit der Maus über das Diagramm, um die Jahre zu vergleichen, oder geh mit ← und → Woche für Woche weiter.",
+    yoyHint: "Mit den Pfeiltasten links und rechts eine Woche vor oder zurück",
     calendarTitle: "Fahrtage",
-    calendarCaption: "Ein Feld pro Tag. Je dunkler, desto länger der Tag.",
+    calendarCaption: "Ein Feld pro Tag. Je kräftiger die Farbe, desto weiter bin ich gefahren.",
     noRide: "keine Fahrt",
     keyTitle: "Länge",
     mixTitle: "Wie lang die Ausfahrten sind",
@@ -231,7 +235,7 @@ const tableRows = data
   {data && (
     <section class="hobby-section">
       <h2 class="section-title">{copy.bigTitle}</h2>
-      <CyclingBigDays locale={locale} rides={data.rides} days={copy.days} />
+      <CyclingBigDays locale={locale} rides={data.rides} days={copy.days} earlier={copy.earlier} />
     </section>
   )}
 
@@ -369,7 +373,7 @@ const tableRows = data
   }
 
   .nerd > summary:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .nerd[open] > summary {

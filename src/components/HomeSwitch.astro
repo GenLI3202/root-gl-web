@@ -1,0 +1,145 @@
+---
+/**
+ * The way from one face of the home page to the other (`HomeViewChoice.astro`), in the same corner
+ * of the window in both, as on the climbing wall and the snow map (`src/route/Stand.astro`). The
+ * choice is kept in this browser under `home-view`.
+ */
+import type { Locale } from "@/i18n";
+import { WORLD_COPY } from "@/world/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { toFlat, toValley } = WORLD_COPY[locale];
+---
+
+<div class="home-views" data-home-views>
+  <button type="button" data-view-to="flat">{toFlat}</button>
+  <button type="button" data-view-to="valley">
+    <img src="/world/thumb.webp" alt="" width="72" height="44" loading="lazy" decoding="async" />
+    {toValley}
+  </button>
+</div>
+
+<script>
+  import { lowerCover, raiseCover } from "@/world/cover";
+
+  const root = document.documentElement;
+  const cover = (): HTMLElement | null => document.querySelector("[data-home] [data-world]");
+  const buttonTo = (view: "flat" | "valley"): HTMLButtonElement | null =>
+    document.querySelector(`[data-home-views] [data-view-to="${view}"]`);
+
+  /** The plain page; also when the valley cannot be shown here after all, which is nobody's choice */
+  const lie = (): void => {
+    root.classList.remove("in-valley");
+    lowerCover();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+  const stand = (): void => {
+    const page = cover();
+    if (!page) return;
+    root.classList.add("in-valley", "world-immersive");
+    // What the cover's own script does before the first paint when the page opens on the valley
+    for (const name of ["data-whole", "data-immersive"]) page.setAttribute(name, "");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    void raiseCover(page, { onNone: lie });
+  };
+
+  const choose = (view: "flat" | "valley"): void => {
+    const held = document.activeElement === buttonTo(view);
+    try {
+      localStorage.setItem("home-view", view);
+    } catch {
+      // Private mode: the choice lasts until the page is closed
+    }
+    // An address that names a place in the valley, or a face, has been answered
+    history.replaceState(history.state, "", location.pathname);
+    if (view === "flat") lie();
+    else stand();
+    // The button that was pressed goes: a keyboard goes on from the other one
+    if (held) buttonTo(view === "flat" ? "valley" : "flat")?.focus({ preventScroll: true });
+  };
+
+  document.addEventListener("click", (event) => {
+    const to = (event.target as Element | null)?.closest<HTMLElement>("[data-home-views] [data-view-to]")?.dataset.viewTo;
+    if (to === "flat" || to === "valley") choose(to);
+  });
+  document.addEventListener("astro:page-load", () => {
+    const page = cover();
+    if (page && root.classList.contains("in-valley")) void raiseCover(page, { onNone: lie });
+  });
+</script>
+
+<style is:global>
+  /* One face at a time. The plain one is what is there without a script */
+  html:not(.in-valley) [data-home] > .world,
+  html.in-valley :is(.chrome-variant, .home-flat) {
+    display: none;
+  }
+
+  .home-views {
+    display: none;
+  }
+
+  html.can-valley .home-views {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    z-index: 1100;
+    display: block;
+  }
+
+  html:not(.in-valley) .home-views [data-view-to="flat"],
+  html.in-valley .home-views [data-view-to="valley"] {
+    display: none;
+  }
+
+  .home-views button {
+    display: inline-flex;
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.2rem 1rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--fg);
+    cursor: pointer;
+    background: var(--bg);
+    border: 2px solid var(--fg);
+    border-radius: var(--radius-pill);
+  }
+
+  .home-views button:hover,
+  .home-views button:focus-visible {
+    color: var(--accent-text);
+    border-color: var(--accent);
+  }
+
+  .home-views button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .home-views img {
+    width: 3.6rem;
+    height: 2.2rem;
+    margin: 0.2rem 0 0.2rem -0.7rem;
+    object-fit: cover;
+    border-radius: var(--radius-pill);
+  }
+
+  /* The plain page ends above the button */
+  html.can-valley:not(.in-valley) .site-footer {
+    padding-bottom: 5rem;
+  }
+
+  /* On a phone whoever walks, rides or reads has the whole lower edge for that */
+  @media (max-width: 640px) {
+    [data-home]:has(> .world:is([data-walking], [data-reading])) .home-views {
+      display: none;
+    }
+  }
+</style>

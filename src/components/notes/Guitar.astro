@@ -1,0 +1,713 @@
+---
+/**
+ * A guitar you can play: six strings and five frets, open chords, strumming by dragging across
+ * the strings, swiping sideways over them, or pressing the strum button. Every note is
+ * synthesised in the browser with Karplus–Strong (lib/karplus.ts) and played through Web Audio;
+ * there are no audio files.
+ */
+import Fold from "@/components/Fold.astro";
+import type { Locale } from "@/i18n";
+import { CHORDS } from "./lib/karplus";
+
+interface Props {
+  locale: Locale;
+}
+
+interface UiCopy {
+  title: string;
+  hint: string;
+  strum: string;
+  sustain: string;
+  tone: string;
+  /** Opens the two lines on the keyboard and the sound */
+  more: string;
+  keys: string;
+  note: string;
+  string: string;
+  fret: string;
+  open: string;
+  chords: string;
+  strings: string;
+}
+
+const COPY: Record<Locale, UiCopy> = {
+  en: {
+    title: "Play it",
+    hint: "Pick a chord, then strum by dragging across the strings, swiping sideways over them or pressing Space. Tap a fret to change a note; tap an open string's nut twice to mute it.",
+    strum: "Strum",
+    sustain: "Sustain",
+    tone: "Tone",
+    more: "Play it from the keyboard",
+    keys: "Keys: 1–6 pluck strings 1–6. On the fretboard the arrow keys move between strings and frets, and Enter or Space plays the one you are on. On the chord buttons ← → change chord.",
+    note: "Synthesised in your browser with the Karplus–Strong algorithm: no audio files.",
+    string: "String {n} ({name})",
+    fret: "fret {f}",
+    open: "open",
+    chords: "Chords",
+    strings: "Strings",
+  },
+  zh: {
+    title: "弹一下",
+    hint: "选一个和弦，在琴弦上划过去扫弦，或者按空格。点品格换音；在琴枕处连点两下空弦可以闷掉这根弦。",
+    strum: "扫弦",
+    sustain: "延音",
+    tone: "音色",
+    more: "用键盘弹",
+    keys: "键盘：1–6 弹第 1–6 弦。在指板上用方向键在琴弦和品格之间移动，回车或空格弹当前这一格；在和弦按钮上用 ← → 换和弦。",
+    note: "声音由浏览器用 Karplus–Strong 算法现场合成，没有任何音频文件。",
+    string: "第 {n} 弦（{name}）",
+    fret: "{f} 品",
+    open: "空弦",
+    chords: "和弦",
+    strings: "琴弦",
+  },
+  de: {
+    title: "Spiel mal",
+    hint: "Wähle einen Akkord und schlag ihn an: quer über die Saiten ziehen, seitwärts darüberwischen oder die Leertaste drücken. Tippe auf einen Bund, um einen Ton zu ändern; zweimal auf den Sattel getippt, ist eine leere Saite stumm.",
+    strum: "Anschlagen",
+    sustain: "Nachklang",
+    tone: "Klang",
+    more: "Mit der Tastatur spielen",
+    keys: "Tasten: 1–6 zupfen Saite 1–6. Auf dem Griffbrett wechselst du mit den Pfeiltasten zwischen Saiten und Bünden, Enter oder Leertaste spielt die gewählte Stelle. Auf den Akkordknöpfen wechselst du mit ← → den Akkord.",
+    note: "Im Browser mit dem Karplus-Strong-Algorithmus synthetisiert: keine Audiodateien.",
+    string: "Saite {n} ({name})",
+    fret: "Bund {f}",
+    open: "leer",
+    chords: "Akkorde",
+    strings: "Saiten",
+  },
+};
+
+const { locale } = Astro.props;
+const copy = COPY[locale];
+const NAMES = ["E", "A", "D", "G", "B", "e"];
+const FRETS = [0, 1, 2, 3, 4, 5];
+/** Rows top to bottom: string 1 (high e, index 5) down to string 6 (low E, index 0) */
+const ROWS = [5, 4, 3, 2, 1, 0];
+const START = "G";
+const stringLabel = (i: number): string =>
+  copy.string.replace("{n}", String(6 - i)).replace("{name}", NAMES[i]);
+---
+
+<section class="gt" data-guitar data-start={START} aria-labelledby="gt-title">
+  <h2 id="gt-title" class="gt-title">{copy.title}</h2>
+  <p class="gt-hint">{copy.hint}</p>
+
+  <div class="gt-chords" role="group" aria-label={copy.chords}>
+    {
+      Object.keys(CHORDS).map((name) => (
+        <button type="button" class="gt-chord" data-chord={name} aria-pressed={name === START ? "true" : "false"}>
+          {name}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="gt-neck" data-neck role="group" aria-label={copy.strings}>
+    {
+      ROWS.map((i, r) => (
+        <div class="gt-row" data-string={i} style={`--gauge: ${1 + (5 - i) * 0.45}px`}>
+          <button
+            type="button"
+            class="gt-pluck"
+            data-pluck={i}
+            tabindex={r === 0 ? "0" : "-1"}
+            aria-label={stringLabel(i)}
+          >
+            {NAMES[i]}
+          </button>
+          {FRETS.map((f) => (
+            <button
+              type="button"
+              class:list={["gt-fret", { "gt-nut": f === 0 }]}
+              data-fret={f}
+              tabindex="-1"
+              aria-label={`${stringLabel(i)}, ${f === 0 ? copy.open : copy.fret.replace("{f}", String(f))}`}
+            />
+          ))}
+        </div>
+      ))
+    }
+    <div class="gt-inlays" aria-hidden="true">
+      {FRETS.map((f) => <span class:list={{ "gt-inlay": f === 3 || f === 5 }} />)}
+    </div>
+  </div>
+
+  <div class="gt-controls">
+    <button type="button" class="gt-strum" data-strum>{copy.strum}</button>
+    <label class="gt-slider">
+      <span>{copy.sustain}</span>
+      <input type="range" min="0" max="100" value="60" data-sustain />
+    </label>
+    <label class="gt-slider">
+      <span>{copy.tone}</span>
+      <input type="range" min="0" max="100" value="45" data-tone />
+    </label>
+  </div>
+  <Fold label={copy.more}>
+    <p class="gt-small">{copy.keys}</p>
+    <p class="gt-small">{copy.note}</p>
+  </Fold>
+</section>
+
+<script>
+  import { CHORDS, STANDARD_TUNING, fretFrequency, pluck } from "./lib/karplus";
+
+  type Frets = number[];
+
+  function initGuitar(root: HTMLElement): () => void {
+    const chordNames = Object.keys(CHORDS);
+    let chord = root.dataset.start ?? chordNames[0];
+    let frets: Frets = [...CHORDS[chord]];
+    let ctx: AudioContext | null = null;
+    let bus: AudioNode | null = null;
+    const cache = new Map<string, AudioBuffer>();
+    const voices: (AudioBufferSourceNode | null)[] = Array(6).fill(null);
+    const sustainInput = root.querySelector<HTMLInputElement>("[data-sustain]")!;
+    const toneInput = root.querySelector<HTMLInputElement>("[data-tone]")!;
+    const neck = root.querySelector<HTMLElement>("[data-neck]")!;
+    const rows = new Map<number, HTMLElement>();
+    root.querySelectorAll<HTMLElement>("[data-string]").forEach((row) => rows.set(Number(row.dataset.string), row));
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const audio = (): { ctx: AudioContext; bus: AudioNode } => {
+      if (!ctx || !bus) {
+        ctx = new AudioContext();
+        const body = ctx.createBiquadFilter();
+        body.type = "peaking";
+        body.frequency.value = 110;
+        body.Q.value = 1.2;
+        body.gain.value = 4;
+        const air = ctx.createBiquadFilter();
+        air.type = "lowpass";
+        air.frequency.value = 6000;
+        const master = ctx.createGain();
+        master.gain.value = 0.55;
+        body.connect(air).connect(master).connect(ctx.destination);
+        bus = body;
+      }
+      if (ctx.state === "suspended") void ctx.resume();
+      return { ctx, bus };
+    };
+
+    const bufferFor = (ac: AudioContext, string: number, fret: number): AudioBuffer => {
+      const sustain = 0.99 + (Number(sustainInput.value) / 100) * 0.0085;
+      const brightness = Number(toneInput.value) / 100;
+      const key = `${string}:${fret}:${sustain.toFixed(4)}:${brightness}`;
+      const hit = cache.get(key);
+      if (hit) return hit;
+      const data = pluck(fretFrequency(STANDARD_TUNING[string], fret), {
+        sampleRate: ac.sampleRate,
+        duration: 3,
+        sustain,
+        brightness,
+        seed: 1 + string * 13 + fret * 7,
+      });
+      const buffer = ac.createBuffer(1, data.length, ac.sampleRate);
+      buffer.copyToChannel(data, 0);
+      if (cache.size > 120) cache.clear();
+      cache.set(key, buffer);
+      return buffer;
+    };
+
+    const ring = (string: number): void => {
+      const row = rows.get(string);
+      if (!row || reduceMotion) return;
+      row.classList.remove("is-ringing");
+      void row.offsetWidth;
+      row.classList.add("is-ringing");
+    };
+
+    const play = (string: number, when = 0): void => {
+      const fret = frets[string];
+      if (fret < 0) return;
+      const { ctx: ac, bus: out } = audio();
+      const at = ac.currentTime + when;
+      const previous = voices[string];
+      if (previous) previous.stop(at + 0.01);
+      const source = ac.createBufferSource();
+      source.buffer = bufferFor(ac, string, fret);
+      source.connect(out);
+      source.start(at);
+      voices[string] = source;
+      window.setTimeout(() => ring(string), when * 1000);
+    };
+
+    const strum = (down = true): void => {
+      const order = down ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0];
+      let k = 0;
+      for (const s of order) {
+        if (frets[s] < 0) continue;
+        play(s, k * 0.018);
+        k++;
+      }
+    };
+
+    const render = (): void => {
+      root.querySelectorAll<HTMLButtonElement>("[data-chord]").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b.dataset.chord === chord));
+      });
+      rows.forEach((row, s) => {
+        row.classList.toggle("is-muted", frets[s] < 0);
+        row.querySelectorAll<HTMLButtonElement>("[data-fret]").forEach((cell) => {
+          const on = Number(cell.dataset.fret) === frets[s];
+          cell.classList.toggle("is-on", on);
+          cell.setAttribute("aria-pressed", String(on));
+        });
+      });
+    };
+
+    const setChord = (name: string): void => {
+      chord = name;
+      frets = [...CHORDS[name]];
+      render();
+    };
+
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target as HTMLElement;
+      const chordBtn = target.closest<HTMLElement>("[data-chord]");
+      if (chordBtn?.dataset.chord) {
+        setChord(chordBtn.dataset.chord);
+        strum();
+        return;
+      }
+      if (target.closest("[data-strum]")) {
+        strum();
+        return;
+      }
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      const row = target.closest<HTMLElement>("[data-string]");
+      if (!row) return;
+      const s = Number(row.dataset.string);
+      const cell = target.closest<HTMLElement>("[data-fret]");
+      if (cell) {
+        const f = Number(cell.dataset.fret);
+        frets = frets.map((v, i) => (i !== s ? v : f === 0 && v === 0 ? -1 : f));
+        chord = "";
+        render();
+      }
+      play(s);
+    };
+
+    /*
+     * Strumming. A press that moves across strings plucks each string it crosses. A sideways
+     * swipe of SWEEP_PX before any string is crossed strums the whole chord, rightward down and
+     * leftward up. The neck allows vertical panning, so on a touch screen a vertical swipe
+     * scrolls the page (the browser cancels the pointer) and a sideways or diagonal one strums.
+     */
+    const SWEEP_PX = 24;
+    let pressed = false;
+    let dragged = false;
+    let swept = false;
+    let lastRow = -1;
+    let startRow = -1;
+    let startX = 0;
+    let startY = 0;
+    const rowAt = (x: number, y: number): number => {
+      const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-string]");
+      return el && neck.contains(el) ? Number(el.dataset.string) : -1;
+    };
+    const onDown = (e: PointerEvent): void => {
+      pressed = true;
+      dragged = false;
+      swept = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      startRow = lastRow = rowAt(e.clientX, e.clientY);
+    };
+    const onMove = (e: PointerEvent): void => {
+      if (!pressed || swept) return;
+      const r = rowAt(e.clientX, e.clientY);
+      if (r >= 0 && r !== lastRow) {
+        if (!dragged && startRow >= 0) play(startRow);
+        dragged = true;
+        play(r);
+        lastRow = r;
+        return;
+      }
+      const dx = e.clientX - startX;
+      if (!dragged && Math.abs(dx) >= SWEEP_PX && Math.abs(dx) > Math.abs(e.clientY - startY)) {
+        dragged = true;
+        swept = true;
+        strum(dx > 0);
+      }
+    };
+    const onUp = (): void => {
+      pressed = false;
+    };
+
+    const stepChord = (forward: boolean): string => {
+      const i = Math.max(0, chordNames.indexOf(chord));
+      const next = (i + (forward ? 1 : chordNames.length - 1)) % chordNames.length;
+      setChord(chordNames[next]);
+      strum();
+      return chordNames[next];
+    };
+
+    /*
+     * The fretboard is one tab stop (roving tabindex): rows are strings top to bottom, columns
+     * are the string's name, then frets 0–5. Arrows, Home and End move the stop; Enter and Space
+     * stay with the focused button, which plays it.
+     */
+    const stringRows = [...neck.querySelectorAll<HTMLElement>("[data-string]")];
+    const grid: HTMLButtonElement[][] = stringRows.map((row) => [
+      ...row.querySelectorAll<HTMLButtonElement>("button"),
+    ]);
+    let stop: HTMLButtonElement = grid[0][0];
+    const moveStop = (next: HTMLButtonElement, focus: boolean): void => {
+      if (next !== stop) {
+        stop.tabIndex = -1;
+        next.tabIndex = 0;
+        stop = next;
+      }
+      if (focus) next.focus();
+    };
+    const onNeckFocus = (e: FocusEvent): void => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+      if (button && neck.contains(button)) moveStop(button, false);
+    };
+    const NECK_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+    const onNeckKey = (e: KeyboardEvent): boolean => {
+      if (!NECK_KEYS.includes(e.key)) return false;
+      const r = grid.findIndex((row) => row.includes(stop));
+      const c = grid[r].indexOf(stop);
+      const last = grid[r].length - 1;
+      const [nr, nc] =
+        e.key === "ArrowUp" ? [Math.max(0, r - 1), c]
+        : e.key === "ArrowDown" ? [Math.min(grid.length - 1, r + 1), c]
+        : e.key === "ArrowLeft" ? [r, Math.max(0, c - 1)]
+        : e.key === "ArrowRight" ? [r, Math.min(last, c + 1)]
+        : e.key === "Home" ? [r, 0]
+        : [r, last];
+      moveStop(grid[nr][nc], true);
+      return true;
+    };
+
+    /*
+     * Shortcuts: 1–6 pluck from anywhere in the widget; on a chord button ← → change chord
+     * and move focus with it. Buttons keep Space and Enter, sliders keep their keys, and
+     * modified keys pass through.
+     */
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target as HTMLElement;
+      if (target.closest("input, select, textarea, [contenteditable]")) return;
+      if (e.key >= "1" && e.key <= "6" && !e.shiftKey) {
+        play(6 - Number(e.key));
+        e.preventDefault();
+        return;
+      }
+      if (neck.contains(target) && onNeckKey(e)) {
+        e.preventDefault();
+        return;
+      }
+      if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && target.matches("[data-chord]")) {
+        const name = stepChord(e.key === "ArrowRight");
+        root.querySelector<HTMLElement>(`[data-chord="${name}"]`)?.focus();
+        e.preventDefault();
+      }
+    };
+
+    const onSettings = (): void => cache.clear();
+
+    root.addEventListener("click", onClick);
+    root.addEventListener("keydown", onKey);
+    neck.addEventListener("focusin", onNeckFocus);
+    neck.addEventListener("pointerdown", onDown);
+    neck.addEventListener("pointermove", onMove);
+    neck.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointerup", onUp);
+    sustainInput.addEventListener("change", onSettings);
+    toneInput.addEventListener("change", onSettings);
+    render();
+
+    return () => {
+      window.removeEventListener("pointerup", onUp);
+      if (ctx) void ctx.close();
+    };
+  }
+
+  let cleanups: (() => void)[] = [];
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>("[data-guitar]").forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = "1";
+      cleanups.push(initGuitar(root));
+    });
+  });
+  document.addEventListener("astro:before-swap", () => {
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
+  });
+</script>
+
+<style>
+  .gt {
+    max-width: 44rem;
+    margin: 3rem auto 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+
+  .gt-title {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-hand);
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: var(--fg);
+  }
+
+  .gt-hint {
+    margin: 0 0 1rem;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+
+  .gt-chords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .gt-chord,
+  .gt-strum {
+    min-width: 2.6rem;
+    padding: 0.35rem 0.7rem;
+    border: 1.5px solid var(--border-dark);
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    cursor: pointer;
+    transition:
+      background var(--transition),
+      color var(--transition),
+      border-color var(--transition);
+  }
+
+  .gt-chord:hover,
+  .gt-strum:hover,
+  .gt-chord:focus-visible,
+  .gt-strum:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .gt-chord[aria-pressed="true"],
+  .gt-strum {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+
+  .gt-strum:hover,
+  .gt-strum:focus-visible {
+    background: transparent;
+  }
+
+  .gt-neck {
+    position: relative;
+    padding: 0.4rem 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--pencil-sienna) 14%, var(--bg));
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .gt-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.4rem 1.6rem repeat(5, 1fr);
+    height: 2.3rem;
+  }
+
+  .gt-row::before {
+    content: "";
+    position: absolute;
+    left: 2.4rem;
+    right: 0;
+    top: 50%;
+    height: var(--gauge);
+    margin-top: calc(var(--gauge) / -2);
+    background: var(--fg);
+    opacity: 0.75;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+  }
+
+  .gt-row.is-muted::before {
+    opacity: 0.25;
+  }
+
+  .gt-row.is-ringing::before {
+    animation: gt-ring 0.7s ease-out;
+  }
+
+  .gt-pluck {
+    border: 0;
+    background: transparent;
+    font-family: var(--font-pixel);
+    font-size: 0.8rem;
+    /* the wood behind the letters is darker than the page's paper */
+    color: color-mix(in srgb, var(--fg-muted) 70%, var(--fg));
+    cursor: pointer;
+  }
+
+  .gt-pluck:hover,
+  .gt-pluck:focus-visible {
+    color: var(--accent-text);
+  }
+
+  .gt-fret {
+    position: relative;
+    border: 0;
+    border-right: 2px solid color-mix(in srgb, var(--fg) 30%, transparent);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .gt-fret.gt-nut {
+    border-right: 5px solid var(--fg);
+  }
+
+  .gt-fret:hover,
+  .gt-fret:focus-visible {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .gt-fret:focus-visible,
+  .gt-pluck:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .gt-fret.is-on:not(.gt-nut)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: -0.525rem 0 0 -0.525rem;
+    border-radius: 50%;
+    background: var(--accent);
+    z-index: 1;
+  }
+
+  .gt-nut.is-on::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin: -0.35rem 0 0 -0.35rem;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--bg);
+    z-index: 1;
+  }
+
+  .gt-row.is-muted .gt-nut::after {
+    content: "×";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1rem;
+    color: var(--fg-muted);
+  }
+
+  .gt-inlays {
+    position: absolute;
+    inset: 0 0 0 4rem;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .gt-inlays span:first-child {
+    display: none;
+  }
+
+  .gt-inlay::before {
+    content: "";
+    display: block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--fg) 18%, transparent);
+  }
+
+  .gt-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+  }
+
+  .gt-slider {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+  }
+
+  .gt-slider input {
+    width: 8rem;
+    min-height: 24px;
+    accent-color: var(--accent);
+  }
+
+  .gt-small {
+    margin: 0.6rem 0 0;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  @keyframes gt-ring {
+    0% {
+      transform: scaleY(3);
+    }
+    20% {
+      transform: scaleY(1.8) translateY(0.5px);
+    }
+    40% {
+      transform: scaleY(2.2) translateY(-0.5px);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .gt {
+      padding: 1rem;
+    }
+
+    /* The open-string column stays wide enough for a finger */
+    .gt-row {
+      grid-template-columns: 2rem 1.5rem repeat(5, 1fr);
+    }
+
+    .gt-row::before {
+      left: 2rem;
+    }
+
+    .gt-inlays {
+      left: 3.5rem;
+    }
+  }
+</style>

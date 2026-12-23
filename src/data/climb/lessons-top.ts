@@ -173,7 +173,7 @@ export const TOP_LESSONS: ClimbLesson[] = [
       t("先学会落地，再学跳。落区留宽。", "Learn to land before you learn to jump. Keep a wide landing zone.", "Lern erst landen, dann springen. Halte den Fallraum breit frei."),
       t("脚滑、抓空和 dyno，合起来占坠落伤起因的 72%。{study}", "Slipping feet, missed holds and dynos together cause 72% of fall injuries. {study}", "Abrutschende Füße, verfehlte Griffe und Dynos verursachen zusammen 72 % der Sturzverletzungen. {study}"),
     ],
-    src: ["fuss-niegl-2010", "phillips-2015", "hugues-2025", "beurienne-2025"],
+    src: ["fuss-niegl-2010", "phillips-2015", "hugues-2025", "beurienne-2025", "dav-lexikon"],
   },
   {
     id: "top-mantle",
@@ -317,7 +317,7 @@ export const TOP_LESSONS: ClimbLesson[] = [
       ),
     ],
     strength: ["ROCK_PUSH"],
-    src: ["dav-schein", "naturfreunde-technik", "outdoor-vokabular"],
+    src: ["dav-schein", "naturfreunde-technik", "outdoor-vokabular", "climbing-topout"],
   },
   {
     id: "top-recovery",

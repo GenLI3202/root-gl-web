@@ -39,6 +39,14 @@ export const CLIMB_REFS: Record<string, ClimbRef> = {
     text: "Schweizer Alpen-Club (SAC). Merkblatt Technik und Taktik im Klettern. 2010.",
     url: "https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Sicher_unterwegs/Sicher_unterwegs_Klettern/SAC-Merkblatt-Taktik-Technik-im-Klettern-2010.pdf",
   },
+  "climbing-flag": {
+    text: "Ellison J. Climbing Techniques: How to Flag. Climbing. 2024.",
+    url: "https://www.climbing.com/skills/climbing-techniques-how-to-flag",
+  },
+  "crux-flag": {
+    text: "Conquer Your Crux. How to Flag: Climbing Techniques & Moves. 2020.",
+    url: "https://www.conqueryourcrux.com/how-to-flag/",
+  },
   "chalkandcrag-de": {
     text: "Hess P. Boulder-Begriffe: 88 Kletterbegriffe und Slang erklärt. Chalk & Crag. 2026.",
     url: "https://chalkandcrag.com/de/training/bouldering-terms/",
@@ -238,5 +246,21 @@ export const CLIMB_REFS: Record<string, ClimbRef> = {
   "schoffl-2025": {
     text: "Schöffl VR, Schöffl I, Jones G, Klinder A, et al. Prospective analysis of injury demographics, distribution, severity and risk factors in adolescent climbers. BMJ Open Sport Exerc Med. 2025;11(1):e002212.",
     url: doi("10.1136/bmjsem-2024-002212"),
+  },
+  "climbing-topout": {
+    text: "Flanagan D. Learn How to Topout Boulder Problems. Climbing. 2022.",
+    url: "https://www.climbing.com/skills/learn-this-master-topouts",
+  },
+  "climbing-feet": {
+    text: "Gresham N. Quit Floundering: Turn Your Feet Into Precision Instruments With These 10 Tips. Climbing. 2022.",
+    url: "https://www.climbing.com/skills/quit-floundering-turn-your-feet-into-precision-instruments-with-these-10-tips",
+  },
+  "philly-lock": {
+    text: "Rowland D. Locking Off: Misconceptions by Most Climbers. Philadelphia Rock Gyms. 2023.",
+    url: "https://philarockgym.com/what-most-climbers-get-wrong-about-the-locking-off-technique/",
+  },
+  "dav-lexikon": {
+    text: "Deutscher Alpenverein. Kletterlexikon. 2020.",
+    url: "https://www.alpenverein.de/artikel/kletterlexikon_9a9773e0-caf1-4a5e-be25-8e11cc6e980c",
   },
 };

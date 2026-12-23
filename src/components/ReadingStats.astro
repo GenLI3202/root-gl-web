@@ -1,4 +1,5 @@
 ---
+import Fold from "@/components/Fold.astro";
 import type { Locale } from "@/i18n";
 import { READING_STATS } from "@/data/library";
 import { seeded, sketchCurve, sketchRect, sketchSegment, type Point } from "@/utils/sketch";
@@ -15,6 +16,7 @@ interface Props {
 
 interface StatsCopy {
   heading: string;
+  charts: string;
   synced: string;
   hours: string;
   days: string;
@@ -41,6 +43,7 @@ const { locale } = Astro.props;
 const COPY: Record<Locale, StatsCopy> = {
   en: {
     heading: "Reading, by the numbers",
+    charts: "Year by year, hour by hour",
     synced: "synced daily from WeChat Reading",
     hours: "hours read",
     days: "reading days",
@@ -58,6 +61,7 @@ const COPY: Record<Locale, StatsCopy> = {
   },
   zh: {
     heading: "阅读数据",
+    charts: "看每年读多少、几点读",
     synced: "每天从微信读书同步",
     hours: "累计小时",
     days: "阅读天数",
@@ -75,6 +79,7 @@ const COPY: Record<Locale, StatsCopy> = {
   },
   de: {
     heading: "Lesen in Zahlen",
+    charts: "Jahr für Jahr, Stunde für Stunde",
     synced: "täglich aus WeChat Reading synchronisiert",
     hours: "Stunden gelesen",
     days: "Lesetage",
@@ -207,6 +212,7 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
     ))}
   </ul>
 
+  <Fold label={copy.charts}>
   <div class="charts">
     {years.length > 0 && (
       <figure class="chart" data-chart>
@@ -333,6 +339,7 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
       </figure>
     )}
   </div>
+  </Fold>
 </section>
 
 <script>
@@ -418,7 +425,7 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
 
   .stats-synced a:hover,
   .stats-synced a:focus-visible {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── Headline numbers ── */

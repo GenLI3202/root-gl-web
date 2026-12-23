@@ -1,0 +1,921 @@
+---
+import type { ClimbTold } from "@/data/climb/types";
+import type { SnowTold } from "@/data/snow/types";
+import type { TrainingText } from "@/data/training-sessions";
+import LessonBlock from "./LessonBlock.astro";
+import LessonDoor from "./LessonDoor.astro";
+import LessonTabs from "./LessonTabs.astro";
+
+/**
+ * A lesson of either course in three acts, one at a time beside the same picture: why one needs the
+ * move (the picture shows it missing), how it goes, and one thing to go and try. The picture tells
+ * it by itself, with captions along its foot; what they say is not said again under it. Everything else waits behind doors that say what is inside; where the move helps and which
+ * lesson it builds on opens under the line that names it. acts.ts turns the pages; without
+ * a script the acts stand one under the other and the doors open by themselves.
+ *
+ * A lesson without an animation has nothing to play and no acts: the question, its answer in one
+ * sentence, and the doors.
+ *
+ * Slots: `player` the course's player, `marks` what the signs in the picture mean, `try` and
+ * `practice` what a course adds to the last act and to the door on practising, `sources`.
+ */
+interface Props {
+  course: "climb" | "snow";
+  lesson: ClimbTold | SnowTold;
+  /** the course's text component; `any` because Astro has no public type for a component that takes given props */
+  Words: any;
+  /** what the lesson is good for, in words */
+  kind: TrainingText;
+  /** where the lesson stands: the level's name and the place in the course */
+  level: TrainingText;
+  place: [number, number];
+  /** the lessons of its section, itself among them, as LessonTabs.astro takes them */
+  section: { id: string; n: number; href: string; name: TrainingText }[];
+  /** the lesson it builds on */
+  after?: { href: string; name: TrainingText };
+  prev?: { href: string; name: TrainingText };
+  next?: { href: string; name: TrainingText };
+  /** a sentence for every lesson of the course, at the end of the door on safety */
+  coach: TrainingText;
+  sources: { name: TrainingText; count: number };
+  ids: readonly string[];
+}
+
+const { course, lesson, Words, kind, level, place, section, after, prev, next, coach, sources, ids } = Astro.props;
+const { why } = lesson;
+const parts = lesson.parts ?? [];
+const played = parts.length > 0;
+if (played && !why.open) throw new Error(`${lesson.id}: the picture needs something to open on`);
+const blocks = "blocks" in lesson ? (lesson.blocks ?? []) : [];
+const first = "first" in lesson ? lesson.first : undefined;
+const wrongs = parts.flatMap((p) => p.mistakes.map((m) => ({ ...m, scene: p.scene })));
+const drill = lesson.drill ?? [];
+const ask = "ask" in lesson ? lesson.ask : undefined;
+
+const t = (zh: string, en: string, de: string): TrainingText => ({ zh, en, de });
+const ACTS = [
+  ["why", t("为什么", "Why", "Warum")],
+  ["how", t("怎么做", "How", "Wie")],
+  ["try", t("去试", "Try it", "Üben")],
+] as const;
+const words = {
+  where: why.kind === "safe" || why.kind === "around" ? t("什么时候用", "When you need it", "Wann du es brauchst") : course === "climb" ? t("哪种线", "Which climbs", "Welche Boulder") : t("哪种坡", "Which slopes", "Welche Hänge"),
+  after: t("之前学过", "What you already know", "Das kennst du schon"),
+  points: t("要点", "Key points", "Worauf es ankommt"),
+  wrong: t("容易错在哪", "Common mistakes", "Häufige Fehler"),
+  fix: t("改法", "Fix", "So geht’s"),
+  see: t("看错的样子", "Watch the mistake", "Fehler ansehen"),
+  go: t("看怎么做", "Show me how", "So geht’s"),
+  right: t("回到步骤", "Back to the steps", "Zurück zu den Schritten"),
+  practice: t("怎么练", "How to practise", "So übst du"),
+  pass: t("做到这些，就去下一课", "Ready for the next lesson when", "Bereit für die nächste Lektion, wenn"),
+  one: t("先练这个", "Start with this", "Damit anfangen"),
+  sure: t("算会了", "You have it when", "Es sitzt, wenn"),
+  done: t("我做到了", "I can do this", "Das kann ich"),
+  undo: t("✓ 已经做到，点一下取消", "✓ Done. Tap to undo", "✓ Geschafft. Tippen zum Zurücknehmen"),
+  steps: t("一步一步", "Step by step", "Schritt für Schritt"),
+  tap: t("点画面暂停或继续，点进度条选步骤", "Tap the picture to pause or go on, the line to pick a step", "Bild antippen: Pause oder weiter. Linie antippen: Schritt wählen"),
+  still: t("点画面，看下一步", "Tap the picture for the next step", "Bild antippen für den nächsten Schritt"),
+  off: t("去试", "Now try it", "Jetzt üben"),
+  tools: t("放慢、换角度", "Slow down, turn it", "Verlangsamen, drehen"),
+};
+---
+
+<main class:list={["acts", course, { plain: !played, sliding: parts.some((p) => "dial" in p && p.dial) }]} data-acts={course} data-id={lesson.id} data-ids={ids.join(" ")} data-open={why.open && JSON.stringify({ ...why.open, say: "why" })} data-works={JSON.stringify({ ...(why.works ?? { beat: null }), say: "sure" })}>
+  {/* the bar shows the title; the heading is there for those who go by headings */}
+  <h1><Words text={lesson.title} /></h1>
+  <LessonTabs Words={Words} section={level} lessons={section} now={lesson.id} />
+
+  {played && (
+    <Fragment>
+      <div class="picture">
+        <slot name="player" />
+        <div data-marks><slot name="marks" /></div>
+        <button type="button" class="tools" data-tools-open aria-expanded="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H13M19 7H20M4 17H5M11 17H20" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
+          <span><Words text={words.tools} /></span>
+        </button>
+      </div>
+
+      <nav class="tabs" data-tabs>
+        {ACTS.map(([id, name]) => <a href={`#${id}`} data-to={id}><Words text={name} /></a>)}
+      </nav>
+    </Fragment>
+  )}
+
+  <div class="panel" data-panel>
+    <section id="why" data-act={played ? "" : undefined} tabindex="-1" aria-labelledby="why-h">
+      <div class="act">
+        <h2 id="why-h"><Words text={ACTS[0][1]} /></h2>
+        <p class="stuck"><Words text={why.stuck} /></p>
+        {!played && <p class="answer"><Words text={lesson.lead} /></p>}
+        <details class="when" id="when" data-door>
+          <summary><span><b><Words text={kind} /></b> <span aria-hidden="true">·</span> <Words text={why.helps} /></span></summary>
+          <dl>
+            <dt><Words text={words.where} /></dt>
+            <dd><Words text={why.when} /></dd>
+            {why.after && after && (
+              <Fragment>
+                <dt><Words text={words.after} /></dt>
+                <dd>
+                  <Words text={why.after.text} /> <a href={after.href}><Words text={after.name} /> <span aria-hidden="true">→</span></a>
+                </dd>
+              </Fragment>
+            )}
+          </dl>
+        </details>
+        {played && <a class="big" href="#how" data-to="how"><Words text={words.go} /> <span aria-hidden="true">→</span></a>}
+      </div>
+    </section>
+
+    {played && <section id="how" data-act tabindex="-1" aria-labelledby="how-h">
+      <div class="act">
+        <h2 id="how-h"><Words text={ACTS[1][1]} /></h2>
+        <p class="tap"><span class="moving"><Words text={words.tap} /></span><span class="calm"><Words text={words.still} /></span></p>
+        <a class="big" href="#try" data-to="try"><Words text={words.off} /> <span aria-hidden="true">→</span></a>
+      </div>
+    </section>}
+
+    <section id="try" data-act={played ? "" : undefined} tabindex="-1" aria-labelledby="try-h">
+      <div class="act">
+        <h2 id="try-h"><Words text={ACTS[2][1]} /></h2>
+        {drill.length > 0 && <p class="one"><b><Words text={words.one} /></b> <Words text={drill[why.start ?? 0]} /></p>}
+        <p class:list={["one", { sure: played }]}><b><Words text={words.sure} /></b> <Words text={why.sure} /></p>
+        <slot name="try" />
+        <div class="ends">
+          <button type="button" class="big" data-done aria-pressed="false">
+            <span data-off><Words text={words.done} /></span>
+            <span data-on><Words text={words.undo} /></span>
+          </button>
+          {next && <a class="next" href={next.href}><Words text={next.name} /> <span aria-hidden="true">→</span></a>}
+        </div>
+      </div>
+    </section>
+
+    {/* on a phone, the way back from a mistake one is watching; the picture says what is wrong and the cure */}
+    <section class="watch" data-watch hidden>
+      <button type="button" class="big" data-right><span aria-hidden="true">✓</span> <Words text={words.right} /></button>
+    </section>
+  </div>
+
+  <div class="doors">
+    <LessonDoor id="safety" Words={Words} name={why.care} count={lesson.safety.length} care>
+      <ul>
+        {lesson.safety.map((s) => <li><Words text={s} /></li>)}
+      </ul>
+      <p class="coach"><Words text={coach} /></p>
+    </LessonDoor>
+    {first && <LessonDoor id="first" Words={Words} name={first.title}><LessonBlock block={first} Words={Words} /></LessonDoor>}
+    {(played || lesson.points.length > 0) && <LessonDoor id="points" Words={Words} name={words.points} count={lesson.points.length || undefined}>
+      <p class="short">{ask && <strong><Words text={ask} /></strong>} <Words text={lesson.lead} /></p>
+      <ul>{lesson.points.map((p) => <li><Words text={p} /></li>)}</ul>
+      {parts.map((p) => (
+        <Fragment>
+          <h3>{p.name ? <Words text={p.name} /> : <Words text={words.steps} />}</h3>
+          <ol data-steps>{p.steps.map((s) => <li><b><Words text={s.name} /></b> <Words text={s.text} /></li>)}</ol>
+        </Fragment>
+      ))}
+    </LessonDoor>}
+    {blocks.map((b, n) => <LessonDoor id={`more-${n + 1}`} Words={Words} name={b.title}><LessonBlock block={b} Words={Words} /></LessonDoor>)}
+    {wrongs.length > 0 && (
+      <LessonDoor id="mistakes" Words={Words} name={words.wrong} count={wrongs.length}>
+        <div class="wrongs">
+          {wrongs.map((m) => (
+            <article>
+              <h3><Words text={m.name} /></h3>
+              <p><Words text={m.look} /></p>
+              <p class="fix"><b><Words text={words.fix} /></b> <Words text={m.fix} /></p>
+              {m.id && (
+                <button type="button" class="see" data-see={m.id} data-scene-of={m.scene} aria-pressed="false" hidden>
+                  <Words text={words.see} />
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      </LessonDoor>
+    )}
+    <LessonDoor id="practice" Words={Words} name={drill.length ? words.practice : words.pass} count={drill.length + lesson.pass.length}>
+      {drill.length > 0 && <ol>{drill.map((d) => <li><Words text={d} /></li>)}</ol>}
+      {drill.length > 0 && <h3><Words text={words.pass} /></h3>}
+      <ul class="open">{lesson.pass.map((p) => <li><Words text={p} /></li>)}</ul>
+      <slot name="practice" />
+    </LessonDoor>
+    <LessonDoor id="sources" Words={Words} name={sources.name} count={sources.count}>
+      <slot name="sources" />
+    </LessonDoor>
+  </div>
+
+  <nav class="around" aria-label="Lessons">
+    {prev ? <a href={prev.href}><span aria-hidden="true">←</span> <Words text={prev.name} /></a> : <span />}
+    <span class="place"><Words text={level} /> {place.join("/")}</span>
+    {next ? <a class="onward" href={next.href}><Words text={next.name} /> <span aria-hidden="true">→</span></a> : <span />}
+  </nav>
+
+  {/* before anything is drawn: the act the address asks for, the others away but still found by a search in the page */}
+  <script is:inline>
+    (() => {
+      const main = document.currentScript.closest("[data-acts]");
+      const player = main.querySelector(`[data-${main.dataset.acts}]`);
+      main.classList.add("live");
+      if (!player) return;
+      const at = ["how", "try"].find((id) => location.hash === `#${id}`) || "why";
+      const away = (el, off) => (off ? el.setAttribute("hidden", "until-found") : el.removeAttribute("hidden"));
+      main.dataset.at = at;
+      main.querySelectorAll("[data-act]").forEach((el) => away(el, el.id !== at));
+      away(main.querySelector("[data-marks]"), true);
+      main.querySelectorAll("[data-see], [data-tools-open]").forEach((el) => (el.hidden = false));
+      main.querySelector(`[data-tabs] [data-to="${at}"]`).setAttribute("aria-current", "step");
+      player.dataset.tools = "";
+      player.dataset.start = at === "why" ? main.dataset.open : at === "try" ? main.dataset.works : `{"walk":0}`;
+    })();
+  </script>
+</main>
+
+<script>
+  import { startActs } from "./acts";
+  document.querySelectorAll<HTMLElement>("[data-acts]").forEach(startActs);
+</script>
+
+<style>
+  .acts.climb {
+    --a-ink: var(--climb-ink);
+    --a-muted: var(--climb-muted);
+    --a-card: var(--climb-card);
+    --a-soft: var(--climb-soft);
+    --a-line: var(--climb-line);
+    --a-warm: var(--climb-warm);
+    --a-warm-ink: var(--climb-warm-ink);
+    --a-on-warm: #1b1330;
+    --a-press: var(--climb-press);
+    --a-press-ink: var(--climb-press-ink);
+  }
+
+  .acts.snow {
+    --a-ink: var(--snow-ink);
+    --a-muted: var(--snow-muted);
+    --a-card: var(--snow-card);
+    --a-soft: var(--snow-ice);
+    --a-line: var(--snow-line);
+    --a-warm: var(--snow-warm);
+    --a-warm-ink: var(--snow-warm-ink);
+    --a-on-warm: #13264a;
+    --a-press: var(--snow-press);
+    --a-press-ink: var(--snow-press-ink);
+  }
+
+  .acts {
+    /* the picture gives way so that the words and the big button under it stay on the first screen */
+    --high: min(calc((100vw - 32px) * 1.34), max(260px, calc(100svh - var(--rest, 326px))));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 2rem max(16px, env(safe-area-inset-left, 0px));
+    color: var(--a-ink);
+    overflow-wrap: break-word;
+  }
+
+  .acts > * {
+    min-width: 0;
+  }
+
+  .acts > :global(.section) {
+    margin: 6px 0 0.4rem;
+  }
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  p,
+  ol,
+  ul,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  ol,
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ── the picture, and the one small button that opens its controls ── */
+  .picture {
+    position: relative;
+  }
+
+  .picture > :global(:is([data-climb], [data-snow])) {
+    min-height: var(--high);
+  }
+
+  .picture :global(:is(.cl-frame, .sn-frame)) {
+    height: var(--high);
+  }
+
+  .picture :global(:is(.cl-stage, .sn-stage)) {
+    flex: 1 1 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  /* what stands under the picture besides comes with the other controls */
+  .picture :global([data-tools=""] :is(.cl-strip, .sn-strip, .cl-key)) {
+    display: none;
+  }
+
+  /* the slider belongs to how; it takes the place of the line that says where to tap */
+  .acts:not([data-at="how"]) .picture :global(.cl-dial),
+  .sliding[data-at="how"] .tap {
+    display: none;
+  }
+
+  .sliding[data-at="how"] {
+    --rest: 371px;
+  }
+
+  .tools {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 44px;
+    padding: 0;
+    border: 2.5px solid transparent;
+    border-radius: 14px;
+    background: none;
+    color: var(--a-muted);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .tools[hidden] {
+    display: none;
+  }
+
+  .tools svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+
+  .tools:hover,
+  .tools[aria-expanded="true"] {
+    background: var(--a-soft);
+    color: var(--a-ink);
+  }
+
+  h1,
+  .tools span,
+  .live h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ── why, how, try ── */
+  [data-marks]:not([hidden]) {
+    margin-top: 0.7rem;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0.2rem;
+    margin: 14px 54px 0 0;
+  }
+
+  .tabs a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    border-radius: 13px;
+    color: var(--a-muted);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .tabs a:first-child {
+    margin-left: -0.7rem;
+  }
+
+  .tabs a:hover {
+    background: var(--a-soft);
+  }
+
+  .tabs [aria-current] {
+    color: var(--a-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--a-warm);
+    text-decoration-thickness: 4px;
+    text-underline-offset: 7px;
+  }
+
+  [data-act]:focus {
+    outline: none;
+  }
+
+  .act {
+    position: relative;
+    padding: 0.4rem 0 0.9rem;
+  }
+
+  .stuck {
+    font-size: clamp(1.25rem, 5.6vw, 1.6rem);
+    font-weight: 900;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  /* the captions say these two */
+  .live:not(.plain) :is(.stuck, .sure) {
+    display: none;
+  }
+
+  .answer {
+    margin-top: 0.5rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  .tap {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    color: var(--a-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .acts:not(.live) .tap,
+  .calm {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .moving {
+      display: none;
+    }
+
+    .calm {
+      display: inline;
+    }
+  }
+
+  /* what it is good for; a tap says where, and what the lesson before could not do */
+  .when summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 44px;
+    margin: 0 -0.7rem;
+    padding: 0 0.9rem 0 0.7rem;
+    border-radius: 13px;
+    color: var(--a-muted);
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.3;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .when summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .when summary::after {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-top: -0.2rem;
+    border: solid currentColor;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .when[open] summary::after {
+    margin-top: 0.2rem;
+    transform: rotate(225deg);
+  }
+
+  .when summary:hover {
+    background: var(--a-soft);
+  }
+
+  .when b {
+    color: var(--a-warm-ink);
+    font-weight: 800;
+  }
+
+  .when dl {
+    padding: 0.2rem 0 0.5rem;
+  }
+
+  .big {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    min-height: 56px;
+    margin-top: 0.4rem;
+    padding: 0.4rem 1.2rem;
+    box-sizing: border-box;
+    border: 3px solid var(--a-line);
+    border-radius: 18px;
+    background: var(--a-warm);
+    color: var(--a-on-warm);
+    font: inherit;
+    font-size: 1.12rem;
+    font-weight: 900;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .big:hover {
+    filter: brightness(1.05);
+  }
+
+  .big:active,
+  .see:active {
+    transform: translateY(2px);
+  }
+
+  .one {
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .one + .one {
+    margin-top: 0.4rem;
+  }
+
+  .one b {
+    color: var(--a-warm-ink);
+    font-weight: 800;
+  }
+
+  .ends {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+  }
+
+  [aria-pressed="true"] [data-off],
+  [data-done]:not([aria-pressed="true"]) [data-on] {
+    display: none;
+  }
+
+  .big[aria-pressed="true"] {
+    background: var(--a-soft);
+    color: var(--a-ink);
+  }
+
+  .next {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 48px;
+    padding: 0 0.8rem;
+    color: inherit;
+    font-weight: 800;
+    text-underline-offset: 4px;
+  }
+
+  .watch {
+    padding: 0.7rem 0 0.9rem;
+  }
+
+  /* ── the doors ── */
+  .doors {
+    border-radius: 20px;
+    background: var(--a-card);
+  }
+
+  .doors :global(:is(ul:not(.refs), ol) > li) {
+    position: relative;
+    padding-left: 1.3rem;
+  }
+
+  .doors :global(:is(ul:not(.refs), ol) > li + li) {
+    margin-top: 0.5rem;
+  }
+
+  .doors :global(:is(ul:not(.refs), ol) > li)::before {
+    content: "";
+    position: absolute;
+    left: 0.1rem;
+    top: 0.55em;
+    width: 0.6rem;
+    height: 0.6rem;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--a-warm);
+  }
+
+  .doors .open :global(li)::before {
+    border: 2.5px solid var(--a-line);
+    border-radius: 3px;
+    background: none;
+  }
+
+  .doors ol {
+    counter-reset: n;
+  }
+
+  .doors ol :global(li) {
+    counter-increment: n;
+  }
+
+  .doors ol :global(li)::before {
+    content: counter(n);
+    top: 0;
+    width: auto;
+    height: auto;
+    background: none;
+    color: var(--a-warm-ink);
+    font-weight: 900;
+  }
+
+  .doors :is(ol, ul) + h3 {
+    margin: 1rem 0 0.5rem;
+  }
+
+  .acts :global(dt) {
+    font-weight: 800;
+  }
+
+  .acts :global(dd + dt) {
+    margin-top: 0.7rem;
+  }
+
+  .acts dd a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+
+  .acts :global(:is(.ground-line, .strength-line, .refs) a) {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    color: inherit;
+    font-weight: 700;
+    line-height: 1.35;
+    text-underline-offset: 4px;
+  }
+
+  .acts :global(.refs a) {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .acts :global(:is(dl, dd, .refs)) {
+    margin: 0;
+  }
+
+  .acts :global(dl + .refs),
+  .doors :global(.open + p) {
+    margin-top: 0.8rem;
+  }
+
+  .short {
+    margin-bottom: 0.7rem;
+  }
+
+  .coach {
+    margin-top: 0.7rem;
+    color: var(--a-muted);
+    font-size: 0.92rem;
+  }
+
+  .wrongs {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .fix b {
+    color: var(--a-warm-ink);
+  }
+
+  .see {
+    min-height: 44px;
+    margin-top: 0.4rem;
+    padding: 0.3rem 1rem;
+    border: 2.5px solid var(--a-line);
+    border-radius: 14px;
+    background: var(--a-soft);
+    color: var(--a-ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .see[hidden] {
+    display: none;
+  }
+
+  .see[aria-pressed="true"] {
+    background: #c81f43;
+    color: #fff;
+  }
+
+  .around {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 0.7rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .around a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 48px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .around a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .around .onward {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .place {
+    color: var(--a-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  @media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+    .live[data-watching] [data-act] {
+      display: none;
+    }
+  }
+
+  /* the weight on the feet stands under the picture, on the narrowest phones the front foot above it */
+  .acts.snow {
+    --rest: 360px;
+  }
+
+  /* a line under the picture may run into a second one */
+  @media (max-width: 389px) {
+    .acts {
+      --rest: 346px;
+    }
+
+    .acts.snow {
+      --rest: 377px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .acts.snow {
+      --rest: 410px;
+    }
+  }
+
+  .plain {
+    max-width: 720px;
+  }
+
+  /* the question and its answer first, then the doors, and the tick at the end */
+  .plain .panel {
+    display: contents;
+  }
+
+  .plain #try {
+    order: 1;
+  }
+
+  .plain .around {
+    order: 2;
+  }
+
+  /* the picture on the left, all the words beside it; also on a phone held sideways */
+  @media (min-width: 980px), (min-width: 640px) and (max-height: 500px) {
+    .acts {
+      --high: clamp(320px, calc(100svh - 300px), 600px);
+    }
+
+    .acts:not(.plain) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      grid-template-areas: "section section" "picture tabs" "picture panel" "picture doors" "around around";
+      grid-template-rows: auto auto auto 1fr auto;
+      column-gap: 2rem;
+    }
+
+    .acts > :global(.section) {
+      grid-area: section;
+      margin: 0.3rem 0 0.8rem;
+    }
+
+    .picture {
+      grid-area: picture;
+      position: sticky;
+      top: 12px;
+      align-self: start;
+    }
+
+    .tabs {
+      grid-area: tabs;
+      margin: 0.3rem 0 0;
+    }
+
+    .panel {
+      grid-area: panel;
+    }
+
+    .doors {
+      grid-area: doors;
+      align-self: start;
+    }
+
+    .around {
+      grid-area: around;
+      margin-top: 0.3rem;
+    }
+
+    .tools {
+      position: static;
+      display: inline-flex;
+      gap: 0.5rem;
+      width: auto;
+      margin: 14px 0 0;
+      padding: 0 0.8rem;
+      font-size: 0.95rem;
+    }
+
+    .tools span {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+
+    /* the mistake is read where it was tapped, with the picture in view */
+    .watch {
+      display: none;
+    }
+  }
+
+  /* one column at every width */
+  @media (min-width: 640px) {
+    .acts.plain > :global(*) {
+      grid-area: auto;
+    }
+  }
+
+  /* a phone held sideways: picture and captions take its whole height */
+  @media (min-width: 640px) and (max-height: 500px) {
+    .acts {
+      --high: calc(100svh - 84px);
+    }
+
+    /* the bar takes the place over the words, not over the picture */
+    .acts:not(.plain) {
+      grid-template-areas: "picture section" "picture tabs" "picture panel" "picture doors" "around around";
+    }
+
+    .acts > :global(.section) {
+      margin-bottom: 0;
+    }
+  }
+</style>

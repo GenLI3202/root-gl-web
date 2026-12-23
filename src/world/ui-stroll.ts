@@ -23,6 +23,8 @@ const HOLD_MS = 170;
 const WHEEL = 0.0014;
 /** Milliseconds the hint stays once one is under way: the rest of it is read while walking */
 const HINT_STAYS_MS = 5000;
+/** Milliseconds it is said that one has come to the top */
+const ON_TOP_MS = 5000;
 /** Radians a drag of one CSS pixel turns the view */
 const LOOK = 0.0042;
 /** Remembers, in this browser only, that the bike has been ridden: from then on nobody is told */
@@ -65,6 +67,8 @@ export interface StrollUi {
   /** The visitor has set out: the hint has been read */
   underWay(): void;
   offer(offer: { what: Offer; x: number; y: number } | null): void;
+  /** The doors about: each has a button of its own along the picture's lower edge */
+  doors(doors: readonly DoorId[]): void;
   /** A pointer on the picture: down, along by so many pixels, and up again */
   press(event: PointerEvent): void;
   drag(dx: number, dy: number): void;
@@ -75,6 +79,15 @@ export interface StrollUi {
 export function mountStroll(hooks: StrollHooks): StrollUi {
   const { root, canvas, stage, listen, flag } = hooks;
   const slip = root.querySelector<HTMLButtonElement>("[data-world-offer]");
+  const ways = root.querySelector<HTMLElement>("[data-world-ways]");
+  const wayButtons = [...(ways?.querySelectorAll<HTMLButtonElement>("[data-way]") ?? [])];
+  let onTopTimer = 0;
+  /** Out of the hut again: nobody has to be told where they are */
+  let cameBack = false;
+  /** Counts the walks begun, so that one that fails late does not end the next */
+  let walks = 0;
+  const marked = (what: Offer | null): void =>
+    wayButtons.forEach((button) => button.toggleAttribute("data-key", button.dataset.way === what));
   const stick = root.querySelector<HTMLElement>("[data-pad-stick]");
   const knob = root.querySelector<HTMLElement>("[data-pad-knob]");
   let on = false;
@@ -118,13 +131,32 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     flag("data-walked", false);
   };
 
+  const showDoors = (doors: readonly DoorId[]): void => {
+    if (!ways) return;
+    const before = !ways.hidden;
+    ways.hidden = doors.length === 0;
+    for (const button of wayButtons) button.hidden = !doors.some((door) => door === button.dataset.way);
+    flag("data-ways", doors.length > 0);
+    // Said once on coming up, and not again to whoever walks to and fro before the hut
+    if (before || !doors.includes("snow")) return;
+    if (cameBack) {
+      cameBack = false;
+      return;
+    }
+    flag("data-on-top", true);
+    window.clearTimeout(onTopTimer);
+    onTopTimer = window.setTimeout(() => flag("data-on-top", false), ON_TOP_MS);
+  };
+
   const end = (): void => {
     if (!on) return;
     letGo();
     on = false;
     canvas.removeEventListener("wheel", wheel);
+    canvas.removeEventListener("touchstart", hold);
     offered = null;
     if (slip) slip.hidden = true;
+    showDoors([]);
     hintAgain();
     delete root.dataset.offer;
     delete root.dataset.stage;
@@ -147,7 +179,10 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
   };
 
   // ── Thumbs ──────────────────────────────────────────────────────────────────────────
+  /** A finger that begins at the screen's edge steers, and does not turn back to the last page */
+  const hold = (event: TouchEvent): void => event.preventDefault();
   if (stick && knob) {
+    listen(stick, "touchstart", hold, { passive: false });
     let finger: number | null = null;
     const push = (event: PointerEvent): void => {
       const box = stick.getBoundingClientRect();
@@ -183,11 +218,17 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
 
   listen(root, "click", (event: MouseEvent) => {
     if (!on || !(event.target instanceof Element)) return;
+    const way = event.target.closest<HTMLElement>("[data-way]")?.dataset.way;
+    if (way) {
+      underWay();
+      hooks.world()?.choose(way as DoorId);
+      return;
+    }
     if (event.target.closest("[data-world-offer]")) {
       if (offered === "leap") jump();
       else use();
     } else if (event.target.closest("[data-pad-jump]")) jump();
-    else if (event.target.closest("[data-pad-ride]")) use();
+    else if (event.target.closest("[data-pad-ride]")) ride();
   });
 
   // ── Keys and wheel ──────────────────────────────────────────────────────────────────
@@ -237,9 +278,13 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     const world = hooks.world();
     if (!world || on) return;
     on = true;
+    walks += 1;
+    const mine = walks;
+    cameBack = back !== undefined && !look;
     hooks.onBegin();
     flag("data-walking", true);
     canvas.addEventListener("wheel", wheel, { passive: false });
+    canvas.addEventListener("touchstart", hold, { passive: false });
     canvas.style.cursor = "";
     // Away from whatever button had the focus: the space bar is for leaping now
     stage.focus({ preventScroll: true });
@@ -248,6 +293,8 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
       if (riding && on) world.ride();
     } catch (error: unknown) {
       console.warn("The walker could not come; staying with the picture.", error);
+      // Whoever has gone elsewhere meanwhile is left where they are
+      if (!on || mine !== walks) return;
       end();
       hooks.onFail();
     }
@@ -276,7 +323,9 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     offer(next): void {
       if (!slip) return;
       offered = next?.what ?? null;
-      slip.hidden = !next || !on;
+      // A door has its button below; the slip is for what lies about
+      slip.hidden = !next || !on || !(next.what === "ride" || next.what === "leap");
+      marked(offered);
       if (!next) {
         delete root.dataset.offer;
         return;
@@ -285,6 +334,9 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
       root.dataset.offer = next.what;
       slip.style.left = `${next.x}px`;
       slip.style.top = `${next.y}px`;
+    },
+    doors(next): void {
+      if (on) showDoors(next);
     },
     press(event): void {
       if (event.pointerType === "mouse" || !hooks.world()?.riding()) return;

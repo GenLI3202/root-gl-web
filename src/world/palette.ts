@@ -158,26 +158,6 @@ export const LAKE_DEEP_NIGHT = rgb("#121a3c");
 /** And seen by day from the pass road, a hundred metres above it */
 export const LAKE_DEEP_AFAR = rgb("#1d4384");
 
-/** The sixteen colours of the pixel style, ordered dark to light within each family */
-export const PIXEL_PALETTE: readonly RGB[] = [
-  rgb("#1b2440"),
-  rgb("#2c4f8c"),
-  rgb("#4f86c6"),
-  rgb("#8fb8e3"),
-  rgb("#dfeaf2"),
-  rgb("#f7f1e1"),
-  rgb("#f2c56b"),
-  rgb("#e08a3c"),
-  rgb("#a8603a"),
-  rgb("#5e3b2c"),
-  rgb("#2f6b46"),
-  rgb("#6fa544"),
-  rgb("#b9c95a"),
-  rgb("#8c8f98"),
-  rgb("#4a4f5c"),
-  rgb("#d62f3f"),
-];
-
 /**
  * The twelve colours of the sky under the lake, the game's set: indigo and violet for the
  * deep, magenta and cyan for the nebulae, yellow and orange for what burns.

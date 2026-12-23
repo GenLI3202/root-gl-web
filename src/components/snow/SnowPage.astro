@@ -1,5 +1,4 @@
 ---
-import "@fontsource-variable/inter/wght.css";
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import ArrivalVeil from "@/components/ArrivalVeil.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
@@ -45,7 +44,7 @@ const { title, back, valley } = Astro.props;
       media.addEventListener?.("change", paint);
     })();
   </script>
-  <div class="snow-top">
+  <header class="snow-top">
     <a class="snow-back" href={back.href} data-back>← <SnowText text={back.text} /></a>
     {valley && (
       <a class="snow-back" href={valley.en} data-valley={JSON.stringify(valley)} hidden>
@@ -80,7 +79,7 @@ const { title, back, valley } = Astro.props;
         <SnowText text={t("右脚", "Right", "Rechts")} />
       </button>
     </div>
-  </div>
+  </header>
   <slot />
 </TrainingLayout>
 
@@ -118,9 +117,6 @@ const { title, back, valley } = Astro.props;
     --snow-heel: #1769ff;
     --snow-press: #13264a;
     --snow-press-ink: #ffffff;
-    /* letters from this site and from the device: nothing here waits for another house */
-    --train-font: "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-      "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
     --train-lime: var(--snow-paper);
     --train-ink: var(--snow-ink);
     --train-cream: var(--snow-card);
@@ -197,8 +193,7 @@ const { title, back, valley } = Astro.props;
     color: inherit;
   }
 
-  /* one step stronger than the site's rule for Chinese headings, whose brush face has a single weight */
-  html body.snow-room :is(h1, h2, h3) {
+  body.snow-room :is(h1, h2, h3) {
     font-weight: 900;
   }
 

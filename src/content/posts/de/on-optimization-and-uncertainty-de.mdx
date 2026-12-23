@@ -1,0 +1,103 @@
+---
+title: "Was eine Prognose wert ist: VSS und EVPI an einem Modell mit zwei Entscheidungen"
+description: "Ein zweistufiges stochastisches Optimierungsproblem, klein genug für Bleistift und Papier. Zieh an der Wahrscheinlichkeit einer hohen Lastspitze und sieh zu, wie sich der Wert der stochastischen Lösung und der Wert perfekter Information verändern."
+pubDate: 2026-03-15
+updatedDate: 2026-12-09
+locale: "de"
+canonicalSlug: "on-optimization-and-uncertainty"
+translationKey: "on-optimization-and-uncertainty"
+tags: ["Optimierung", "stochastische Optimierung", "Energie"]
+series: { id: "small-models", order: 1 }
+interactive: "Zieh an der Wahrscheinlichkeit einer hohen Spitze; Szenariobaum, Kostenkurve, VSS und EVPI werden neu gezeichnet."
+featured: true
+references:
+  - id: birge2011
+    text: "Birge, J. R. & Louveaux, F. (2011). Introduction to Stochastic Programming, 2nd ed. Springer, New York."
+    url: "https://doi.org/10.1007/978-1-4614-0237-4"
+  - id: madansky1960
+    text: "Madansky, A. (1960). Inequalities for stochastic linear programming problems. Management Science 6(2), 197–204."
+    url: "https://doi.org/10.1287/mnsc.6.2.197"
+  - id: wo2025026594
+    text: "Internationale Patentanmeldung WO2025026594 (PCT), Anmelderin Siemens AG, veröffentlicht 2025."
+    url: "https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2025026594"
+---
+
+import Cite from "@/components/notes/Cite.astro";
+import Margin from "@/components/notes/Margin.astro";
+import TryIt from "@/components/notes/TryIt.astro";
+import TwoStage from "@/components/notes/TwoStage.astro";
+
+Jedes Optimierungsmodell beginnt mit einer Vereinfachung, die es nicht ganz rechtfertigen kann. Die Nachfrage geht als eine einzige Zahl ein, obwohl sie in Wahrheit eine Streuung von Werten ist, und der „optimale“ Plan trifft dann auf eine Zukunft, die die Annahmen nie gelesen hat. Die stochastische Optimierung behält die Streuung im Modell. Ob sich der zusätzliche Aufwand gelohnt hat, sagen dir zwei Größen: der **Wert der stochastischen Lösung** (VSS) und der **Erwartungswert perfekter Information** (EVPI).
+
+Diese Notiz baut das kleinste Problem, bei dem beide interessant werden: eine Entscheidung jetzt, eine Entscheidung später, zwei mögliche Zukünfte. Es ist klein genug, um es mit dem Bleistift zu lösen, und mit dem interaktiven Modell weiter unten kannst du an den Wahrscheinlichkeiten ziehen und zusehen, wie sich beide Zahlen bewegen.
+
+<Margin>Alle Zahlen in dieser Notiz sind erfunden. Sie sind so gewählt, dass die Rechnung lesbar bleibt.</Margin>
+
+## Das Problem
+
+Ein Standort muss Netzanschlussleistung reservieren, ein Jahr bevor er seine Spitzenlast kennt. Die Reservierung kostet $c$ = 60 € je kW. Die Spitze $\xi$ im nächsten Jahr liegt entweder bei 400 kW oder bei 1.000 kW, die hohe tritt mit der Wahrscheinlichkeit $p$ ein. Was die Reservierung nicht abdeckt, muss später nachgekauft werden, sobald die Spitze bekannt ist: eine nachträgliche Erweiterung, ein gemieteter Speicher, eine Strafzahlung. Das kostet $q$ = 150 € je kW.
+
+Die Entscheidung der ersten Stufe ist also $x$, die jetzt reservierte Leistung. Die Entscheidung der zweiten Stufe ist der Fehlbetrag $y = \max(\xi - x, 0)$, der gedeckt wird, nachdem sich die Unsicherheit aufgelöst hat. Minimiert werden die heutigen Kosten plus die erwarteten Kosten des Nachkaufs von morgen:
+
+$$
+\min_{x \ge 0}\; c\,x \;+\; \mathbb{E}_{\xi}\!\left[\, q \max(\xi - x,\, 0) \,\right]
+$$
+
+Die erwarteten Nachkaufkosten sind stückweise linear in $x$ und knicken bei jeder Szenariospitze ab, deshalb liegt das Minimum immer bei 0, 400 oder 1.000 kW. Die Steigung zeigt, wann es sich lohnt, ein weiteres Kilowatt zu reservieren:
+
+$$
+\frac{\mathrm{d}}{\mathrm{d}x}\,\mathbb{E}[\text{Kosten}] \;=\; c - q\,P(\xi > x).
+$$
+
+Zwischen 400 und 1.000 kW wird das zusätzliche Kilowatt mit der Wahrscheinlichkeit $p$ gebraucht, die Steigung ist dort also $c - qp$. Die hohe Spitze zu reservieren lohnt sich, sobald $p > c/q$ gilt, bei diesen Preisen also ab $0{,}4$. Darunter reservierst du 400 kW und kaufst nach, wenn die hohe Spitze kommt. Das ist die Newsvendor-Regel in anderem Gewand.
+
+<Margin>Der Umschaltpunkt liegt bei p = c / q. Erhöhe den Nachkaufpreis, und er wandert nach links.</Margin>
+
+## Drei Arten zu entscheiden
+
+**Für den Mittelwert planen.** Ersetze $\xi$ durch seinen Erwartungswert $\bar\xi = 400 + 600p$ und reserviere genau so viel. Dann bewerte diesen Plan ehrlich, gegen beide Zukünfte. Das Ergebnis heißt EEV, nach dem englischen *expected result of using the expected-value solution*: das erwartete Ergebnis, wenn man die Mittelwertlösung verwendet.
+
+**Mit den Szenarien planen.** Löse das Problem oben. Sein Optimalwert heißt RP, nach dem englischen *recourse problem*.
+
+**Abwarten.** Könntest du die Spitze sehen, bevor du reservierst, würdest du genau diese Spitze reservieren und nie nachkaufen. Über die Zukünfte gemittelt ergibt das WS, den *Wait-and-see*-Wert.
+
+Bei einer Minimierung sind diese drei Werte immer geordnet, und die beiden Abstände zwischen ihnen haben Namen <Cite id="madansky1960">(Madansky 1960)</Cite>:
+
+$$
+\begin{gathered}
+\mathrm{WS} \;\le\; \mathrm{RP} \;\le\; \mathrm{EEV}, \\
+\mathrm{EVPI} = \mathrm{RP} - \mathrm{WS}, \\
+\mathrm{VSS} = \mathrm{EEV} - \mathrm{RP}.
+\end{gathered}
+$$
+
+Der EVPI ist das Höchste, was dir eine perfekte Prognose wert sein kann. Der VSS ist das, was du verlierst, wenn du für den Mittelwert planst statt für die Szenarien. <Cite id="birge2011">Birge und Louveaux (2011)</Cite> leiten beide Schranken her und zeigen, wann jede von ihnen null ist.
+
+Mit $p = 0{,}3$ passt die Rechnung auf eine Serviette. Der stochastische Plan reserviert 400 kW und kostet $60 \cdot 400 + 0{,}3 \cdot 150 \cdot 600$ = 51.000 €. Die mittlere Spitze liegt bei 580 kW; diese zu reservieren kostet $60 \cdot 580 + 0{,}3 \cdot 150 \cdot 420$ = 53.700 €, sobald die hohe Zukunft eingepreist ist, der VSS beträgt also 2.700 €. Mit einer perfekten Prognose könntest du je nach Bedarf 400 oder 1.000 kW reservieren, im Erwartungswert für $60 \cdot 580$ = 34.800 €, der EVPI beträgt also 16.200 €.
+
+## Ausprobieren
+
+<TryIt
+  locale="de"
+  hint="Zieh die Wahrscheinlichkeit über 0,40 und sieh zu, wie die Reservierung von 400 auf 1.000 kW springt. Erhöhe dann den Nachkaufpreis: Der Sprung wandert zu einer kleineren Wahrscheinlichkeit."
+>
+  <TwoStage locale="de" />
+</TryIt>
+
+## Was die Kurven sagen
+
+Die EVPI-Kurve ist ein Zelt. Sie steigt von null bei $p = 0$, erreicht ihr Maximum genau bei $p = c/q$ und fällt bei $p = 1$ wieder auf null. An beiden Enden gibt es nichts vorherzusagen. In der Mitte, am Umschaltpunkt, kosten beide Reservierungen im Erwartungswert gleich viel, und wenn du die Zukunft kenntest, müsstest du nie für die falsche bezahlen. Bei den voreingestellten Preisen ist das 21.600 € wert.
+
+Die VSS-Kurve hat zwei Buckel und berührt null bei $p = c/q$, also genau dort, wo der EVPI am größten ist. Am Umschaltpunkt verlaufen die erwarteten Kosten zwischen 400 und 1.000 kW flach, jede Reservierung dazwischen ist also optimal, auch der Mittelwert von 640 kW. Für den Mittelwert zu planen kostet dort nichts. Auf beiden Seiten des Umschaltpunkts landet der Mittelwert zwischen den beiden Spitzen und kauft Leistung, die nur manchmal nützt. Links reserviert er mehr, als die wahrscheinliche niedrige Spitze braucht; rechts bleibt er unter der Spitze, die inzwischen wahrscheinlich geworden ist. Der rechte Buckel ist höher und erreicht 8.100 € bei $p = 0{,}7$, weil dort jedes fehlende Kilowatt für 150 € nachgekauft wird.
+
+Die beiden Zahlen beantworten also verschiedene Fragen. Der EVPI fragt, wie viel eine bessere Prognose helfen würde; der VSS fragt, ob das Denken in Szenarien das Denken in Mittelwerten schlägt, bei der Prognose, die du hast. Ein Problem kann einen großen EVPI und einen VSS von null haben.
+
+<Margin>EV, die eigenen Kosten des Mittelwertproblems (34.800 € bei p = 0,3), ist nicht EEV. EV begegnet der hohen Spitze nie und sieht deshalb billig aus.</Margin>
+
+Eine Falle verdient es, benannt zu werden. Das Mittelwertproblem hat eigene optimale Kosten, oft EV geschrieben, hier $c\,\bar\xi$. Es liegt nahe, RP mit EV zu vergleichen, aber EV wird in einer Welt bewertet, in der die Spitze immer ihrem Mittelwert entspricht. Diese Welt kommt nie. Der VSS muss mit EEV gemessen werden: Nimm den Plan aus dem Mittelwertproblem und bezahle ihn in jedem Szenario.
+
+## Wo das vorkommt
+
+Das Modell ist absichtlich klein. Meine Masterarbeit bei Siemens hat eine größere Version derselben Frage gestellt, nämlich wo Ladeinfrastruktur für Elektrofahrzeuge entstehen soll, wenn der an jedem Standort verfügbare Netzanschluss unsicher ist, und sie als stochastisches gemischt-ganzzahliges Programm formuliert <Cite id="wo2025026594">(WO2025026594)</Cite>. Echte Versionen haben ganzzahlige Standortentscheidungen, viele Szenarien und gekoppelte Netzgrenzen, da wird nichts auf einer Serviette gelöst. VSS und EVPI berechnet man trotzdem genauso: das stochastische Programm lösen; das Mittelwertproblem lösen und seinen Plan in jedem Szenario bepreisen; jedes Szenario einzeln lösen und mitteln.
+
+Hinzu kommt, dass in einer echten Studie keine der Wahrscheinlichkeiten gut bekannt ist. Das spricht dafür, die ganze Kurve zu zeichnen, statt einen einzelnen VSS anzugeben: Wer entscheiden muss, sieht dann, wie weit sich die Antwort bewegt, wenn sich $p$ bewegt.

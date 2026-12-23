@@ -1,3 +1,4 @@
+import type { LessonStory } from "@/data/lessons/told";
 import type { TrainingText } from "@/data/training-sessions";
 
 /**
@@ -10,6 +11,9 @@ import type { TrainingText } from "@/data/training-sessions";
 export type ClimbText = TrainingText;
 
 export type ClimbLevelId = "ground" | "feet" | "holds" | "balance" | "steep" | "top";
+
+/** What a lesson is good for, whichever part of the wall it stands on */
+export type ClimbKindId = "safe" | "read" | "save" | "stay" | "reach";
 
 export interface ClimbLevel {
   id: ClimbLevelId;
@@ -63,3 +67,6 @@ export interface ClimbLesson {
   /** ids in refs.ts */
   src: string[];
 }
+
+/** A lesson as it stands on the site: with why one needs it and the captions of its pictures (story/) */
+export interface ClimbTold extends ClimbLesson, LessonStory<ClimbKindId> {}

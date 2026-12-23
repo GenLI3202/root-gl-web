@@ -12,7 +12,7 @@ import { BIKE_PARKED, PLACE, POLES, toWorld } from "./layout";
 import type { Placement } from "./layout";
 import type { ModelPack } from "../models/load";
 import { ALPS, BUILDINGS, EAST_PEAKS, LONGMEN, PEAKS, SIGNS, loadLongmen, loadWanderer,
-  loadModels, many, placeRocks, placeSingles, shapeOf, together } from "./models";
+  loadModels, many, once, placeRocks, placeSingles, shapeOf, together } from "./models";
 import type { Setting } from "./models";
 import { unpaced } from "./pace";
 import { createPass } from "./pass/scene";
@@ -22,7 +22,7 @@ import { C, COSMOS } from "./palette";
 import { PATHS } from "./paths";
 import { buildDrifting } from "./props/drifting";
 import { buildFlock } from "./props/flock";
-import { buildGround, buildWater, drawnGround } from "./props/ground";
+import { KNOLLS, buildGround, buildKnolls, buildWater, drawnGround, knollGround } from "./props/ground";
 import { buildPaths } from "./props/paths";
 import {
   BALL_AT,
@@ -49,6 +49,7 @@ import { paintedTrees } from "./props/painted-trees";
 import { RiddenBike } from "./props/ridden-bike";
 import { Wanderer } from "./props/wanderer";
 import type { GBufferMaterials } from "./render/gbuffer";
+import type { Signs } from "./render/signboard";
 import type { Lamp } from "./render/light";
 import { LAYER_LAKE, LAYER_MAIN_ONLY, LAYER_MIRROR_ONLY } from "./render/pipeline";
 import { LAYER_CAST, LAYER_CAST_MOVING } from "./render/shadows";
@@ -129,6 +130,12 @@ export interface Valley {
    * looks at the valley from its fixed places sees neither
    */
   bringShores(): Promise<void>;
+  /**
+   * On a small device: fetch buildings, bike and rocks as they are looked at from near; until then
+   * their stand-ins are seen from there too. Resolves to whether they have just come, and rejects
+   * when they do not; whoever asks next tries again. Elsewhere they are there from the beginning
+   */
+  bringNear(): Promise<boolean>;
   /** What lies beyond the valley, when there is something */
   beyond?: Beyond;
   /** What stands still and can be walked on or into: the ground, the buildings, trees, fences */
@@ -169,6 +176,12 @@ const MIRRORED_IN_FULL: readonly string[] = ["cabin-house", "pavilion", "longmen
 const GRASS_WITHIN = 34;
 /** The same for their rocks and the apple tree: farther off they are a few points each */
 const STONES_WITHIN = 58;
+/**
+ * Metres from the knolls' middle at which they come to be drawn as one walks on them, and at which
+ * they no longer are: apart, so that nobody on the line sees them change back and forth. The wide
+ * views are farther off
+ */
+const KNOLLS_WITHIN = { in: 49, out: 56 } as const;
 /** Metres within which a small device draws a building in full */
 const CLOSE = 24;
 /** The same with a walker or a rider in the picture, who cost something themselves */
@@ -352,6 +365,8 @@ export interface ValleyOptions {
   lean?: boolean;
   /** Called between the parts, so that building can give way to the page */
   pace?: Pace;
+  /** What is painted over the summit hut's door, and beside the boards on its wall */
+  hut?: Signs;
 }
 
 export async function buildValley(
@@ -414,7 +429,7 @@ export async function buildValley(
   await pace();
   onlySeen([ground]);
   onlyMirrored([add(await buildGround(small ? "bare" : "coarse", pace), "ground-mirrored")]);
-  const { full, rough } = await fetched;
+  const { full, rough, bringRest } = await fetched;
   for (const model of [...full.values(), ...rough.values()]) geometries.push(model.geometry);
   const single = (models: ModelPack, settings: readonly Setting[], casts = true): Mesh[] =>
     placeSingles(models, material, settings).map((mesh) => {
@@ -637,8 +652,22 @@ export async function buildValley(
   const right = new Vector3();
   const top = new Vector3();
 
+  /** The rest of the models, the scene's to dispose of once they are there */
+  const rest = once(async (): Promise<ModelPack> => {
+    const came = await bringRest();
+    for (const { geometry } of came.values()) geometries.push(geometry);
+    return came;
+  });
+  let nearCame = !small;
+  const layNear = once(async (): Promise<void> => {
+    const near = await rest();
+    BUILDINGS.forEach(({ model }, index) => (buildings[index].geometry = shapeOf(near, model)));
+    bike.geometry = shapeOf(near, "bike");
+  });
+
   const pass = createPass({
-    scene, materials, small, rough, full, pace,
+    scene, materials, small, rough, full, pace, bringRough: small ? undefined : rest,
+    hut: options.hut,
     trees: [...conifers.seen, ...conifers.both],
     ground,
     valley: solids,
@@ -647,12 +676,22 @@ export async function buildValley(
   let shores: Promise<void> | null = null;
   let shoreGrass: readonly GrassStrip[] = [];
   let shoreStones: readonly Mesh[] = [];
+  let knolls: Mesh | null = null;
+  const detail = small ? "coarse" : "fine";
   const layShores = async (): Promise<void> => {
+    // Their rocks are the valley's own, seen from near
+    await valley.bringNear();
     const { buildShores } = await import("./shores/build");
     const made = await buildShores({
       models: small ? together([rough, full]) : full,
-      materials, small, pace, height: drawnGround(small ? "coarse" : "fine"),
+      materials, small, pace, height: knollGround(detail),
     });
+    const fine = await buildKnolls(detail, pace);
+    // Those who walk do so on these and not on the wide squares they lie in place of
+    ground.geometry.userData.walkedTo = ground.geometry.userData.beforeKnolls;
+    knolls = standing(fine, "knolls");
+    onlySeen(solid([knolls]));
+    knolls.visible = false;
     shoreGrass = made.grass;
     shoreStones = (made.solids as Mesh[]).filter(({ name }) => /rock|stone|apple/.test(name));
     const grown = made.grass.flatMap(({ meshes }) => meshes);
@@ -666,6 +705,16 @@ export async function buildValley(
     solids.push(...made.solids);
     geometries.push(...made.geometries);
     // Their shadows are due
+    scene.userData.standing = Number(scene.userData.standing ?? 0) + 1;
+  };
+  /** The knolls east of the pavilion as they are seen from near, or the wide squares in their place */
+  const showKnolls = ([x, , z]: Vec3): void => {
+    if (!knolls) return;
+    const away = Math.hypot((KNOLLS.minX + KNOLLS.maxX) / 2 - x, (KNOLLS.minZ + KNOLLS.maxZ) / 2 - z);
+    const near = away < (knolls.visible ? KNOLLS_WITHIN.out : KNOLLS_WITHIN.in);
+    if (knolls.visible === near) return;
+    knolls.visible = near;
+    ground.geometry.setDrawRange(0, near ? Number(ground.geometry.userData.beforeKnolls) : Infinity);
     scene.userData.standing = Number(scene.userData.standing ?? 0) + 1;
   };
 
@@ -782,6 +831,13 @@ export async function buildValley(
       bike.visible = !out;
       bikeStand.visible = !out;
     },
+    async bringNear(): Promise<boolean> {
+      if (nearCame) return false;
+      await layNear();
+      if (nearCame) return false;
+      nearCame = true;
+      return true;
+    },
     bringShores(): Promise<void> {
       shores ??= layShores().catch((error: unknown) => {
         // The next one who sets out tries again
@@ -813,6 +869,7 @@ export async function buildValley(
       const [x, , z] = eye;
       const by = Math.hypot(PLACE.longmen.x - x, PLACE.longmen.z - z) < CARVED_WITHIN;
       const near = longmen.length > 0 && Math.hypot(PLACE.longmen.x - x, PLACE.longmen.z - z) < carvedWithin;
+      showKnolls(eye);
       // The boulder lies low behind the painted bank: only from here does the water hold it
       longmenMirrored[LONGMEN.length - 1].visible = by;
       // Whoever walks on the banks beyond the lake sees that wood from sixty metres off

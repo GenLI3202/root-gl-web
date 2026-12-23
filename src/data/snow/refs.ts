@@ -14,6 +14,14 @@ export const SNOW_REFS: Record<string, SnowRef> = {
     text: "Canadian Association of Snowboard Instructors (CASI). Reference Guide, ch. 4–6.",
     url: "https://members.casi-acms.com/documents/Ref_Guide.pdf",
   },
+  "CAN-green": {
+    text: "Canada Snowboard. Green Curriculum, pocket guide for coaches.",
+    url: "https://www.canadasnowboard.ca/files/Green-PocketGuide%20(1).pdf",
+  },
+  "SO-coach": {
+    text: "Special Olympics. Snowboarding Coaching Guide. 2021.",
+    url: "https://media.specialolympics.org/resources/sports-essentials/coaching-guides/Sports-Essentials-Snowboarding-Coaching-Guide-2021.pdf",
+  },
   "NZSIA-heel": {
     text: "New Zealand Snowsports Instructors Alliance (NZSIA). Snowboard Interactive Manual: Heelside Control. 2022.",
     url: "https://learning.nzsia.org/snowboard-interactive-manual/section-c/first-time-snowboarders/heelside-control/",
@@ -261,5 +269,9 @@ export const SNOW_REFS: Record<string, SnowRef> = {
   "degoede-2002": {
     text: "DeGoede KM, Ashton-Miller JA. Fall arrest strategy affects peak hand impact force in a forward fall. J Biomech. 2002;35(6):843-848.",
     url: doi("10.1016/S0021-9290(02)00011-8"),
+  },
+  "selector-edge": {
+    text: "Gibson G. How To Not Catch An Edge Snowboarding! Snowboard Selector. 2021.",
+    url: "https://snowboardselector.com/stop-catching-an-edge-snowboarding/",
   },
 };

@@ -1,18 +1,23 @@
 import { defineConfig } from "astro/config";
 import tailwind from "@astrojs/tailwind";
 import mdx from "@astrojs/mdx";
-import sitemap from "@astrojs/sitemap";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import { isListedPage, localizedSitemap } from "./src/integrations/localized-sitemap";
 
 export default defineConfig({
   site: "https://root-ligen.vercel.app",
   integrations: [
     tailwind({ applyBaseStyles: false }),
     mdx(),
-    // The training room is reached only through the cycling page, and the star game only through a
-    // cave of the snow game, so both stay out of the sitemap
-    sitemap({ filter: (page) => !/\/(training|play)\//.test(page) }),
+    // Each sitemap entry lists the same language versions as its page's hreflang links; the
+    // pages isListedPage leaves out stay out of both
+    localizedSitemap({ filter: isListedPage }),
   ],
   markdown: {
+    // $…$ and $$…$$ in notes become KaTeX at build time; PostLayout loads the KaTeX styles
+    remarkPlugins: [remarkMath],
+    rehypePlugins: [rehypeKatex],
     shikiConfig: {
       theme: "github-dark",
       wrap: true,

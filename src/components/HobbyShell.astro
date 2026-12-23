@@ -1,7 +1,7 @@
 ---
 import HandIcon from "@/components/HandIcon.astro";
 import { t, localizeUrl, type Locale } from "@/i18n";
-import { HOBBIES, type HobbyId } from "@/data/hobbies";
+import { HOBBIES, ILLUSTRATIONS, type HobbyId } from "@/data/hobbies";
 
 /**
  * Frame for one hobby sub-page: back link, switcher between hobbies, header with
@@ -31,6 +31,7 @@ const NEXT: Record<Locale, string> = {
 const { locale, hobby, kicker, lead, illustration } = Astro.props;
 const index = HOBBIES.findIndex((h) => h.id === hobby);
 const next = HOBBIES[(index + 1) % HOBBIES.length];
+const [width, height] = (illustration && ILLUSTRATIONS[illustration]) || [];
 const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale);
 ---
 
@@ -61,7 +62,7 @@ const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale)
         <p class="hobby-lead" set:html={lead} />
         <slot name="header-extra" />
       </div>
-      {illustration && <img class="hobby-illustration" src={illustration} alt="" aria-hidden="true" />}
+      {illustration && <img class="hobby-illustration" src={illustration} alt="" aria-hidden="true" {width} {height} />}
       {Astro.slots.has("corner") && <div class="hobby-corner"><slot name="corner" /></div>}
     </header>
   )}
@@ -102,14 +103,18 @@ const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale)
     margin-bottom: 2.5rem;
   }
 
+  /* Tall enough for a finger, though the words stay small */
   .hobby-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
     font-size: var(--text-sm);
     color: var(--fg-muted);
     text-decoration: none;
   }
 
   .hobby-back:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .hobby-switch {
@@ -182,6 +187,7 @@ const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale)
 
   .hobby-illustration {
     width: 100%;
+    height: auto;
     max-height: 280px;
     object-fit: contain;
     filter: grayscale(1);
@@ -235,7 +241,7 @@ const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale)
   }
 
   .next-link:hover .next-title {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   @media (max-width: 720px) {

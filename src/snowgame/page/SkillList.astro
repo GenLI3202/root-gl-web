@@ -35,7 +35,7 @@ import { LESSON, SKILLS } from "@/snowgame/sim/skills";
     justify-content: space-between;
     gap: 0.6rem;
     min-height: 44px;
-    padding: 0.2rem 0.4rem 0.2rem 0.9rem;
+    padding: 0 0.2rem 0 0.9rem;
     border: 1px dashed var(--sg-line);
     border-radius: 99px;
   }
@@ -45,15 +45,24 @@ import { LESSON, SKILLS } from "@/snowgame/sim/skills";
     background: var(--sg-gold-soft);
   }
 
+  /* The whole of the line can be pressed */
   .book a {
-    padding: 0.55rem 0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    min-height: 44px;
+    text-align: left;
     color: var(--sg-ink);
   }
 
   /* First the lesson, then its training ground */
   .book .go {
+    flex: none;
     display: none;
-    padding: 0.4rem 0.8rem;
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 0.8rem;
     border-radius: 99px;
     background: var(--sg-paper);
     font-size: 0.85rem;
@@ -61,7 +70,7 @@ import { LESSON, SKILLS } from "@/snowgame/sim/skills";
   }
 
   .book li:global(.seen) .go {
-    display: block;
+    display: flex;
   }
 
   .book a:hover {
@@ -88,7 +97,7 @@ import { LESSON, SKILLS } from "@/snowgame/sim/skills";
     }
 
     .book .go {
-      padding: 0.4rem 0.6rem;
+      padding: 0 0.6rem;
       font-size: 0.8rem;
     }
   }

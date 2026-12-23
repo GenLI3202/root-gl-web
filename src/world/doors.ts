@@ -30,6 +30,7 @@ export const DOORS: Readonly<Record<OwnDoor, Door>> = {
     at: BEFORE,
     within: 1.9,
     facing: 1.25,
+    near: 5,
     heading: heading(BEFORE, FACE),
     back: BEFORE,
     up: true,
@@ -40,6 +41,7 @@ export const DOORS: Readonly<Record<OwnDoor, Door>> = {
     within: 1.9,
     // Off its last boards the water lies on three sides
     facing: 2,
+    near: 4.5,
     heading: heading(JETTY_BACK, JETTY_END),
     back: JETTY_BACK,
   },

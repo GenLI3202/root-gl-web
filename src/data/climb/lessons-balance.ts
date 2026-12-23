@@ -34,12 +34,12 @@ export const BALANCE_LESSONS: ClimbLesson[] = [
       t("一条腿约占体重的两成。{study} 这条腿的重心挪 50 厘米，全身重心约挪 10 厘米。{model}", "One leg accounts for about a fifth of your body weight. {study} Move that leg’s centre of mass 50 cm and your whole body’s centre of mass shifts about 10 cm. {model}", "Ein Bein macht etwa ein Fünftel deines Körpergewichts aus. {study} Verschiebst du den Schwerpunkt dieses Beins um 50 cm, wandert dein Körperschwerpunkt um etwa 10 cm. {model}"),
     ],
     drill: [
-      t("在直壁的容易线上，每条线至少用一次旗。", "On easy vertical problems, flag at least once on each.", "Flagge auf leichten senkrechten Bouldern je mindestens einmal."),
+      t("在直壁上挑简单的线，每条至少插一次旗。", "Pick easy climbs on a vertical wall and flag at least once on each.", "Such dir leichte Boulder an der Senkrechten und flagge bei jedem mindestens einmal."),
       t("在大点上只用同一侧的手和脚，练摆腿止转。{practice}", "On big holds use only the hand and foot of one side, and stop the turn with your leg. {practice}", "An großen Griffen nur Hand und Fuß einer Seite nutzen und die Drehung mit dem Bein stoppen. {practice}"),
     ],
     pass: [t("伸手的时候，身体不转。", "You reach and your body does not turn.", "Du greifst, und der Körper dreht sich nicht.")],
     safety: [t("甩开以后常常侧着掉，落区要留宽一点。", "People who swing open often fall sideways. Keep a wide landing zone.", "Wer aufklappt, fällt oft seitlich. Achte darauf, dass auch seitlich viel Platz frei ist.")],
-    src: ["sac-technik", "chalkandcrag-de", "de-leva-1996"],
+    src: ["sac-technik", "chalkandcrag-de", "climbing-flag", "crux-flag", "de-leva-1996"],
   },
   {
     id: "balance-turn",
@@ -194,7 +194,7 @@ export const BALANCE_LESSONS: ClimbLesson[] = [
       ),
       t("膝盖疼，就退出来。", "If the knee hurts, come out of it.", "Tut das Knie weh, geh aus der Position heraus."),
     ],
-    src: ["dav-schein", "outdoor-weite", "de-wiki", "lutter-2020"],
+    src: ["dav-schein", "outdoor-weite", "de-wiki", "lutter-2020", "sac-technik", "chalkandcrag-de"],
   },
   {
     id: "balance-high",
@@ -354,6 +354,6 @@ export const BALANCE_LESSONS: ClimbLesson[] = [
       ),
     ],
     strength: ["ROCK_LEGS"],
-    src: ["outdoor-weite", "lutter-2020", "de-leva-1996"],
+    src: ["outdoor-weite", "lutter-2020", "de-leva-1996", "climbing-topout"],
   },
 ];

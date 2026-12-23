@@ -16,7 +16,7 @@ export interface SnowParts extends StandParts {
   done: () => readonly string[];
 }
 
-export async function standSnow({ page, canvas, screen, done, onReady, onLost }: SnowParts): Promise<StandingRoute> {
+export async function standSnow({ page, canvas, screen, done, corner, onBuilt, onReady, onLost }: SnowParts): Promise<StandingRoute> {
   const root = document.documentElement;
   const one = (query: string): HTMLElement | null => page.querySelector<HTMLElement>(query);
   const sections = [...page.querySelectorAll<HTMLElement>("[data-level-id]")];
@@ -54,7 +54,8 @@ export async function standSnow({ page, canvas, screen, done, onReady, onLost }:
     });
   };
 
-  route = raiseRoute({ canvas, world, screen, onReady, onLost, onMove: move });
+  onBuilt();
+  route = raiseRoute({ canvas, world, screen, corner, onReady, onLost, onMove: move });
 
   const paint = (): void => {
     world.dress(root.classList.contains("snow-night"));
@@ -80,7 +81,7 @@ export async function standSnow({ page, canvas, screen, done, onReady, onLost }:
   void document.fonts?.ready.then(measure);
 
   return {
-    goTo: (id, how) => route?.goTo(id, how),
+    goTo: (place, how) => route?.goTo(place, how),
     lower() {
       theme.disconnect();
       for (const [name, run] of events) window.removeEventListener(name, run);
@@ -93,6 +94,9 @@ export async function standSnow({ page, canvas, screen, done, onReady, onLost }:
     },
     get at() {
       return route?.at ?? 0;
+    },
+    get here() {
+      return route?.here ?? null;
     },
   };
 }

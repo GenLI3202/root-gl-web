@@ -1,8 +1,9 @@
 name: Update cycling data
 
-# Pulls rides from Strava into src/data/cycling.json and public/data/cycling-routes.json,
-# then commits the result so Vercel redeploys. Only totals and trimmed, simplified tracks
-# are stored (see scripts/update-cycling.mjs).
+# Pulls rides from Strava into src/data/cycling.json every day and into
+# public/data/cycling-routes.json on the first day of each month and on a manual run, then
+# commits the result so Vercel redeploys. Only totals and tracks with their frequent places
+# hidden are stored (see scripts/update-cycling.mjs and docs/strava-sync.md).
 #
 # Setup (one time, details in docs/strava-sync.md):
 #   - Repo secret  STRAVA_CLIENT_ID      — Client ID of the Strava API app
@@ -46,6 +47,8 @@ jobs:
           STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
           STRAVA_PRIVACY_ZONE: ${{ secrets.STRAVA_PRIVACY_ZONE }}
           STRAVA_TOKEN_OUT: ${{ runner.temp }}/strava-refresh-token
+          # The scheduled runs write the routes only on the first day of the month
+          PUBLISH_ROUTES: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node scripts/update-cycling.mjs
 
       - name: Store a replaced refresh token

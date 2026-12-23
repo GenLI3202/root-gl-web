@@ -343,7 +343,8 @@ function charactersOf(ids: string[] = []): Character[] {
     gap: 0.9rem;
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
-    padding: 1.5rem;
+    --sheet-pad: 1.5rem;
+    padding: var(--sheet-pad);
     background: var(--card-paper);
     border: 1px solid var(--card-paper-edge);
     border-radius: var(--radius-md);
@@ -374,11 +375,17 @@ function charactersOf(ids: string[] = []): Character[] {
     }
   }
 
+  /* Stays in its corner while a long card scrolls, and takes no room in the column */
   .sheet-close-form {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
+    --corner: 0.75rem;
+    position: sticky;
+    /* Measured from inside the sheet's padding */
+    top: calc(var(--corner) - var(--sheet-pad));
     z-index: 1;
+    align-self: flex-end;
+    height: 0;
+    margin: calc(var(--corner) - var(--sheet-pad)) calc(var(--corner) - var(--sheet-pad))
+      calc(var(--sheet-pad) - var(--corner) - 0.9rem) 0;
   }
 
   .sheet-close {
@@ -839,7 +846,7 @@ function charactersOf(ids: string[] = []): Character[] {
 
   @media (max-width: 30rem) {
     .book-sheet {
-      padding: 1.1rem;
+      --sheet-pad: 1.1rem;
     }
   }
 

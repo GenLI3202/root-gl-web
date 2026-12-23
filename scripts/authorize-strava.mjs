@@ -9,8 +9,9 @@
 //
 // Scope defaults to activity:read: activities visible to Everyone or Followers, with the
 // privacy zones set in Strava applied to the tracks. --scope=activity:read_all also returns
-// activities set to "Only You" and unmasked tracks; the sync skips the former but would
-// publish the latter, so use it only together with STRAVA_PRIVACY_ZONE.
+// activities set to "Only You" and unmasked tracks. The sync publishes nothing of the former,
+// though their ends count toward the frequent places, but would publish the latter, so use it
+// only together with STRAVA_PRIVACY_ZONE.
 
 const AUTHORIZE_URL = "https://www.strava.com/oauth/authorize";
 const TOKEN_URL = "https://www.strava.com/oauth/token";

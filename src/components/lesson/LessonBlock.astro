@@ -1,0 +1,54 @@
+---
+import type { SnowBlock } from "@/data/snow/types";
+
+/** What a door holds when it is not about the move: gear, rules, whom to call */
+interface Props {
+  block: SnowBlock;
+  /** a course's text component; `any` because Astro has no public type for a component that takes given props */
+  Words: any;
+}
+
+const { block, Words } = Astro.props;
+---
+
+{block.text && <p><Words text={block.text} /></p>}
+{block.rows && (
+  <dl>
+    {block.rows.map((r) => (
+      <Fragment>
+        <dt>{r.mark && <i style={`--mark: ${r.mark}`} aria-hidden="true" />}<Words text={r.head} /></dt>
+        <dd><Words text={r.body} /></dd>
+      </Fragment>
+    ))}
+  </dl>
+)}
+{block.items && <ul>{block.items.map((x) => <li><Words text={x} /></li>)}</ul>}
+
+<style>
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  p + :is(dl, ul),
+  dl + ul {
+    margin-top: 0.7rem;
+  }
+
+  /* the colour of a piste */
+  i {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-right: 0.45rem;
+    border: 2px solid var(--a-line);
+    border-radius: 50%;
+    background: var(--mark);
+    vertical-align: -0.08em;
+  }
+</style>

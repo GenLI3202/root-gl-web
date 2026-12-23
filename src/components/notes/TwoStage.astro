@@ -1,0 +1,677 @@
+---
+/**
+ * Two-stage stochastic program you can drag: the probability of a high peak and the price of
+ * covering a shortfall later. Shows the scenario tree, the expected cost against the capacity
+ * reserved now, and how VSS and EVPI move with the probability. Numbers are synthetic.
+ */
+import type { Locale } from "@/i18n";
+import { solveTwoStage, twoScenarios } from "./lib/two-stage";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+interface TwoStageLabels {
+  prob: string;
+  recourse: string;
+  perKw: string;
+  tree: string;
+  now: string;
+  low: string;
+  high: string;
+  buy: string;
+  costChart: string;
+  valueChart: string;
+  reserve: string;
+  stochastic: string;
+  mean: string;
+  rp: string;
+  eev: string;
+  ws: string;
+  vss: string;
+  evpi: string;
+  kink: string;
+  summary: string;
+  thousand: string;
+  /** Number format of the page language */
+  numberLocale: string;
+  /** An amount in euros; {v} is the number */
+  euro: string;
+}
+
+const LABELS: Record<Locale, TwoStageLabels> = {
+  en: {
+    prob: "Probability of the high peak",
+    recourse: "Price of covering a shortfall later",
+    perKw: "per kW",
+    tree: "Scenario tree",
+    now: "now: reserve",
+    low: "low peak",
+    high: "high peak",
+    buy: "buy later",
+    costChart: "Expected cost against the capacity reserved now",
+    valueChart: "VSS and EVPI as the probability changes",
+    reserve: "reserve now (kW)",
+    stochastic: "stochastic plan",
+    mean: "plan for the average",
+    rp: "Stochastic plan (RP)",
+    eev: "Average plan, scored on both scenarios (EEV)",
+    ws: "Perfect forecast (WS)",
+    vss: "VSS = EEV − RP",
+    evpi: "EVPI = RP − WS",
+    kink: "c / q",
+    summary:
+      "With p = {p} the stochastic plan reserves {x} kW; planning for the average peak would reserve {xm} kW and cost {vss} more on average. A perfect forecast would be worth {evpi}.",
+    thousand: "k",
+    numberLocale: "en-US",
+    euro: "€{v}",
+  },
+  zh: {
+    prob: "高峰情景的概率",
+    recourse: "事后补救价格",
+    perKw: "每 kW",
+    tree: "情景树",
+    now: "现在：预留",
+    low: "低峰",
+    high: "高峰",
+    buy: "事后补",
+    costChart: "期望成本随现在预留容量的变化",
+    valueChart: "VSS 与 EVPI 随概率的变化",
+    reserve: "现在预留（kW）",
+    stochastic: "随机规划解",
+    mean: "按平均值规划",
+    rp: "随机规划（RP）",
+    eev: "平均值方案在两个情景下的期望成本（EEV）",
+    ws: "完美预测（WS）",
+    vss: "VSS = EEV − RP",
+    evpi: "EVPI = RP − WS",
+    kink: "c / q",
+    summary:
+      "p = {p} 时，随机规划预留 {x} kW；按平均峰值规划会预留 {xm} kW，平均多花 {vss}。完美预测最多值 {evpi}。",
+    thousand: "千",
+    numberLocale: "zh-CN",
+    euro: "€{v}",
+  },
+  de: {
+    prob: "Wahrscheinlichkeit der hohen Spitze",
+    recourse: "Preis für den späteren Nachkauf",
+    perKw: "je kW",
+    tree: "Szenariobaum",
+    now: "jetzt: reservieren",
+    low: "niedrige Spitze",
+    high: "hohe Spitze",
+    buy: "Nachkauf",
+    costChart: "Erwartete Kosten abhängig von der jetzt reservierten Leistung",
+    valueChart: "VSS und EVPI in Abhängigkeit von der Wahrscheinlichkeit",
+    reserve: "jetzt reserviert (kW)",
+    stochastic: "stochastischer Plan",
+    mean: "Plan für den Mittelwert",
+    rp: "Stochastischer Plan (RP)",
+    eev: "Mittelwert-Plan, in beiden Szenarien bewertet (EEV)",
+    ws: "Perfekte Prognose (WS)",
+    vss: "VSS = EEV − RP",
+    evpi: "EVPI = RP − WS",
+    kink: "c / q",
+    summary:
+      "Bei p = {p} reserviert der stochastische Plan {x} kW; ein Plan für die mittlere Spitze " +
+      "würde {xm} kW reservieren und im Mittel {vss} mehr kosten. Eine perfekte Prognose wäre " +
+      "{evpi} wert.",
+    thousand: "Tsd.",
+    numberLocale: "de-DE",
+    euro: "{v}\u00a0€",
+  },
+};
+
+const t = LABELS[locale];
+const DEFAULTS = { reserveCost: 60, recourseCost: 150, low: 400, high: 1000, p: 0.3 };
+const initial = solveTwoStage({
+  reserveCost: DEFAULTS.reserveCost,
+  recourseCost: DEFAULTS.recourseCost,
+  scenarios: twoScenarios(DEFAULTS.low, DEFAULTS.high, DEFAULTS.p),
+});
+/** The page language's decimal sign; numbers are rounded by toFixed as before */
+const decimal =
+  new Intl.NumberFormat(t.numberLocale).formatToParts(0.5).find((part) => part.type === "decimal")
+    ?.value ?? ".";
+const whole = (v: number): string => Math.round(v).toLocaleString(t.numberLocale);
+const euro = (v: number): string => t.euro.replace("{v}", whole(v));
+const probability = (v: number): string => v.toFixed(2).replace(".", decimal);
+const initialSummary = t.summary.replace(/\{(\w+)\}/g, (_, key: string) => {
+  const values: Record<string, string> = {
+    p: probability(DEFAULTS.p),
+    x: initial.x.toLocaleString(t.numberLocale),
+    xm: whole(initial.xMean),
+    vss: euro(initial.vss),
+    evpi: euro(initial.evpi),
+  };
+  return values[key] ?? "";
+});
+---
+
+<div
+  class="two-stage"
+  data-widget="two-stage"
+  data-labels={JSON.stringify(t)}
+  data-defaults={JSON.stringify(DEFAULTS)}
+>
+  <div class="ts-controls">
+    <label class="ts-control">
+      <span class="ts-label">{t.prob} <output class="pixel" data-out="p" aria-live="off">{probability(DEFAULTS.p)}</output></span>
+      <input type="range" min="0" max="1" step="0.01" value={DEFAULTS.p} data-in="p" />
+    </label>
+    <label class="ts-control">
+      <span class="ts-label">
+        {t.recourse} <output class="pixel" data-out="q" aria-live="off">{euro(DEFAULTS.recourseCost)}</output>
+        <span class="ts-unit">{t.perKw}</span>
+      </span>
+      <input type="range" min="70" max="300" step="5" value={DEFAULTS.recourseCost} data-in="q" />
+    </label>
+  </div>
+
+  <div class="ts-grid">
+    <figure class="ts-panel">
+      <figcaption>{t.tree}</figcaption>
+      <svg viewBox="0 0 300 190" data-chart="tree" role="img" aria-label={t.tree}></svg>
+    </figure>
+    <figure class="ts-panel">
+      <figcaption>{t.costChart}</figcaption>
+      <svg viewBox="0 0 300 190" data-chart="cost" role="img" aria-label={t.costChart}></svg>
+    </figure>
+    <figure class="ts-panel ts-wide">
+      <figcaption>{t.valueChart}</figcaption>
+      <svg viewBox="0 0 620 200" data-chart="value" role="img" aria-label={t.valueChart}></svg>
+    </figure>
+  </div>
+
+  <dl class="ts-readout">
+    <div><dt>{t.rp}</dt><dd class="pixel" data-out="rp">{euro(initial.rp)}</dd></div>
+    <div><dt>{t.eev}</dt><dd class="pixel" data-out="eev">{euro(initial.eev)}</dd></div>
+    <div><dt>{t.ws}</dt><dd class="pixel" data-out="ws">{euro(initial.ws)}</dd></div>
+    <div class="ts-key"><dt>{t.vss}</dt><dd class="pixel" data-out="vss">{euro(initial.vss)}</dd></div>
+    <div class="ts-key"><dt>{t.evpi}</dt><dd class="pixel" data-out="evpi">{euro(initial.evpi)}</dd></div>
+  </dl>
+
+  <p class="ts-summary" data-out="summary">{initialSummary}</p>
+  <p class="ts-live" aria-live="polite" data-live></p>
+</div>
+
+<script>
+  import { createAnnouncer } from "./lib/announce";
+  import { expectedCost, solveTwoStage, twoScenarios, valueCurves } from "./lib/two-stage";
+
+  interface Labels {
+    [key: string]: string;
+  }
+
+  interface Defaults {
+    reserveCost: number;
+    recourseCost: number;
+    low: number;
+    high: number;
+    p: number;
+  }
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl(tag: string, attrs: Record<string, string | number>, text?: string): SVGElement {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  /** Number formats of the page language, read from the labels */
+  interface Formats {
+    whole: (v: number) => string;
+    euro: (v: number) => string;
+    probability: (v: number) => string;
+  }
+
+  function formats(t: Labels): Formats {
+    const locale = t.numberLocale;
+    // Rounding stays with toFixed; only the decimal sign follows the page language
+    const decimal =
+      new Intl.NumberFormat(locale).formatToParts(0.5).find((part) => part.type === "decimal")
+        ?.value ?? ".";
+    const whole = (v: number): string => Math.round(v).toLocaleString(locale);
+    return {
+      whole,
+      euro: (v) => t.euro.replace("{v}", whole(v)),
+      probability: (v) => v.toFixed(2).replace(".", decimal),
+    };
+  }
+
+  function fill(template: string, values: Record<string, string>): string {
+    return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+  }
+
+  function drawTree(
+    svg: SVGSVGElement,
+    t: Labels,
+    f: Formats,
+    d: Defaults,
+    p: number,
+    x: number,
+  ): void {
+    svg.replaceChildren();
+    const root = { x: 46, y: 95 };
+    const leaves = [
+      { y: 40, prob: 1 - p, peak: d.low, label: t.low },
+      { y: 150, prob: p, peak: d.high, label: t.high },
+    ];
+    svg.append(svgEl("circle", { cx: root.x, cy: root.y, r: 5, class: "node" }));
+    svg.append(svgEl("text", { x: 8, y: 122, class: "lbl" }, `${t.now}`));
+    svg.append(svgEl("text", { x: 8, y: 138, class: "num" }, `${f.whole(x)} kW`));
+    for (const leaf of leaves) {
+      const width = 0.8 + leaf.prob * 9;
+      svg.append(svgEl("path", {
+        d: `M${root.x} ${root.y} C ${root.x + 60} ${root.y}, 120 ${leaf.y}, 170 ${leaf.y}`,
+        class: "branch",
+        "stroke-width": width.toFixed(2),
+      }));
+      svg.append(svgEl("circle", { cx: 176, cy: leaf.y, r: 4, class: "node leaf" }));
+      svg.append(svgEl("text", { x: 186, y: leaf.y - 8, class: "lbl" },
+        `${leaf.label} ${f.whole(leaf.peak)} kW`));
+      svg.append(svgEl("text", { x: 186, y: leaf.y + 5, class: "num" },
+        `p = ${f.probability(leaf.prob)}`));
+      const shortfall = Math.max(leaf.peak - x, 0);
+      svg.append(svgEl("text", { x: 186, y: leaf.y + 18, class: shortfall > 0 ? "num red" : "num" },
+        `${t.buy} ${f.whole(shortfall)} kW`));
+    }
+  }
+
+  function drawCost(
+    svg: SVGSVGElement,
+    t: Labels,
+    f: Formats,
+    d: Defaults,
+    p: number,
+    q: number,
+  ): void {
+    svg.replaceChildren();
+    const box = { l: 34, r: 290, t: 14, b: 160 };
+    const xMax = 1200;
+    const input = { reserveCost: d.reserveCost, recourseCost: q, scenarios: twoScenarios(d.low, d.high, p) };
+    const result = solveTwoStage(input);
+    const points = Array.from({ length: 61 }, (_, i) => {
+      const x = (i / 60) * xMax;
+      return { x, y: expectedCost(input, x) };
+    });
+    const yMax = Math.max(...points.map((pt) => pt.y)) * 1.05;
+    const X = (v: number): number => box.l + (v / xMax) * (box.r - box.l);
+    const Y = (v: number): number => box.b - (v / yMax) * (box.b - box.t);
+    svg.append(svgEl("path", { d: `M${box.l} ${box.t} V${box.b} H${box.r}`, class: "axis" }));
+    for (const tick of [0, 400, 800, 1200]) {
+      svg.append(svgEl("text", { x: X(tick), y: box.b + 14, class: "tick", "text-anchor": "middle" },
+        f.whole(tick)));
+    }
+    svg.append(svgEl("text", { x: box.r, y: box.b + 28, class: "tick", "text-anchor": "end" },
+      t.reserve));
+    svg.append(svgEl("path", {
+      d: points.map((pt, i) => `${i ? "L" : "M"}${X(pt.x).toFixed(1)} ${Y(pt.y).toFixed(1)}`).join(" "),
+      class: "curve ink",
+    }));
+    // Labels go under the curve: the optimum is its lowest point, and the mean-value plan
+    // sits on the side of it where the curve rises away from the label.
+    // A long label (the German one) that would cross the axis or run off the right moves inside.
+    const mark = (x: number, cls: string, label: string, anchor: string, dx: number): void => {
+      const cx = X(x);
+      const cy = Y(expectedCost(input, x));
+      svg.append(svgEl("circle", { cx, cy, r: 4.5, class: cls }));
+      const text = svgEl("text", { x: cx + dx, y: cy + 18, class: `lbl ${cls}`, "text-anchor": anchor },
+        label) as SVGTextElement;
+      svg.append(text);
+      const drawn = text.getBBox();
+      if (drawn.width === 0) return;
+      if (drawn.x < box.l + 4) {
+        text.setAttribute("text-anchor", "start");
+        text.setAttribute("x", String(box.l + 4));
+      } else if (drawn.x + drawn.width > box.r) {
+        text.setAttribute("text-anchor", "end");
+        text.setAttribute("x", String(box.r));
+      }
+    };
+    const meanRight = result.xMean > result.x;
+    mark(result.xMean, "dot-mean", t.mean, meanRight ? "start" : "end", meanRight ? 6 : -6);
+    mark(result.x, "dot-opt", t.stochastic, meanRight ? "end" : "start", meanRight ? 2 : -2);
+  }
+
+  function drawValue(
+    svg: SVGSVGElement,
+    t: Labels,
+    f: Formats,
+    d: Defaults,
+    p: number,
+    q: number,
+  ): void {
+    svg.replaceChildren();
+    // The viewBox follows the drawn width so the labels keep their size on a phone
+    const width = Math.round(Math.min(620, Math.max(320, svg.clientWidth || 620)));
+    svg.setAttribute("viewBox", `0 0 ${width} 200`);
+    const box = { l: 46, r: width - 20, t: 14, b: 168 };
+    const curve = valueCurves(d.reserveCost, q, d.low, d.high, 120);
+    const yMax = Math.max(1, ...curve.map((c) => Math.max(c.vss, c.evpi))) * 1.12;
+    const X = (v: number): number => box.l + v * (box.r - box.l);
+    const Y = (v: number): number => box.b - (v / yMax) * (box.b - box.t);
+    svg.append(svgEl("path", { d: `M${box.l} ${box.t} V${box.b} H${box.r}`, class: "axis" }));
+    for (const tick of [0, 0.25, 0.5, 0.75, 1]) {
+      svg.append(svgEl("text", { x: X(tick), y: box.b + 15, class: "tick", "text-anchor": "middle" },
+        f.probability(tick)));
+    }
+    svg.append(svgEl("text", { x: box.l - 6, y: box.t + 8, class: "tick", "text-anchor": "end" },
+      f.euro(yMax / 1.12)));
+    const kink = d.reserveCost / q;
+    if (kink < 1) {
+      svg.append(svgEl("path", { d: `M${X(kink)} ${box.t} V${box.b}`, class: "kink" }));
+      svg.append(svgEl("text", { x: X(kink) + 5, y: box.t + 10, class: "hand-label" }, t.kink));
+    }
+    const line = (key: "vss" | "evpi"): string =>
+      curve.map((c, i) => `${i ? "L" : "M"}${X(c.p).toFixed(1)} ${Y(c[key]).toFixed(1)}`).join(" ");
+    svg.append(svgEl("path", { d: line("evpi"), class: "curve evpi" }));
+    svg.append(svgEl("path", { d: line("vss"), class: "curve vss" }));
+    const now = solveTwoStage({ reserveCost: d.reserveCost, recourseCost: q, scenarios: twoScenarios(d.low, d.high, p) });
+    svg.append(svgEl("path", { d: `M${X(p)} ${box.t} V${box.b}`, class: "playhead" }));
+    svg.append(svgEl("circle", { cx: X(p), cy: Y(now.evpi), r: 4.5, class: "dot-evpi" }));
+    svg.append(svgEl("circle", { cx: X(p), cy: Y(now.vss), r: 4.5, class: "dot-vss" }));
+    svg.append(svgEl("text", { x: box.r - 4, y: box.t + 12, class: "lbl evpi-text", "text-anchor": "end" }, "EVPI"));
+    svg.append(svgEl("text", { x: box.r - 4, y: box.t + 28, class: "lbl vss-text", "text-anchor": "end" }, "VSS"));
+  }
+
+  function initTwoStage(root: HTMLElement): void {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "true";
+    const t = JSON.parse(root.dataset.labels ?? "{}") as Labels;
+    const d = JSON.parse(root.dataset.defaults ?? "{}") as Defaults;
+    const f = formats(t);
+    const pIn = root.querySelector<HTMLInputElement>('[data-in="p"]');
+    const qIn = root.querySelector<HTMLInputElement>('[data-in="q"]');
+    const out = (key: string): HTMLElement | null => root.querySelector(`[data-out="${key}"]`);
+    const chart = (key: string): SVGSVGElement | null => root.querySelector(`[data-chart="${key}"]`);
+    if (!pIn || !qIn) return;
+    let frame = 0;
+    const live = root.querySelector<HTMLElement>("[data-live]");
+    const announcer = live ? createAnnouncer(live) : null;
+    let announce = false;
+
+    function render(): void {
+      frame = 0;
+      const p = Number(pIn?.value ?? d.p);
+      const q = Number(qIn?.value ?? d.recourseCost);
+      const r = solveTwoStage({ reserveCost: d.reserveCost, recourseCost: q, scenarios: twoScenarios(d.low, d.high, p) });
+      const set = (key: string, text: string): void => {
+        const node = out(key);
+        if (node) node.textContent = text;
+      };
+      set("p", f.probability(p));
+      set("q", f.euro(q));
+      set("rp", f.euro(r.rp));
+      set("eev", f.euro(r.eev));
+      set("ws", f.euro(r.ws));
+      set("vss", f.euro(r.vss));
+      set("evpi", f.euro(r.evpi));
+      const summary = fill(t.summary, {
+        p: f.probability(p),
+        x: r.x.toLocaleString(t.numberLocale),
+        xm: f.whole(r.xMean),
+        vss: f.euro(r.vss),
+        evpi: f.euro(r.evpi),
+      });
+      set("summary", summary);
+      if (announce) announcer?.say(summary);
+      announce = false;
+      const tree = chart("tree");
+      const cost = chart("cost");
+      const value = chart("value");
+      if (tree) drawTree(tree, t, f, d, p, r.x);
+      if (cost) drawCost(cost, t, f, d, p, q);
+      if (value) drawValue(value, t, f, d, p, q);
+    }
+
+    const schedule = (): void => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    /* Slider moves are announced once they settle; resizes redraw silently */
+    const onInput = (): void => {
+      announce = true;
+      schedule();
+    };
+    pIn.addEventListener("input", onInput);
+    qIn.addEventListener("input", onInput);
+    let lastWidth = 0;
+    new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      if (width !== lastWidth) {
+        lastWidth = width;
+        schedule();
+      }
+    }).observe(root);
+    render();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>('[data-widget="two-stage"]').forEach(initTwoStage);
+  });
+</script>
+
+<style>
+  .two-stage {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .ts-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.5rem;
+  }
+
+  .ts-control {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .ts-label {
+    color: var(--fg);
+    font-size: var(--text-sm);
+  }
+
+  .ts-label output {
+    color: var(--accent-text);
+    margin-left: 0.3rem;
+  }
+
+  .ts-unit {
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .ts-control input {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .ts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+  }
+
+  .ts-panel {
+    margin: 0;
+  }
+
+  .ts-wide {
+    grid-column: 1 / -1;
+  }
+
+  .ts-panel figcaption {
+    border: 0;
+    padding: 0 0 0.3rem;
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .ts-panel svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .ts-readout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--border-dark);
+  }
+
+  .ts-readout dt {
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+
+  .ts-readout dd {
+    color: var(--fg);
+    font-size: 1rem;
+  }
+
+  .ts-key dd {
+    color: var(--accent-text);
+  }
+
+  .ts-summary {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--fg);
+  }
+
+  .ts-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .two-stage :global(svg text) {
+    fill: var(--fg);
+    font-family: var(--font-body);
+    font-size: 10px;
+  }
+
+  .two-stage :global(.num),
+  .two-stage :global(.tick) {
+    font-family: var(--font-pixel);
+    fill: var(--fg-muted);
+    font-size: 9px;
+  }
+
+  .two-stage :global(.num.red) {
+    fill: var(--accent-text);
+  }
+
+  .two-stage :global(.hand-label) {
+    font-family: var(--font-hand);
+    font-size: 15px;
+    fill: var(--accent-text);
+  }
+
+  .two-stage :global(.axis) {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1;
+    filter: url(#hand-wobble);
+  }
+
+  .two-stage :global(.branch) {
+    fill: none;
+    stroke: var(--pencil-indigo);
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+
+  .two-stage :global(.node) {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 1.4;
+  }
+
+  .two-stage :global(.curve) {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .two-stage :global(.curve.ink) {
+    stroke: var(--fg);
+  }
+
+  .two-stage :global(.curve.evpi) {
+    stroke: var(--pencil-gamboge-line);
+  }
+
+  .two-stage :global(.curve.vss) {
+    stroke: var(--pencil-malachite);
+  }
+
+  .two-stage :global(.evpi-text) {
+    fill: var(--pencil-gamboge-text);
+  }
+
+  .two-stage :global(.vss-text) {
+    fill: var(--pencil-malachite-text);
+  }
+
+  .two-stage :global(.kink) {
+    stroke: var(--accent);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+  }
+
+  .two-stage :global(.playhead) {
+    stroke: var(--fg-muted);
+    stroke-width: 0.8;
+  }
+
+  .two-stage :global(.dot-opt) {
+    fill: var(--accent);
+  }
+
+  .two-stage :global(text.dot-opt) {
+    fill: var(--accent-text);
+  }
+
+  .two-stage :global(.dot-mean) {
+    fill: var(--bg);
+    stroke: var(--pencil-azurite);
+    stroke-width: 2;
+  }
+
+  .two-stage :global(text.dot-mean) {
+    fill: var(--pencil-azurite-text);
+    stroke: none;
+  }
+
+  .two-stage :global(.dot-evpi) {
+    fill: var(--pencil-gamboge-line);
+  }
+
+  .two-stage :global(.dot-vss) {
+    fill: var(--pencil-malachite);
+  }
+
+  @media (max-width: 640px) {
+    .ts-controls,
+    .ts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

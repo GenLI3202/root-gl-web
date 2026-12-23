@@ -1,8 +1,9 @@
 ---
-import ProjectSketch from "@/components/ProjectSketch.astro";
 import HandIcon from "@/components/HandIcon.astro";
+import Fold from "@/components/Fold.astro";
 import AgentSkills from "@/components/AgentSkills.astro";
-import { t, type Locale } from "@/i18n";
+import CaseStudies from "@/components/CaseStudies.astro";
+import type { Locale } from "@/i18n";
 import { PROJECTS, STAGES, type Project } from "@/data/projects";
 
 interface Props {
@@ -17,6 +18,8 @@ interface PageCopy {
   chainNote: string;
   researchTitle: string;
   otherTitle: string;
+  /** Opens the longer text of a card */
+  more: string;
   ctaNote: string;
   ctaTitle: string;
   ctaBody: string;
@@ -30,44 +33,47 @@ const COPY: Record<Locale, PageCopy> = {
     kicker: "my PhD in one line",
     title: "Optimization across the energy storage value chain",
     intro:
-      "A battery is only as good as the decisions around it: where its raw materials come from, where it goes, how big it is, what it does every few minutes, which markets it serves, and how it holds up when the future refuses to be predicted. Those decisions are what I work on.",
-    chainTitle: "The value chain, as questions",
-    chainNote: "each stage is a research question",
-    researchTitle: "Along the value chain",
+      "I build optimization models for energy systems. My projects ask how battery materials should be mined, where charging stations should go, and when a battery should charge, discharge or hold back. Often these decisions have to be made before anyone knows the prices or the weather.",
+    chainTitle: "Five questions along the chain",
+    chainNote: "pick a project to read more below",
+    researchTitle: "The projects",
     otherTitle: "Other things I've built",
-    ctaNote: "researchers, hi!",
-    ctaTitle: "Working on something nearby?",
+    more: "More about it",
+    ctaNote: "say hi!",
+    ctaTitle: "Working on something similar?",
     ctaBody:
-      "If you research storage, energy markets or optimization under uncertainty, I'd love to compare notes, swap papers, or just talk shop.",
+      "If you research storage, energy markets or optimization under uncertainty, write to me. We can compare notes, swap papers, or just talk.",
     ctaButton: "Write to me",
   },
   zh: {
     kicker: "一句话说我的博士",
     title: "贯穿储能价值链的优化",
     intro:
-      "一块电池的价值，取决于围绕它的那些决策：原材料从哪来、建在哪、建多大、每隔几分钟该做什么、参与哪些市场，以及在未来不可预测时如何稳住。我研究的就是这些决策。",
-    chainTitle: "用问题串起来的价值链",
-    chainNote: "每个环节都是一个研究问题",
-    researchTitle: "价值链上的项目",
+      "我给能源系统做优化模型：电池原料怎么开采，充电站建在哪儿，电池什么时候充、什么时候放、什么时候留着不动。做这些决定的时候，电价和天气往往还不知道。",
+    chainTitle: "这条链上的五个问题",
+    chainNote: "点项目名，看下面的介绍",
+    researchTitle: "链上的项目",
     otherTitle: "其他做过的东西",
-    ctaNote: "做研究的朋友，你好！",
+    more: "多说几句",
+    ctaNote: "打个招呼！",
     ctaTitle: "你也在做相关研究吗？",
-    ctaBody: "如果你在研究储能、能源市场或不确定性下的优化，很想和你交流想法、互换论文，或者随便聊聊。",
+    ctaBody: "如果你也研究储能、能源市场，或者不确定条件下的优化，欢迎给我写信。可以聊聊各自在做什么，互相推荐几篇论文。",
     ctaButton: "给我写信",
   },
   de: {
     kicker: "meine Promotion in einem Satz",
     title: "Optimierung entlang der Wertschöpfungskette von Energiespeichern",
     intro:
-      "Ein Speicher ist nur so gut wie die Entscheidungen um ihn herum: woher seine Rohstoffe kommen, wo er steht, wie groß er ist, was er alle paar Minuten tut, welche Märkte er bedient und wie er besteht, wenn sich die Zukunft nicht vorhersagen lässt. An diesen Entscheidungen arbeite ich.",
-    chainTitle: "Die Wertschöpfungskette als Fragen",
-    chainNote: "jede Stufe ist eine Forschungsfrage",
-    researchTitle: "Entlang der Wertschöpfungskette",
+      "Ich entwickle Optimierungsmodelle für Energiesysteme. In meinen Projekten geht es darum, wie Batterierohstoffe abgebaut werden sollen, wo Ladestationen hingehören und wann eine Batterie laden, entladen oder Leistung zurückhalten soll. Oft fallen solche Entscheidungen, bevor Strompreise und Wetter feststehen.",
+    chainTitle: "Fünf Fragen entlang der Kette",
+    chainNote: "wähl ein Projekt, unten steht mehr",
+    researchTitle: "Die Projekte",
     otherTitle: "Was ich sonst gebaut habe",
-    ctaNote: "hallo, Forschende!",
+    more: "Mehr dazu",
+    ctaNote: "sag hallo!",
     ctaTitle: "Forschst du an etwas Ähnlichem?",
     ctaBody:
-      "Wenn du zu Speichern, Energiemärkten oder Optimierung unter Unsicherheit forschst, tausche ich mich gern aus: Ideen, Papers oder einfach Fachsimpelei.",
+      "Wenn du zu Energiespeichern, Energiemärkten oder Optimierung unter Unsicherheit forschst, schreib mir gern. Wir können uns über unsere Arbeit austauschen, einander Fachartikel empfehlen oder einfach ein bisschen plaudern.",
     ctaButton: "Schreib mir",
   },
 };
@@ -88,7 +94,6 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
     <p class="hero-kicker hand">{copy.kicker}</p>
     <h1 class="hero-title">{copy.title}</h1>
     <p class="hero-intro">{copy.intro}</p>
-    <p class="hero-motto">{t(locale, "projects.subtitle")}</p>
   </header>
 
   <!-- ── Value chain ── -->
@@ -126,15 +131,25 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
         const stage = stageOf(p);
         const href = p.href[locale];
         return (
-          <li class="card" id={`project-${p.id}`} style={`--tint: ${p.tint};`}>
-            <a
-              class="card-link"
-              href={href}
-              target={isExternal(href) ? "_blank" : undefined}
-              rel={isExternal(href) ? "noopener noreferrer" : undefined}
-              aria-label={p.title[locale]}
-            ></a>
-            <div class="card-cover"><ProjectSketch name={p.sketch} /></div>
+          <li class:list={["card", { "card--plain": !href }]} id={`project-${p.id}`}>
+            {href && (
+              <a
+                class="card-link"
+                href={href}
+                target={isExternal(href) ? "_blank" : undefined}
+                rel={isExternal(href) ? "noopener noreferrer" : undefined}
+                aria-label={`${p.title[locale]}: ${p.linkLabel?.[locale]}`}
+              ></a>
+            )}
+            <img
+              class="card-cover"
+              src={`/images/projects/${p.id}.webp`}
+              alt={p.coverAlt[locale]}
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
             <div class="card-body">
               <div class="card-chips">
                 {stage && (
@@ -145,17 +160,29 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
                 <span class="chip chip--status">{p.status[locale]}</span>
               </div>
               <h3 class="card-title">{p.title[locale]}</h3>
-              <p class="card-desc">{p.description[locale]}</p>
-              <div class="card-tags">
-                {p.tags.map((tag) => <span class="tag">{tag}</span>)}
+              <p class="card-desc">{p.summary[locale]}</p>
+              <div class="card-more">
+                <Fold label={copy.more}>
+                  <p class="card-desc">{p.description[locale]}</p>
+                  <div class="card-tags">
+                    {p.tags.map((tag) => <span class="tag">{tag}</span>)}
+                  </div>
+                </Fold>
               </div>
+              {href && (
+                <span class="card-go" aria-hidden="true">
+                  {p.linkLabel?.[locale]} {isExternal(href) ? "↗" : "→"}
+                </span>
+              )}
             </div>
-            <span class="card-arrow" aria-hidden="true">{isExternal(href) ? "↗" : "→"}</span>
           </li>
         );
       })}
     </ul>
   </section>
+
+  <!-- ── Case studies ── -->
+  <CaseStudies locale={locale} />
 
   <!-- ── Agent skills ── -->
   <AgentSkills locale={locale} />
@@ -167,31 +194,50 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
       {other.map((p) => {
         const href = p.href[locale];
         return (
-          <li class="card card--small" style={`--tint: ${p.tint};`}>
-            <a
-              class="card-link"
-              href={href}
-              target={isExternal(href) ? "_blank" : undefined}
-              rel={isExternal(href) ? "noopener noreferrer" : undefined}
-              aria-label={p.title[locale]}
-            ></a>
-            <div class="card-cover"><ProjectSketch name={p.sketch} /></div>
+          <li class:list={["card", "card--small", { "card--plain": !href }]}>
+            {href && (
+              <a
+                class="card-link"
+                href={href}
+                target={isExternal(href) ? "_blank" : undefined}
+                rel={isExternal(href) ? "noopener noreferrer" : undefined}
+                aria-label={`${p.title[locale]}: ${p.linkLabel?.[locale]}`}
+              ></a>
+            )}
+            <img
+              class="card-cover"
+              src={`/images/projects/${p.id}.webp`}
+              alt={p.coverAlt[locale]}
+              width="1200"
+              height="800"
+              loading="lazy"
+              decoding="async"
+            />
             <div class="card-body">
               <div class="card-chips">
                 <span class="chip chip--status">{p.status[locale]}</span>
               </div>
               <h3 class="card-title">{p.title[locale]}</h3>
-              <p class="card-desc">{p.description[locale]}</p>
-              {p.related && (
-                <a class="card-related" href={p.related.href} target="_blank" rel="noopener noreferrer">
-                  {p.related.label[locale]}
-                </a>
-              )}
-              <div class="card-tags">
-                {p.tags.map((tag) => <span class="tag">{tag}</span>)}
+              <p class="card-desc">{p.summary[locale]}</p>
+              <div class="card-more">
+                <Fold label={copy.more}>
+                  <p class="card-desc">{p.description[locale]}</p>
+                  {p.related && (
+                    <a class="card-related" href={p.related.href} target="_blank" rel="noopener noreferrer">
+                      {p.related.label[locale]}
+                    </a>
+                  )}
+                  <div class="card-tags">
+                    {p.tags.map((tag) => <span class="tag">{tag}</span>)}
+                  </div>
+                </Fold>
               </div>
+              {href && (
+                <span class="card-go" aria-hidden="true">
+                  {p.linkLabel?.[locale]} {isExternal(href) ? "↗" : "→"}
+                </span>
+              )}
             </div>
-            <span class="card-arrow" aria-hidden="true">↗</span>
           </li>
         );
       })}
@@ -236,22 +282,27 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
     margin-bottom: 0.25rem;
   }
 
+  /* A word longer than a phone's column breaks rather than running off; no lone last word */
   .hero-title {
     font-size: clamp(2.25rem, 5vw, 3.4rem);
     line-height: 1.08;
     letter-spacing: -0.02em;
     margin-bottom: 1.5rem;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  /* Long German compounds get hyphens where the dictionary allows; short words stay whole */
+  :global(html:lang(de)) .hero-title {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
   }
 
   .hero-intro {
     font-size: var(--text-lg);
     line-height: 1.75;
     margin-bottom: 1rem;
-  }
-
-  .hero-motto {
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
   }
 
   /* ── Value chain ── */
@@ -314,7 +365,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
     font-family: var(--font-hand);
     font-size: 1.4rem;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
     line-height: 1;
   }
 
@@ -344,7 +395,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   }
 
   .step-projects a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   /* ── Cards ── */
@@ -375,8 +426,12 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
       box-shadow 300ms var(--ease-out);
   }
 
-  .card:hover,
+  /* The card a jump from the chain lands on; one that leads nowhere does not lift */
   .card:target {
+    border-color: var(--fg);
+  }
+
+  .card:not(.card--plain):hover {
     border-color: var(--fg);
     transform: translateY(-4px);
     box-shadow: var(--shadow-hover);
@@ -389,16 +444,17 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   }
 
   .card-cover {
-    height: 190px;
-    padding: 1rem 1.5rem;
-    background: var(--tint);
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
     border-bottom: 1.5px solid var(--border-dark);
-    transition: background var(--transition);
   }
 
-  .card--small .card-cover {
-    height: 140px;
-    padding: 0.75rem 1.25rem;
+  /* A page of white paper is too bright beside the night colours */
+  :global(.theme-dark) .card-cover {
+    filter: brightness(0.82);
   }
 
   .card-body {
@@ -431,7 +487,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
 
   .chip--status {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .card-title {
@@ -446,8 +502,8 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
     font-size: var(--text-base);
   }
 
-  .card:hover .card-title {
-    color: var(--accent);
+  .card:not(.card--plain):hover .card-title {
+    color: var(--accent-text);
   }
 
   .card-desc {
@@ -460,7 +516,9 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   .card-related {
     position: relative;
     z-index: 2;
+    display: block;
     width: fit-content;
+    margin-top: 0.6rem;
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--fg);
@@ -468,31 +526,35 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   }
 
   .card-related:hover {
-    color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  /* Above the cover link, so it opens instead of leading away */
+  .card-more {
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
   }
 
   .card-tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    margin-top: auto;
-    padding-top: 0.25rem;
+    padding-top: 0.75rem;
   }
 
-  .card-arrow {
-    position: absolute;
-    top: 0.8rem;
-    right: 1rem;
-    font-size: var(--text-lg);
+  .card-go {
+    font-size: var(--text-sm);
+    font-weight: 600;
     color: var(--fg);
-    opacity: 0;
-    transform: translate(-4px, 4px);
-    transition: opacity var(--transition), transform var(--transition);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+    transition: color var(--transition);
   }
 
-  .card:hover .card-arrow {
-    opacity: 1;
-    transform: translate(0, 0);
+  .card:hover .card-go {
+    color: var(--accent-text);
   }
 
   /* ── Invitation ── */
@@ -540,7 +602,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   }
 
   .cta-btn:hover {
-    background: var(--accent);
+    background: var(--accent-fill);
     color: var(--on-accent);
     transform: translateY(-2px) rotate(-1deg);
   }

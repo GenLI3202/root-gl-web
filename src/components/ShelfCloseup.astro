@@ -2,6 +2,7 @@
 import type { Locale } from "@/i18n";
 import type { BookCategory } from "@/data/books";
 import { titleFor, toHours, type ShelfBook } from "@/data/library";
+import { LOCALE_TAGS } from "@/utils/cycling";
 import type { ComponentProps } from "astro/types";
 import ShelfDecor from "@/components/ShelfDecor.astro";
 
@@ -42,6 +43,7 @@ interface ShelfRow {
 }
 
 const { locale, category, books, label, count, back, legend, share, maxSeconds } = Astro.props;
+const hours = new Intl.NumberFormat(LOCALE_TAGS[locale]);
 
 /** Compartments from top to bottom, as the case stands on wide stages */
 const SHELF_PLAN: Record<BookCategory, Compartment[]> = {
@@ -177,7 +179,7 @@ const rows = planRows(SHELF_PLAN[category], books);
                     {title}
                   </span>
                   {book.reading && (
-                    <span class="spine-hours hand">{toHours(book.reading.seconds)}h</span>
+                    <span class="spine-hours hand">{hours.format(toHours(book.reading.seconds))}h</span>
                   )}
                 </button>
               </li>

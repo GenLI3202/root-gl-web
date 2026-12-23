@@ -211,15 +211,20 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
               <li>
                 <span class="chain-stage">{stage.name}</span>
                 <span class="chain-items">
-                  {stage.projects.map((project) => (
-                    <a
-                      href={project.href[locale]}
-                      target={isExternal(project.href[locale]) ? "_blank" : undefined}
-                      rel={isExternal(project.href[locale]) ? "noopener noreferrer" : undefined}
-                    >
-                      {project.title[locale]}
-                    </a>
-                  ))}
+                  {stage.projects.map(({ title, href }) =>
+                    // A project of a company has no page anybody could be sent to
+                    href[locale] ? (
+                      <a
+                        href={href[locale]}
+                        target={isExternal(href[locale]) ? "_blank" : undefined}
+                        rel={isExternal(href[locale]) ? "noopener noreferrer" : undefined}
+                      >
+                        {title[locale]}
+                      </a>
+                    ) : (
+                      <span>{title[locale]}</span>
+                    )
+                  )}
                 </span>
               </li>
             ))}
@@ -836,6 +841,31 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
     transform: translateY(1px);
   }
 
+  /* What looks small is still 44 px high to a finger; the strings lie too close to grow sideways */
+  @media (pointer: coarse) {
+    .paper-close,
+    .paper-button,
+    .paper-string {
+      position: relative;
+    }
+
+    :is(.paper-close, .paper-button, .paper-string)::after {
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) 0;
+      content: "";
+    }
+
+    .paper-close::after {
+      inset-inline: -6px;
+    }
+
+    /* Two rows of strings, and the button under them, leave each other that height */
+    .world-paper .paper-strings {
+      row-gap: 0.75rem;
+      margin-bottom: 1.2rem;
+    }
+  }
+
   .paper-open {
     margin: 0.2rem 0 0;
   }
@@ -862,6 +892,7 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
       inset: -0.7rem 0;
     }
 
+    p:has(> .paper-button) + .paper-open,
     .paper-open + .paper-open {
       margin-top: 1.2rem;
     }

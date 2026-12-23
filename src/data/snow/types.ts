@@ -1,3 +1,4 @@
+import type { LessonStory } from "@/data/lessons/told";
 import type { TrainingText } from "@/data/training-sessions";
 
 /**
@@ -9,6 +10,9 @@ import type { TrainingText } from "@/data/training-sessions";
 export type SnowText = TrainingText;
 
 export type SnowLevelId = "lodge" | "flat" | "gentle" | "leaf" | "turn" | "next" | "lift";
+
+/** What a lesson is good for, whichever part of the run it stands on */
+export type SnowKindId = "safe" | "stand" | "speed" | "steer" | "around";
 
 export interface SnowLevel {
   id: SnowLevelId;
@@ -71,3 +75,6 @@ export interface SnowLesson {
   /** ids in refs.ts */
   src: string[];
 }
+
+/** A lesson as it stands on the site: with why one needs it and the captions of its pictures (story/) */
+export interface SnowTold extends SnowLesson, LessonStory<SnowKindId> {}

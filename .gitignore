@@ -26,6 +26,13 @@ Thumbs.db
 .astro/
 .vercel
 
+# Test output
+test-results/
+playwright-report/
+
 # Private / local reference files
 assets/
 skill_sources.md
+
+# Model workshop: baked files before packing, and the single cut-outs' working copies
+tools/models/out/

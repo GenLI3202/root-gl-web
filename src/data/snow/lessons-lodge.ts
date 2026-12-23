@@ -151,6 +151,13 @@ export const LODGE_LESSONS: SnowLesson[] = [
         ],
       },
     ],
+    drill: [
+      t(
+        "去之前，先把身高、体重、鞋码和哪只脚在前写进手机，到店里直接报。",
+        "Before you go, write your height, weight, shoe size and front foot in your phone, ready for the shop.",
+        "Schreib vorher Größe, Gewicht, Schuhgröße und vorderen Fuß ins Handy, dann geht es im Laden schnell.",
+      ),
+    ],
     pass: [
       t(
         "知道自己先用哪只脚在前",
@@ -318,6 +325,13 @@ export const LODGE_LESSONS: SnowLesson[] = [
           ),
         ],
       },
+    ],
+    drill: [
+      t(
+        "出发前在家全套穿一遍，蹲到底，再伸手够一够脚尖。",
+        "Before you leave, put all of it on at home, squat right down and reach for your toes.",
+        "Zieh vor der Reise zu Hause alles an, geh tief in die Hocke und greif nach den Zehen.",
+      ),
     ],
     pass: [
       t(
@@ -601,6 +615,13 @@ export const LODGE_LESSONS: SnowLesson[] = [
         ],
       },
     ],
+    drill: [
+      t(
+        "打开雪场地图，找出最容易的那条道，再看它从哪座缆车上去。",
+        "Open the resort’s map, find the easiest run and see which lift goes up to it.",
+        "Öffne die Pistenkarte, such die leichteste Piste und den Lift, der dorthin führt.",
+      ),
+    ],
     pass: [
       t(
         "看着雪场地图，能指出最容易的那条道",
@@ -836,6 +857,13 @@ export const LODGE_LESSONS: SnowLesson[] = [
           "Prüf vor der Reise, ob deine Versicherung Bergrettung, Behandlung und Haftpflicht abdeckt. Mancherorts kostet jede Pistenrettung Geld, und in Italien ist eine Haftpflichtversicherung auf der Piste Pflicht.",
         ),
       },
+    ],
+    drill: [
+      t(
+        "现在就把雪场的救援电话存进手机。",
+        "Save the resort’s rescue number in your phone now.",
+        "Speichere die Rettungsnummer des Skigebiets jetzt im Handy.",
+      ),
     ],
     pass: [
       t(

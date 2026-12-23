@@ -1,5 +1,4 @@
 ---
-import Letters from "@/components/Letters.astro";
 import "@/styles/global.css";
 import type { TrainingText } from "@/data/training-sessions";
 
@@ -35,8 +34,6 @@ const { title, look } = Astro.props;
     <title>{title.zh}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content={look?.colour ?? "#d4ff3f"} />
-    {/* the snow school brings its letters along */}
-    {!Astro.url.pathname.startsWith("/training/snow/") && <Letters />}
     <slot name="head" />
     <script is:inline define:vars={{ titles: title }}>
       (() => {
@@ -127,6 +124,20 @@ const { title, look } = Astro.props;
   html:not([data-train-lang="en"]) [data-l="en"],
   html:not([data-train-lang="de"]) [data-l="de"] {
     display: none !important;
+  }
+
+  /* Under a finger, ways on that are only words and small pills are as tall as its tip */
+  @media (pointer: coarse) {
+    body.training-room :is(.back, .to-room, .to-lib, .to-atlas, .to-moves, .shelf a):not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      min-height: 44px;
+    }
+
+    body.training-room .chip {
+      min-height: 44px;
+    }
   }
 
   /* German compounds are long: let them break at syllables on narrow cards */

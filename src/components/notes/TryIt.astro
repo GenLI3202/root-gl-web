@@ -1,0 +1,85 @@
+---
+/**
+ * Frame around an interactive model in a note: a hand-written "try it" label in the corner,
+ * a sheet of paper behind the widget, and an optional plain-language hint under it.
+ */
+import { getPostLabels } from "@/utils/posts";
+import type { Locale } from "@/i18n";
+
+interface Props {
+  locale: Locale;
+  hint?: string;
+}
+
+const { locale, hint } = Astro.props;
+const label = getPostLabels(locale).tryIt;
+---
+
+<section class="try-it" aria-label={label}>
+  <p class="try-label hand" aria-hidden="true">
+    {label}
+    <svg class="try-arrow" viewBox="0 0 12 20" focusable="false">
+      <path
+        d="M6.2 1.5 C 5.6 6.5, 6.6 11, 6 17.5
+           M2 13.2 C 3.6 14.8, 4.9 16.3, 6 18.2 C 7.2 16.2, 8.4 14.7, 10.2 13"
+      />
+    </svg>
+  </p>
+  <div class="try-sheet">
+    <slot />
+  </div>
+  {hint && <p class="try-hint">{hint}</p>}
+</section>
+
+<style>
+  .try-it {
+    position: relative;
+    margin-block: 2.5rem 2.75rem;
+  }
+
+  .try-label {
+    position: absolute;
+    top: -1.35rem;
+    left: 0.6rem;
+    font-size: 1.25rem;
+    transform: rotate(-3deg);
+    margin: 0;
+  }
+
+  /* The arrow is drawn, so the label needs no font that has U+2193 */
+  .try-arrow {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.85em;
+    margin-left: 0.15em;
+    vertical-align: -0.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .try-sheet {
+    padding: 1.25rem 1.25rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 0 var(--border-dark), 3px 4px 0 -1px var(--bg), 3px 4px 0 0 var(--border);
+    font-size: var(--text-base);
+    line-height: 1.55;
+  }
+
+  .try-hint {
+    margin: 0.6rem 0 0;
+    color: var(--fg-muted);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  @media (max-width: 560px) {
+    .try-sheet {
+      padding: 1rem 0.75rem 0.85rem;
+    }
+  }
+</style>

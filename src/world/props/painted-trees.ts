@@ -32,6 +32,9 @@ const SHORE: readonly Stand[] = [
   { model: "peach-1", x: 20.6, z: -21, scale: 0.9, yaw: 1.2 },
 ];
 
+/** Where their trunks come out of the ground, in the world */
+export const roots = (): Vec3[] => SHORE.map(({ x, z, sink = 0.1 }) => [x, terrainHeight(x, z) - sink, z]);
+
 /** Metres from the root to the top of each model */
 const HEIGHTS: Readonly<Record<string, number>> = {
   "ink-pine-1": 7.1,

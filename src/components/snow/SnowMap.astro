@@ -6,10 +6,11 @@ import type { SnowText as Text } from "@/data/snow/types";
 import { STRETCH, WARMUP } from "@/data/snow/body";
 import { SNOW_GAME } from "@/data/snow/doors";
 import SNOW from "@/training/snow.json";
+import "@/styles/course-map.css";
 
 /**
- * The course as a run down the mountain: from the lift station at the top, sign after sign, to the
- * hut in the valley. The track swings from side to side like linked turns. What is ticked off, the
+ * The course as a run down the mountain, part after part from the lift station to the hut in the
+ * valley; how it lies flat is in `course-map.css`. What is ticked off, the
  * next lesson and the way ahead come from this browser's progress (progress.ts); the script below
  * marks them, so without it the map is a plain list of links. Where the page stands up
  * (SnowStand.astro), these same signs, gates and links are pinned to places on a hill; the `data-`
@@ -27,6 +28,11 @@ const bend = (left: boolean): string => {
   return `M50 0C50 24 ${x} 22 ${x} 50S50 76 50 100`;
 };
 const STRAIGHT = "M50 0V100";
+/** two lessons have no animation to take a picture from: the colours of the runs, and the call for help */
+const SKETCHES: Record<string, string> = {
+  rules: '<rect width="200" height="200" class="ground" /><path class="line" d="M34 176V92M100 176V58M166 176V24" /><circle class="easy" cx="34" cy="86" r="24" /><circle class="middle" cx="100" cy="62" r="24" /><circle class="hard" cx="166" cy="38" r="24" />',
+  emergency: '<rect width="200" height="200" class="ground" /><rect class="phone" x="62" y="28" width="76" height="144" rx="14" /><path class="line" d="M90 152H110M84 66H116M84 86H116M84 106H104" /><path class="wave" d="M156 62C170 82 170 118 156 138M44 62C30 82 30 118 44 138" />',
+};
 const words: Record<string, Text> = {
   start: t("缆车站", "Lift station", "Bergstation"),
   hut: t("山下小屋", "The hut", "Die Hütte"),
@@ -70,6 +76,11 @@ let side = 0;
             <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
           </svg>
           <h2 id={`lv-${level.id}`} data-level-name>
+            <a class="into" href={lessonHref(lessons[0].lesson.id)} data-into={lessons.map((x) => x.lesson.id).join(" ")}>
+              <SnowText text={level.name} />
+              <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}><span data-n>0</span>/{lessons.length}</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </a>
             <button type="button" data-jump-open disabled>
               <SnowText text={level.name} />
               <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}>
@@ -89,7 +100,7 @@ let side = 0;
             </span>
           </div>
         )}
-        <ol>
+        <ol style={`--wide: ${Math.max(4, lessons.length)}`}>
           {lessons.map(({ lesson, i }) => {
             const left = side++ % 2 === 0;
             const picture = lesson.parts?.[0] && pictures[lesson.parts[0].scene];
@@ -108,6 +119,7 @@ let side = 0;
                   </span>
                   <span class="card" data-card>
                     {picture && <img src={picture} alt="" width="200" height="200" loading="lazy" decoding="async" />}
+                    {!picture && SKETCHES[lesson.id] && <svg class="sketch" viewBox="0 0 200 200" aria-hidden="true" set:html={SKETCHES[lesson.id]} />}
                     <span class="words">
                       <span class="here"><SnowText text={words.here} /></span>
                       <strong><SnowText text={lesson.title} /></strong>
@@ -159,7 +171,7 @@ let side = 0;
 </div>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/ids";
+  import { lessonHref, SNOW_IDS } from "@/data/snow/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
 
   function paint(): void {
@@ -178,9 +190,15 @@ let side = 0;
       const n = el.querySelector("[data-n]");
       if (n) n.textContent = String(ids.filter((id) => p.done.includes(id)).length);
     });
+    /* a part's name leads to where one is in it */
+    document.querySelectorAll<HTMLAnchorElement>("[data-into]").forEach((a) => {
+      const ids = (a.dataset.into ?? "").split(" ");
+      a.href = lessonHref(ids.find((id) => !p.done.includes(id)) ?? ids[0]);
+    });
   }
 
   paint();
+  document.querySelector<HTMLElement>("[data-map]")?.toggleAttribute("data-painted", true);
   /* the browser's back button brings the page back as it was, and another tab may have ticked something */
   window.addEventListener("pageshow", paint);
   window.addEventListener("storage", paint);
@@ -188,10 +206,52 @@ let side = 0;
 
 <style>
   .map {
+    --map-ink: var(--snow-ink);
+    --map-line: var(--snow-line);
+    --map-bar: var(--snow-ice);
+    --map-card: var(--snow-card);
+    --map-warm: var(--snow-warm);
+    --map-warm-ink: var(--snow-warm-ink);
+    --map-muted: var(--snow-muted);
+
     position: relative;
     max-width: 720px;
     margin: 0 auto;
     color: var(--snow-ink);
+  }
+
+  .sketch :global(.ground) {
+    fill: var(--snow-ice);
+  }
+
+  .sketch :global(:is(.line, .wave)) {
+    fill: none;
+    stroke: var(--snow-line);
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+
+  .sketch :global(circle),
+  .sketch :global(.phone) {
+    fill: var(--snow-card);
+    stroke: var(--snow-line);
+    stroke-width: 7;
+  }
+
+  .sketch :global(.easy) {
+    fill: #1f6bff;
+  }
+
+  .sketch :global(.middle) {
+    fill: #d8232f;
+  }
+
+  .sketch :global(.hard) {
+    fill: #1b1b22;
+  }
+
+  .sketch :global(.wave) {
+    stroke: var(--snow-warm);
   }
 
   ol {

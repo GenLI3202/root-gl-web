@@ -1,6 +1,7 @@
 ---
 import HobbyShell from "@/components/HobbyShell.astro";
 import PaperSketch from "@/components/PaperSketch.astro";
+import Guitar from "@/components/notes/Guitar.astro";
 import { t, type Locale } from "@/i18n";
 
 interface Props {
@@ -10,9 +11,9 @@ interface Props {
 const { locale } = Astro.props;
 
 const KICKER: Record<Locale, string> = {
-  en: "the twenty minutes after a long day",
-  zh: "漫长一天之后的二十分钟",
-  de: "die zwanzig Minuten nach einem langen Tag",
+  en: "twenty minutes after a long day",
+  zh: "忙了一天，弹上二十分钟",
+  de: "zwanzig Minuten nach einem langen Tag",
 };
 ---
 
@@ -24,4 +25,5 @@ const KICKER: Record<Locale, string> = {
   illustration="/images/hobbies/guitar-singing.svg"
 >
   <PaperSketch locale={locale} art="guitar" side="left" top="-19rem" reach="16px" size={0.7} />
+  <Guitar locale={locale} />
 </HobbyShell>
