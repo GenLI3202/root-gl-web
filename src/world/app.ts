@@ -247,6 +247,11 @@ export interface World {
   closeSheet(): void;
   /** Put the camera at a pose outside the station list (the lab) */
   setPose(pose: Pose): void;
+  /**
+   * Somebody has gone into the valley: a small device now fetches its buildings as they are looked
+   * at from near. Whoever goes up to a place or sets out on foot gets them without this
+   */
+  comeNear(): Promise<void>;
   /** Lay out the far banks without anybody setting out (the lab) */
   layOut(): Promise<void>;
   /** Play the entry: the picture comes alive; `instant` skips it. Resolves when done. */
@@ -334,6 +339,10 @@ const LIGHT_SECONDS = 1.2;
 const TOO_SLOW_MS = 420;
 const SLOW_TRIES = 3;
 const HOPELESS_MS = TOO_SLOW_MS * 3;
+/** A card that needs no longer for a picture keeps up: when pictures come late, it is not for its sake */
+const EASY_MS = 28;
+/** One that needs no longer than this can still show the valley, made as easy as it gets */
+const BEARABLE_MS = 80;
 /** How near a pointer must come to the sun to take hold of it, in CSS pixels */
 const ORB_REACH = 34;
 /** Seconds in which the day comes most of the way back to now */
@@ -489,7 +498,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     // The boughs' cut-outs come with the valley; the strokes on its surfaces may follow it
     const cards = loadCards(options.lean ?? false);
     cards.catch(() => undefined);
-    const sheets = loadSheets(options.lean ? 256 : 512, pace);
+    const sheets = loadSheets(options.lean ?? false, pace);
     valley = await buildValley(pipeline.materials, { lean: options.lean, pace, hut: options.hut });
     pipeline.setCards(await cards.catch(() => null));
     if (options.place === "train" || options.place === "longmen") {
@@ -697,6 +706,15 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     });
   };
 
+  /** What is seen from near, for a small device; when it does not come its stand-ins do */
+  const bringNear = async (): Promise<void> => {
+    const came = await valley.bringNear().catch((error: unknown) => {
+      if (import.meta.env.DEV) console.warn("The near models did not load", error);
+      return false;
+    });
+    if (came) dirty = true;
+  };
+
   /** A world point on the canvas, 0..1 from the lower left */
   const onScreen = (point: Vec3): [number, number] => {
     scratch.set(...point).project(camera);
@@ -756,6 +774,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     }
   };
   resize();
+  if (current !== "overview") void bringNear();
   if (current === "longmen") {
     void inscription?.prepare().then(() => (dirty = true));
     inscription?.begin(rigPose(rig), aspectNow());
@@ -853,6 +872,36 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   /** How far the picture has been made easier for this machine */
   let spared = 0;
   let givenUp = false;
+  /** Whether it is being found out why pictures come slowly, and the scene's time in the last one */
+  let weighing = false;
+  let shownAt = 0;
+  /**
+   * Pictures come slowly. That is the card's doing only if it takes long for one: a browser also holds
+   * them back in a window that is covered, and any machine is busy now and then. The scene spares
+   * itself first. Only when nothing is left to spare, and nobody is about in it, is it given up:
+   * whoever walks is never put out
+   */
+  const weigh = async (hopeless: boolean): Promise<void> => {
+    weighing = true;
+    const limit = hopeless ? BEARABLE_MS : EASY_MS;
+    let quickest = Infinity;
+    for (let tries = 0; tries < SLOW_TRIES && quickest >= limit && !disposed; tries += 1) {
+      quickest = Math.min(quickest, await pipeline.timePicture(valley.scene, camera, limit, shownAt));
+    }
+    weighing = false;
+    governor = createGovernor();
+    if (disposed || quickest < limit) return;
+    if (spared < EASE_MOST) {
+      spared = hopeless ? EASE_MOST : spared + 1;
+      pipeline.setEase(spared);
+      canvas.dataset.spared = String(spared);
+      dirty = true;
+      options.onSlow?.(false);
+    } else if (hopeless && !stroll) {
+      givenUp = true;
+      options.onSlow?.(true);
+    }
+  };
   let lastNow = 0;
   let warm = 6;
   let began = 0;
@@ -1324,27 +1373,16 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     drawnAt = now;
     if (!live) valley.update(time, touch);
     pipeline.render(valley.scene, camera, time, !changed);
+    shownAt = time;
     if (moved) reportMarkers();
     if (stroll && moved) showOffer();
     canvas.dataset.frames = String(Number(canvas.dataset.frames ?? 0) + 1);
 
     // The first frames, drawn while textures settle, say nothing yet of how fast this machine is
-    if (live && measured && !givenUp && warm === 0) {
+    if (live && measured && !givenUp && !weighing && warm === 0) {
       const result = governorStep(governor, sinceLast);
       governor = result.next;
-      // The scene spares itself first. Only when nothing is left to spare, and nobody is about in
-      // it, is it given up: whoever walks is never put out
-      if (result.drop && spared < EASE_MOST) {
-        spared = result.hopeless ? EASE_MOST : spared + 1;
-        pipeline.setEase(spared);
-        canvas.dataset.spared = String(spared);
-        governor = createGovernor();
-        dirty = true;
-        options.onSlow?.(false);
-      } else if (result.hopeless && !stroll) {
-        givenUp = true;
-        options.onSlow?.(true);
-      }
+      if (result.hopeless || (result.drop && spared < EASE_MOST)) void weigh(result.hopeless);
     }
   };
   applyPose(rigPose(rig));
@@ -1396,6 +1434,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       lookPitch = 0;
       endStroll();
       if (place === "train" || place === "longmen") bringLongmen();
+      if (place !== "overview") void bringNear();
       if (place !== "longmen") inscription?.end();
       // From the boulder to the Buddha by way of the bench, following the fold of the robe
       const look = current === "train" && place === "longmen" ? LOOKING_UP : undefined;
@@ -1412,10 +1451,22 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (look && motion) rig = flyTo(rig, SUMMIT_AFAR);
       const there = new Promise<void>((done) => window.setTimeout(done, look && motion ? rig.duration * 1000 : 0));
       ground ??= valley
-        .bringShores()
-        // Without them the valley is as large as it was
-        .catch((error: unknown) => console.warn("The far banks did not come.", error))
-        .then(() => readGround(valley.solids, pace));
+        .bringNear()
+        .then((came) => {
+          if (came) dirty = true;
+        })
+        .then(() =>
+          valley
+            .bringShores()
+            // Without them the valley is as large as it was
+            .catch((error: unknown) => console.warn("The far banks did not come.", error))
+        )
+        .then(() => readGround(valley.solids, pace))
+        .catch((error: unknown) => {
+          // One walks on the things themselves and not on their stand-ins: the next one tries again
+          ground = null;
+          throw error;
+        });
       const [read, { body, wheels }] = await Promise.all([ground, valley.bringWanderer()]);
       const stage = valleyStage(read, valley.beyond);
       // Back through a door that stands on another stage: the picture waits as it is until that
@@ -1490,6 +1541,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       rig = createRig(pose);
       dirty = true;
     },
+    comeNear: bringNear,
     async layOut(): Promise<void> {
       await valley.bringShores();
       dirty = true;

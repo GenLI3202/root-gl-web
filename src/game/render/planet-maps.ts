@@ -115,7 +115,7 @@ interface Job {
 
 /** Paints the maps, at most one a frame, and owns them. */
 export class PlanetMaps {
-  private readonly targets: WebGLCubeRenderTarget[] = [];
+  private readonly targets = new Map<MapName, WebGLCubeRenderTarget>();
   private jobs: Job[] | null = null;
 
   /** `share` scales the maps: a small screen needs them half as large. */
@@ -136,10 +136,17 @@ export class PlanetMaps {
     release(job);
   }
 
+  /** The graphics card has forgotten the maps: they are painted anew, one a frame as before. */
+  again(): void {
+    for (const job of this.jobs ?? []) release(job);
+    this.jobs = null;
+  }
+
   dispose(): void {
     for (const job of this.jobs ?? []) release(job);
     this.jobs = [];
-    for (const target of this.targets) target.dispose();
+    for (const target of this.targets.values()) target.dispose();
+    this.targets.clear();
     for (const name of MAP_NAMES) {
       PLANET_MAPS[name].map.value = null;
       PLANET_MAPS[name].ready.value = 0;
@@ -148,13 +155,15 @@ export class PlanetMaps {
 
   private prepare(renderer: WebGLRenderer, name: MapName): Job {
     const { glsl, size } = PAINTERS[name];
-    const target = new WebGLCubeRenderTarget(Math.round(size * this.share), {
-      type: HalfFloatType,
-      depthBuffer: false,
-      minFilter: LinearMipmapLinearFilter,
-      magFilter: LinearFilter,
-    });
-    this.targets.push(target);
+    const target =
+      this.targets.get(name) ??
+      new WebGLCubeRenderTarget(Math.round(size * this.share), {
+        type: HalfFloatType,
+        depthBuffer: false,
+        minFilter: LinearMipmapLinearFilter,
+        magFilter: LinearFilter,
+      });
+    this.targets.set(name, target);
     const coast = name === "earth" ? coastTexture() : null;
     const material = new ShaderMaterial({
       vertexShader: FULLSCREEN_VERTEX,

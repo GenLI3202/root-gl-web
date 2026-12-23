@@ -96,7 +96,8 @@
   .cb:hover, .tg:hover, .item:hover, .eyes button:hover { filter: brightness(1.04); }
   /* the angles: one strip of presets, then back to the default and a second picture beside the first */
   .eyes { display: flex; align-items: center; gap: 8px; }
-  .seg { display: inline-flex; flex: none; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); box-shadow: 0 4px 0 var(--ink); overflow: hidden; }
+  .seg { display: inline-flex; flex: none; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); box-shadow: 0 4px 0 var(--ink); }
+  .seg button:first-child { border-radius: 99px 0 0 99px; } .seg button:last-child { border-radius: 0 99px 99px 0; }
   .eyes button { height: 34px; padding: 0 14px; font-weight: 800; font-size: 14px; white-space: nowrap; }
   .seg button + button { border-left: 2px solid var(--dim); }
   .seg button:focus-visible { outline-offset: -5px; }
@@ -104,6 +105,9 @@
   .eb:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
   .seg button:active, .eyes button[aria-pressed="true"] { background: var(--ink); color: var(--lime); }
   .eyes button:disabled { opacity: .45; cursor: default; }
+  /* the small buttons can be pressed a little above and below what one sees: 44 px high for a finger */
+  .tg, .eyes button { position: relative; }
+  .tg::after, .eyes button::after, .fsb::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .item { text-align: left; padding: 10px 14px; border: 3px solid var(--ink); border-radius: 18px; background: #fff7; box-shadow: 0 4px 0 var(--ink); display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; }
   .item b { font-size: 22px; font-weight: 900; grid-row: span 2; } .item span { font-weight: 800; } .item small { font-weight: 600; opacity: .75; }

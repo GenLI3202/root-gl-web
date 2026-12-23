@@ -1065,7 +1065,7 @@
       const loose = add(at, add(mul(f, 26), mul(Y, 44))), grip = lv(loose, add(P.L.hand, mul(f, -1)), t < TB.free ? between(1.5, TB.held, t) : 1 - clamp01((t - TB.free) / 0.12)), up = add(grip, add(mul(f, 150), mul(Y, 190)));
       return [tube(add(at, mul(side, -26)), add(at, mul(side, 62)), 6, "#e8455e"), tube(at, grip, 4.4, STEEL), tube(grip, up, 2.2, STEEL)]; },
     beats: [{ t: 0, id: "stand", still: 1.7 }, { t: 2.4, id: "pull", still: 4.6 }, { t: 6.2, id: "track", still: 7.5 }],
-    mistakes: { sit: { dur: 6.5, start: 2.4, keys: { knee: [[0, 30], [2.4, 50], [3.8, 94], [6.5, 98]], lean: [[0, 9], [2.4, 9], [3.8, 28]], offN: [[0, -3], [2.4, -3], [3.8, -16]], w: [[0, 0.52], [2.4, 0.5], [3.8, 0.28]], down: 14 } } },
+    mistakes: { sit: { dur: 6.5, begin: 2.4, keys: { knee: [[0, 30], [2.4, 50], [3.8, 94], [6.5, 98]], lean: [[0, 9], [2.4, 9], [3.8, 28]], offN: [[0, -3], [2.4, -3], [3.8, -16]], w: [[0, 0.52], [2.4, 0.5], [3.8, 0.28]], down: 14 } } },
   };
   /* chairlift: waiting at the line, sitting down, riding up, gliding off. The ground falls away under the chair and comes
      back as a ramp; the picture follows the chair. */
@@ -1548,179 +1548,267 @@
     }
     return out;
   }
-  /* ── the player: one animation on a page ──
-     Mounts on every [data-snow]. The element holds a JSON script with the lesson's scenes and the names of their steps and
-     mistakes: [{"id", "name": [zh, en, de], "beats": {id: [zh, en, de]}, "mistakes": {id: [zh, en, de]}}]; with more than
-     one scene it shows a tab for each. With what each step and mistake says as well ("texts" by step, "looks" and "fixes" by
-     mistake) it has a guide right under the picture: the whole move, then step by step, then the mistakes, one tap each.
-     In a text, {a|b} is a for a regular and b for a goofy rider. It speaks the page's language (html[data-train-lang],
-     event "training-lang") and rides with the page's front foot (html[data-stance], event "snow-stance").
-     Out: "snow-scene" {scene}, "snow-beat" {id, scene} when a step comes up, "snow-hold" {id|null, scene} when one step is
-     repeated or no longer, "snow-mistake" {id|null, scene}.
-     In: "snow-show" {scene, beat} or {scene, mistake}. */
-  const WORDS = {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"guide":["一步一步学","Step by step","Schritt für Schritt"],"guideNext":["下一步","Next step","Nächster Schritt"],"guideBack":["上一步","Step before","Schritt zurück"],"fix":["改法","Fix","So geht’s"],"guideAll":["按右边的箭头，一步一步学。每一步会自己重复。","Tap the arrow on the right to learn step by step. Each step repeats itself.","Tippe auf den rechten Pfeil und lerne Schritt für Schritt. Jeder Schritt wiederholt sich."],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]};
+  /* ── the snow school on the lesson player (docs/app/lesson/player.js): the hill, the edge, the weight, the map ──
+     In a text, {a|b} is a for a regular and b for a goofy rider. The rider rides with the page's front foot
+     (html[data-stance], event "snow-stance"). A scene may be `plain` (no signs), have a `corner` ("feet" or null in place of
+     the map) and say what is `good` about it; a mistake may `begin` later than its scene. */
+  const COURSE = {
+    name: "snow", css: "sn", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"guide":["一步一步学","Step by step","Schritt für Schritt"],"guideNext":["下一步","Next step","Nächster Schritt"],"guideBack":["上一步","Step before","Schritt zurück"],"fix":["改法","Fix","So geht’s"],"guideAll":["按右边的箭头，一步一步学。每一步会自己重复。","Tap the arrow on the right to learn step by step. Each step repeats itself.","Tippe auf den rechten Pfeil und lerne Schritt für Schritt. Jeder Schritt wiederholt sich."],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]}, layers: ["edge", "mass", "look", "trail", "map"], speeds: "bar",
+    times: { step: 1.6, seam: 0.01, rest: [0.7, 1.3], stills: [0.245, 0.49, 0.735, 0.98] },
+    views: (scene) => ({ behind: { yaw: 270, pitch: 26 }, side: { yaw: scene.sideYaw ?? 0, pitch: 5 }, top: { yaw: 90, pitch: 87 } }),
+    stage: [`<div class="pl-sky" aria-hidden="true"></div>`, `
+        <div class="pl-marks" aria-hidden="true"><span class="pl-edge"></span><span class="pl-slope"></span></div>
+        <span class="pl-tag" hidden></span><svg class="pl-map" viewBox="0 0 120 150" aria-hidden="true"></svg>`],
+    below: [`
+      <div class="pl-weight" aria-hidden="true"><b></b><i><u></u></i><b></b></div>`, ""],
+    own(p) {
+      const { q, all, stage } = p, goofy = () => root.dataset.stance === "goofy";
+      /* what the little window in the corner shows: the map, the front foot from close by, or nothing */
+      const cornerOf = () => p.on.map && !p.scene.plain && (p.scene.corner === undefined ? "map" : p.scene.corner);
+      /* the eye may not go under the snow: how low it can stand depends on where it stands */
+      const held = ({ yaw, pitch }) => ({ yaw, pitch: Math.min(88, Math.max(0, Math.atan(0.07 - Math.tan(p.scene.slope * deg) * Math.sin(yaw * deg)) / deg, pitch)) });
+      const camOf = (v) => { const h = held(v); return camera(goofy() ? 180 - h.yaw : h.yaw, h.pitch); };
+      const areaOf = (eye, w, h) => { const tall = p.scene.tall || 258, H = Math.max(tall, (p.scene.wide || 190) * (h / w)), W = (H * w) / h;
+        /* on a phone the little map takes a corner: the rider keeps a little to the other side */
+        return [eye[0] - W * (w > 210 && w < 480 && cornerOf() ? 0.455 : 0.5), eye[1] - H * 0.48, W, H]; }, boxOf = (...a) => areaOf(...a).map(f1).join(" ");
+      /* the page's words over the picture, in screen pixels from its corner; measured when they change, not in every frame */
+      let over = [];
+      const wordsOn = (a) => { const k = a[2] / p.box[0]; return over.map(([x0, y0, x1, y1]) => [a[0] + x0 * k - 7, a[1] + y0 * k - 9, a[0] + x1 * k + 7, a[1] + y1 * k + 9]); };
+      const layers = () => ({ ...p.on, line: p.on.trail });
+      window.addEventListener("snow-stance", p.marks);
+
+      return {
+        held, mirrored: goofy, tell: (s) => s.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (goofy() ? b : a)),
+        draw() {
+          const { run, t, scene, look } = p, { svg, S, eye } = sceneSvg(run, t, { cam: camOf(look), goofy: goofy(), words: { fall: say("fall"), nose: say("nose") }, layers: layers(), area: (e) => areaOf(e, ...p.box), over: wordsOn });
+          p.svg.setAttribute("viewBox", boxOf(eye, ...p.box)); p.svg.innerHTML = svg;
+          const m = q("map"), map = cornerOf(); m.style.display = map ? "" : "none"; if (map) m.innerHTML = (map === "feet" ? feetSvg : mapSvg)(run, t, { goofy: goofy() });
+          const e = q("edge"), key = S.b.phi && S.by === "hand" && !S.edge ? "air" : S.edge > 0 ? "toe" : S.edge < 0 ? "heel" : "flat"; e.dataset.edge = key; e.textContent = say(key) + (S.edge ? ` ${Math.round(Math.abs(S.b.phi))}°` : "");
+          const w = q("weight"), share = Math.round((S.o.w ?? 0.5) * 100), f = scene.tailFirst ? 100 - share : share; w.hidden = !!(scene.noWeight || scene.plain); w.style.visibility = S.by === "ride" ? "" : "hidden"; w.children[0].textContent = `${say("front")} ${f}`; w.children[2].textContent = `${100 - f} ${say("rear")}`; w.querySelector("u").style.width = f + "%";
+          q("sky").style.setProperty("--pan", `${f1((goofy() ? -1 : 1) * look.yaw * -2.2)}px`); q("sky").style.setProperty("--drop", `${f1(look.pitch * 1.6)}px`);
+        },
+        still(at, view) { const { svg, eye } = sceneSvg(p.run, at, { cam: camOf(view), goofy: goofy(), words: { fall: "", nose: "" }, layers: { ...layers(), look: 0 }, area: (e) => areaOf(e, 200, 210), over: null }); return { svg, box: boxOf(eye, 200, 210) }; },
+        marks() {
+          const { scene } = p, tag = q("tag"), good = !p.wrong && scene.good; tag.classList.toggle("good", !!good); if (good) { tag.hidden = false; tag.textContent = `✓ ${say(good)}`; }
+          q("slope").innerHTML = scene.slope ? `<svg viewBox="0 0 22 12"><path d="M1 1.5L21 11H1z"/></svg>${say("slope")} ${scene.slope}°` : "";
+          const map = q("[data-layer='map']"); map.hidden = scene.corner === null; if (scene.corner === "feet") map.textContent = say("feet");
+          q("marks").hidden = q("[data-do='layers']").hidden = !!scene.plain; if (scene.plain) q("layers").hidden = true;
+        },
+        measure() { const o = stage.getBoundingClientRect(); over = all(".pl-marks, .pl-map, .pl-tag").map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top]); },
+      };
+    },
+  };
+  /* ── the lesson player: one lesson's animation on a page, for every course ──
+     Mounts on every [data-<course>]. The element holds a JSON script with the lesson's scenes and the names of their steps
+     and mistakes: [{"id", "name": [zh, en, de], "beats": {id: [zh, en, de]}, "mistakes": {id: [zh, en, de]}}]; with more
+     than one scene it shows a tab for each. With what each step and mistake says as well ("texts" by step, "looks" and
+     "fixes" by mistake) it has a guide right under the picture: the whole move, then step by step, then the mistakes, one
+     tap each. It speaks the page's language (html[data-train-lang], event "training-lang").
+     Out: "<course>-scene" {scene}, "<course>-beat" {id|null, scene} when a step comes up, "<course>-hold" {id|null, scene}
+     when one step is repeated or no longer, "<course>-mistake" {id|null, scene}.
+     In: "<course>-show" {scene, beat} or {scene, mistake}, with `near` to bring the picture up. A beat is a step's id or its
+     place, 0 for the first; null, or a mistake null, is the whole move. {} says again what is on show, for a page that
+     began to listen late.
+     On the element: data-start takes such a detail as JSON, {"mistake": "stick"}, and it is the first thing on show.
+     data-tools names the rows that stand open, any of "guide bar speed views layers wrong hint", and only those: "guide bar"
+     leaves the picture, the guide and the time. Speeds go with "bar". Without it all are there, and the overlays open with
+     a button of their own. A page may change it at any time.
+
+     This file holds what the courses share: the frame, the guide, playing, speeds, views, dragging, keys, stills and events.
+     A course brings its picture and its own signs in COURSE (snow/src/player.js, climb/src/player.js):
+       name, css      "snow", "sn": the names of its element and events, and the letters its classes start with
+       words          what the player itself says, {key: [zh, en, de]}
+       layers         the overlays one can switch
+       views(scene)   the eyes to choose from besides the scene's own, {name: {yaw, pitch}}
+       times          step: a step played shorter than this many seconds is slowed down to it; seam: how much of the end is
+                      left out of the last step; rest: seconds of rest after [a repeated step, the whole]; stills: the
+                      moments of a mistake shown as stills, in shares of it
+       stage, below   its own elements in the picture, [behind the drawing, in front of it], and [above, under] the guide
+       speeds         where the three speeds go: "bar", beside the time, or "layers", with the overlays
+       own(p)         its side of one mounted player, given the state `p` below:
+                        draw()     the picture of this moment; what it returns goes to whoever asked for it
+                        still(at, eye)  a small picture of another moment, {svg, box, note}
+                        held(v)    an eye moved to where it may stand
+                      and where needed marks(), measure(), begin(), tick(dt) (true: another frame, please), swing(degrees),
+                      mirrored(), tell(text), state()
+     In every class here "pl" stands for the course's letters. */
   const LANGS = ["zh", "en", "de"], root = document.documentElement;
-  const lang = () => Math.max(0, LANGS.indexOf(root.dataset.trainLang)), say = (w) => (Array.isArray(w) ? w : WORDS[w] || [w, w, w])[lang()];
+  const lang = () => Math.max(0, LANGS.indexOf(root.dataset.trainLang)), say = (w) => (Array.isArray(w) ? w : COURSE.words[w] || [w, w, w])[lang()];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]], LAYERS = ["edge", "mass", "look", "trail", "map"];
-  const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]];
+  const store = { get(k) { try { return localStorage.getItem(`${COURSE.name}-${k}`); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(`${COURSE.name}-${k}`, v); } catch (_) {} } };
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", PREV = "M15.6 3.6L18 6l-6 6 6 6-2.4 2.4L7.2 12z", ON = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z";
+  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", LEFT = "M15.6 3.6L18 6l-6 6 6 6-2.4 2.4L7.2 12z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z";
+  /* the page moved by its reader: a player that is bringing itself up lets go */
+  let moves = 0; for (const e of ["wheel", "touchmove"]) window.addEventListener(e, () => { moves++; }, { passive: true });
 
   function mount(el) {
     const list = JSON.parse(el.querySelector("script[type='application/json']")?.textContent || "[]").filter((x) => SCENES[x.id]); if (!list.length || el.dataset.ready) return; el.dataset.ready = "1";
     /* the guide's way through the lesson: each animation whole, its steps, its mistakes */
     const tour = list.flatMap((x) => [{ s: x.id }, ...(SCENES[x.id].beats || []).filter((b) => x.texts?.[b.id]).map((b) => ({ s: x.id, beat: b.id })), ...Object.keys(SCENES[x.id].mistakes || {}).filter((k) => x.looks?.[k]).map((k) => ({ s: x.id, wrong: k }))]);
-    let part0, id, scene, names, wrongs, runs, home, VIEWS;
-    const runOf = (k) => (runs[k || ""] ||= makeRun(scene, k ? scene.mistakes[k] : null));
-    function load(x) { part0 = x; id = x.id; scene = SCENES[id]; names = { beats: x.beats || {}, mistakes: x.mistakes || {} }; wrongs = Object.keys(scene.mistakes || {}).filter((k) => names.mistakes[k]); runs = {};
-      home = { yaw: scene.cam[0], pitch: scene.cam[1] }; VIEWS = { iso: home, behind: { yaw: 270, pitch: 26 }, side: { yaw: scene.sideYaw ?? 0, pitch: 5 }, top: { yaw: 90, pitch: 87 } }; }
-    load(list[0]);
-    let run = runOf(null), wrong = null, t = 0, playing = false, wanted = !calm.matches, speed = 1, seen = false, wait = 0, part = null, held = null, beat = null, last = 0, raf = 0;
-    let view = "iso", look = { ...home }, glide = null, dragged = store.get("snow-dragged") === "1", box = [320, 340];
-    const on = { edge: 1, mass: 1, look: 1, trail: 1, map: 1, line: 1, ...JSON.parse(store.get("snow-layers") || "{}") };
+    /* what is on show. given: the page's words for the scene; run: it put together, right or with the mistake `wrong`; t: the
+       moment; kept: the step being repeated, and part: its [from, to, speed]; set: a value set by hand, in place of the time */
+    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, t: 0, kept: null, part: null, set: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
+      on: { ...Object.fromEntries(COURSE.layers.map((k) => [k, 1])), ...JSON.parse(store.get("layers") || "{}") } };
+    let wrongs, runs, views, wanted = !calm.matches, speed = 1, seen = false, wait = 0, beat = null, last = 0, raf = 0, glide = null, dragged = store.get("dragged") === "1";
+    const runOf = (k) => (runs[k || ""] ||= makeRun(p.scene, k ? p.scene.mistakes[k] : null));
+    function load(x) { const scene = SCENES[x.id]; Object.assign(p, { given: x, id: x.id, scene, names: { beats: x.beats || {}, mistakes: x.mistakes || {} } }); wrongs = Object.keys(scene.mistakes || {}).filter((k) => p.names.mistakes[k]); runs = {};
+      views = { iso: { yaw: scene.cam[0], pitch: scene.cam[1] }, ...COURSE.views(scene) }; p.view = "iso"; p.look = { ...views.iso }; glide = null; }
+    load(list[0]); p.run = runOf(null);
 
-    const ui = document.createElement("div"); ui.className = "sn";
-    const btn = (cls, attrs, html) => `<button type="button" class="${cls}" ${attrs}>${html}</button>`;
-    ui.innerHTML = `<div class="sn-row sn-tabs" role="group" ${list.length > 1 ? "" : "hidden"}>${list.map((x) => btn("", `data-scene="${x.id}"`, "")).join("")}</div><div class="sn-stage" tabindex="0" role="group"><div class="sn-sky" aria-hidden="true"></div><svg class="sn-view" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
-        <div class="sn-marks" aria-hidden="true"><span class="sn-edge"></span><span class="sn-slope"></span></div>
-        <span class="sn-tag" hidden></span><svg class="sn-map" viewBox="0 0 120 150" aria-hidden="true"></svg></div>
-      <div class="sn-weight" aria-hidden="true"><b></b><i><u></u></i><b></b></div>
-      <div class="sn-guide" role="group" ${tour.length > list.length ? "" : "hidden"}>${btn("sn-turn", "data-go='-1'", icon(PREV))}<p class="sn-name"></p>${btn("sn-turn", "data-go='1'", icon(ON))}<p class="sn-text" aria-live="polite"></p></div><p class="sn-hint"></p>
-      <div class="sn-bar">${btn("sn-play", "data-do='play'", "")}${btn("sn-step", "data-do='back'", icon(BACK))}<span class="sn-track"><input type="range" min="0" max="1000" value="0" step="1"><span class="sn-ticks" aria-hidden="true"></span></span>${btn("sn-step", "data-do='next'", icon(NEXT))}
-        <span class="sn-speed" role="group">${SPEEDS.map(([v, s]) => btn("", `data-speed="${v}"`, s)).join("")}</span></div>
-      <div class="sn-row sn-wrong" role="group"></div>
-      <div class="sn-row sn-views" role="group">${Object.keys(VIEWS).map((k) => btn("", `data-view="${k}"`, "")).join("")}${btn("sn-more", "data-do='layers' aria-expanded='false'", "")}</div>
-      <div class="sn-row sn-layers" role="group" hidden>${LAYERS.map((k) => btn("", `data-layer="${k}"`, "")).join("")}${btn("", "data-do='steps'", "")}</div>
-      <ol class="sn-strip" hidden></ol>`;
+    const { ui } = p, btn = (cls, attrs, html) => `<button type="button" class="${cls}" ${attrs}>${html}</button>`, letters = (s) => s.replace(/\bpl-/g, `${COURSE.css}-`);
+    const speeds = (where) => (COURSE.speeds === where ? `<span class="pl-speed" role="group">${SPEEDS.map(([v, s]) => btn("", `data-speed="${v}"`, s)).join("")}</span>` : "");
+    ui.className = COURSE.css;
+    ui.innerHTML = letters(`<div class="pl-row pl-tabs" role="group" ${list.length > 1 ? "" : "hidden"}>${list.map((x) => btn("", `data-scene="${x.id}"`, "")).join("")}</div>
+      <div class="pl-stage" tabindex="0" role="group">${COURSE.stage[0]}<svg class="pl-view" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>${COURSE.stage[1]}</div>${COURSE.below[0]}
+      <div class="pl-guide" role="group" ${tour.length > list.length ? "" : "hidden"}>${btn("pl-turn", "data-go='-1'", icon(LEFT))}<p class="pl-name"></p>${btn("pl-turn", "data-go='1'", icon(RIGHT))}<p class="pl-text" aria-live="polite"></p></div>${COURSE.below[1]}
+      <p class="pl-hint"></p>
+      <div class="pl-bar">${btn("pl-play", "data-do='play'", "")}${btn("pl-step", "data-do='back'", icon(BACK))}<span class="pl-track"><input type="range" min="0" max="1000" value="0" step="1"><span class="pl-ticks" aria-hidden="true"></span></span>${btn("pl-step", "data-do='next'", icon(NEXT))}${speeds("bar")}</div>
+      <div class="pl-row pl-wrong" role="group"></div>
+      <div class="pl-row pl-views" role="group">${Object.keys(views).map((k) => btn("", `data-view="${k}"`, "")).join("")}${btn("pl-more", "data-do='layers' aria-expanded='false'", "")}</div>
+      <div class="pl-row pl-layers" role="group" hidden>${COURSE.layers.map((k) => btn("", `data-layer="${k}"`, "")).join("")}${btn("", "data-do='steps'", "")}${speeds("layers")}</div>
+      <ol class="pl-strip" hidden></ol>`);
     el.prepend(ui);
-    const q = (s) => ui.querySelector(s), all = (s) => [...ui.querySelectorAll(s)], stage = q(".sn-stage"), svg = q(".sn-view"), bar = q("input"), strip = q(".sn-strip");
-    let stills = calm.matches;
-    /* what the little window in the corner shows: the map, the front foot from close by, or nothing */
-    const cornerOf = () => on.map && !scene.plain && (scene.corner === undefined ? "map" : scene.corner);
-
-    const goofy = () => root.dataset.stance === "goofy";
-    const tell = (w) => String(say(w || "")).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (goofy() ? b : a));
-    /* the eye may not go under the snow: how low it can stand depends on where it stands */
-    const lowest = (yaw) => Math.max(0, Math.atan(0.07 - Math.tan(scene.slope * deg) * Math.sin(yaw * deg)) / deg);
-    const camOf = (v) => camera(goofy() ? 180 - v.yaw : v.yaw, Math.min(88, Math.max(lowest(v.yaw), v.pitch)));
-    const opts = (cam, small) => ({ cam, goofy: goofy(), words: { fall: small ? "" : say("fall"), nose: small ? "" : say("nose") }, layers: on, area: (e) => (small ? areaOf(e, 200, 210) : areaOf(e, box[0], box[1])), over: small ? null : wordsOn });
-    const areaOf = (eye, w, h) => { const tall = scene.tall || 258, H = Math.max(tall, (scene.wide || 190) * (h / w)), W = (H * w) / h;
-      /* on a phone the little map takes a corner: the rider keeps a little to the other side */
-      return [eye[0] - W * (w > 210 && w < 480 && cornerOf() ? 0.455 : 0.5), eye[1] - H * 0.48, W, H]; }, boxOf = (...a) => areaOf(...a).map(f1).join(" ");
-    /* the page's words over the picture, in screen pixels from its corner; measured when they change, not in every frame */
-    let over = []; const measure = () => { const o = stage.getBoundingClientRect(); over = all(".sn-marks, .sn-map, .sn-tag").map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top]); };
-    const wordsOn = (a) => { const k = a[2] / box[0]; return over.map(([x0, y0, x1, y1]) => [a[0] + x0 * k - 7, a[1] + y0 * k - 9, a[0] + x1 * k + 7, a[1] + y1 * k + 9]); };
+    /* one element by the end of its class, or by any selector; and all of them */
+    const q = (s) => ui.querySelector(/^[a-z]+$/.test(s) ? `.${COURSE.css}-${s}` : letters(s)), all = (s) => [...ui.querySelectorAll(letters(s))];
+    const stage = q("stage"), bar = q(".pl-track input"), strip = q("strip");
+    const send = (what, detail) => el.dispatchEvent(new CustomEvent(`${COURSE.name}-${what}`, { bubbles: true, detail: { ...detail, scene: p.id } }));
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    /* the moment within the scene: a loop goes on from where it ended */
+    const clock = () => (p.run.loop ? ((p.t % p.run.T) + p.run.T) % p.run.T : p.t), pace = (t) => (p.run.pace ? p.run.pace(t) : 1);
+    Object.assign(p, { q, all, stage, svg: q("view"), bar, send, kick, marks, measure: () => own.measure?.(), wordsOf, tour, setByHand });
+    const own = COURSE.own(p), tell = (w) => { const s = String(say(w || "")); return own.tell ? own.tell(s) : s; };
 
     function draw() {
-      const cam = camOf(look), { svg: s, S, eye } = sceneSvg(run, t, opts(cam));
-      svg.setAttribute("viewBox", boxOf(eye, box[0], box[1])); svg.innerHTML = s;
-      const m = q(".sn-map"), map = cornerOf(); m.style.display = map ? "" : "none"; if (map) m.innerHTML = (map === "feet" ? feetSvg : mapSvg)(run, t, { goofy: goofy() });
-      const e = q(".sn-edge"), key = S.b.phi && S.by === "hand" && !S.edge ? "air" : S.edge > 0 ? "toe" : S.edge < 0 ? "heel" : "flat"; e.dataset.edge = key; e.textContent = say(key) + (S.edge ? ` ${Math.round(Math.abs(S.b.phi))}°` : "");
-      const w = q(".sn-weight"), share = Math.round((S.o.w ?? 0.5) * 100), f = scene.tailFirst ? 100 - share : share; w.hidden = !!(scene.noWeight || scene.plain); w.style.visibility = S.by === "ride" ? "" : "hidden"; w.children[0].textContent = `${say("front")} ${f}`; w.children[2].textContent = `${100 - f} ${say("rear")}`; w.querySelector("u").style.width = f + "%";
-      q(".sn-sky").style.setProperty("--pan", `${f1((goofy() ? -1 : 1) * look.yaw * -2.2)}px`); q(".sn-sky").style.setProperty("--drop", `${f1(look.pitch * 1.6)}px`);
-      const u = run.loop ? ((t % run.T) + run.T) % run.T : t; if (document.activeElement !== bar || playing) bar.value = String(Math.round((u / run.T) * 1000)); bar.setAttribute("aria-valuetext", `${u.toFixed(1)} s`);
-      const now = wrong ? null : (run.x.beats || []).filter((b) => b.t <= u + 1e-3).pop()?.id ?? null;
-      if (now !== beat) { beat = now; el.dispatchEvent(new CustomEvent("snow-beat", { bubbles: true, detail: { id: now, scene: id } })); guide(); }
+      const shown = own.draw(), u = clock();
+      if (document.activeElement !== bar || p.playing) bar.value = String(Math.round((u / p.run.T) * 1000)); bar.setAttribute("aria-valuetext", `${u.toFixed(1)} s`);
+      const now = p.wrong || p.set != null ? null : (p.run.x.beats || []).filter((b) => b.t <= u + 1e-3).pop()?.id ?? null;
+      if (now !== beat) { beat = now; send("beat", { id: now }); guide(); }
+      return shown;
     }
     /* the guide: where one is on the way through the lesson, in words, right under the picture */
-    const here = () => tour.findIndex((x) => x.s === id && (wrong ? x.wrong === wrong : held ? x.beat === held : !x.beat && !x.wrong));
+    const here = () => tour.findIndex((x) => x.s === p.id && (p.wrong ? x.wrong === p.wrong : p.kept ? x.beat === p.kept : !x.beat && !x.wrong));
+    function wordsOf({ s, wrong, beat }) { const g = list.find((x) => x.id === s); return wrong ? `${tell(g.looks?.[wrong])}<br><b>${say("fix")}</b> ${tell(g.fixes?.[wrong])}` : beat ? tell(g.texts?.[beat]) : say("guideAll"); }
     function guide() {
-      const i = here(), steps = tour.filter((x) => x.s === id && x.beat), bad = tour.filter((x) => x.s === id && x.wrong), at = wrong || held || beat, n = wrong ? bad.findIndex((x) => x.wrong === wrong) : steps.findIndex((x) => x.beat === at), box = q(".sn-guide");
-      box.dataset.at = wrong ? "wrong" : held ? "step" : "all"; box.setAttribute("aria-label", say("guide"));
-      q(".sn-name").innerHTML = `${n < 0 ? "" : `<i>${wrong ? "✕ " : ""}${n + 1}/${wrong ? bad.length : steps.length}</i> `}<b>${tell(wrong ? names.mistakes[wrong] : names.beats[at] || part0.name)}</b>`;
-      const text = wrong ? `${tell(part0.looks?.[wrong])}<br><b>${say("fix")}</b> ${tell(part0.fixes?.[wrong])}` : held ? tell(part0.texts?.[held]) : say("guideAll"), p = q(".sn-text"); if (p.dataset.now !== text) { p.dataset.now = text; p.innerHTML = text; }
-      all("[data-go]").forEach((b) => { const to = tour[i + +b.dataset.go]; b.setAttribute("aria-disabled", String(i < 0 || !to)); b.setAttribute("aria-label", say(+b.dataset.go < 0 ? "guideBack" : "guideNext")); });
+      const { wrong, kept, names } = p, i = here(), steps = tour.filter((x) => x.s === p.id && x.beat), bad = tour.filter((x) => x.s === p.id && x.wrong), at = wrong || kept || beat, n = wrong ? bad.findIndex((x) => x.wrong === wrong) : steps.findIndex((x) => x.beat === at), g = q("guide");
+      g.dataset.at = wrong ? "wrong" : kept ? "step" : "all"; g.setAttribute("aria-label", say("guide"));
+      q("name").innerHTML = `${n < 0 ? "" : `<i>${wrong ? "✕ " : ""}${n + 1}/${wrong ? bad.length : steps.length}</i> `}<b>${tell(wrong ? names.mistakes[wrong] : names.beats[at] || p.given.name)}</b>`;
+      const text = wordsOf({ s: p.id, wrong, beat: kept }), e = q("text"); if (e.dataset.now !== text) { e.dataset.now = text; e.innerHTML = text; }
+      /* at its ends an arrow is off but keeps the focus */
+      all("[data-go]").forEach((b) => { b.setAttribute("aria-disabled", String(i < 0 || !tour[i + +b.dataset.go])); b.setAttribute("aria-label", say(+b.dataset.go < 0 ? "guideBack" : "guideNext")); });
     }
-    /* in the picture and in the guide at once: brings both onto the screen when they are not */
-    function bringUp() { const a = stage.getBoundingClientRect(), z = q(".sn-guide").getBoundingClientRect(); if (a.top >= 0 && Math.max(a.bottom, z.bottom) <= innerHeight) return; window.scrollBy({ top: a.top - 8, behavior: calm.matches ? "auto" : "smooth" }); }
-    function walk(d) { const to = tour[here() + d]; if (!to) return; if (to.s !== id) open(to.s); wanted = !calm.matches; if (to.beat) hold(to.beat); else show(to.wrong || null); bringUp(); }
-    const release = () => { part = null; if (!held) return; held = null; el.dispatchEvent(new CustomEvent("snow-hold", { bubbles: true, detail: { id: null, scene: id } })); guide(); };
-    const near = (a, b) => Math.abs(turn(a - b)) < 0.6;
+    /* the picture and the guide at once: brings both onto the screen when they are not. It goes to a place on the page, not so
+       far from here, so a second tap on the way there changes nothing. A second look a little later, in case something else
+       moved the page meanwhile, unless the reader did */
+    function bringUp(again = true) {
+      const a = stage.getBoundingClientRect(), g = q("guide"), z = g.offsetHeight ? g.getBoundingClientRect() : a, now = ++moves, free = innerHeight - (z.bottom - a.top);
+      if (again) setTimeout(() => { if (now === moves) bringUp(false); }, 700); if (a.top >= 0 && Math.max(a.bottom, z.bottom) <= innerHeight + 1) return;
+      window.scrollTo({ top: scrollY + a.top - Math.min(8, Math.max(0, free)), behavior: calm.matches || !again ? "auto" : "smooth" });
+    }
+    function walk(d) { const to = tour[here() + d]; if (!to) return; if (to.s !== p.id) open(to.s); wanted = !calm.matches; if (to.beat) hold(to.beat); else show(to.wrong || null); bringUp(); }
+
     function frame(ts) {
-      raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0); last = ts; let more = false;
-      if (glide) { const k = Math.min(1, (ts - glide.at) / glide.ms), e = ease(k); look = { yaw: glide.from.yaw + turn(glide.to.yaw - glide.from.yaw) * e, pitch: lerp(glide.from.pitch, glide.to.pitch, e) }; if (k >= 1) { look = { ...glide.to }; glide = null; } more = true; }
-      if (playing && seen) { more = true;
-        if (wait > 0) { wait -= dt; if (wait <= 0) t = part ? part[0] : 0; }
-        else { t += dt * speed * (part ? part[2] : 1); const end = part ? part[1] : run.loop ? Infinity : run.T; if (t >= end) { t = end; wait = part ? 0.7 : 1.3; } } }
+      raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0), { part } = p; last = ts; let more = false;
+      if (glide) { const k = Math.min(1, (ts - glide.at) / glide.ms), e = ease(k), { from, to } = glide; p.look = { yaw: from.yaw + (own.swing || turn)(to.yaw - from.yaw) * e, pitch: lerp(from.pitch, to.pitch, e) }; if (k >= 1) { p.look = { ...to }; glide = null; } more = true; }
+      if (p.playing && seen) { more = true;
+        if (wait > 0) { wait -= dt; if (wait <= 0) p.t = part ? part[0] : 0; }
+        else { p.t += dt * speed * pace(p.t) * (part ? part[2] : 1); const end = part ? part[1] : p.run.loop ? Infinity : p.run.T; if (p.t >= end) { p.t = end; wait = COURSE.times.rest[part ? 0 : 1]; } } }
+      if (own.tick?.(dt)) more = true;
       draw(); if (more) kick(); else last = 0;
     }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    function setPlaying(v) { playing = v; const b = q("[data-do='play']"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); last = 0; kick(); }
-    const go = (to) => { const u = run.loop ? t - (((t % run.T) + run.T) % run.T) : 0; t = u + Math.min(run.T - (run.loop ? 0.001 : 0), Math.max(0, to)); wait = 0; kick(); };
-    function open(sid) { const x = list.find((y) => y.id === sid); if (!x || x === part0) return; load(x); view = "iso"; look = { ...home }; glide = null; el.dispatchEvent(new CustomEvent("snow-scene", { bubbles: true, detail: { scene: id } })); show(null); }
-    function show(k) { wrong = k && scene.mistakes[k] ? k : null; run = runOf(wrong); t = wrong && scene.mistakes[k].start || 0; /* with no motion, the moment it has gone wrong */ if (wrong && calm.matches) t = run.x.alert ? run.x.alert[0].t + 0.1 : t + (run.T - t) * 0.6; wait = 0; release(); beat = undefined; ticks(); marks(); if (!calm.matches || wrong) setPlaying(!calm.matches); kick();
-      el.dispatchEvent(new CustomEvent("snow-mistake", { bubbles: true, detail: { id: wrong, scene: id } })); }
-    function hold(b) { if (wrong) show(null); const bs = run.x.beats || [], i = bs.findIndex((x) => x.id === b); if (i < 0) return release();
+    function setPlaying(v) { p.playing = v; if (v) p.set = null; const b = q("play"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); last = 0; kick(); }
+    /* it stops for a reader who looks closer, until they press play */
+    const halt = () => { wanted = false; setPlaying(false); };
+    const go = (to) => { p.set = null; p.t = p.t - clock() + Math.min(p.run.T - (p.run.loop ? 0.001 : 0), Math.max(0, to)); wait = 0; kick(); };
+    const release = () => { p.part = null; if (!p.kept) return; p.kept = null; send("hold", { id: null }); guide(); };
+    function open(id) { const x = list.find((y) => y.id === id); if (!x || x === p.given) return; load(x); send("scene"); show(null); }
+    function show(k) {
+      const wrong = k && p.scene.mistakes[k] ? k : null, run = runOf(wrong), from = wrong && p.scene.mistakes[k].begin || 0;
+      /* with no motion, a mistake at the moment it has gone wrong */
+      Object.assign(p, { wrong, run, set: null, t: !wrong || !calm.matches ? from : run.x.alert ? run.x.alert[0].t + 0.1 : from + (run.T - from) * 0.6 }); wait = 0; release(); beat = undefined; ticks(); marks();
+      if (!calm.matches || wrong) setPlaying(!calm.matches); send("mistake", { id: wrong });
+    }
+    function hold(id) {
+      if (p.wrong) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
       /* a step that is over in a blink is slowed down until one can see it */
-      const a = bs[i].t, z = bs[i + 1]?.t ?? run.T - 0.01; part = [a, z, Math.max(0.2, Math.min(1, (z - a) / 1.6))]; t = calm.matches ? bs[i].still ?? a + (z - a) * 0.55 : a; wait = 0; beat = undefined; held = b;
-      el.dispatchEvent(new CustomEvent("snow-hold", { bubbles: true, detail: { id: b, scene: id } })); if (!calm.matches) setPlaying(true); else kick(); guide(); }
-    function ticks() { q(".sn-ticks").innerHTML = (wrong ? [] : run.x.beats || []).map((b) => `<i style="left:${f1((b.t / run.T) * 100)}%"></i>`).join(""); }
-    function turnTo(to, key) { view = key; const from = { yaw: turn(look.yaw), pitch: look.pitch }; if (calm.matches) { look = { ...to }; glide = null; } else glide = { from, to, at: performance.now(), ms: 420 }; marks(); kick(); }
+      const a = bs[i].t, z = bs[i + 1]?.t ?? p.run.T - COURSE.times.seam, long = p.run.pace ? [...Array(40)].reduce((s, _, k) => s + (z - a) / 40 / pace(lerp(a, z, (k + 0.5) / 40)), 0) : z - a;
+      Object.assign(p, { kept: id, part: [a, z, Math.max(0.2, Math.min(1, long / COURSE.times.step))], set: null, t: calm.matches ? bs[i].still ?? a + (z - a) * 0.55 : a }); wait = 0; beat = undefined;
+      send("hold", { id }); if (!calm.matches) setPlaying(true); else kick(); guide();
+    }
+    /* a value set by hand: a mistake on show makes way for it, and time stands still */
+    function setByHand(v) { if (p.wrong) show(null); halt(); release(); p.set = v; return draw(); }
+    function ticks() { q("ticks").innerHTML = (p.wrong ? [] : p.run.x.beats || []).map((b) => `<i style="left:${f1((b.t / p.run.T) * 100)}%"></i>`).join(""); }
+    function turnTo(v, key) { const to = own.held(v); p.view = key; if (calm.matches) { p.look = to; glide = null; } else glide = { from: { yaw: turn(p.look.yaw), pitch: p.look.pitch }, to, at: performance.now(), ms: 420 }; marks(); }
 
     /* names, pressed buttons and what is hidden */
     function marks() {
-      stage.setAttribute("aria-label", say("stage")); stage.classList.toggle("is-wrong", !!wrong); ui.classList.toggle("is-wrong", !!wrong);
-      const tag = q(".sn-tag"), good = !wrong && scene.good; tag.hidden = !wrong && !good; tag.classList.toggle("good", !!good); tag.textContent = wrong ? `✕ ${say("wrong")} · ${say(names.mistakes[wrong])}` : good ? `✓ ${say(good)}` : "";
-      q(".sn-slope").innerHTML = scene.slope ? `<svg viewBox="0 0 22 12"><path d="M1 1.5L21 11H1z"/></svg>${say("slope")} ${scene.slope}°` : "";
-      q(".sn-wrong").innerHTML = wrongs.length ? `<span class="sn-lead">${say("tries")}</span>` + btn("ok", `data-wrong="" aria-pressed="${!wrong}"`, "✓ " + say("right")) + wrongs.map((k) => btn("", `data-wrong="${k}" aria-pressed="${wrong === k}"`, "✕ " + say(names.mistakes[k]))).join("") : ""; q(".sn-wrong").hidden = !wrongs.length;
-      all("[data-scene]").forEach((b) => { b.textContent = say(list.find((x) => x.id === b.dataset.scene).name); b.setAttribute("aria-pressed", String(b.dataset.scene === id)); });
-      all("[data-view]").forEach((b) => { b.textContent = say(b.dataset.view); b.setAttribute("aria-pressed", String(view === b.dataset.view)); });
-      all("[data-layer]").forEach((b) => { b.textContent = say(b.dataset.layer === "map" && scene.corner === "feet" ? "feet" : b.dataset.layer); b.hidden = b.dataset.layer === "map" && scene.corner === null; b.setAttribute("aria-pressed", String(!!on[b.dataset.layer])); });
-      q("[data-do='layers']").textContent = say("layers");
-      const st = q("[data-do='steps']"); st.textContent = say("steps"); st.setAttribute("aria-pressed", String(stills));
-      all("[data-speed]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.speed === speed)));
-      q(".sn-speed").setAttribute("aria-label", say("speed")); q(".sn-views").setAttribute("aria-label", say("views")); q(".sn-layers").setAttribute("aria-label", say("layers")); q(".sn-wrong").setAttribute("aria-label", say("tries")); bar.setAttribute("aria-label", say("time"));
-      q("[data-do='back']").setAttribute("aria-label", say("back")); q("[data-do='next']").setAttribute("aria-label", say("next")); q("[data-do='play']").setAttribute("aria-label", say(playing ? "pause" : "play"));
-      const h = q(".sn-hint"); h.textContent = say("drag"); h.hidden = dragged;
-      q(".sn-marks").hidden = !!scene.plain; q("[data-do='layers']").hidden = !!scene.plain; if (scene.plain) q(".sn-layers").hidden = true;
-      guide(); drawStrip(); measure();
+      const { wrong, names } = p, tag = q("tag"), press = (b, v) => b.setAttribute("aria-pressed", String(v)), name = (e, k) => e.setAttribute("aria-label", say(k));
+      ui.classList.toggle("is-wrong", !!wrong); stage.classList.toggle("is-wrong", !!wrong); tag.hidden = !wrong; if (wrong) tag.textContent = `✕ ${say("wrong")} · ${say(names.mistakes[wrong])}`;
+      q("wrong").innerHTML = wrongs.length ? letters(`<span class="pl-lead">${say("tries")}</span>`) + btn("ok", `data-wrong="" aria-pressed="${!wrong}"`, "✓ " + say("right")) + wrongs.map((k) => btn("", `data-wrong="${k}" aria-pressed="${wrong === k}"`, "✕ " + say(names.mistakes[k]))).join("") : ""; q("wrong").hidden = !wrongs.length;
+      all("[data-scene]").forEach((b) => { b.textContent = say(list.find((x) => x.id === b.dataset.scene).name); press(b, b.dataset.scene === p.id); });
+      all("[data-view]").forEach((b) => { b.textContent = say(b.dataset.view); });
+      all("[data-layer]").forEach((b) => { b.textContent = say(b.dataset.layer); press(b, !!p.on[b.dataset.layer]); });
+      all("[data-speed]").forEach((b) => press(b, +b.dataset.speed === speed));
+      const st = q("[data-do='steps']"); st.textContent = say("steps"); press(st, p.stills); q("[data-do='layers']").textContent = say("layers"); q("hint").textContent = say("drag");
+      for (const [k, w] of [["stage", "stage"], ["speed", "speed"], ["views", "views"], ["layers", "layers"], ["wrong", "tries"]]) name(q(k), w); name(bar, "time");
+      for (const [k, w] of [["back", "back"], ["next", "next"], ["play", p.playing ? "pause" : "play"]]) name(q(`[data-do='${k}']`), w);
+      turned(); own.marks?.(); guide(); drawStrip(); own.measure?.(); kick();
     }
+    function turned() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(p.view === b.dataset.view))); q("hint").hidden = dragged || !!p.scene.plate; }
     /* the animation as a row of stills, one per step: always there on request, and in place of motion for those who ask for none */
     function drawStrip() {
-      strip.hidden = !stills; if (!stills) { strip.innerHTML = ""; return; }
-      const bs = wrong ? [0.25, 0.5, 0.75, 1].map((k) => ({ t: k * run.T * 0.98 })) : run.x.beats || [], still = { ...opts(camOf(VIEWS.iso), true), layers: { ...on, look: 0 } };
-      strip.innerHTML = bs.map((b, i) => { const at = b.still ?? Math.min(run.T - 0.02, b.t + ((bs[i + 1]?.t ?? run.T) - b.t) * (wrong ? 0 : 0.55)), { svg: s, eye } = sceneSvg(run, at, still);
-        return `<li><button type="button" data-at="${at.toFixed(2)}"><svg viewBox="${boxOf(eye, 200, 210)}" aria-hidden="true">${s}</svg><span>${i + 1}. ${b.id && names.beats[b.id] ? say(names.beats[b.id]) : at.toFixed(1) + " s"}</span></button></li>`; }).join("");
+      strip.hidden = !p.stills; if (!p.stills) { strip.innerHTML = ""; return; }
+      const { T } = p.run, bs = p.wrong ? COURSE.times.stills.map((k) => ({ still: k * T })) : p.run.x.beats || [];
+      strip.innerHTML = bs.map((b, i) => { const at = b.still ?? Math.min(T - 0.02, b.t + ((bs[i + 1]?.t ?? T) - b.t) * 0.55), { svg, box, note = "" } = own.still(at, views.iso);
+        return `<li><button type="button" data-at="${at.toFixed(2)}"><svg viewBox="${box}" aria-hidden="true">${svg}</svg><span>${i + 1}. ${b.id && p.names.beats[b.id] ? say(p.names.beats[b.id]) : at.toFixed(1) + " s"}${note}</span></button></li>`; }).join("");
     }
 
     ui.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-      if (d.do === "play") { if (wait > 0) { wait = 0; t = part ? part[0] : 0; } wanted = !playing; setPlaying(wanted); }
-      else if (d.do === "back" || d.do === "next") { wanted = false; setPlaying(false); release(); const u = run.loop ? ((t % run.T) + run.T) % run.T : t; go(u + (d.do === "next" ? 1 : -1) / 15); }
-      else if (d.do === "layers") { const r = q(".sn-layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
-      else if (d.do === "steps") { stills = !stills; marks(); }
+      if (d.do === "play") { if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
+      else if (d.do === "back" || d.do === "next") { halt(); release(); go(clock() + (d.do === "next" ? 1 : -1) / 15); }
+      else if (d.do === "layers") { const r = q("layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
+      else if (d.do === "steps") { p.stills = !p.stills; marks(); }
       else if (d.go) walk(+d.go);
       else if (d.scene) open(d.scene);
       else if (d.speed) { speed = +d.speed; marks(); }
-      else if (d.view) turnTo(VIEWS[d.view], d.view);
-      else if (d.layer) { on[d.layer] = on[d.layer] ? 0 : 1; if (d.layer === "trail") on.line = on.trail; store.set("snow-layers", JSON.stringify(on)); marks(); kick(); }
-      else if (d.at) { wanted = false; setPlaying(false); go(+d.at); stage.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }); }
+      else if (d.view) turnTo(views[d.view], d.view);
+      else if (d.layer) { p.on[d.layer] = p.on[d.layer] ? 0 : 1; store.set("layers", JSON.stringify(p.on)); marks(); }
+      else if (d.at) { halt(); go(+d.at); stage.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }); }
       else if ("wrong" in d) show(d.wrong || null);
     });
-    bar.addEventListener("input", () => { release(); setPlaying(false); go((+bar.value / 1000) * run.T); });
+    bar.addEventListener("input", () => { release(); setPlaying(false); go((+bar.value / 1000) * p.run.T); });
     bar.addEventListener("change", () => { if (wanted) setPlaying(true); });
     /* across turns the picture; up and down scrolls the page on a touch screen and tilts it with a mouse */
-    let grab = null;
-    stage.addEventListener("pointerdown", (e) => { if (e.button || e.target.closest("button")) return; grab = { x: e.clientX, y: e.clientY, look: { ...look }, id: e.pointerId, moved: false }; glide = null; });
+    let grab = null; const near = (a, b) => Math.abs(turn(a - b)) < 0.6;
+    stage.addEventListener("pointerdown", (e) => { if (e.button || p.scene.plate || e.target.closest("button")) return; grab = { x: e.clientX, y: e.clientY, look: own.held(p.look), id: e.pointerId, moved: false }; glide = null; });
     stage.addEventListener("pointermove", (e) => { if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved) { if (Math.hypot(dx, dy) < 5) return; grab.moved = true; stage.setPointerCapture(e.pointerId); }
-      const yaw = grab.look.yaw - dx * 0.5 * (goofy() ? -1 : 1), pitch = grab.look.pitch + dy * 0.35; look = { yaw, pitch: Math.min(88, Math.max(lowest(yaw), pitch)) }; view = Object.keys(VIEWS).find((k) => near(VIEWS[k].yaw, yaw) && Math.abs(VIEWS[k].pitch - look.pitch) < 2) || "free";
-      if (!dragged) { dragged = true; store.set("snow-dragged", "1"); } marks2(); kick(); });
+      const look = (p.look = own.held({ yaw: grab.look.yaw - dx * 0.5 * (own.mirrored?.() ? -1 : 1), pitch: grab.look.pitch + dy * 0.35 })); p.view = Object.keys(views).find((k) => near(views[k].yaw, look.yaw) && Math.abs(views[k].pitch - look.pitch) < 2) || "free";
+      if (!dragged) { dragged = true; store.set("dragged", "1"); } turned(); kick(); });
     const drop = () => { grab = null; }; stage.addEventListener("pointerup", drop); stage.addEventListener("pointercancel", drop);
-    function marks2() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(view === b.dataset.view))); q(".sn-hint").hidden = dragged; }
     stage.addEventListener("keydown", (e) => { if (e.target !== stage) return; const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key];
-      if (m) { e.preventDefault(); const yaw = look.yaw + m[0]; look = { yaw, pitch: Math.min(88, Math.max(lowest(yaw), look.pitch + m[1])) }; view = "free"; glide = null; marks2(); kick(); }
-      else if (e.key === " ") { e.preventDefault(); wanted = !playing; setPlaying(wanted); } else if (e.key === "Home") { e.preventDefault(); turnTo(home, "iso"); } });
-    el.addEventListener("snow-show", (e) => { const d = e.detail || {}; if (d.scene) open(d.scene); if ("mistake" in d) show(d.mistake); else if ("beat" in d) { if (d.beat == null) { release(); if (wrong) show(null); } else hold(d.beat); } if (d.near) bringUp(); });
-    window.addEventListener("training-lang", () => { marks(); kick(); }); window.addEventListener("snow-stance", () => { marks(); kick(); });
-    calm.addEventListener?.("change", () => { stills = calm.matches; if (calm.matches) setPlaying(false); marks(); });
-    new ResizeObserver(([r]) => { box = [Math.max(80, r.contentRect.width), Math.max(80, r.contentRect.height)]; measure(); kick(); }).observe(stage);
+      if (m) { e.preventDefault(); p.look = own.held({ yaw: p.look.yaw + m[0], pitch: p.look.pitch + m[1] }); p.view = "free"; glide = null; turned(); kick(); }
+      else if (e.key === " ") { e.preventDefault(); wanted = !p.playing; setPlaying(wanted); } else if (e.key === "Home") { e.preventDefault(); turnTo(views.iso, "iso"); } });
+    function bring(d) {
+      if (d.scene) open(d.scene);
+      if ("mistake" in d) show(d.mistake);
+      else if (d.beat != null) hold(typeof d.beat === "number" ? p.scene.beats?.[d.beat]?.id : d.beat);
+      else if ("beat" in d) { release(); if (p.wrong) show(null); }
+      else { beat = undefined; if (p.wrong) send("mistake", { id: p.wrong }); if (p.kept) send("hold", { id: p.kept }); kick(); }
+      if (d.near) bringUp();
+    }
+    el.addEventListener(`${COURSE.name}-show`, (e) => bring(e.detail || {}));
+    window.addEventListener("training-lang", marks);
+    calm.addEventListener?.("change", () => { p.stills = calm.matches; if (calm.matches) setPlaying(false); marks(); });
+    const fit = (w, h) => { p.box = [Math.max(80, w), Math.max(80, h)]; };
+    new ResizeObserver(([r]) => { fit(r.contentRect.width, r.contentRect.height); own.measure?.(); kick(); }).observe(stage);
     new IntersectionObserver(([r]) => { seen = r.isIntersecting; if (seen) { last = 0; kick(); } }, { rootMargin: "80px" }).observe(stage);
     /* the first picture already fits its frame, before the observer above has spoken */
-    if (stage.clientWidth) box = [Math.max(80, stage.clientWidth), Math.max(80, stage.clientHeight)];
-    ticks(); marks(); setPlaying(wanted); draw();
-    el.snow = { seek: (s) => { setPlaying(false); wanted = false; go(s); draw(); }, turn: (yaw, pitch) => { look = { yaw, pitch }; view = "free"; draw(); }, get state() { return { scene: id, t, wrong, held, view, playing, look, T: run.T }; } };
+    if (stage.clientWidth) fit(stage.clientWidth, stage.clientHeight);
+    own.begin?.(); ticks(); marks(); setPlaying(wanted); if (el.dataset.start) bring(JSON.parse(el.dataset.start)); draw();
+    const seek = (s) => { release(); halt(); go(s); draw(); };
+    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, held: p.kept, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
   }
-  const mountAll = () => document.querySelectorAll("[data-snow]").forEach(mount);
+  const mountAll = () => document.querySelectorAll(`[data-${COURSE.name}]`).forEach(mount);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll); else mountAll();
 })();

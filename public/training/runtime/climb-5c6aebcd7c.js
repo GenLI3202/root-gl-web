@@ -2208,225 +2208,316 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(ink.p); gl.uniform2f(ink.u("uSize"), w, ht); gl.uniform1f(ink.u("uInk"), (0.17 * ht) / tall); (TONE[h?.tone] || TONE.route).forEach((c, i) => gl.uniform3f(ink.u(["uLight", "uDark", "uDeep"][i]), ...[1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16) / 255))); gl.drawArrays(gl.TRIANGLES, 0, 3);
     out.getContext("2d").drawImage(g.canvas, 0, 0); return true;
   }
-  /* ── the player: one animation on a page ──
-     Mounts on every [data-climb]. The element holds a JSON script with the lesson's scenes and the names of their steps and
-     mistakes: [{"id", "name": [zh, en, de], "beats": {id: [zh, en, de]}, "mistakes": {id: [zh, en, de]}, "dial": {"name",
-     "low"}}]; with "texts" (of the steps), "looks" and "fixes" (of the mistakes) as well it has a guide right under the picture:
-     the whole move, then step by step, then the mistakes, one tap each; with more than one scene it shows a tab for each. A scene with a dial gets a slider that sets its one value by
-     hand: posture and forces follow at once; `low` is said when it is pushed all the way down. It speaks the page's
-     language (html[data-train-lang], event "training-lang").
-     Out: "climb-scene" {scene}, "climb-beat" {id, scene} when a step comes up, "climb-mistake" {id|null, scene},
-     "climb-hold" {id|null, scene} when one step is repeated, "climb-dial" {scene, value, hands}. In: "climb-show" {scene, beat} or {scene, mistake}; {} says the step again. */
-  const WORDS = {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜着看","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"above":["上方","Above","Oben"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"force":["用力","Forces","Kräfte"],"mass":["重心","Centre of mass","Schwerpunkt"],"help":["尺寸和线","Lines & sizes","Linien & Maße"],"steps":["分解图","Stills","Einzelbilder"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag sideways to look around","↔ Seitlich wischen zum Drehen"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"hands":["手上要拉住","Hands hold","Hände halten"],"kg":["约 {n} 公斤","about {n} kg","etwa {n} kg"],"who":["70 公斤的人","for a 70 kg climber","bei 70 kg"],"model":["模型","model","Modell"],"modelNote":["用简单受力算的示意值，不是测量","Worked out from simple statics, not measured","Statik-Rechnung, nicht gemessen"],"pull90":["往下拉","Pull down","Nach unten ziehen"],"pull0":["往左拉，脚往右蹬","Pull left, push the feet right","Nach links ziehen, Füße nach rechts"],"pull180":["往右推，脚顶住左边","Push right, feet brace left","Nach rechts drücken, Füße dagegen"],"pull270":["往上提，腿往上蹬","Pull up, legs push","Nach oben ziehen, Beine drücken"],"slip":["扣不住，手滑了","No hold on it: the hand slips","Kein Halt: die Hand rutscht ab"],"lever":["肘离受力线","Elbow off the line of pull","Ellbogen neben der Zuglinie"],"arm30":["上臂、前臂各 30 cm","upper arm, forearm: 30 cm each","Ober- und Unterarm je 30 cm"],"shrug":["肩吊到了耳朵边","Shoulders up by the ears","Schultern an den Ohren"],"pulley":["指根滑车（A2）受力","Load on the finger pulley (A2)","Last am Ringband (A2)"],"light":["轻","light","leicht"],"medium":["中","medium","mittel"],"heavy":["重","heavy","schwer"],"sketch":["示意","sketch","Skizze"],"hand-tips":["只搭了指尖，要滑","Fingertips only: it will slip","Nur Fingerkuppen: rutscht"],"hand-clench":["大把手也捏死了","Squeezing a jug","Henkel viel zu fest gepackt"],"markStart":["起步","Start","Start"],"markTop":["顶","Top","Top"],"markRest":["能歇","Rest","Pause"],"markHard":["最难","Hardest","Crux"],"markL":["左","L","L"],"markR":["右","R","R"],"beside":["重心偏出门轴","Weight beside the hinge","Schwerpunkt neben der Achse"],"under":["重心在门轴下，不转","Weight under hinge: no swing","Unter der Achse: keine Drehung"],"open":["门转开","Swung open","Aufgeklappt"],"up":["重心往上","Rising at","Nach oben mit"],"slow":["慢放","slow motion","Zeitlupe"],"hang":["挂住，收腹","Hold on, brace","Festhalten, Spannung"],"fell":["没够到","Out of reach","Nicht erreicht"],"ready":["手臂直，胯下沉","Arms long, hips low","Arme lang, Hüfte tief"],"shoulder":["伸手侧的肩离墙","Reaching shoulder off the wall","Abstand Greifschulter–Wand"],"canReach":["往上能够约 {n} cm（臂长 65）","about {n} cm up (65 cm arm)","nach oben etwa {n} cm (Arm 65 cm)"],"slab":["斜板","Slab","Platte"],"upright":["直壁","Vertical","Senkrecht"],"steep":["仰角","Overhang","Überhang"],"down":["往下掉","Falling at","Nach unten mit"],"still":["几乎不动","Hardly moving","Fast in Ruhe"],"feetUp":["脚离垫子","Feet above the mat","Füße über der Matte"],"wouldLand":["现在松手，落地约 {n} 米每秒","let go now: about {n} m/s","jetzt loslassen: etwa {n} m/s"],"landed":["站稳了","Down and steady","Unten und stabil"],"falling":["往下落","Falling at","Im Fall mit"],"holding":["还抓着","Still on","Noch an der Wand"],"sank":["着地后重心下沉","Body sinks on landing","Schwerpunkt sackt noch ab um"],"timesW":["平均约 {n} 倍体重（从 1 米落下）","1 m drop: average {n}× weight","1 m: im Mittel etwa {n}× Gewicht"],"moves":["热身动作","Warm-up moves","Züge zum Aufwärmen"],"ofHundred":["参考：一百个左右","aim for about a hundred","Richtwert: etwa hundert"],"usable":["能用的点","Holds to use","Nutzbare Griffe"],"hung":["挂了","Hanging for","Hängt seit"],"gateYear":["攀岩满 1 年","1 year of climbing","1 Jahr geklettert"],"gateAge":["满 18 岁","18 or older","18 oder älter"],"gateFingers":["1 个月手指没伤","No finger injury for a month","1 Monat Finger unverletzt"],"gateHang":["大把手 3 组 × 20 秒","Jugs: 3 × 20 s","Henkel: 3 × 20 s"],"gateMonth":["才爬了 1 个月","1 month of climbing","Erst 1 Monat geklettert"],"rowGrip":["握力","Grip strength","Griffkraft"],"gripLow":["12 小时：−6%","12 h: −6%","12 h: −6 %"],"gripBack":["24 小时：回到赛前","24 h: back to normal","24 h: wie vorher"],"rowFeel":["自己觉得能再比","Feeling ready to compete","Gefühlt wieder bereit"],"feelReady":["约 60 小时","about 60 h","etwa 60 h"],"rowTissue":["手指的肌腱和关节","Finger tendons and joints","Sehnen und Gelenke der Finger"],"notMeasured":["没有测过","not measured","nicht gemessen"],"hoursAfter":["{n} 小时","{n} h","{n} h"],"week":["这一周","This week","Diese Woche"],"weekday":["一 二 三 四 五 六 日","M T W T F S S","M D M D F S S"],"weekGood":["爬 {n} 天，歇 {m} 天","{n} days on, {m} days off","{n} Tage klettern, {m} Tage Pause"],"weekFull":["{n} 天都在练，一天没歇","{n} days of load, no rest","{n} Tage Belastung, keine Pause"],"weekPain":["越疼越爬，越爬越疼","Climbing on it makes it worse","Weiterklettern macht es schlimmer"],"spotRoot":["指根：按着不疼","Finger bases: no pain","Fingeransätze: kein Schmerz"],"spotJoint":["指节：不肿，能弯到底","Joints: no swelling, full bend","Gelenke: nicht dick, beugbar"],"spotPalm":["手掌：没有痛点","Palm: no sore spot","Handfläche: keine Druckstelle"],"fast":["快进","time-lapse","Zeitraffer"],"handOff":["戒指、手表都摘掉","Ring and watch off","Ring und Uhr ab"],"handProbe":["按一按：指根，再指节","Press the base, then joints","Drücken: Ansätze, dann Gelenke"],"handAche":["指根还在疼","The finger base still hurts","Der Fingeransatz tut noch weh"],"guide":["一步一步学","Step by step","Schritt für Schritt"],"guideNext":["下一步","Next step","Nächster Schritt"],"guideBack":["上一步","Step before","Schritt zurück"],"fix":["改法","Fix","So geht’s"],"guideAll":["按右边的箭头，一步一步学。每一步会自己重复。","Tap the arrow on the right to learn step by step. Each step repeats itself.","Tippe auf den Pfeil rechts und lerne Schritt für Schritt. Jeder Schritt wiederholt sich."],"contrast":["对比：别这样","For comparison: not like this","Zum Vergleich: so nicht"],"keyHand":["手在拉","a hand pulls","Hand zieht"],"keyFoot":["脚在踩","a foot presses","Fuß drückt"],"keyMass":["重心","centre of mass","Schwerpunkt"],"keyPath":["重心走的路","its path","Weg des Schwerpunkts"],"keyTop":["最高处","highest point","höchster Punkt"],"keyAxis":["门轴","the hinge","die Achse"],"keyLever":["肘离受力线多远","elbow off the line of pull","Ellbogen neben der Zuglinie"],"keyPulley":["指根受力：轻、中、重","finger base: low, mid, high","Fingeransatz: leicht, mittel, schwer"],"keyGaze":["眼睛看的地方","where the eyes look","wohin die Augen schauen"],"keyChin":["下巴收向胸口","chin to the chest","Kinn zur Brust"],"keyOpen":["开口：手指扣得进去的那一面","open side: fingers go behind","Griffkante für die Finger"],"footHeel":["脚跟挂住","Heel","Ferse"],"footTop":["脚背勾住","Top of the foot","Fußrücken"],"footArch":["足弓踩：转不动","Arch: stuck","Fußmitte: dreht nicht"],"footOuter":["鞋的外侧","Outside edge","Außenrist"],"footInner":["鞋尖内侧","Inside of the toe","Spitze innen"],"noteLegs":["腿还弯着，|手已经在拽","legs still bent,|arms already pull","Beine noch gebeugt,|Arme ziehen schon"],"noteUnused":["这么高的脚点|没有踩","this high foothold|is not used","dieser hohe Tritt|bleibt ungenutzt"],"noteBeside":["重心还在脚外面","weight still beside the foot","Gewicht noch neben dem Fuß"],"noteFalling":["身体已经在往下掉","already falling","schon im Fallen"],"noteSlips":["脚被蹬滑了","the foot slips","der Fuß rutscht"],"noteEar":["肩顶到耳朵","shoulder at the ear","Schulter am Ohr"],"noteLow":["肩往下收住","shoulder kept down","Schulter bleibt tief"],"noteHipStays":["胯没跟着转","the hips did not turn","Hüfte dreht nicht mit"],"noteKneeWall":["膝盖朝前，|胯进不来","knee ahead:|the hips stay out","Knie nach vorn:|Hüfte bleibt draußen"],"noteFootUp":["右脚踩上来了","right foot is up","rechter Fuß ist oben"],"hands2":["手","Hands","Hände"],"handL":["左手","Left hand","Linke Hand"],"handR":["右手","Right hand","Rechte Hand"],"lens":["手的特写：手指怎么放","Close-up: where fingers go","Hände groß: wo die Finger liegen"],"handLoose":["松开，歇着","Off, resting","Gelöst, ruht"],"handGo":["伸向下一个点","On its way","Unterwegs"],"handMatch":["两手并在一个点上","Both hands on one hold","Beide Hände am selben Griff"],"handSide":["侧拉：拇指朝上，往身体拉","Sidepull: thumb up, pull in","Seitgriff: Daumen oben, zu dir ziehen"],"handGaston":["反撑：拇指朝下，往外推","Gaston: thumb down, push out","Gaston: Daumen unten, rausdrücken"],"hand-jug":["大把手：四指扣到沿后面","Jug: fingers behind the lip","Henkel: Finger ganz hinter die Kante"],"hand-under":["反提：手心朝上，往上提","Undercling: palm up, pull up","Untergriff: Handfläche oben, hochziehen"],"hand-open":["开手：指节自然弯","Open hand: fingers gently bent","Offen: Finger leicht gebeugt"],"hand-half":["半抠：中间指节约 90°","Half crimp: middle joint ~90°","Halb aufgestellt: Mittelgelenk etwa 90°"],"hand-full":["全抠：拇指压上，指根最吃力","Full crimp: thumb on, hardest","Aufgestellt: hart fürs Ringband"],"hand-pocket":["指洞：两根手指","Pocket: two fingers","Fingerloch: zwei Finger"],"hand-pinch":["捏点：拇指对着四指夹","Pinch: thumb against fingers","Zange: Daumen gegen die Finger"],"hand-sloper":["圆点：整只手贴上","Sloper: the whole hand on it","Sloper: ganze Hand aufgelegt"],"hand-press":["下撑：掌根往下推","Press: heel of hand, push down","Stützen: mit dem Handballen drücken"]};
+  /* ── the climbing school on the lesson player (docs/app/lesson/player.js): the wall, the pull on the hands, the hands ──
+     A scene with a `dial` gets a slider that sets its one value by hand: posture and forces follow at once. The page's words
+     for it come with the scene, "dial": {"name", "low"}; `low` is said when it is pushed all the way down. Out, besides the
+     player's own events: "climb-dial" {scene, value, hands}. A scene's `read` is the one number it is about; a step's
+     `hands` opens the window on the hands, its `foot` the one on a foot, and `bad` frames it in red for comparison. */
+  const KILOS = 70;
+  const COURSE = {
+    name: "climb", css: "cl", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜着看","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"above":["上方","Above","Oben"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"force":["用力","Forces","Kräfte"],"mass":["重心","Centre of mass","Schwerpunkt"],"help":["尺寸和线","Lines & sizes","Linien & Maße"],"steps":["分解图","Stills","Einzelbilder"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag sideways to look around","↔ Seitlich wischen zum Drehen"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"hands":["手上要拉住","Hands hold","Hände halten"],"kg":["约 {n} 公斤","about {n} kg","etwa {n} kg"],"who":["70 公斤的人","for a 70 kg climber","bei 70 kg"],"model":["模型","model","Modell"],"modelNote":["用简单受力算的示意值，不是测量","Worked out from simple statics, not measured","Statik-Rechnung, nicht gemessen"],"pull90":["往下拉","Pull down","Nach unten ziehen"],"pull0":["往左拉，脚往右蹬","Pull left, push the feet right","Nach links ziehen, Füße nach rechts"],"pull180":["往右推，脚顶住左边","Push right, feet brace left","Nach rechts drücken, Füße dagegen"],"pull270":["往上提，腿往上蹬","Pull up, legs push","Nach oben ziehen, Beine drücken"],"slip":["扣不住，手滑了","No hold on it: the hand slips","Kein Halt: die Hand rutscht ab"],"lever":["肘离受力线","Elbow off the line of pull","Ellbogen neben der Zuglinie"],"arm30":["上臂、前臂各 30 cm","upper arm, forearm: 30 cm each","Ober- und Unterarm je 30 cm"],"shrug":["肩吊到了耳朵边","Shoulders up by the ears","Schultern an den Ohren"],"pulley":["指根滑车（A2）受力","Load on the finger pulley (A2)","Last am Ringband (A2)"],"light":["轻","light","leicht"],"medium":["中","medium","mittel"],"heavy":["重","heavy","schwer"],"sketch":["示意","sketch","Skizze"],"hand-tips":["只搭了指尖，要滑","Fingertips only: it will slip","Nur Fingerkuppen: rutscht"],"hand-clench":["大把手也捏死了","Squeezing a jug","Henkel viel zu fest gepackt"],"markStart":["起步","Start","Start"],"markTop":["顶","Top","Top"],"markRest":["能歇","Rest","Pause"],"markHard":["最难","Hardest","Crux"],"markL":["左","L","L"],"markR":["右","R","R"],"beside":["重心偏出门轴","Weight beside the hinge","Schwerpunkt neben der Achse"],"under":["重心在门轴下，不转","Weight under hinge: no swing","Unter der Achse: keine Drehung"],"open":["门转开","Swung open","Aufgeklappt"],"up":["重心往上","Rising at","Nach oben mit"],"slow":["慢放","slow motion","Zeitlupe"],"hang":["挂住，收腹","Hold on, brace","Festhalten, Spannung"],"fell":["没够到","Out of reach","Nicht erreicht"],"ready":["手臂直，胯下沉","Arms long, hips low","Arme lang, Hüfte tief"],"shoulder":["伸手侧的肩离墙","Reaching shoulder off the wall","Abstand Greifschulter–Wand"],"canReach":["往上能够约 {n} cm（臂长 65）","about {n} cm up (65 cm arm)","nach oben etwa {n} cm (Arm 65 cm)"],"slab":["斜板","Slab","Platte"],"upright":["直壁","Vertical","Senkrecht"],"steep":["仰角","Overhang","Überhang"],"down":["往下掉","Falling at","Nach unten mit"],"still":["几乎不动","Hardly moving","Fast in Ruhe"],"feetUp":["脚离垫子","Feet above the mat","Füße über der Matte"],"wouldLand":["现在松手，落地约 {n} 米每秒","let go now: about {n} m/s","jetzt loslassen: etwa {n} m/s"],"landed":["站稳了","Down and steady","Unten und stabil"],"falling":["往下落","Falling at","Im Fall mit"],"holding":["还抓着","Still on","Noch an der Wand"],"sank":["着地后重心下沉","Body sinks on landing","Schwerpunkt sackt noch ab um"],"timesW":["平均约 {n} 倍体重（从 1 米落下）","1 m drop: average {n}× weight","1 m: im Mittel etwa {n}× Gewicht"],"moves":["热身动作","Warm-up moves","Züge zum Aufwärmen"],"ofHundred":["参考：一百个左右","aim for about a hundred","Richtwert: etwa hundert"],"usable":["能用的点","Holds to use","Nutzbare Griffe"],"hung":["挂了","Hanging for","Hängt seit"],"gateYear":["攀岩满 1 年","1 year of climbing","1 Jahr geklettert"],"gateAge":["满 18 岁","18 or older","18 oder älter"],"gateFingers":["1 个月手指没伤","No finger injury for a month","1 Monat Finger unverletzt"],"gateHang":["大把手 3 组 × 20 秒","Jugs: 3 × 20 s","Henkel: 3 × 20 s"],"gateMonth":["才爬了 1 个月","1 month of climbing","Erst 1 Monat geklettert"],"rowGrip":["握力","Grip strength","Griffkraft"],"gripLow":["12 小时：−6%","12 h: −6%","12 h: −6 %"],"gripBack":["24 小时：回到赛前","24 h: back to normal","24 h: wie vorher"],"rowFeel":["自己觉得能再比","Feeling ready to compete","Gefühlt wieder bereit"],"feelReady":["约 60 小时","about 60 h","etwa 60 h"],"rowTissue":["手指的肌腱和关节","Finger tendons and joints","Sehnen und Gelenke der Finger"],"notMeasured":["没有测过","not measured","nicht gemessen"],"hoursAfter":["{n} 小时","{n} h","{n} h"],"week":["这一周","This week","Diese Woche"],"weekday":["一 二 三 四 五 六 日","M T W T F S S","M D M D F S S"],"weekGood":["爬 {n} 天，歇 {m} 天","{n} days on, {m} days off","{n} Tage klettern, {m} Tage Pause"],"weekFull":["{n} 天都在练，一天没歇","{n} days of load, no rest","{n} Tage Belastung, keine Pause"],"weekPain":["越疼越爬，越爬越疼","Climbing on it makes it worse","Weiterklettern macht es schlimmer"],"spotRoot":["指根：按着不疼","Finger bases: no pain","Fingeransätze: kein Schmerz"],"spotJoint":["指节：不肿，能弯到底","Joints: no swelling, full bend","Gelenke: nicht dick, beugbar"],"spotPalm":["手掌：没有痛点","Palm: no sore spot","Handfläche: keine Druckstelle"],"fast":["快进","time-lapse","Zeitraffer"],"handOff":["戒指、手表都摘掉","Ring and watch off","Ring und Uhr ab"],"handProbe":["按一按：指根，再指节","Press the base, then joints","Drücken: Ansätze, dann Gelenke"],"handAche":["指根还在疼","The finger base still hurts","Der Fingeransatz tut noch weh"],"guide":["一步一步学","Step by step","Schritt für Schritt"],"guideNext":["下一步","Next step","Nächster Schritt"],"guideBack":["上一步","Step before","Schritt zurück"],"fix":["改法","Fix","So geht’s"],"guideAll":["按右边的箭头，一步一步学。每一步会自己重复。","Tap the arrow on the right to learn step by step. Each step repeats itself.","Tippe auf den Pfeil rechts und lerne Schritt für Schritt. Jeder Schritt wiederholt sich."],"contrast":["对比：别这样","For comparison: not like this","Zum Vergleich: so nicht"],"keyHand":["手在拉","a hand pulls","Hand zieht"],"keyFoot":["脚在踩","a foot presses","Fuß drückt"],"keyMass":["重心","centre of mass","Schwerpunkt"],"keyPath":["重心走的路","its path","Weg des Schwerpunkts"],"keyTop":["最高处","highest point","höchster Punkt"],"keyAxis":["门轴","the hinge","die Achse"],"keyLever":["肘离受力线多远","elbow off the line of pull","Ellbogen neben der Zuglinie"],"keyPulley":["指根受力：轻、中、重","finger base: low, mid, high","Fingeransatz: leicht, mittel, schwer"],"keyGaze":["眼睛看的地方","where the eyes look","wohin die Augen schauen"],"keyChin":["下巴收向胸口","chin to the chest","Kinn zur Brust"],"keyOpen":["开口：手指扣得进去的那一面","open side: fingers go behind","Griffkante für die Finger"],"footHeel":["脚跟挂住","Heel","Ferse"],"footTop":["脚背勾住","Top of the foot","Fußrücken"],"footArch":["足弓踩：转不动","Arch: stuck","Fußmitte: dreht nicht"],"footOuter":["鞋的外侧","Outside edge","Außenrist"],"footInner":["鞋尖内侧","Inside of the toe","Spitze innen"],"noteLegs":["腿还弯着，|手已经在拽","legs still bent,|arms already pull","Beine noch gebeugt,|Arme ziehen schon"],"noteUnused":["这么高的脚点|没有踩","this high foothold|is not used","dieser hohe Tritt|bleibt ungenutzt"],"noteBeside":["重心还在脚外面","weight still beside the foot","Gewicht noch neben dem Fuß"],"noteFalling":["身体已经在往下掉","already falling","schon im Fallen"],"noteSlips":["脚被蹬滑了","the foot slips","der Fuß rutscht"],"noteEar":["肩顶到耳朵","shoulder at the ear","Schulter am Ohr"],"noteLow":["肩往下收住","shoulder kept down","Schulter bleibt tief"],"noteHipStays":["胯没跟着转","the hips did not turn","Hüfte dreht nicht mit"],"noteKneeWall":["膝盖朝前，|胯进不来","knee ahead:|the hips stay out","Knie nach vorn:|Hüfte bleibt draußen"],"noteFootUp":["右脚踩上来了","right foot is up","rechter Fuß ist oben"],"hands2":["手","Hands","Hände"],"handL":["左手","Left hand","Linke Hand"],"handR":["右手","Right hand","Rechte Hand"],"lens":["手的特写：手指怎么放","Close-up: where fingers go","Hände groß: wo die Finger liegen"],"handLoose":["松开，歇着","Off, resting","Gelöst, ruht"],"handGo":["伸向下一个点","On its way","Unterwegs"],"handMatch":["两手并在一个点上","Both hands on one hold","Beide Hände am selben Griff"],"handSide":["侧拉：拇指朝上，往身体拉","Sidepull: thumb up, pull in","Seitgriff: Daumen oben, zu dir ziehen"],"handGaston":["反撑：拇指朝下，往外推","Gaston: thumb down, push out","Gaston: Daumen unten, rausdrücken"],"hand-jug":["大把手：四指扣到沿后面","Jug: fingers behind the lip","Henkel: Finger ganz hinter die Kante"],"hand-under":["反提：手心朝上，往上提","Undercling: palm up, pull up","Untergriff: Handfläche oben, hochziehen"],"hand-open":["开手：指节自然弯","Open hand: fingers gently bent","Offen: Finger leicht gebeugt"],"hand-half":["半抠：中间指节约 90°","Half crimp: middle joint ~90°","Halb aufgestellt: Mittelgelenk etwa 90°"],"hand-full":["全抠：拇指压上，指根最吃力","Full crimp: thumb on, hardest","Aufgestellt: hart fürs Ringband"],"hand-pocket":["指洞：两根手指","Pocket: two fingers","Fingerloch: zwei Finger"],"hand-pinch":["捏点：拇指对着四指夹","Pinch: thumb against fingers","Zange: Daumen gegen die Finger"],"hand-sloper":["圆点：整只手贴上","Sloper: the whole hand on it","Sloper: ganze Hand aufgelegt"],"hand-press":["下撑：掌根往下推","Press: heel of hand, push down","Stützen: mit dem Handballen drücken"]}, layers: ["force", "mass", "help", "hands2"], speeds: "layers",
+    times: { step: 2, seam: 0, rest: [0.6, 1.4], stills: [0.1, 0.4, 0.6, 0.95] },
+    views: () => ({ behind: { yaw: -90, pitch: 0 }, side: { yaw: 0, pitch: 0 }, above: { yaw: -90, pitch: 62 } }),
+    stage: [`<div class="pl-hall" aria-hidden="true"></div>`, `
+        <div class="pl-read" aria-hidden="true"><b></b><span class="pl-num"></span><i><u></u></i><small></small><span class="pl-slow" hidden></span></div><div class="pl-lens" aria-hidden="true">${["L", "R"].map((k) => `<figure data-hand="${k}"><canvas></canvas><svg></svg><figcaption><b></b> <span></span></figcaption></figure>`).join("")}</div><svg class="pl-map" viewBox="0 0 120 92" aria-hidden="true"></svg><svg class="pl-foot" viewBox="0 0 120 104" aria-hidden="true"></svg><span class="pl-tag" hidden></span>`],
+    below: ["", `
+      <div class="pl-dial" hidden><label><span class="pl-dial-name"></span><output></output><input type="range" step="0.5"></label><p class="pl-low" role="status" hidden></p></div>
+      <p class="pl-key"></p>`],
+    own(p) {
+      const { q, all, stage, ui } = p, knob = q(".pl-dial input");
+      /* the eye stays on the climbers' side of the wall, and in front of its slant */
+      const held = (v) => { const yaw = Math.max(-180, Math.min(0, v.yaw)), sa = Math.abs(Math.sin(yaw * deg)); let lo = -28, hi = 78;
+        for (const s of p.run.W(p.t).segs) { const k = Math.tan(s.over * deg); if (k > 0.01) hi = Math.min(hi, Math.max(0, Math.atan(sa / k) / deg - 2)); if (k < -0.01) lo = Math.max(lo, Math.min(0, -Math.atan(sa / -k) / deg + 2)); } return { yaw, pitch: Math.max(lo, Math.min(hi, v.pitch)) }; };
+      const camOf = (v) => { const h = held(v); return camera(h.yaw, h.pitch); };
+      /* the climber fills what the readout and the window on the hands leave free. room: [top, right, bottom] in pixels */
+      const areaOf = (eye, w, h, [top, right, low] = [0, 0, 0]) => { const fw = w - right, fh = h - top - low, tall = p.run.tall(p.t), k = Math.min(fh / tall, fw / (p.scene.wide || Math.min(200, tall * 0.9))); return [eye[0] - fw / 2 / k, eye[1] - (top + fh / 2) / k, w / k, h / k]; }, boxOf = (...a) => areaOf(...a).map(f1).join(" ");
+      /* the window: there while a step is about the hands; 0 shut … 1 open */
+      let lens = 0, odd = false; const lensOn = () => (skinOf() && p.set == null && p.on.hands2 && p.run.at(p.t).beat?.hands ? 1 : 0), narrow = () => p.box[0] < 560;
+      const roomOf = () => { const r = q("read"), l = q("lens"), k = ease(lens), n = narrow(); return [n && !r.hidden ? r.offsetHeight + 14 : 0, n ? 0 : k * (l.offsetWidth + 14), n ? k * (l.offsetHeight + 12) : 0]; };
+      function drawLens(S) {
+        const { run, t } = p, l = q("lens"), k = ease(lens); l.style.setProperty("--k", k.toFixed(3)); stage.style.setProperty("--low", `${Math.round(roomOf()[2])}px`); l.style.visibility = lens ? "" : "hidden"; if (!lens) return;
+        /* on a phone every second picture is enough while it plays */
+        if (narrow() && p.playing && lens === 1 && (odd = !odd)) return;
+        l.querySelectorAll("figure").forEach((f) => { const key = f.dataset.hand, x = lensOf(S, key), v = f.querySelector("canvas"), a = v.clientWidth / (v.clientHeight || 1), tall = Math.max(x.tall, (0.92 * x.tall) / a), wide = tall * a, z = 0.3, hs = run.x.handSay, word = say(hs && t >= hs.from && hs[key] ? hs[key] : lensWord(S, key));
+          paintHand(v, x.H, x.hold, { ...x, tall, scale: Math.min(2, devicePixelRatio || 1) }); const s = f.querySelector("svg"); s.setAttribute("viewBox", [-wide / 2, -tall / 2, wide, tall].map((n) => n.toFixed(2)).join(" ")); s.innerHTML = pulleySvg(S, key, x) + lensMore(run, S, key, x) + (x.arrow ? `<g transform="scale(${z})">${arrow(...x.arrow.map((p) => p.map((n) => n / z)), HANDS, 7.5)}</g>` : "");
+          const c = f.querySelector("span"); if (c.textContent !== word) c.textContent = word; });
+      }
+
+      /* the one number a scene is about, in words */
+      function readout(S) {
+        const { run, t, scene, wrong } = p;
+        const r = q("read"), put = (a, b, bar2, c) => { r.children[0].textContent = a; r.children[1].textContent = b; r.children[2].hidden = bar2 == null; if (bar2 != null) r.querySelector("u").style.width = `${Math.min(100, bar2)}%`; r.children[3].innerHTML = c || ""; r.children[3].hidden = !c; };
+        const model = `<em title="${say("modelNote")}">${say("model")}</em>`, k = scene.read; r.dataset.state = "";
+        if (!k) { r.hidden = true; return; }
+        if (k === "hands") { const p = Math.round(S.C.hands * 100), over = Math.round(S.w.segs[0].over), lean = scene.angle ? `${say(over < 0 ? "slab" : over > 0 ? "steep" : "upright")}${over ? ` ${Math.abs(over)}°` : ""} · ` : ""; r.dataset.state = p > 18 ? "bad" : p > 12 ? "mid" : "good"; put(say("hands"), `${p}%`, p * 3.2, `${lean}${say("kg").replace("{n}", Math.round((S.C.hands * KILOS)))} · ${say("who")} ${model}`); }
+        else if (k === "reach") { const d = Math.round(S.w.high(S.P.R.sh)); r.dataset.state = d > 24 ? "bad" : d > 16 ? "mid" : "good"; put(say("shoulder"), `${d} cm`, null, `${say("canReach").replace("{n}", Math.round(Math.sqrt(65 ** 2 - Math.min(64, d) ** 2)))} ${model}`); }
+        else if (k === "moves") { const n = Math.round(S.o.count); r.dataset.state = n >= 95 ? "good" : wrong && run.x.bad ? "bad" : "mid"; put(say("moves"), `${n}`, n, say("ofHundred")); }
+        else if (k === "usable") { const all = Object.values(run.x.holds), mine = all.filter((h) => (h.tone || "route") === "route"), one = !run.x.dim || t > run.x.dim[0] + 0.4; r.dataset.state = one ? "good" : ""; put(say("usable"), `${one ? mine.length : all.length}`, one ? (100 * mine.length) / all.length : 100, ""); }
+        else if (k === "timer") { const c = run.x.clock, s = Math.max(0, Math.min(t, c[1]) - c[0]) * (c[2] || 1); r.hidden = t < c[0] - 0.2; r.dataset.state = wrong ? "bad" : "good"; put(say("hung"), `${s.toFixed(0)} s`, null, ""); if (t < c[0] - 0.2) { r.hidden = true; return; } }
+        else if (k === "drop") { const h = Math.max(0, Math.min(S.P.L.toe.y, S.P.R.toe.y) - 4), off = S.C.at.some((c) => c.hand || c.p.y > 5); r.hidden = false; r.dataset.state = !off ? "good" : h > 100 ? "bad" : h > 55 ? "mid" : "good"; put(say(off ? "feetUp" : "landed"), off ? `${Math.round(h / 5) * 5} cm` : "", null, off ? `${say("wouldLand").replace("{n}", Math.sqrt(2 * 9.81 * (h / 100)).toFixed(1))} ${model}` : ""); }
+        else if (k === "land") { const m = run.tumble, d = m && t >= m.touch ? m.sink(t) : 0; if (d < 3) { r.dataset.state = ""; const v = m && t > m.from ? (Math.min(t, m.touch) - m.from) * 9.81 : 0; put(say(v ? "falling" : "holding"), v ? `${v.toFixed(1)} m/s` : "", v ? v * 20 : null, v ? model : ""); } else { /* the force is told once the body has stopped sinking */ const f = 1 + 100 / d, done = d > 0.93 * m.sink(run.T); r.dataset.state = !done ? "" : f > 5 ? "bad" : f > 3 ? "mid" : "good"; put(say("sank"), `${Math.round(d)} cm`, done ? Math.min(100, f * 12) : null, done ? `${say("timesW").replace("{n}", f.toFixed(1))} ${model}` : ""); } }
+        else if (k === "pop" && (t < run.x.trail[0] + 0.1 || t > run.x.trail[1] + 0.9)) { r.hidden = true; return; }
+        else if (k === "pop") { const v = run.rising(t), up = Math.abs(v) >= 0.35; r.dataset.state = v < -0.6 && wrong ? "bad" : !up && t > (scene.trail || [0])[0] ? "good" : ""; put(say(v >= 0.35 ? "up" : v <= -0.35 ? "down" : "still"), up ? `${Math.abs(v).toFixed(1)} m/s` : "", up ? Math.abs(v) * 45 : 0, model); }
+        else if (k === "side") { const c = S.C.at.find((x) => x.limb === "RH" && x.on > 0.5), h = S.holds.x, o = ((Math.round(Math.atan2(h.dir.y, h.dir.z) / deg / 90) * 90) + 360) % 360, gone = run.x.slips && t > run.x.slips; r.hidden = !(c || gone); if (gone) r.dataset.state = "bad"; put(gone ? say("slip") : say("pull" + o), "", null, ""); return; }
+        else if (k === "door") { const d = Math.round(run.beside(S.P, S.t)), a = Math.round(Math.abs(S.open) / deg); if (a > 6) { r.dataset.state = "bad"; put(say("open"), `${a}°`, null, ""); } else if (d < 3) { r.dataset.state = "good"; put(say("under"), "", null, model); } else { r.dataset.state = "mid"; put(say("beside"), `${d} cm`, null, model); } }
+        else if (k === "fly") { const v = run.climbing(S.t); if (v != null) put(say("up"), `${Math.max(0, v).toFixed(1)} m/s`, v * 26, model); else if (run.jump.missed && S.t > run.jump.t1) { r.dataset.state = "bad"; put(say("fell"), "", null, ""); } else put(say(S.t < run.jump.t0 ? "ready" : "hang"), "", null, ""); }
+        else if (k === "grip") { const n = loadOf(S.P.R.H); r.dataset.state = ["good", "mid", "bad"][n ?? 0]; put(say("pulley"), n == null ? "–" : say(["light", "medium", "heavy"][n]), n == null ? 0 : [18, 55, 100][n], `<em>${say("sketch")}</em>`); }
+        else if (k === "lever" && S.o.shrug > 9) { r.dataset.state = "bad"; put(say("shrug"), "", null, ""); }
+        else if (k === "lever") { const d = Math.round(leverOf(S.o.bend)); r.dataset.state = d > 14 ? "bad" : d > 5 ? "mid" : "good"; put(say("lever"), `${d} cm`, d * 3.6, `${say("arm30")} ${model}`); }
+        r.hidden = false;
+      }
+
+      /* room for the longest of the texts, so that nothing jumps from step to step; the picture gets what the window has left */
+      let measured = "";
+      function measure() {
+        const g = q("guide"), e = q("text"), key = [e.clientWidth, root.dataset.trainLang].join(); if (g.hidden || !e.clientWidth || key === measured) return; measured = key;
+        const probe = e.cloneNode(); probe.removeAttribute("aria-live"); probe.style.cssText = "position:absolute;visibility:hidden;min-height:0;left:8px;right:8px"; g.append(probe); const tall = Math.max(...p.tour.map((x) => { probe.innerHTML = p.wordsOf(x); return probe.offsetHeight; })); probe.remove();
+        ui.style.setProperty("--text", `${tall}px`);
+      }
+      knob.addEventListener("input", () => { const S = p.setByHand(+knob.value); p.send("dial", { value: p.set, hands: S.C.hands }); });
+
+      return {
+        held, measure, swing: (d) => d,
+        begin() { if (calm.matches) p.t = p.run.x.beats[0].still; lens = lensOn(); },
+        tick(dt) { const to = lensOn(); if (lens === to) return false; lens = calm.matches ? to : to > lens ? Math.min(to, lens + dt / 0.35) : Math.max(to, lens - dt / 0.35); return lens !== to; },
+        draw() {
+          const { run, t, scene, look, set } = p, byHand = set != null, { svg, S, eye } = sceneSvg(run, t, { cam: camOf(look), layers: p.on, say, set: byHand ? { value: set } : null });
+          p.svg.innerHTML = svg; readout(S); drawLens(S); const area = areaOf(eye, ...p.box, roomOf());
+          /* before the sheet is there the signs may take more than the whole picture: it keeps the frame it had */
+          if (area.every(Number.isFinite) && area[2] > 0 && area[3] > 0) p.svg.setAttribute("viewBox", area.map(f1).join(" "));
+          /* what not to do is framed in red, also where a step only shows it for comparison */
+          const beat = byHand ? null : S.beat, off = !!p.wrong || !!beat?.bad, tag = q("tag"); stage.classList.toggle("is-wrong", off); if (!p.wrong) { tag.hidden = !off; if (off) tag.textContent = `✕ ${say("contrast")}`; } const rd = q("read"); if (!off && rd.dataset.state === "bad") rd.dataset.state = "mid";
+          const fw = q("foot"), side = p.on.help && beat?.foot; fw.style.display = side ? "" : "none"; if (side) { fw.innerHTML = footSvg(run, t, side, say); fw.style.top = narrow() && !rd.hidden ? `${rd.offsetHeight + 16}px` : ""; }
+          const m = q("map"), map = (scene.read === "door" || scene.map) && p.on.help && !side; m.style.display = map ? "" : "none"; m.style.top = map && narrow() ? `${rd.offsetHeight + 16}px` : ""; if (map) m.innerHTML = mapSvg(run, t);
+          q("hall").style.setProperty("--pan", `${f1(look.yaw * -2)}px`); q("hall").style.setProperty("--drop", `${f1(look.pitch * 1.3)}px`);
+          const fast = run.x.lapse && t > run.x.lapse[0] && t < run.x.lapse[1], slow = (run.pace(t) * (p.part ? p.part[2] : 1) < 0.6 || fast) && !byHand, sl = q("slow"); if (sl.hidden === slow) { sl.hidden = !slow; sl.textContent = say(fast ? "fast" : "slow"); }
+          if (scene.dial) { const d = scene.dial, v = set ?? (d.key === "out" ? S.w.high(S.P.pel) : S.o[d.key]), txt = `${Math.round(v)}${d.unit || " cm"}`; if (!byHand) knob.value = String(v); q(".pl-dial output").textContent = txt; knob.setAttribute("aria-valuetext", `${txt}, ${scene.read === "lever" ? `${say("lever")} ${Math.round(leverOf(v))} cm` : `${say("hands")} ${Math.round(S.C.hands * 100)}%`}`);
+            const low = q("low"), said = p.given.dial?.low, near = byHand && !!said && set <= d.from + 3; if (low.hidden === near) { low.hidden = !near; low.textContent = near ? say(said) : ""; } }
+          return S;
+        },
+        still(at, view) { const { svg, S, eye } = sceneSvg(p.run, at, { cam: camOf(view), layers: p.on, say }); return { svg, box: boxOf(eye, 200, 210), note: p.scene.read === "hands" ? ` · ${Math.round(S.C.hands * 100)}%` : "" }; },
+        marks() {
+          all(".pl-lens b").forEach((b) => (b.textContent = say("hand" + b.closest("figure").dataset.hand))); ui.classList.toggle("is-flat", !!p.scene.plate); ui.classList.toggle("has-lens", (p.scene.beats || []).some((b) => b.hands)); q("slow").textContent = say("slow");
+          /* the signs in this animation, and what they stand for */
+          const shown = new Set([...(p.run.x.beats || []), ...Object.values(p.scene.mistakes || {}).flatMap((m) => m.beats || [])].flatMap((b) => b.show || [])), KEY = { force: [["keyHand", arrow([1, 7], [21, 7], HANDS, 4)], ["keyFoot", arrow([11, 0], [11, 14], FEET, 4)]], mass: [["keyMass", `<circle cx="11" cy="7" r="5.4" fill="#fff" stroke="${INK}" stroke-width="1.6"/><path d="M11 7V1.6A5.4 5.4 0 0 1 16.4 7zM11 7v5.4A5.4 5.4 0 0 1 5.6 7z" fill="${INK}"/>`]], path: [["keyPath", line2([[1, 12], [8, 4], [21, 3]], INK, 2, 'stroke-dasharray="4 3"')], ["keyTop", line2([[3, 7], [19, 7]], RED, 3)]], axis: [["keyAxis", line2([[1, 12], [21, 2]], RED, 2.6, 'stroke-dasharray="7 3 2 3"')]], lever: [["keyLever", line2([[3, 7], [19, 7]], RED, 3)]], pulley: [["keyPulley", line2([[2, 7], [7, 7]], LIME, 5) + line2([[9.5, 7], [13, 7]], ORG, 5) + line2([[16, 7], [20, 7]], RED, 5)]], chin: [["keyChin", line2([[8, 2], [14, 5], [13, 11]], INK, 4) + line2([[8, 2], [14, 5], [13, 11]], LIME, 2)]], gaze: [["keyGaze", line2([[1, 12], [21, 2]], INK, 1.6, 'stroke-dasharray="4 3"')]], open: [["keyOpen", line2([[2, 9], [11, 5], [20, 9]], INK, 6) + line2([[2, 9], [11, 5], [20, 9]], LIME, 3.4)]] };
+          q("key").innerHTML = Object.keys(KEY).filter((k) => shown.has(k)).flatMap((k) => KEY[k]).map(([w, d]) => `<span><svg viewBox="0 0 22 14" aria-hidden="true">${d}</svg>${say(w)}</span>`).join(""); q("key").hidden = !q("key").innerHTML;
+          const d = q("dial"), { dial } = p.scene, said = p.given.dial; d.hidden = !dial || !said; if (!d.hidden) { q(".pl-dial-name").textContent = say(said.name); knob.min = dial.from; knob.max = dial.to; const low = q("low"); if (!low.hidden) low.textContent = say(said.low); }
+        },
+        state: () => ({ dial: p.set, lens, hands: (p.set == null ? p.run.at(p.t) : p.run.dial(p.set)).C.hands }),
+      };
+    },
+  };
+  /* ── the lesson player: one lesson's animation on a page, for every course ──
+     Mounts on every [data-<course>]. The element holds a JSON script with the lesson's scenes and the names of their steps
+     and mistakes: [{"id", "name": [zh, en, de], "beats": {id: [zh, en, de]}, "mistakes": {id: [zh, en, de]}}]; with more
+     than one scene it shows a tab for each. With what each step and mistake says as well ("texts" by step, "looks" and
+     "fixes" by mistake) it has a guide right under the picture: the whole move, then step by step, then the mistakes, one
+     tap each. It speaks the page's language (html[data-train-lang], event "training-lang").
+     Out: "<course>-scene" {scene}, "<course>-beat" {id|null, scene} when a step comes up, "<course>-hold" {id|null, scene}
+     when one step is repeated or no longer, "<course>-mistake" {id|null, scene}.
+     In: "<course>-show" {scene, beat} or {scene, mistake}, with `near` to bring the picture up. A beat is a step's id or its
+     place, 0 for the first; null, or a mistake null, is the whole move. {} says again what is on show, for a page that
+     began to listen late.
+     On the element: data-start takes such a detail as JSON, {"mistake": "stick"}, and it is the first thing on show.
+     data-tools names the rows that stand open, any of "guide bar speed views layers wrong hint", and only those: "guide bar"
+     leaves the picture, the guide and the time. Speeds go with "bar". Without it all are there, and the overlays open with
+     a button of their own. A page may change it at any time.
+
+     This file holds what the courses share: the frame, the guide, playing, speeds, views, dragging, keys, stills and events.
+     A course brings its picture and its own signs in COURSE (snow/src/player.js, climb/src/player.js):
+       name, css      "snow", "sn": the names of its element and events, and the letters its classes start with
+       words          what the player itself says, {key: [zh, en, de]}
+       layers         the overlays one can switch
+       views(scene)   the eyes to choose from besides the scene's own, {name: {yaw, pitch}}
+       times          step: a step played shorter than this many seconds is slowed down to it; seam: how much of the end is
+                      left out of the last step; rest: seconds of rest after [a repeated step, the whole]; stills: the
+                      moments of a mistake shown as stills, in shares of it
+       stage, below   its own elements in the picture, [behind the drawing, in front of it], and [above, under] the guide
+       speeds         where the three speeds go: "bar", beside the time, or "layers", with the overlays
+       own(p)         its side of one mounted player, given the state `p` below:
+                        draw()     the picture of this moment; what it returns goes to whoever asked for it
+                        still(at, eye)  a small picture of another moment, {svg, box, note}
+                        held(v)    an eye moved to where it may stand
+                      and where needed marks(), measure(), begin(), tick(dt) (true: another frame, please), swing(degrees),
+                      mirrored(), tell(text), state()
+     In every class here "pl" stands for the course's letters. */
   const LANGS = ["zh", "en", "de"], root = document.documentElement;
-  const lang = () => Math.max(0, LANGS.indexOf(root.dataset.trainLang)), say = (w) => (Array.isArray(w) ? w : WORDS[w] || [w, w, w])[lang()];
+  const lang = () => Math.max(0, LANGS.indexOf(root.dataset.trainLang)), say = (w) => (Array.isArray(w) ? w : COURSE.words[w] || [w, w, w])[lang()];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]], LAYERS = ["force", "mass", "help", "hands2"], KILOS = 70;
-  const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]];
+  const store = { get(k) { try { return localStorage.getItem(`${COURSE.name}-${k}`); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(`${COURSE.name}-${k}`, v); } catch (_) {} } };
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", LEFT = "M15.6 3.6L18 6l-6 6 6 6-2.4 2.4L7.2 12z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z";
+  /* the page moved by its reader: a player that is bringing itself up lets go */
+  let moves = 0; for (const e of ["wheel", "touchmove"]) window.addEventListener(e, () => { moves++; }, { passive: true });
 
   function mount(el) {
     const list = JSON.parse(el.querySelector("script[type='application/json']")?.textContent || "[]").filter((x) => SCENES[x.id]); if (!list.length || el.dataset.ready) return; el.dataset.ready = "1";
     /* the guide's way through the lesson: each animation whole, its steps, its mistakes */
     const tour = list.flatMap((x) => [{ s: x.id }, ...(SCENES[x.id].beats || []).filter((b) => x.texts?.[b.id]).map((b) => ({ s: x.id, beat: b.id })), ...Object.keys(SCENES[x.id].mistakes || {}).filter((k) => x.looks?.[k]).map((k) => ({ s: x.id, wrong: k }))]);
-    let part0, id, scene, names, wrongs, runs, home, VIEWS;
-    const runOf = (k) => (runs[k || ""] ||= makeRun(scene, k ? scene.mistakes[k] : null));
-    function load(x) { part0 = x; id = x.id; scene = SCENES[id]; names = { beats: x.beats || {}, mistakes: x.mistakes || {} }; wrongs = Object.keys(scene.mistakes || {}).filter((k) => names.mistakes[k]); runs = {};
-      home = { yaw: scene.cam[0], pitch: scene.cam[1] }; VIEWS = { iso: home, behind: { yaw: -90, pitch: 0 }, side: { yaw: 0, pitch: 0 }, above: { yaw: -90, pitch: 62 } }; }
-    load(list[0]);
-    let run = runOf(null), wrong = null, t = 0, playing = false, wanted = !calm.matches, speed = 1, seen = false, wait = 0, part = null, kept = null, beat = null, last = 0, raf = 0, dial = null;
-    let view = "iso", look = { ...home }, glide = null, dragged = store.get("climb-dragged") === "1", box = [320, 340], stills = calm.matches;
-    const on = { force: 1, mass: 1, help: 1, hands2: 1, ...JSON.parse(store.get("climb-layers") || "{}") };
+    /* what is on show. given: the page's words for the scene; run: it put together, right or with the mistake `wrong`; t: the
+       moment; kept: the step being repeated, and part: its [from, to, speed]; set: a value set by hand, in place of the time */
+    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, t: 0, kept: null, part: null, set: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
+      on: { ...Object.fromEntries(COURSE.layers.map((k) => [k, 1])), ...JSON.parse(store.get("layers") || "{}") } };
+    let wrongs, runs, views, wanted = !calm.matches, speed = 1, seen = false, wait = 0, beat = null, last = 0, raf = 0, glide = null, dragged = store.get("dragged") === "1";
+    const runOf = (k) => (runs[k || ""] ||= makeRun(p.scene, k ? p.scene.mistakes[k] : null));
+    function load(x) { const scene = SCENES[x.id]; Object.assign(p, { given: x, id: x.id, scene, names: { beats: x.beats || {}, mistakes: x.mistakes || {} } }); wrongs = Object.keys(scene.mistakes || {}).filter((k) => p.names.mistakes[k]); runs = {};
+      views = { iso: { yaw: scene.cam[0], pitch: scene.cam[1] }, ...COURSE.views(scene) }; p.view = "iso"; p.look = { ...views.iso }; glide = null; }
+    load(list[0]); p.run = runOf(null);
 
-    const ui = document.createElement("div"); ui.className = "cl";
-    const btn = (cls, attrs, html) => `<button type="button" class="${cls}" ${attrs}>${html}</button>`;
-    ui.innerHTML = `<div class="cl-row cl-tabs" role="group" ${list.length > 1 ? "" : "hidden"}>${list.map((x) => btn("", `data-scene="${x.id}"`, "")).join("")}</div>
-      <div class="cl-stage" tabindex="0" role="group"><div class="cl-hall" aria-hidden="true"></div><svg class="cl-view" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
-        <div class="cl-read" aria-hidden="true"><b></b><span class="cl-num"></span><i><u></u></i><small></small><span class="cl-slow" hidden></span></div><div class="cl-lens" aria-hidden="true">${["L", "R"].map((k) => `<figure data-hand="${k}"><canvas></canvas><svg></svg><figcaption><b></b> <span></span></figcaption></figure>`).join("")}</div><svg class="cl-map" viewBox="0 0 120 92" aria-hidden="true"></svg><svg class="cl-foot" viewBox="0 0 120 104" aria-hidden="true"></svg><span class="cl-tag" hidden></span></div>
-      <div class="cl-guide" role="group" ${tour.length > list.length ? "" : "hidden"}>${btn("cl-turn", "data-go='-1'", icon(LEFT))}<p class="cl-name"></p>${btn("cl-turn", "data-go='1'", icon(RIGHT))}<p class="cl-text" aria-live="polite"></p></div>
-      <div class="cl-dial" hidden><label><span class="cl-dial-name"></span><output></output><input type="range" step="0.5"></label><p class="cl-low" role="status" hidden></p></div>
-      <p class="cl-key"></p>
-      <p class="cl-hint"></p>
-      <div class="cl-bar">${btn("cl-play", "data-do='play'", "")}${btn("cl-step", "data-do='back'", icon(BACK))}<span class="cl-track"><input type="range" min="0" max="1000" value="0" step="1"><span class="cl-ticks" aria-hidden="true"></span></span>${btn("cl-step", "data-do='next'", icon(NEXT))}</div>
-      <div class="cl-row cl-wrong" role="group"></div>
-      <div class="cl-row cl-views" role="group">${Object.keys(VIEWS).map((k) => btn("", `data-view="${k}"`, "")).join("")}${btn("cl-more", "data-do='layers' aria-expanded='false'", "")}</div>
-      <div class="cl-row cl-layers" role="group" hidden>${LAYERS.map((k) => btn("", `data-layer="${k}"`, "")).join("")}${btn("", "data-do='steps'", "")}<span class="cl-speed" role="group">${SPEEDS.map(([v, s]) => btn("", `data-speed="${v}"`, s)).join("")}</span></div>
-      <ol class="cl-strip" hidden></ol>`;
+    const { ui } = p, btn = (cls, attrs, html) => `<button type="button" class="${cls}" ${attrs}>${html}</button>`, letters = (s) => s.replace(/\bpl-/g, `${COURSE.css}-`);
+    const speeds = (where) => (COURSE.speeds === where ? `<span class="pl-speed" role="group">${SPEEDS.map(([v, s]) => btn("", `data-speed="${v}"`, s)).join("")}</span>` : "");
+    ui.className = COURSE.css;
+    ui.innerHTML = letters(`<div class="pl-row pl-tabs" role="group" ${list.length > 1 ? "" : "hidden"}>${list.map((x) => btn("", `data-scene="${x.id}"`, "")).join("")}</div>
+      <div class="pl-stage" tabindex="0" role="group">${COURSE.stage[0]}<svg class="pl-view" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>${COURSE.stage[1]}</div>${COURSE.below[0]}
+      <div class="pl-guide" role="group" ${tour.length > list.length ? "" : "hidden"}>${btn("pl-turn", "data-go='-1'", icon(LEFT))}<p class="pl-name"></p>${btn("pl-turn", "data-go='1'", icon(RIGHT))}<p class="pl-text" aria-live="polite"></p></div>${COURSE.below[1]}
+      <p class="pl-hint"></p>
+      <div class="pl-bar">${btn("pl-play", "data-do='play'", "")}${btn("pl-step", "data-do='back'", icon(BACK))}<span class="pl-track"><input type="range" min="0" max="1000" value="0" step="1"><span class="pl-ticks" aria-hidden="true"></span></span>${btn("pl-step", "data-do='next'", icon(NEXT))}${speeds("bar")}</div>
+      <div class="pl-row pl-wrong" role="group"></div>
+      <div class="pl-row pl-views" role="group">${Object.keys(views).map((k) => btn("", `data-view="${k}"`, "")).join("")}${btn("pl-more", "data-do='layers' aria-expanded='false'", "")}</div>
+      <div class="pl-row pl-layers" role="group" hidden>${COURSE.layers.map((k) => btn("", `data-layer="${k}"`, "")).join("")}${btn("", "data-do='steps'", "")}${speeds("layers")}</div>
+      <ol class="pl-strip" hidden></ol>`);
     el.prepend(ui);
-    const q = (s) => ui.querySelector(s), all = (s) => [...ui.querySelectorAll(s)], stage = q(".cl-stage"), svg = q(".cl-view"), bar = q(".cl-track input"), strip = q(".cl-strip"), knob = q(".cl-dial input");
+    /* one element by the end of its class, or by any selector; and all of them */
+    const q = (s) => ui.querySelector(/^[a-z]+$/.test(s) ? `.${COURSE.css}-${s}` : letters(s)), all = (s) => [...ui.querySelectorAll(letters(s))];
+    const stage = q("stage"), bar = q(".pl-track input"), strip = q("strip");
+    const send = (what, detail) => el.dispatchEvent(new CustomEvent(`${COURSE.name}-${what}`, { bubbles: true, detail: { ...detail, scene: p.id } }));
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    /* the moment within the scene: a loop goes on from where it ended */
+    const clock = () => (p.run.loop ? ((p.t % p.run.T) + p.run.T) % p.run.T : p.t), pace = (t) => (p.run.pace ? p.run.pace(t) : 1);
+    Object.assign(p, { q, all, stage, svg: q("view"), bar, send, kick, marks, measure: () => own.measure?.(), wordsOf, tour, setByHand });
+    const own = COURSE.own(p), tell = (w) => { const s = String(say(w || "")); return own.tell ? own.tell(s) : s; };
 
-    /* the eye stays on the climbers' side of the wall, and in front of its slant */
-    const held = (v) => { const yaw = Math.max(-180, Math.min(0, v.yaw)), sa = Math.abs(Math.sin(yaw * deg)); let lo = -28, hi = 78;
-      for (const s of run.W(t).segs) { const k = Math.tan(s.over * deg); if (k > 0.01) hi = Math.min(hi, Math.max(0, Math.atan(sa / k) / deg - 2)); if (k < -0.01) lo = Math.max(lo, Math.min(0, -Math.atan(sa / -k) / deg + 2)); } return { yaw, pitch: Math.max(lo, Math.min(hi, v.pitch)) }; };
-    const camOf = (v) => { const h = held(v); return camera(h.yaw, h.pitch); };
-    /* the climber fills what the readout and the window on the hands leave free. room: [top, right, bottom] in pixels */
-    const areaOf = (eye, w, h, [top, right, low] = [0, 0, 0]) => { const fw = w - right, fh = h - top - low, k = Math.min(fh / run.tall(t), fw / (scene.wide || Math.min(200, run.tall(t) * 0.9))); return [eye[0] - fw / 2 / k, eye[1] - (top + fh / 2) / k, w / k, h / k]; }, boxOf = (...a) => areaOf(...a).map(f1).join(" ");
-    /* the window: there while a step is about the hands; 0 shut … 1 open */
-    let lens = 0, odd = false; const lensOn = () => (skinOf() && dial == null && on.hands2 && run.at(t).beat?.hands ? 1 : 0), narrow = () => box[0] < 560;
-    const roomOf = () => { const r = q(".cl-read"), l = q(".cl-lens"), k = ease(lens), n = narrow(); return [n && !r.hidden ? r.offsetHeight + 14 : 0, n ? 0 : k * (l.offsetWidth + 14), n ? k * (l.offsetHeight + 12) : 0]; };
-    function drawLens(S) {
-      const l = q(".cl-lens"), k = ease(lens); l.style.setProperty("--k", k.toFixed(3)); stage.style.setProperty("--low", `${Math.round(roomOf()[2])}px`); l.style.visibility = lens ? "" : "hidden"; if (!lens) return;
-      /* on a phone every second picture is enough while it plays */
-      if (narrow() && playing && lens === 1 && (odd = !odd)) return;
-      l.querySelectorAll("figure").forEach((f) => { const key = f.dataset.hand, x = lensOf(S, key), v = f.querySelector("canvas"), a = v.clientWidth / (v.clientHeight || 1), tall = Math.max(x.tall, (0.92 * x.tall) / a), wide = tall * a, z = 0.3, hs = run.x.handSay, word = say(hs && t >= hs.from && hs[key] ? hs[key] : lensWord(S, key));
-        paintHand(v, x.H, x.hold, { ...x, tall, scale: Math.min(2, devicePixelRatio || 1) }); const s = f.querySelector("svg"); s.setAttribute("viewBox", [-wide / 2, -tall / 2, wide, tall].map((n) => n.toFixed(2)).join(" ")); s.innerHTML = pulleySvg(S, key, x) + lensMore(run, S, key, x) + (x.arrow ? `<g transform="scale(${z})">${arrow(...x.arrow.map((p) => p.map((n) => n / z)), HANDS, 7.5)}</g>` : "");
-        const c = f.querySelector("span"); if (c.textContent !== word) c.textContent = word; });
-    }
-
-    /* the one number a scene is about, in words */
-    function readout(S) {
-      const r = q(".cl-read"), put = (a, b, bar2, c) => { r.children[0].textContent = a; r.children[1].textContent = b; r.children[2].hidden = bar2 == null; if (bar2 != null) r.querySelector("u").style.width = `${Math.min(100, bar2)}%`; r.children[3].innerHTML = c || ""; r.children[3].hidden = !c; };
-      const model = `<em title="${say("modelNote")}">${say("model")}</em>`, k = scene.read; r.dataset.state = "";
-      if (!k) { r.hidden = true; return; }
-      if (k === "hands") { const p = Math.round(S.C.hands * 100), over = Math.round(S.w.segs[0].over), lean = scene.angle ? `${say(over < 0 ? "slab" : over > 0 ? "steep" : "upright")}${over ? ` ${Math.abs(over)}°` : ""} · ` : ""; r.dataset.state = p > 18 ? "bad" : p > 12 ? "mid" : "good"; put(say("hands"), `${p}%`, p * 3.2, `${lean}${say("kg").replace("{n}", Math.round((S.C.hands * KILOS)))} · ${say("who")} ${model}`); }
-      else if (k === "reach") { const d = Math.round(S.w.high(S.P.R.sh)); r.dataset.state = d > 24 ? "bad" : d > 16 ? "mid" : "good"; put(say("shoulder"), `${d} cm`, null, `${say("canReach").replace("{n}", Math.round(Math.sqrt(65 ** 2 - Math.min(64, d) ** 2)))} ${model}`); }
-      else if (k === "moves") { const n = Math.round(S.o.count); r.dataset.state = n >= 95 ? "good" : wrong && run.x.bad ? "bad" : "mid"; put(say("moves"), `${n}`, n, say("ofHundred")); }
-      else if (k === "usable") { const all = Object.values(run.x.holds), mine = all.filter((h) => (h.tone || "route") === "route"), one = !run.x.dim || t > run.x.dim[0] + 0.4; r.dataset.state = one ? "good" : ""; put(say("usable"), `${one ? mine.length : all.length}`, one ? (100 * mine.length) / all.length : 100, ""); }
-      else if (k === "timer") { const c = run.x.clock, s = Math.max(0, Math.min(t, c[1]) - c[0]) * (c[2] || 1); r.hidden = t < c[0] - 0.2; r.dataset.state = wrong ? "bad" : "good"; put(say("hung"), `${s.toFixed(0)} s`, null, ""); if (t < c[0] - 0.2) { r.hidden = true; return; } }
-      else if (k === "drop") { const h = Math.max(0, Math.min(S.P.L.toe.y, S.P.R.toe.y) - 4), off = S.C.at.some((c) => c.hand || c.p.y > 5); r.hidden = false; r.dataset.state = !off ? "good" : h > 100 ? "bad" : h > 55 ? "mid" : "good"; put(say(off ? "feetUp" : "landed"), off ? `${Math.round(h / 5) * 5} cm` : "", null, off ? `${say("wouldLand").replace("{n}", Math.sqrt(2 * 9.81 * (h / 100)).toFixed(1))} ${model}` : ""); }
-      else if (k === "land") { const m = run.tumble, d = m && t >= m.touch ? m.sink(t) : 0; if (d < 3) { r.dataset.state = ""; const v = m && t > m.from ? (Math.min(t, m.touch) - m.from) * 9.81 : 0; put(say(v ? "falling" : "holding"), v ? `${v.toFixed(1)} m/s` : "", v ? v * 20 : null, v ? model : ""); } else { /* the force is told once the body has stopped sinking */ const f = 1 + 100 / d, done = d > 0.93 * m.sink(run.T); r.dataset.state = !done ? "" : f > 5 ? "bad" : f > 3 ? "mid" : "good"; put(say("sank"), `${Math.round(d)} cm`, done ? Math.min(100, f * 12) : null, done ? `${say("timesW").replace("{n}", f.toFixed(1))} ${model}` : ""); } }
-      else if (k === "pop" && (t < run.x.trail[0] + 0.1 || t > run.x.trail[1] + 0.9)) { r.hidden = true; return; }
-      else if (k === "pop") { const v = run.rising(t), up = Math.abs(v) >= 0.35; r.dataset.state = v < -0.6 && wrong ? "bad" : !up && t > (scene.trail || [0])[0] ? "good" : ""; put(say(v >= 0.35 ? "up" : v <= -0.35 ? "down" : "still"), up ? `${Math.abs(v).toFixed(1)} m/s` : "", up ? Math.abs(v) * 45 : 0, model); }
-      else if (k === "side") { const c = S.C.at.find((x) => x.limb === "RH" && x.on > 0.5), h = S.holds.x, o = ((Math.round(Math.atan2(h.dir.y, h.dir.z) / deg / 90) * 90) + 360) % 360, gone = run.x.slips && t > run.x.slips; r.hidden = !(c || gone); if (gone) r.dataset.state = "bad"; put(gone ? say("slip") : say("pull" + o), "", null, ""); return; }
-      else if (k === "door") { const d = Math.round(run.beside(S.P, S.t)), a = Math.round(Math.abs(S.open) / deg); if (a > 6) { r.dataset.state = "bad"; put(say("open"), `${a}°`, null, ""); } else if (d < 3) { r.dataset.state = "good"; put(say("under"), "", null, model); } else { r.dataset.state = "mid"; put(say("beside"), `${d} cm`, null, model); } }
-      else if (k === "fly") { const v = run.climbing(S.t); if (v != null) put(say("up"), `${Math.max(0, v).toFixed(1)} m/s`, v * 26, model); else if (run.jump.missed && S.t > run.jump.t1) { r.dataset.state = "bad"; put(say("fell"), "", null, ""); } else put(say(S.t < run.jump.t0 ? "ready" : "hang"), "", null, ""); }
-      else if (k === "grip") { const n = loadOf(S.P.R.H); r.dataset.state = ["good", "mid", "bad"][n ?? 0]; put(say("pulley"), n == null ? "–" : say(["light", "medium", "heavy"][n]), n == null ? 0 : [18, 55, 100][n], `<em>${say("sketch")}</em>`); }
-      else if (k === "lever" && S.o.shrug > 9) { r.dataset.state = "bad"; put(say("shrug"), "", null, ""); }
-      else if (k === "lever") { const d = Math.round(leverOf(S.o.bend)); r.dataset.state = d > 14 ? "bad" : d > 5 ? "mid" : "good"; put(say("lever"), `${d} cm`, d * 3.6, `${say("arm30")} ${model}`); }
-      r.hidden = false;
-    }
     function draw() {
-      const cam = camOf(look), { svg: s, S, eye } = sceneSvg(run, t, { cam, layers: on, say, set: dial == null ? null : { value: dial } });
-      svg.innerHTML = s; readout(S); drawLens(S); svg.setAttribute("viewBox", boxOf(eye, box[0], box[1], roomOf()));
-      /* what not to do is framed in red, also where a step only shows it for comparison */
-      const beatNow = dial == null ? S.beat : null, off = !!wrong || !!beatNow?.bad, tag = q(".cl-tag"); stage.classList.toggle("is-wrong", off); if (!wrong) { tag.hidden = !off; if (off) tag.textContent = `✕ ${say("contrast")}`; } const rd = q(".cl-read"); if (!off && rd.dataset.state === "bad") rd.dataset.state = "mid";
-      const fw = q(".cl-foot"), side = dial == null && on.help && beatNow?.foot; fw.style.display = side ? "" : "none"; if (side) { fw.innerHTML = footSvg(run, t, side, say); fw.style.top = narrow() && !rd.hidden ? `${rd.offsetHeight + 16}px` : ""; }
-      const m = q(".cl-map"), map = (scene.read === "door" || scene.map) && on.help && !side; m.style.display = map ? "" : "none"; m.style.top = map && narrow() ? `${q(".cl-read").offsetHeight + 16}px` : ""; if (map) m.innerHTML = mapSvg(run, t);
-      q(".cl-hall").style.setProperty("--pan", `${f1(look.yaw * -2)}px`); q(".cl-hall").style.setProperty("--drop", `${f1(look.pitch * 1.3)}px`);
-      const fast = run.x.lapse && t > run.x.lapse[0] && t < run.x.lapse[1], slow = (run.pace(t) * (part ? part[2] : 1) < 0.6 || fast) && dial == null, sl = q(".cl-slow"); if (sl.hidden === slow) { sl.hidden = !slow; sl.textContent = say(fast ? "fast" : "slow"); }
-      if (document.activeElement !== bar || playing) bar.value = String(Math.round((t / run.T) * 1000)); bar.setAttribute("aria-valuetext", `${t.toFixed(1)} s`);
-      if (scene.dial) { const d = scene.dial, v = dial ?? (d.key === "out" ? S.w.high(S.P.pel) : S.o[d.key]), txt = `${Math.round(v)}${d.unit || " cm"}`; if (dial == null) knob.value = String(v); q(".cl-dial output").textContent = txt; knob.setAttribute("aria-valuetext", `${txt}, ${scene.read === "lever" ? `${say("lever")} ${Math.round(leverOf(v))} cm` : `${say("hands")} ${Math.round(S.C.hands * 100)}%`}`);
-        const low = q(".cl-low"), near = dial != null && !!part0.dial?.low && dial <= scene.dial.from + 3; if (low.hidden === near) { low.hidden = !near; low.textContent = near && part0.dial ? say(part0.dial.low) : ""; } }
-      const now = wrong || dial != null ? null : (run.x.beats || []).filter((b) => b.t <= t + 1e-3).pop()?.id ?? null;
-      if (now !== beat) { beat = now; el.dispatchEvent(new CustomEvent("climb-beat", { bubbles: true, detail: { id: now, scene: id } })); guide(); }
-      return S;
+      const shown = own.draw(), u = clock();
+      if (document.activeElement !== bar || p.playing) bar.value = String(Math.round((u / p.run.T) * 1000)); bar.setAttribute("aria-valuetext", `${u.toFixed(1)} s`);
+      const now = p.wrong || p.set != null ? null : (p.run.x.beats || []).filter((b) => b.t <= u + 1e-3).pop()?.id ?? null;
+      if (now !== beat) { beat = now; send("beat", { id: now }); guide(); }
+      return shown;
     }
     /* the guide: where one is on the way through the lesson, in words, right under the picture */
-    const here = () => tour.findIndex((x) => x.s === id && (wrong ? x.wrong === wrong : kept ? x.beat === kept : !x.beat && !x.wrong));
-    const wordsOf = (x) => { const p = list.find((y) => y.id === x.s); return x.wrong ? `${say(p.looks[x.wrong])}<br><b>${say("fix")}</b> ${say(p.fixes[x.wrong])}` : x.beat ? say(p.texts[x.beat]) : say("guideAll"); };
+    const here = () => tour.findIndex((x) => x.s === p.id && (p.wrong ? x.wrong === p.wrong : p.kept ? x.beat === p.kept : !x.beat && !x.wrong));
+    function wordsOf({ s, wrong, beat }) { const g = list.find((x) => x.id === s); return wrong ? `${tell(g.looks?.[wrong])}<br><b>${say("fix")}</b> ${tell(g.fixes?.[wrong])}` : beat ? tell(g.texts?.[beat]) : say("guideAll"); }
     function guide() {
-      const i = here(), steps = tour.filter((x) => x.s === id && x.beat), bad = tour.filter((x) => x.s === id && x.wrong), at = wrong || kept || beat, n = wrong ? bad.findIndex((x) => x.wrong === wrong) : steps.findIndex((x) => x.beat === at), g = q(".cl-guide"); if (g.hidden || i < 0) return;
+      const { wrong, kept, names } = p, i = here(), steps = tour.filter((x) => x.s === p.id && x.beat), bad = tour.filter((x) => x.s === p.id && x.wrong), at = wrong || kept || beat, n = wrong ? bad.findIndex((x) => x.wrong === wrong) : steps.findIndex((x) => x.beat === at), g = q("guide");
       g.dataset.at = wrong ? "wrong" : kept ? "step" : "all"; g.setAttribute("aria-label", say("guide"));
-      q(".cl-name").innerHTML = `${n < 0 ? "" : `<i>${wrong ? "✕ " : ""}${n + 1}/${wrong ? bad.length : steps.length}</i> `}<b>${say(wrong ? names.mistakes[wrong] : names.beats[at] || part0.name)}</b>`;
-      const text = wordsOf(tour[i]), p = q(".cl-text"); if (p.dataset.now !== text) { p.dataset.now = text; p.innerHTML = text; }
-      all("[data-go]").forEach((b) => { b.disabled = !tour[i + +b.dataset.go]; b.setAttribute("aria-label", say(+b.dataset.go < 0 ? "guideBack" : "guideNext")); });
+      q("name").innerHTML = `${n < 0 ? "" : `<i>${wrong ? "✕ " : ""}${n + 1}/${wrong ? bad.length : steps.length}</i> `}<b>${tell(wrong ? names.mistakes[wrong] : names.beats[at] || p.given.name)}</b>`;
+      const text = wordsOf({ s: p.id, wrong, beat: kept }), e = q("text"); if (e.dataset.now !== text) { e.dataset.now = text; e.innerHTML = text; }
+      /* at its ends an arrow is off but keeps the focus */
+      all("[data-go]").forEach((b) => { b.setAttribute("aria-disabled", String(i < 0 || !tour[i + +b.dataset.go])); b.setAttribute("aria-label", say(+b.dataset.go < 0 ? "guideBack" : "guideNext")); });
     }
-    /* room for the longest of the texts, so that nothing jumps from step to step; the picture gets what the window has left */
-    let measured = ""; function measure() {
-      const g = q(".cl-guide"), p = q(".cl-text"), key = [p.clientWidth, root.dataset.trainLang].join(); if (g.hidden || !p.clientWidth || key === measured) return; measured = key;
-      const probe = p.cloneNode(); probe.removeAttribute("aria-live"); probe.style.cssText = "position:absolute;visibility:hidden;min-height:0;left:8px;right:8px"; g.append(probe); const tall = Math.max(...tour.map((x) => { probe.innerHTML = wordsOf(x); return probe.offsetHeight; })); probe.remove();
-      ui.style.setProperty("--text", `${tall}px`);
-    }
-    /* the picture and the guide at once: brings both onto the screen when they are not. A second look a little later, in case something
-       else moved the page meanwhile, unless the reader did */
-    let looks = 0; const moved = () => { looks++; }; window.addEventListener("wheel", moved, { passive: true }); window.addEventListener("touchmove", moved, { passive: true });
+    /* the picture and the guide at once: brings both onto the screen when they are not. It goes to a place on the page, not so
+       far from here, so a second tap on the way there changes nothing. A second look a little later, in case something else
+       moved the page meanwhile, unless the reader did */
     function bringUp(again = true) {
-      const a = stage.getBoundingClientRect(), g = q(".cl-guide"), z = g.offsetHeight ? g.getBoundingClientRect() : a, now = ++looks, free = innerHeight - (z.bottom - a.top);
-      if (again) setTimeout(() => { if (now === looks) bringUp(false); }, 700); if (a.top >= 0 && Math.max(a.bottom, z.bottom) <= innerHeight + 1) return;
+      const a = stage.getBoundingClientRect(), g = q("guide"), z = g.offsetHeight ? g.getBoundingClientRect() : a, now = ++moves, free = innerHeight - (z.bottom - a.top);
+      if (again) setTimeout(() => { if (now === moves) bringUp(false); }, 700); if (a.top >= 0 && Math.max(a.bottom, z.bottom) <= innerHeight + 1) return;
       window.scrollTo({ top: scrollY + a.top - Math.min(8, Math.max(0, free)), behavior: calm.matches || !again ? "auto" : "smooth" });
     }
-    function walkOn(d) { const to = tour[here() + d]; if (!to) return; if (to.s !== id) open(to.s); wanted = !calm.matches; if (to.beat) hold(to.beat); else show(to.wrong || null); bringUp(); }
-    const release = () => { part = null; if (!kept) return; kept = null; el.dispatchEvent(new CustomEvent("climb-hold", { bubbles: true, detail: { id: null, scene: id } })); guide(); };
-    const near = (a, b) => Math.abs(turn(a - b)) < 0.6;
+    function walk(d) { const to = tour[here() + d]; if (!to) return; if (to.s !== p.id) open(to.s); wanted = !calm.matches; if (to.beat) hold(to.beat); else show(to.wrong || null); bringUp(); }
+
     function frame(ts) {
-      raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0); last = ts; let more = false;
-      if (glide) { const k = Math.min(1, (ts - glide.at) / glide.ms), e = ease(k); look = { yaw: lerp(glide.from.yaw, glide.to.yaw, e), pitch: lerp(glide.from.pitch, glide.to.pitch, e) }; if (k >= 1) { look = { ...glide.to }; glide = null; } more = true; }
-      if (playing && seen) { more = true;
-        if (wait > 0) { wait -= dt; if (wait <= 0) t = part ? part[0] : 0; }
-        else { t += dt * speed * run.pace(t) * (part ? part[2] : 1); const end = part ? part[1] : run.T; if (t >= end) { t = end; wait = part ? 0.6 : 1.4; } } }
-      const to = lensOn(); if (lens !== to) { lens = calm.matches ? to : to > lens ? Math.min(to, lens + dt / 0.35) : Math.max(to, lens - dt / 0.35); more = more || lens !== to; }
+      raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0), { part } = p; last = ts; let more = false;
+      if (glide) { const k = Math.min(1, (ts - glide.at) / glide.ms), e = ease(k), { from, to } = glide; p.look = { yaw: from.yaw + (own.swing || turn)(to.yaw - from.yaw) * e, pitch: lerp(from.pitch, to.pitch, e) }; if (k >= 1) { p.look = { ...to }; glide = null; } more = true; }
+      if (p.playing && seen) { more = true;
+        if (wait > 0) { wait -= dt; if (wait <= 0) p.t = part ? part[0] : 0; }
+        else { p.t += dt * speed * pace(p.t) * (part ? part[2] : 1); const end = part ? part[1] : p.run.loop ? Infinity : p.run.T; if (p.t >= end) { p.t = end; wait = COURSE.times.rest[part ? 0 : 1]; } } }
+      if (own.tick?.(dt)) more = true;
       draw(); if (more) kick(); else last = 0;
     }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    function setPlaying(v) { playing = v; if (v) dial = null; const b = q("[data-do='play']"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); last = 0; kick(); }
-    const go = (to) => { dial = null; t = Math.min(run.T, Math.max(0, to)); wait = 0; kick(); };
-    function open(sid) { const x = list.find((y) => y.id === sid); if (!x || x === part0) return; load(x); view = "iso"; look = { ...home }; glide = null; dial = null; el.dispatchEvent(new CustomEvent("climb-scene", { bubbles: true, detail: { scene: id } })); show(null); }
-    function show(k) { wrong = k && scene.mistakes[k] ? k : null; run = runOf(wrong); t = 0; wait = 0; release(); beat = undefined; dial = null; ticks(); marks(); if (!calm.matches || wrong) setPlaying(!calm.matches); if (wrong && calm.matches) t = run.T * 0.6; kick();
-      el.dispatchEvent(new CustomEvent("climb-mistake", { bubbles: true, detail: { id: wrong, scene: id } })); }
-    function hold(b) { if (wrong) show(null); const bs = run.x.beats || [], i = bs.findIndex((x) => x.id === b); if (i < 0) return release(); part = [bs[i].t, bs[i + 1]?.t ?? run.T]; kept = b;
+    function setPlaying(v) { p.playing = v; if (v) p.set = null; const b = q("play"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); last = 0; kick(); }
+    /* it stops for a reader who looks closer, until they press play */
+    const halt = () => { wanted = false; setPlaying(false); };
+    const go = (to) => { p.set = null; p.t = p.t - clock() + Math.min(p.run.T - (p.run.loop ? 0.001 : 0), Math.max(0, to)); wait = 0; kick(); };
+    const release = () => { p.part = null; if (!p.kept) return; p.kept = null; send("hold", { id: null }); guide(); };
+    function open(id) { const x = list.find((y) => y.id === id); if (!x || x === p.given) return; load(x); send("scene"); show(null); }
+    function show(k) {
+      const wrong = k && p.scene.mistakes[k] ? k : null, run = runOf(wrong), from = wrong && p.scene.mistakes[k].begin || 0;
+      /* with no motion, a mistake at the moment it has gone wrong */
+      Object.assign(p, { wrong, run, set: null, t: !wrong || !calm.matches ? from : run.x.alert ? run.x.alert[0].t + 0.1 : from + (run.T - from) * 0.6 }); wait = 0; release(); beat = undefined; ticks(); marks();
+      if (!calm.matches || wrong) setPlaying(!calm.matches); send("mistake", { id: wrong });
+    }
+    function hold(id) {
+      if (p.wrong) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
       /* a step that is over in a blink is slowed down until one can see it */
-      { let s = 0; for (let k = 0; k < 40; k++) s += (part[1] - part[0]) / 40 / run.pace(lerp(part[0], part[1], (k + 0.5) / 40)); part.push(Math.min(1, s / 2)); } t = calm.matches ? bs[i].still : part[0]; wait = 0; beat = undefined; dial = null; el.dispatchEvent(new CustomEvent("climb-hold", { bubbles: true, detail: { id: b, scene: id } })); if (!calm.matches) setPlaying(true); else kick(); guide(); }
-    function ticks() { q(".cl-ticks").innerHTML = (wrong ? [] : run.x.beats || []).map((b) => `<i style="left:${f1((b.t / run.T) * 100)}%"></i>`).join(""); }
-    function turnTo(to, key) { view = key; const from = { ...look }; to = held(to); if (calm.matches) { look = { ...to }; glide = null; } else glide = { from, to, at: performance.now(), ms: 420 }; marks(); kick(); }
+      const a = bs[i].t, z = bs[i + 1]?.t ?? p.run.T - COURSE.times.seam, long = p.run.pace ? [...Array(40)].reduce((s, _, k) => s + (z - a) / 40 / pace(lerp(a, z, (k + 0.5) / 40)), 0) : z - a;
+      Object.assign(p, { kept: id, part: [a, z, Math.max(0.2, Math.min(1, long / COURSE.times.step))], set: null, t: calm.matches ? bs[i].still ?? a + (z - a) * 0.55 : a }); wait = 0; beat = undefined;
+      send("hold", { id }); if (!calm.matches) setPlaying(true); else kick(); guide();
+    }
+    /* a value set by hand: a mistake on show makes way for it, and time stands still */
+    function setByHand(v) { if (p.wrong) show(null); halt(); release(); p.set = v; return draw(); }
+    function ticks() { q("ticks").innerHTML = (p.wrong ? [] : p.run.x.beats || []).map((b) => `<i style="left:${f1((b.t / p.run.T) * 100)}%"></i>`).join(""); }
+    function turnTo(v, key) { const to = own.held(v); p.view = key; if (calm.matches) { p.look = to; glide = null; } else glide = { from: { yaw: turn(p.look.yaw), pitch: p.look.pitch }, to, at: performance.now(), ms: 420 }; marks(); }
 
     /* names, pressed buttons and what is hidden */
     function marks() {
-      stage.setAttribute("aria-label", say("stage")); ui.classList.toggle("is-wrong", !!wrong);
-      const tag = q(".cl-tag"); tag.hidden = !wrong; if (wrong) tag.textContent = `✕ ${say("wrong")} · ${say(names.mistakes[wrong])}`;
-      q(".cl-wrong").innerHTML = wrongs.length ? `<span class="cl-lead">${say("tries")}</span>` + btn("ok", `data-wrong="" aria-pressed="${!wrong}"`, "✓ " + say("right")) + wrongs.map((k) => btn("", `data-wrong="${k}" aria-pressed="${wrong === k}"`, "✕ " + say(names.mistakes[k]))).join("") : ""; q(".cl-wrong").hidden = !wrongs.length;
-      all("[data-scene]").forEach((b) => { b.textContent = say(list.find((x) => x.id === b.dataset.scene).name); b.setAttribute("aria-pressed", String(b.dataset.scene === id)); });
-      all("[data-view]").forEach((b) => { b.textContent = say(b.dataset.view); b.setAttribute("aria-pressed", String(view === b.dataset.view)); });
-      all("[data-layer]").forEach((b) => { b.textContent = say(b.dataset.layer); b.setAttribute("aria-pressed", String(!!on[b.dataset.layer])); });
-      q("[data-do='layers']").textContent = say("layers");
-      const st = q("[data-do='steps']"); st.textContent = say("steps"); st.setAttribute("aria-pressed", String(stills));
-      all("[data-speed]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.speed === speed)));
-      all(".cl-lens b").forEach((b) => (b.textContent = say("hand" + b.closest("figure").dataset.hand))); ui.classList.toggle("is-flat", !!scene.plate); ui.classList.toggle("has-lens", (scene.beats || []).some((b) => b.hands));
-      q(".cl-speed").setAttribute("aria-label", say("speed")); q(".cl-views").setAttribute("aria-label", say("views")); q(".cl-layers").setAttribute("aria-label", say("layers")); q(".cl-wrong").setAttribute("aria-label", say("tries")); bar.setAttribute("aria-label", say("time"));
-      q("[data-do='back']").setAttribute("aria-label", say("back")); q("[data-do='next']").setAttribute("aria-label", say("next")); q("[data-do='play']").setAttribute("aria-label", say(playing ? "pause" : "play"));
-      /* the signs in this animation, and what they stand for */
-      const shown = new Set([...(run.x.beats || []), ...Object.values(scene.mistakes || {}).flatMap((m) => m.beats || [])].flatMap((b) => b.show || [])), KEY = { force: [["keyHand", arrow([1, 7], [21, 7], HANDS, 4)], ["keyFoot", arrow([11, 0], [11, 14], FEET, 4)]], mass: [["keyMass", `<circle cx="11" cy="7" r="5.4" fill="#fff" stroke="${INK}" stroke-width="1.6"/><path d="M11 7V1.6A5.4 5.4 0 0 1 16.4 7zM11 7v5.4A5.4 5.4 0 0 1 5.6 7z" fill="${INK}"/>`]], path: [["keyPath", line2([[1, 12], [8, 4], [21, 3]], INK, 2, 'stroke-dasharray="4 3"')], ["keyTop", line2([[3, 7], [19, 7]], RED, 3)]], axis: [["keyAxis", line2([[1, 12], [21, 2]], RED, 2.6, 'stroke-dasharray="7 3 2 3"')]], lever: [["keyLever", line2([[3, 7], [19, 7]], RED, 3)]], pulley: [["keyPulley", line2([[2, 7], [7, 7]], LIME, 5) + line2([[9.5, 7], [13, 7]], ORG, 5) + line2([[16, 7], [20, 7]], RED, 5)]], chin: [["keyChin", line2([[8, 2], [14, 5], [13, 11]], INK, 4) + line2([[8, 2], [14, 5], [13, 11]], LIME, 2)]], gaze: [["keyGaze", line2([[1, 12], [21, 2]], INK, 1.6, 'stroke-dasharray="4 3"')]], open: [["keyOpen", line2([[2, 9], [11, 5], [20, 9]], INK, 6) + line2([[2, 9], [11, 5], [20, 9]], LIME, 3.4)]] };
-      q(".cl-key").innerHTML = Object.keys(KEY).filter((k) => shown.has(k)).flatMap((k) => KEY[k]).map(([w, d]) => `<span><svg viewBox="0 0 22 14" aria-hidden="true">${d}</svg>${say(w)}</span>`).join(""); q(".cl-key").hidden = !q(".cl-key").innerHTML;
-      const h = q(".cl-hint"); h.textContent = say("drag"); h.hidden = dragged || !!scene.plate; q(".cl-slow").textContent = say("slow");
-      const d = q(".cl-dial"); d.hidden = !scene.dial || !part0.dial; if (!d.hidden) { q(".cl-dial-name").textContent = say(part0.dial.name); knob.min = scene.dial.from; knob.max = scene.dial.to; const low = q(".cl-low"); if (!low.hidden) low.textContent = say(part0.dial.low); }
-      guide(); measure(); drawStrip();
+      const { wrong, names } = p, tag = q("tag"), press = (b, v) => b.setAttribute("aria-pressed", String(v)), name = (e, k) => e.setAttribute("aria-label", say(k));
+      ui.classList.toggle("is-wrong", !!wrong); stage.classList.toggle("is-wrong", !!wrong); tag.hidden = !wrong; if (wrong) tag.textContent = `✕ ${say("wrong")} · ${say(names.mistakes[wrong])}`;
+      q("wrong").innerHTML = wrongs.length ? letters(`<span class="pl-lead">${say("tries")}</span>`) + btn("ok", `data-wrong="" aria-pressed="${!wrong}"`, "✓ " + say("right")) + wrongs.map((k) => btn("", `data-wrong="${k}" aria-pressed="${wrong === k}"`, "✕ " + say(names.mistakes[k]))).join("") : ""; q("wrong").hidden = !wrongs.length;
+      all("[data-scene]").forEach((b) => { b.textContent = say(list.find((x) => x.id === b.dataset.scene).name); press(b, b.dataset.scene === p.id); });
+      all("[data-view]").forEach((b) => { b.textContent = say(b.dataset.view); });
+      all("[data-layer]").forEach((b) => { b.textContent = say(b.dataset.layer); press(b, !!p.on[b.dataset.layer]); });
+      all("[data-speed]").forEach((b) => press(b, +b.dataset.speed === speed));
+      const st = q("[data-do='steps']"); st.textContent = say("steps"); press(st, p.stills); q("[data-do='layers']").textContent = say("layers"); q("hint").textContent = say("drag");
+      for (const [k, w] of [["stage", "stage"], ["speed", "speed"], ["views", "views"], ["layers", "layers"], ["wrong", "tries"]]) name(q(k), w); name(bar, "time");
+      for (const [k, w] of [["back", "back"], ["next", "next"], ["play", p.playing ? "pause" : "play"]]) name(q(`[data-do='${k}']`), w);
+      turned(); own.marks?.(); guide(); drawStrip(); own.measure?.(); kick();
     }
+    function turned() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(p.view === b.dataset.view))); q("hint").hidden = dragged || !!p.scene.plate; }
     /* the animation as a row of stills, one per step: always there on request, and in place of motion for those who ask for none */
     function drawStrip() {
-      strip.hidden = !stills; if (!stills) { strip.innerHTML = ""; return; }
-      const bs = wrong ? [0.1, 0.4, 0.6, 0.95].map((k) => ({ still: k * run.T })) : run.x.beats || [], cam = camOf(VIEWS.iso);
-      strip.innerHTML = bs.map((b, i) => { const { svg: s, S, eye } = sceneSvg(run, b.still, { cam, layers: on, say }), n = scene.read === "hands" ? ` · ${Math.round(S.C.hands * 100)}%` : "";
-        return `<li><button type="button" data-at="${b.still.toFixed(2)}"><svg viewBox="${boxOf(eye, 200, 210)}" aria-hidden="true">${s}</svg><span>${i + 1}. ${b.id && names.beats[b.id] ? say(names.beats[b.id]) : b.still.toFixed(1) + " s"}${n}</span></button></li>`; }).join("");
+      strip.hidden = !p.stills; if (!p.stills) { strip.innerHTML = ""; return; }
+      const { T } = p.run, bs = p.wrong ? COURSE.times.stills.map((k) => ({ still: k * T })) : p.run.x.beats || [];
+      strip.innerHTML = bs.map((b, i) => { const at = b.still ?? Math.min(T - 0.02, b.t + ((bs[i + 1]?.t ?? T) - b.t) * 0.55), { svg, box, note = "" } = own.still(at, views.iso);
+        return `<li><button type="button" data-at="${at.toFixed(2)}"><svg viewBox="${box}" aria-hidden="true">${svg}</svg><span>${i + 1}. ${b.id && p.names.beats[b.id] ? say(p.names.beats[b.id]) : at.toFixed(1) + " s"}${note}</span></button></li>`; }).join("");
     }
 
     ui.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-      if (d.do === "play") { if (wait > 0) { wait = 0; t = part ? part[0] : 0; } wanted = !playing; setPlaying(wanted); }
-      else if (d.do === "back" || d.do === "next") { wanted = false; setPlaying(false); release(); go(t + (d.do === "next" ? 1 : -1) / 15); }
-      else if (d.do === "layers") { const r = q(".cl-layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
-      else if (d.do === "steps") { stills = !stills; marks(); }
-      else if (d.go) walkOn(+d.go);
+      if (d.do === "play") { if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
+      else if (d.do === "back" || d.do === "next") { halt(); release(); go(clock() + (d.do === "next" ? 1 : -1) / 15); }
+      else if (d.do === "layers") { const r = q("layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
+      else if (d.do === "steps") { p.stills = !p.stills; marks(); }
+      else if (d.go) walk(+d.go);
       else if (d.scene) open(d.scene);
       else if (d.speed) { speed = +d.speed; marks(); }
-      else if (d.view) turnTo(VIEWS[d.view], d.view);
-      else if (d.layer) { on[d.layer] = on[d.layer] ? 0 : 1; store.set("climb-layers", JSON.stringify(on)); marks(); kick(); }
-      else if (d.at) { wanted = false; setPlaying(false); go(+d.at); stage.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }); }
+      else if (d.view) turnTo(views[d.view], d.view);
+      else if (d.layer) { p.on[d.layer] = p.on[d.layer] ? 0 : 1; store.set("layers", JSON.stringify(p.on)); marks(); }
+      else if (d.at) { halt(); go(+d.at); stage.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" }); }
       else if ("wrong" in d) show(d.wrong || null);
     });
-    bar.addEventListener("input", () => { release(); setPlaying(false); go((+bar.value / 1000) * run.T); });
+    bar.addEventListener("input", () => { release(); setPlaying(false); go((+bar.value / 1000) * p.run.T); });
     bar.addEventListener("change", () => { if (wanted) setPlaying(true); });
-    /* the one value a reader sets by hand; a mistake on show makes way for it */
-    knob.addEventListener("input", () => { const v = +knob.value; if (wrong) show(null); wanted = false; setPlaying(false); release(); dial = v; const S = draw(); el.dispatchEvent(new CustomEvent("climb-dial", { bubbles: true, detail: { scene: id, value: v, hands: S.C.hands } })); });
     /* across turns the picture; up and down scrolls the page on a touch screen and tilts it with a mouse */
-    let grab = null;
-    stage.addEventListener("pointerdown", (e) => { if (e.button || scene.plate || e.target.closest("button")) return; grab = { x: e.clientX, y: e.clientY, look: held(look), id: e.pointerId, moved: false }; glide = null; });
+    let grab = null; const near = (a, b) => Math.abs(turn(a - b)) < 0.6;
+    stage.addEventListener("pointerdown", (e) => { if (e.button || p.scene.plate || e.target.closest("button")) return; grab = { x: e.clientX, y: e.clientY, look: own.held(p.look), id: e.pointerId, moved: false }; glide = null; });
     stage.addEventListener("pointermove", (e) => { if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved) { if (Math.hypot(dx, dy) < 5) return; grab.moved = true; stage.setPointerCapture(e.pointerId); }
-      look = held({ yaw: grab.look.yaw - dx * 0.5, pitch: grab.look.pitch + dy * 0.35 }); view = Object.keys(VIEWS).find((k) => near(VIEWS[k].yaw, look.yaw) && Math.abs(VIEWS[k].pitch - look.pitch) < 2) || "free";
-      if (!dragged) { dragged = true; store.set("climb-dragged", "1"); } marks2(); kick(); });
+      const look = (p.look = own.held({ yaw: grab.look.yaw - dx * 0.5 * (own.mirrored?.() ? -1 : 1), pitch: grab.look.pitch + dy * 0.35 })); p.view = Object.keys(views).find((k) => near(views[k].yaw, look.yaw) && Math.abs(views[k].pitch - look.pitch) < 2) || "free";
+      if (!dragged) { dragged = true; store.set("dragged", "1"); } turned(); kick(); });
     const drop = () => { grab = null; }; stage.addEventListener("pointerup", drop); stage.addEventListener("pointercancel", drop);
-    function marks2() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(view === b.dataset.view))); q(".cl-hint").hidden = dragged; }
     stage.addEventListener("keydown", (e) => { if (e.target !== stage) return; const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key];
-      if (m) { e.preventDefault(); look = held({ yaw: look.yaw + m[0], pitch: look.pitch + m[1] }); view = "free"; glide = null; marks2(); kick(); }
-      else if (e.key === " ") { e.preventDefault(); wanted = !playing; setPlaying(wanted); } else if (e.key === "Home") { e.preventDefault(); turnTo(home, "iso"); } });
-    el.addEventListener("climb-show", (e) => { const d = e.detail || {}; if (d.scene) open(d.scene); if (!("mistake" in d) && !("beat" in d)) { beat = undefined; kick(); } if ("mistake" in d) show(d.mistake); else if ("beat" in d) { if (d.beat == null) { release(); if (wrong) show(null); } else hold(d.beat); } if (d.near) bringUp(); });
-    window.addEventListener("training-lang", () => { marks(); kick(); });
-    calm.addEventListener?.("change", () => { stills = calm.matches; if (calm.matches) setPlaying(false); marks(); });
-    new ResizeObserver(([r]) => { box = [Math.max(80, r.contentRect.width), Math.max(80, r.contentRect.height)]; measure(); kick(); }).observe(stage);
+      if (m) { e.preventDefault(); p.look = own.held({ yaw: p.look.yaw + m[0], pitch: p.look.pitch + m[1] }); p.view = "free"; glide = null; turned(); kick(); }
+      else if (e.key === " ") { e.preventDefault(); wanted = !p.playing; setPlaying(wanted); } else if (e.key === "Home") { e.preventDefault(); turnTo(views.iso, "iso"); } });
+    function bring(d) {
+      if (d.scene) open(d.scene);
+      if ("mistake" in d) show(d.mistake);
+      else if (d.beat != null) hold(typeof d.beat === "number" ? p.scene.beats?.[d.beat]?.id : d.beat);
+      else if ("beat" in d) { release(); if (p.wrong) show(null); }
+      else { beat = undefined; if (p.wrong) send("mistake", { id: p.wrong }); if (p.kept) send("hold", { id: p.kept }); kick(); }
+      if (d.near) bringUp();
+    }
+    el.addEventListener(`${COURSE.name}-show`, (e) => bring(e.detail || {}));
+    window.addEventListener("training-lang", marks);
+    calm.addEventListener?.("change", () => { p.stills = calm.matches; if (calm.matches) setPlaying(false); marks(); });
+    const fit = (w, h) => { p.box = [Math.max(80, w), Math.max(80, h)]; };
+    new ResizeObserver(([r]) => { fit(r.contentRect.width, r.contentRect.height); own.measure?.(); kick(); }).observe(stage);
     new IntersectionObserver(([r]) => { seen = r.isIntersecting; if (seen) { last = 0; kick(); } }, { rootMargin: "80px" }).observe(stage);
-    if (calm.matches) t = run.x.beats[0].still;
-    ticks(); marks(); lens = lensOn(); setPlaying(wanted); draw();
-    el.climb = { step: (dt) => { wanted = false; setPlaying(false); go(t + dt * run.pace(t)); draw(); return t; }, seek: (s) => { release(); setPlaying(false); wanted = false; go(s); draw(); }, turn: (yaw, pitch) => { look = held({ yaw, pitch }); view = "free"; draw(); }, get state() { const S = run.at(t); return { scene: id, t, wrong, view, playing, look, dial, lens, T: run.T, hands: (dial == null ? S : run.dial(dial)).C.hands }; } };
+    /* the first picture already fits its frame, before the observer above has spoken */
+    if (stage.clientWidth) fit(stage.clientWidth, stage.clientHeight);
+    own.begin?.(); ticks(); marks(); setPlaying(wanted); if (el.dataset.start) bring(JSON.parse(el.dataset.start)); draw();
+    const seek = (s) => { release(); halt(); go(s); draw(); };
+    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, held: p.kept, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
   }
-  const mountAll = () => document.querySelectorAll("[data-climb]").forEach(mount);
+  const mountAll = () => document.querySelectorAll(`[data-${COURSE.name}]`).forEach(mount);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll); else mountAll();
 })();

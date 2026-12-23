@@ -4,9 +4,10 @@ import type { ClimbLesson, ClimbText } from "@/data/climb/types";
 import CLIMB from "@/training/climb.json";
 
 /**
- * A lesson's animation. The player is built in the engine repo (docs/app/climb/, copied here by its
- * build.py) and mounts itself on [data-climb]; this passes it what the lesson's steps and mistakes are
- * called and say, for the guide under the picture. It sends "climb-beat" when a step comes up and takes "climb-show" (see player.js).
+ * A lesson's animation. The player is built in the engine repo (docs/app/lesson/, the same for both
+ * courses, copied here by its pack.py) and mounts itself on [data-climb]; this passes it what the
+ * lesson's steps and mistakes are called and say, for the guide under the picture. It sends
+ * "climb-beat" when a step comes up and takes "climb-show" (see player.js).
  */
 interface Props {
   lesson: ClimbLesson;

@@ -52,21 +52,22 @@ export function levels(h: Heard): Levels {
   const skid = h.down ? 1 : clamp01(h.skid);
   const rough = Math.max(h.ice, h.hard * 0.7);
   return {
-    wind: { gain: 0.95 * quick ** 2 * (h.air ? 1.25 : 1), pitch: 190 + 26 * h.speed },
+    wind: { gain: 0.85 * quick ** 2 * (h.air ? 1.3 : 1), pitch: 190 + 22 * h.speed },
     scrape: {
-      gain: 1.5 * go * skid * mix(0.25, 1, groomed),
-      pitch: mix(mix(1050, 1500, h.hard), 2600, h.ice) * mix(0.42, 1, groomed),
+      gain: 1.35 * go * mix(0.1, 1, skid) * mix(0.45, 1, groomed),
+      pitch: mix(mix(900, 1150, h.hard), 1650, h.ice) * mix(0.45, 1, groomed),
     },
     hiss: {
-      gain: 1.5 * go * clamp01(h.edge) * (1 - skid) * groomed * (h.carving ? 1.3 : 1),
-      pitch: 2900 + 70 * h.speed + 900 * h.ice,
+      // On a clean edge a voice of its own, in a skid the fine snow that flies up
+      gain: go * groomed * mix(0.95 * clamp01(h.edge) * (h.carving ? 1.3 : 1), 0.24, skid),
+      pitch: mix(1500 + 45 * h.speed + 600 * h.ice, 5600, skid),
     },
-    base: { gain: 0.42 * go * mix(0.55, 1, rough) * groomed, pitch: 170 + 9 * h.speed },
+    base: { gain: 0.72 * go * mix(0.75, 1, rough) * groomed, pitch: 210 + 6 * h.speed },
     grains: {
-      gain: 0.55 * go * (0.12 + 0.88 * rough) * mix(0.35, 1, skid) * groomed,
-      pitch: mix(1900, 3700, h.ice),
+      gain: 0.75 * go * (0.3 + 0.7 * rough) * mix(0.5, 1, skid) * groomed,
+      pitch: mix(1800, 2900, h.ice),
     },
-    hush: { gain: 0.85 * go * h.soft * mix(0.7, 1, skid), pitch: 330 + 16 * h.speed },
+    hush: { gain: 0.8 * go * h.soft * mix(0.7, 1, skid), pitch: 560 + 22 * h.speed },
   };
 }
 

@@ -1,8 +1,7 @@
 /**
  * The drawing pass. It reads the G-buffer, works out one light for the whole valley (the sun or
  * the moon with its shadows, the open sky, the lamps) and draws every pixel by hand: in coloured
- * pencil on the west bank, in mineral washes and brush lines on the east, or as pixel art when
- * asked. Both hands work under the same light and with the same colours; only the hand differs.
+ * pencil on the west bank, in mineral washes and brush lines on the east. Both hands work under the same light and with the same colours; only the hand differs.
  */
 import { GLSL3, Matrix4, NoBlending, RawShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { Texture } from "three";
@@ -16,7 +15,6 @@ import { RAIN_LAYERS } from "../weather";
 import {
   DIVE_DEEP,
   PAPER,
-  PIXEL_PALETTE,
 } from "../palette";
 import {
   COMMON,
@@ -80,7 +78,6 @@ uniform float uBeyond;
 
 uniform float uSpatial;
 uniform float uInkAll;
-uniform float uPixel;
 uniform float uBorder;
 uniform float uReveal;
 uniform float uHush;
@@ -96,7 +93,6 @@ uniform vec3 uWeather;
 uniform float uWind;
 uniform vec3 uPaper;
 uniform vec3 uPage;
-uniform vec3 uPal[16];
 uniform float uDive;
 uniform vec2 uDiveAt;
 uniform vec3 uDiveCol;
@@ -142,20 +138,6 @@ float linearDepth(float depth) {
   float z = depth * 2.0 - 1.0;
   return 2.0 * uNearFar.x * uNearFar.y /
     (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x));
-}
-
-// Nearest of the sixteen palette colours after ordered dithering. Red is reserved
-vec3 quantize(vec3 c, vec2 cell, bool allowRed, float dither) {
-  if (allowRed) return uPal[15];
-  c += (bayer4(cell) - 0.5) * dither;
-  float best = 1e9;
-  vec3 pick = uPal[0];
-  for (int i = 0; i < 15; i++) {
-    vec3 d = c - uPal[i];
-    float e = dot(d * d, vec3(0.3, 0.5, 0.2));
-    if (e < best) { best = e; pick = uPal[i]; }
-  }
-  return pick;
 }
 
 // One layer of falling snow over the sheet. x: the flake itself, y: the faint ring about it
@@ -349,31 +331,23 @@ void main() {
   float glow = sky || water ? 0.0 : C.a;
   float tooth = nz(frag / 190.0).b;
   vec3 paper = uPaper * (0.965 + 0.05 * nz(frag / 256.0).b) * (0.98 + 0.04 * nz(frag / 1100.0).r);
-  vec2 cell = floor(uv * uRes);
 
   float handed = mix(uInkAll, brushAt(sky ? (uEye + dir * 240.0).xz : p.xz), uSpatial);
 
   vec3 col = paper;
-  vec3 pixel = vec3(0.0);
   float lakeIn = 0.0;
   vec3 lakeCol = vec3(0.0);
 
   if (sky) {
     col = drawnSky(dir, frag, handed, tooth, paper, 1.0);
-    if (uPixel > 0.001) {
-      float cloud;
-      pixel = quantize(skyColor(dir, 0.0, handed, cloud), cell, false, 0.085);
-    }
   } else if (water) {
     // The lake has a picture of its own, point for point under this one
     vec3 held = texelFetch(tLake, ivec2(gl_FragCoord.xy), 0).rgb;
-    pixel = quantize(held, cell, false, 0.085);
     // A thread of light where the water meets the bank, a pixel or two wide
     float thread = clamp(dist * dist * 0.0012 / max(uEye.y, 1.0), 0.015, 0.4);
     float rim = 1.0 - smoothstep(thread * 0.5, thread, C.a * SHORE_BAND);
     lakeIn = 1.0;
     lakeCol = mix(held, mix(vec3(0.93, 0.96, 0.96), uGrade * 1.4, uNight), rim * 0.32);
-    lakeCol = mix(lakeCol, pixel, uPixel);
   } else {
     // Far mountains are modelled by a light from further round the side, as a drawing would
     float aside = smoothstep(170.0, 260.0, dist) * (1.0 - handed) * (1.0 - uBeyond);
@@ -499,13 +473,6 @@ void main() {
     vec3 lead = min(mix(own * 0.4 + vec3(0.02, 0.012, 0.01), own * 0.3 + vec3(0.03, 0.06, 0.2), uNight), col);
     col = mix(col, lead, clamp(line * press, 0.0, 1.0));
 
-    if (uPixel > 0.001) {
-      float steps = (floor(h.light * 3.0 + 0.5) / 3.0) * 0.6 + 0.45;
-      vec3 lit = C.rgb * steps * uGrade + C.rgb * lampLight(p, n);
-      pixel = quantize(mix(lit, C.rgb, glow), cell, kind == M_ACCENT, 0.085);
-      pixel = mix(pixel, uPal[0], max(ln.x, ln.z) * 0.55);
-    }
-
     // Warm on the side of the sun, and a warm brown on the other: it is the back of honey stone
     if (niche > 0.0) {
       vec3 twofold = mix(vec3(1.02, 0.985, 0.94), vec3(1.05, 1.02, 0.98), smoothstep(0.12, 0.62, sun));
@@ -623,20 +590,17 @@ void main() {
     col = mix(col, haze, far * mix(mix(0.4, 0.42, handed), 0.24, uBeyond));
   }
 
-  col = mix(col, pixel, uPixel);
-
   // Mist between the peaks: the same air for land and sky
   if (!water) {
     float veil = max(mistBanks(uEye, dir, dist), sky ? 0.0 : mistBelow(dir, p, dist));
     vec3 mist = mix(uMistCol, uMistCol * vec3(0.93, 0.96, 1.02), nz(frag / 500.0).g);
-    if (uPixel > 0.001) veil = mix(veil, floor(veil * 4.0 + bayer4(cell)) / 4.0, uPixel);
     col = mix(col, mist, veil * (sky ? 0.82 : 1.0));
   }
   if (uBeyond > 0.5 && !sky && dir.y < -0.02) {
     float cloud = valleyCloud(uEye, dir, dist);
     col = mix(col, mix(vec3(0.995, 0.975, 0.95), uMistCol * 1.05, max(uNight, 0.25)), cloud * 0.8);
   }
-  if (uLampOn > 0.3) col += lampHalo(uEye, dir, dist) * (1.0 - uPixel) * smoothstep(0.3, 1.0, uLampOn) * uNight;
+  if (uLampOn > 0.3) col += lampHalo(uEye, dir, dist) * smoothstep(0.3, 1.0, uLampOn) * uNight;
   col = mix(col, lakeCol, lakeIn);
   // Smoke: a thin plume on an upright plane through the chimney, leaning with the wind and
   // coming apart as it rises, smudged rather than drawn
@@ -687,7 +651,6 @@ void main() {
     float veil = uWeather.x * clamp(far * 0.86 + low * 0.4, 0.0, 1.0) * (0.72 + 0.56 * drift);
     col = mix(col, uMistCol, clamp(veil, 0.0, 0.92));
   }
-  vec2 fall = mix(frag, (floor(frag / 4.0) + 0.5) * 4.0, step(0.5, uPixel));
   // Up where the ground is white the rain comes down as a few small flakes
   float white = uBeyond * smoothstep(${SNOW_LINE[0].toFixed(1)}, ${SNOW_LINE[1].toFixed(1)}, uEye.y);
   float wet = uWeather.z * (1.0 - white);
@@ -695,21 +658,21 @@ void main() {
     // It hangs before what is far off: nothing of it crosses whoever walks here, and little the sky
     float seen = sky ? 0.5 : smoothstep(9.0, 30.0, dist);
     float drops = max(${RAIN_LAYERS.map(({ wide, tall, share, speed, faint }, n) =>
-      `rainLayer(fall, vec2(${wide.toFixed(1)}, ${tall.toFixed(1)}), ${speed.toFixed(1)}, ${(3 + n * 8).toFixed(1)}, wet * ${share}) * ${faint.toFixed(1)}`
+      `rainLayer(frag, vec2(${wide.toFixed(1)}, ${tall.toFixed(1)}), ${speed.toFixed(1)}, ${(3 + n * 8).toFixed(1)}, wet * ${share}) * ${faint.toFixed(1)}`
     ).join(",\n                      ")});
     col = mix(col, mix(vec3(0.44, 0.52, 0.68), vec3(0.72, 0.78, 0.95), uNight), drops * seen * mix(0.36, 0.5, wet));
   }
   if (uWeather.z * white > 0.001) {
     float share = 0.16 * uWeather.z * white;
-    vec2 flakes = snowLayer(fall, 34.0, 1.0, 7.0, share) * 0.8 + snowLayer(fall, 22.0, 0.75, 13.0, share) * 0.65;
+    vec2 flakes = snowLayer(frag, 34.0, 1.0, 7.0, share) * 0.8 + snowLayer(frag, 22.0, 0.75, 13.0, share) * 0.65;
     float seen = mix(0.45, 1.0, sky ? 1.0 : smoothstep(7.0, 24.0, dist));
     col = mix(col, vec3(0.6, 0.67, 0.8), clamp(flakes.y, 0.0, 1.0) * 0.24 * seen);
     col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0) * seen);
   }
   if (uWeather.y > 0.001) {
     float share = uWeather.y * 0.75;
-    vec2 flakes = snowLayer(fall, 40.0, 1.5, 1.0, share) + snowLayer(fall, 27.0, 1.1, 7.0, share) * 0.85 +
-                  snowLayer(fall, 18.0, 0.8, 13.0, share) * 0.7;
+    vec2 flakes = snowLayer(frag, 40.0, 1.5, 1.0, share) + snowLayer(frag, 27.0, 1.1, 7.0, share) * 0.85 +
+                  snowLayer(frag, 18.0, 0.8, 13.0, share) * 0.7;
     col = mix(col, vec3(0.6, 0.67, 0.8), clamp(flakes.y, 0.0, 1.0) * 0.3);
     col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0));
   }
@@ -792,7 +755,6 @@ export interface CompositeUniforms extends LightUniforms, SkyUniforms, ShadowUni
   uBeyond: { value: number };
   uSpatial: { value: number };
   uInkAll: { value: number };
-  uPixel: { value: number };
   uBorder: { value: number };
   uReveal: { value: number };
   uHush: { value: number };
@@ -821,7 +783,6 @@ export interface CompositeUniforms extends LightUniforms, SkyUniforms, ShadowUni
   /** The sheet inside the drawing, and the page around it */
   uPaper: { value: Vector3 };
   uPage: { value: Vector3 };
-  uPal: { value: Vector3[] };
   uDive: { value: number };
   uDiveAt: { value: Vector2 };
   uDiveCol: { value: Vector3 };
@@ -851,7 +812,6 @@ export function createCompositeMaterial(
     uBeyond: { value: 0 },
     uSpatial: { value: 1 },
     uInkAll: { value: 0 },
-    uPixel: { value: 0 },
     uBorder: { value: 1 },
     uReveal: { value: 1 },
     uHush: { value: 0 },
@@ -872,7 +832,6 @@ export function createCompositeMaterial(
     uWind: { value: 0 },
     uPaper: { value: new Vector3(...PAPER) },
     uPage: { value: new Vector3(...PAPER) },
-    uPal: { value: PIXEL_PALETTE.map((c) => new Vector3(...c)) },
     uDive: { value: 0 },
     uDiveAt: { value: new Vector2(0.5, 0.5) },
     uDiveCol: { value: new Vector3(...DIVE_DEEP) },

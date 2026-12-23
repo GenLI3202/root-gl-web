@@ -45,6 +45,8 @@ import { WORDS } from "@/snowgame/play/words";
     border-radius: 1rem;
     background: var(--sg-paper-soft);
     text-align: center;
+    /* A thumb that lands on the words steers all the same */
+    pointer-events: none;
     z-index: 2;
   }
 
@@ -199,11 +201,12 @@ import { WORDS } from "@/snowgame/play/words";
   .skip {
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0.4rem 1.15rem;
     border: 1px solid var(--sg-line);
     border-radius: 99px;
     background: var(--sg-paper-thin);
+    pointer-events: auto;
     color: var(--sg-ink);
     font: inherit;
     font-size: 0.85rem;
@@ -218,10 +221,89 @@ import { WORDS } from "@/snowgame/play/words";
     transform: translateY(1px);
   }
 
-  @media (max-width: 640px) {
+  /* On a phone the rider is right below: the name, the count and the way out share one line beside
+     the pause, and each key stands beside its words */
+  @media (max-width: 640px), (max-height: 480px) {
     .coach {
-      top: 4.2rem;
-      width: calc(100vw - 1.6rem);
+      left: max(0.8rem, env(safe-area-inset-left));
+      transform: none;
+      grid-template-columns: 1fr auto auto;
+      grid-template-areas:
+        "name dots skip"
+        "say say say"
+        "caps caps caps"
+        "gauge gauge gauge"
+        "fix fix fix";
+      align-items: center;
+      gap: 0.3rem 0.7rem;
+      width: calc(100vw - 1.7rem - 60px);
+      padding: 0.35rem 0.7rem 0.55rem;
+      font-size: 0.92rem;
+    }
+
+    .over {
+      grid-area: name;
+      justify-self: start;
+      text-align: left;
+      line-height: 1.2;
+    }
+
+    .dots {
+      grid-area: dots;
+    }
+
+    .skip {
+      grid-area: skip;
+      padding-inline: 0.9rem;
+    }
+
+    .say {
+      grid-area: say;
+      line-height: 1.3;
+    }
+
+    .caps {
+      grid-area: caps;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.3rem 0.8rem;
+    }
+
+    .caps :global(span) {
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .caps :global(small) {
+      text-align: left;
+      font-size: 0.8rem;
+      line-height: 1.15;
+    }
+
+    .caps :global(kbd) {
+      min-width: 2.2rem;
+      padding: 0.1rem 0.45rem;
+      border-bottom-width: 3px;
+      font-size: 1rem;
+    }
+
+    .gauge {
+      grid-area: gauge;
+      justify-self: center;
+      width: min(15rem, 100%);
+    }
+
+    .fix {
+      grid-area: fix;
+      line-height: 1.2;
+    }
+  }
+
+  /* Sideways the rider is in the middle: the teacher stands to the left */
+  @media (max-height: 480px) and (min-width: 560px) {
+    .coach {
+      width: min(16.5rem, 36vw);
     }
   }
 </style>

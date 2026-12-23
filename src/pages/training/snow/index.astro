@@ -27,7 +27,7 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     <SnowStand />
     <header>
       <h1 id="door" data-plaque data-pin><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
-      <div class="start">
+      <div class="start" data-first>
         <p class="lead">
           <SnowText
             text={t(

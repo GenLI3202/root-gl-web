@@ -9,7 +9,7 @@ import type { Route } from "../stage";
 import type { LevelStops } from "./stops";
 import { makeClimbWorld } from "./world";
 
-export async function standClimb({ page, canvas, screen, onReady, onLost }: StandParts): Promise<StandingRoute> {
+export async function standClimb({ page, canvas, screen, corner, onBuilt, onReady, onLost }: StandParts): Promise<StandingRoute> {
   const root = document.documentElement;
   const one = (query: string): HTMLElement | null => page.querySelector<HTMLElement>(query);
   const sections = [...page.querySelectorAll<HTMLElement>("[data-level-id]")];
@@ -48,9 +48,10 @@ export async function standClimb({ page, canvas, screen, onReady, onLost }: Stan
 
   world.dress(root.classList.contains("climb-night"));
   page.append(...rooms.values());
+  onBuilt();
   let route: Route;
   try {
-    route = raiseRoute({ canvas, world, screen, onReady, onLost, onMove: move, headroom });
+    route = raiseRoute({ canvas, world, screen, corner, onReady, onLost, onMove: move, headroom });
   } catch (error) {
     rooms.forEach((el) => el.remove());
     world.dispose();
@@ -69,7 +70,7 @@ export async function standClimb({ page, canvas, screen, onReady, onLost }: Stan
   void document.fonts?.ready.then(() => up && measure());
 
   return {
-    goTo: (id, how) => route.goTo(id, how),
+    goTo: (place, how) => route.goTo(place, how),
     lower() {
       up = false;
       theme.disconnect();
@@ -81,6 +82,9 @@ export async function standClimb({ page, canvas, screen, onReady, onLost }: Stan
     },
     get at() {
       return route.at;
+    },
+    get here() {
+      return route.here;
     },
   };
 }

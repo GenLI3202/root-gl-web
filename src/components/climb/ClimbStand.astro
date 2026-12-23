@@ -30,6 +30,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-course]"),
     store: "climb-view",
+    places: "[data-stop], #top",
     raise: async (parts) => (await import("@/route/climb/main")).standClimb(parts),
   });
 
@@ -60,6 +61,11 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
 
   .climb-room .views button:hover {
     background: var(--climb-soft);
+  }
+
+  /* the flat card ends above the button in the corner */
+  html.can-stand:not(.stood) .course {
+    padding-bottom: 5.5rem;
   }
 
   /* ── standing ── */
@@ -109,22 +115,6 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     background: color-mix(in srgb, var(--climb-card) 92%, transparent);
   }
 
-  html.stood .climb-room .views {
-    position: fixed;
-    right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
-    z-index: 1100;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-
-  html.stood .climb-room .views:focus-within,
-  html.stood .at-foot .views {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
   html.stood .climb-room .views button {
     border-width: 2px;
     font-size: 0.82rem;
@@ -156,7 +146,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   html.stood .course h1[data-title] {
     position: fixed;
     left: max(24px, 4.5vw);
-    bottom: calc(100lvh - 100svh + 27vh + 176px);
+    bottom: calc(27vh + 176px);
     z-index: 1050;
     width: 2.2em;
     margin: 0;
@@ -171,7 +161,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   }
 
   html.stood .course.at-foot h1[data-title],
-  html.stood:not(.is-up) .course h1[data-title] {
+  html.stood:not(.is-up, .is-elsewhere) .course h1[data-title] {
     opacity: 1;
     transform: none;
   }
@@ -221,7 +211,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   html.stood .course .start {
     position: fixed;
     left: max(24px, 4.5vw);
-    bottom: calc(100lvh - 100svh + 27vh);
+    bottom: 27vh;
     z-index: 1050;
     width: min(360px, 30vw);
     gap: 0.6rem;
@@ -233,7 +223,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
 
   html.stood .course .start:focus-within,
   html.stood .at-foot .start,
-  html.stood:not(.is-up) .course .start {
+  html.stood:not(.is-up, .is-elsewhere) .course .start {
     opacity: 1;
     pointer-events: auto;
     transform: none;
@@ -391,6 +381,12 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     transform: translate(-50%, -50%);
   }
 
+  html.stood .map .aside .board a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   /* the caution of the flat page's head, where one is about to leave the ground */
   html.stood .map .aside small {
     display: block;
@@ -444,7 +440,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   /* a phone on its side: just the title and the button */
   @media (min-aspect-ratio: 4/5) and (max-height: 560px) {
     html.stood .course .start {
-      bottom: calc(100lvh - 100svh + max(14px, env(safe-area-inset-bottom, 0px)));
+      bottom: max(14px, env(safe-area-inset-bottom, 0px));
     }
 
     html.stood .course .lead {
@@ -452,7 +448,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     }
 
     html[data-train-lang].stood .course h1[data-title] {
-      bottom: calc(100lvh - 100svh + 104px);
+      bottom: 104px;
       font-size: min(11vw, 24vh);
     }
 
@@ -469,7 +465,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   @media (max-aspect-ratio: 4/5) {
     html.stood .course .start {
       left: 16px;
-      bottom: calc(100lvh - 100svh + max(18px, env(safe-area-inset-bottom, 0px)));
+      bottom: max(18px, env(safe-area-inset-bottom, 0px));
       width: calc(100vw - 32px);
     }
 
@@ -477,10 +473,10 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
       display: none;
     }
 
-    html.stood .climb-room .views {
-      top: 74px;
-      right: 16px;
-      bottom: auto;
+    /* the first screen: the first button lies along the whole lower edge, this one stands on it */
+    html.stood .at-foot .views,
+    html.stood:not(.is-up, .is-elsewhere) .climb-room .views {
+      bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + var(--first, 86px) + 12px);
     }
 
     /* upright phone: the card hangs under the climber's feet */

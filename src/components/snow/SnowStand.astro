@@ -29,6 +29,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-school]"),
     store: "snow-view",
+    places: "[data-stop], #warmup, #valley",
     raise: async (parts) => (await import("@/route/snow/main")).standSnow({ ...parts, done: () => readProgress(SNOW_IDS).done }),
   });
 
@@ -60,6 +61,11 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
 
   .views button:hover {
     background: var(--snow-ice);
+  }
+
+  /* the flat map ends above the button in the corner */
+  html.can-stand:not(.stood) .school {
+    padding-bottom: 5.5rem;
   }
 
   /* ── standing ── */
@@ -114,21 +120,6 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
     padding-block: 0.3rem;
   }
 
-  html.stood .views {
-    position: fixed;
-    right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: max(12px, env(safe-area-inset-bottom, 0px));
-    z-index: 1100;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-
-  html.stood .at-door .views {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
   html.stood .views button {
     border-width: 2px;
     font-size: 0.82rem;
@@ -177,7 +168,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   }
 
   /* the same title on the still, where the hill will put it: the plaque's place in the first pose (world.ts) */
-  html.stood.stood:not(.is-up) h1[data-plaque] {
+  html.stood.stood:not(.is-up, .is-elsewhere) h1[data-plaque] {
     --m: 19.72lvh;
     top: 25.7lvh;
     left: 50%;
@@ -187,7 +178,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   }
 
   @media (max-aspect-ratio: 4/5) {
-    html.stood.stood:not(.is-up) h1[data-plaque] {
+    html.stood.stood:not(.is-up, .is-elsewhere) h1[data-plaque] {
       --m: 11.93lvh;
       top: 35.9lvh;
     }
@@ -201,7 +192,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   html.stood .start {
     position: fixed;
     left: 50%;
-    bottom: calc(100lvh - 100svh + max(20px, env(safe-area-inset-bottom, 0px)));
+    bottom: max(20px, env(safe-area-inset-bottom, 0px));
     z-index: 1050;
     width: min(420px, 100vw - 32px);
     gap: 0.6rem;
@@ -212,7 +203,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   }
 
   html.stood .at-door .start,
-  html.stood:not(.is-up) .start {
+  html.stood:not(.is-up, .is-elsewhere) .start {
     opacity: 1;
     pointer-events: auto;
     transform: translate(-50%, 0);
@@ -487,10 +478,10 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   }
 
   @media (max-aspect-ratio: 4/5) {
-    html.stood .views {
-      top: 124px;
-      right: 16px;
-      bottom: auto;
+    /* the first screen: the first button lies along the whole lower edge, this one stands on it */
+    html.stood .at-door .views,
+    html.stood:not(.is-up, .is-elsewhere) .views {
+      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + var(--first, 140px) + 12px);
     }
 
     /* upright phone: the card hangs under its number */

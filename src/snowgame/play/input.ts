@@ -67,6 +67,8 @@ export class Hands {
     window.addEventListener("keyup", (e) => this.key(e, false), { signal });
     window.addEventListener("blur", () => this.release(), { signal });
     surface.addEventListener("pointerdown", (e) => this.press(e), { signal });
+    // Claimed as a touch as well: Safari would turn back a page for a thumb coming from its edge
+    surface.addEventListener("touchstart", (e) => e.preventDefault(), { signal, passive: false });
     surface.addEventListener("pointermove", (e) => this.drag(e), { signal });
     for (const name of ["pointerup", "pointercancel"] as const) {
       surface.addEventListener(name, (e) => this.lift(e), { signal });

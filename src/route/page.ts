@@ -1,18 +1,28 @@
 /**
- * The page around a standing route: raises it when the page has decided to stand (Stand.astro),
- * lays it flat again when the visitor or the graphics card asks for that, and leads the eye to the
- * place the address names. The world itself is loaded only when it is needed.
+ * The page around a standing route: raises it when the page has decided to stand (Stand.astro), and
+ * leads the eye to the place the address names. The button in the corner lays the page flat and
+ * stands it up again wherever one is, at the same stop both ways; the graphics card may ask for the
+ * flat page too. The world itself is loaded only when it is needed.
  */
+import type { Box } from "./stage";
+
 export interface StandingRoute {
-  goTo(id: string, how?: { jump?: boolean }): void;
+  /** a stop, or a place counted in screens of scrolling */
+  goTo(place: string | number, how?: { jump?: boolean }): void;
   lower(): void;
   readonly at: number;
+  /** the stop nearest to the eye; none at the first picture */
+  readonly here: string | null;
 }
 
 export interface StandParts {
   page: HTMLElement;
   canvas: HTMLCanvasElement;
   screen: HTMLElement;
+  /** where the button to the flat page lies */
+  corner: () => Box | null;
+  /** the world is built, and the page is about to be measured: from here on it has to stand */
+  onBuilt: () => void;
   onReady: () => void;
   onLost: () => void;
 }
@@ -22,6 +32,8 @@ export interface StandPage {
   page: HTMLElement | null;
   /** localStorage key of the choice between flat and standing, the same as Stand.astro's */
   store: string;
+  /** finds what stands for the route's stops on the flat page; each has its stop's id */
+  places: string;
   /** loads the world and raises it */
   raise: (parts: StandParts) => Promise<StandingRoute>;
 }
@@ -34,39 +46,92 @@ export interface Standing {
 /** lets the browser answer the visitor between two pieces of a world that takes long to build */
 export const breathe = (): Promise<void> => new Promise((go) => setTimeout(go));
 
-export function standPage({ page, store, raise }: StandPage): Standing {
+/** pixels: whoever has scrolled less on the flat page has not left the place it was laid down at */
+const STAYED = 40;
+
+export function standPage({ page, store, places, raise }: StandPage): Standing {
   const root = document.documentElement;
   const canvasOf = (): HTMLCanvasElement | null => document.querySelector("[data-scene]");
   const screen = document.querySelector<HTMLElement>("[data-screen]");
+  const views = document.querySelector<HTMLElement>("[data-views]");
+  const buttonTo = (view: string): HTMLButtonElement | null => views?.querySelector<HTMLButtonElement>(`[data-view-to="${view}"]`) ?? null;
   let route: StandingRoute | null = null;
   /** counts the times the page stood up or lay down, so that a world which comes late knows it is no longer wanted */
   let turn = 0;
+  /** where the page was last laid flat: the place in the world, and how far the flat page was scrolled then */
+  let left: { at: number; y: number } | null = null;
 
-  function lie(): void {
-    turn += 1;
-    route?.lower();
-    route = null;
-    root.classList.remove("stood", "is-up");
-    /* a canvas keeps its context: the next world gets a new one */
+  const corner = (): Box | null => {
+    const box = views?.getBoundingClientRect();
+    return box?.width ? [box.left, box.top, box.right, box.bottom] : null;
+  };
+
+  /** a canvas keeps its context: the next world gets a new one */
+  function renew(): void {
     const old = canvasOf();
     old?.replaceWith(old.cloneNode(false));
   }
 
-  async function stand(): Promise<void> {
+  /** lays the page flat, with the stop one stood at in the middle of the window */
+  function lie(): void {
+    turn += 1;
+    const stood = route && { at: route.at, here: route.here };
+    route?.lower();
+    route = null;
+    root.classList.remove("stood", "is-up", "is-elsewhere");
+    renew();
+    if (!stood) return;
+    const stop = stood.here ? document.getElementById(stood.here) : null;
+    if (stop) stop.scrollIntoView({ block: "center", behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+    left = { at: stood.at, y: window.scrollY };
+  }
+
+  /** the place in the world for what the flat page shows: just where one left it, or the stop in the middle */
+  function place(): string | number {
+    if (left && Math.abs(window.scrollY - left.y) < STAYED) return left.at;
+    if (window.scrollY < window.innerHeight / 3) return 0;
+    const off = (el: HTMLElement): number => {
+      const { top, height } = el.getBoundingClientRect();
+      return Math.abs(top + height / 2 - window.innerHeight / 2);
+    };
+    const all = [...(page?.querySelectorAll<HTMLElement>(places) ?? [])];
+    return all.reduce<HTMLElement | null>((near, el) => (near && off(near) <= off(el) ? near : el), null)?.id ?? 0;
+  }
+
+  /** `to` is where the eye begins; without it, at the stop in the address, or where the browser has scrolled to */
+  async function stand(to?: string | number): Promise<void> {
     const canvas = canvasOf();
     if (!page || !canvas || !screen) return;
-    root.classList.add("stood");
     turn += 1;
     const mine = turn;
+    const standing = (): boolean => root.classList.contains("stood");
     try {
-      const raised = await raise({ page, canvas, screen, onReady: () => root.classList.toggle("is-up", root.classList.contains("stood")), onLost: lie });
+      const raised = await raise({
+        page,
+        canvas,
+        screen,
+        corner,
+        /* a flat page stays there to be read until its world can take over */
+        onBuilt: () => {
+          if (mine === turn && !standing() && to !== undefined) root.classList.add("stood", "is-elsewhere");
+        },
+        onReady: () => {
+          root.classList.toggle("is-up", standing());
+          root.classList.remove("is-elsewhere");
+        },
+        onLost: lie,
+      });
       /* the visitor went back to the flat page while the world was loading */
       if (mine !== turn) return raised.lower();
-      route = raised;
       /* over a weak line the page has given up waiting (Stand.astro) and is being read by now */
-      if (!root.classList.contains("stood")) return lie();
-      const id = location.hash.slice(1);
-      if (id) route.goTo(id, { jump: true });
+      if (!standing()) {
+        raised.lower();
+        return renew();
+      }
+      route = raised;
+      const start = to ?? location.hash.slice(1);
+      if (start !== "") route.goTo(start, { jump: true });
     } catch (error) {
       console.warn("The route stays flat:", error);
       if (mine === turn) lie();
@@ -75,19 +140,34 @@ export function standPage({ page, store, raise }: StandPage): Standing {
 
   if (root.classList.contains("stood")) void stand();
 
-  document.querySelectorAll<HTMLButtonElement>("[data-view-to]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const flat = b.dataset.viewTo === "flat";
-      try {
-        localStorage.setItem(store, flat ? "flat" : "stood");
-      } catch {
-        /* private mode: the choice lasts until the page closes */
-      }
-      if (flat) lie();
-      else void stand();
-      window.scrollTo(0, 0);
-    }),
-  );
+  /* on a narrow window the first button takes the whole lower edge, and the one in the corner stands on it */
+  const first = page?.querySelector<HTMLElement>("[data-first]");
+  if (first) new ResizeObserver(() => root.style.setProperty("--first", `${first.offsetHeight}px`)).observe(first);
+
+  const choose = (view: "flat" | "stood"): void => {
+    try {
+      localStorage.setItem(store, view);
+    } catch {
+      /* private mode: the choice lasts until the page closes */
+    }
+  };
+  /* the button that was pressed goes: whoever is on it with a keyboard goes on from the other one */
+  const [down, up] = [buttonTo("flat"), buttonTo("stood")];
+  down?.addEventListener("click", () => {
+    const held = document.activeElement === down;
+    choose("flat");
+    lie();
+    if (held) up?.focus({ preventScroll: true });
+  });
+  up?.addEventListener("click", async () => {
+    if (up.ariaBusy === "true") return;
+    const held = document.activeElement === up;
+    choose("stood");
+    up.ariaBusy = "true";
+    await stand(place());
+    up.ariaBusy = "false";
+    if (held && root.classList.contains("stood")) down?.focus({ preventScroll: true });
+  });
   window.addEventListener("hashchange", () => route?.goTo(location.hash.slice(1)));
 
   return {

@@ -71,8 +71,8 @@ export interface RouteWorld {
 }
 
 export interface Route {
-  /** leads the eye to a stop by scrolling the page there */
-  goTo(id: string, how?: { jump?: boolean }): void;
+  /** leads the eye to a stop, or to a place counted in screens, by scrolling the page there */
+  goTo(place: string | number, how?: { jump?: boolean }): void;
   /** draws once more: colours or pictures changed */
   touch(): void;
   /** measures the pinned elements again: their text changed */
@@ -80,6 +80,8 @@ export interface Route {
   /** takes the world down and leaves the page as it was */
   lower(): void;
   readonly at: number;
+  /** the stop nearest to the eye; none at the first picture */
+  readonly here: string | null;
 }
 
 export interface RouteOptions {
@@ -94,16 +96,20 @@ export interface RouteOptions {
   onMove?: (at: number) => void;
   /** pixels at the top of the window that the page keeps for its own buttons: no card lies there */
   headroom?: () => number;
+  /** a button of the page's own that stands in the picture: no card lies under it either */
+  corner?: () => Box | null;
 }
 
-type Box = readonly [number, number, number, number];
+/** left, top, right, bottom */
+export type Box = readonly [number, number, number, number];
 
 interface PinState extends Pin {
   /** pixels a metre takes at its own size */
   size: number;
   card: HTMLElement | null;
-  /** the card's box around the pin's point, at its own size */
+  /** the card's box around the pin's point, at its own size: on the way, and when one stands there and it says more */
   box: Box;
+  near: Box;
   /** the mark's, likewise */
   mark: Box | null;
   shown: boolean;
@@ -115,12 +121,17 @@ interface PinState extends Pin {
 const LAG = 80;
 const TAG_SCALE = [0.74, 1.15] as const;
 const EDGE = 10;
+/** pixels between a card and the page's own button */
+const GAP = 8;
 const BACK = 30;
 /** screens of scrolling: this near, a stop is the one in front of the eye; farther than this, its card says nothing yet */
 const NOW = 0.36;
 const AHEAD = 1.6;
 /** and this near, a sign's mark is large enough to stand on another's card */
 const PASSING = 0.62;
+
+/** at once, whatever the site's style sheet says about gliding: the eye glides by itself */
+const scrollTo = (top: number): void => window.scrollTo({ top, behavior: "instant" });
 
 const focal = (height: number, fov: number): number => height / 2 / Math.tan((fov * Math.PI) / 360);
 
@@ -134,7 +145,7 @@ function place(camera: PerspectiveCamera, pose: Pose): void {
   camera.updateMatrixWorld();
 }
 
-export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, headroom }: RouteOptions): Route {
+export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, headroom, corner }: RouteOptions): Route {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = true;
   const camera = new PerspectiveCamera(50, 1, 0.12, 900);
@@ -183,20 +194,23 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
       const card = pin.el.querySelector<HTMLElement>("[data-card]");
       /* what it shows already stays true until it is looked at again */
       const has = (name: string): boolean => pin.el.classList.contains(name);
-      return { ...pin, size, card, box: [0, 0, 0, 0] as const, mark: null, shown: has("is-here"), quiet: has("is-quiet"), now: has("is-now") };
+      return { ...pin, size, card, box: [0, 0, 0, 0] as const, near: [0, 0, 0, 0] as const, mark: null, shown: has("is-here"), quiet: has("is-quiet"), now: has("is-now") };
     });
     for (const { el } of before) if (!pins.some((pin) => pin.el === el)) release(el);
-    /* all sizes are set before any is read */
-    pins = pins.map((pin) => {
-      if (pin.kind === "sheet") {
-        const { offsetWidth: w, offsetHeight: h } = pin.el;
-        return { ...pin, box: [-w / 2, -h / 2, w / 2, h / 2] as const };
-      }
-      if (!pin.card) return pin;
-      const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = pin.card;
-      const mark = pin.el.querySelector<HTMLElement>("[data-mark]");
-      const at = mark && ([mark.offsetLeft, mark.offsetTop, mark.offsetLeft + mark.offsetWidth, mark.offsetTop + mark.offsetHeight] as const);
-      return { ...pin, box: [x, y, x + w, y + h] as const, mark: at };
+    /* all sizes are set before any is read, once with every card as one meets it on the way and once as one stands at it */
+    const boxOf = ({ offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h }: HTMLElement): Box => [x, y, x + w, y + h];
+    const boxes = (now: boolean): Box[] => {
+      for (const pin of pins) if (pin.card) pin.el.classList.toggle("is-now", now);
+      return pins.map(({ kind, el, card, box }) => {
+        if (kind === "sheet") return [-el.offsetWidth / 2, -el.offsetHeight / 2, el.offsetWidth / 2, el.offsetHeight / 2];
+        return card ? boxOf(card) : box;
+      });
+    };
+    const [near, box] = [boxes(true), boxes(false)];
+    pins = pins.map((pin, i) => {
+      if (pin.card) pin.el.classList.toggle("is-now", pin.now);
+      const mark = pin.kind === "tag" ? pin.el.querySelector<HTMLElement>("[data-mark]") : null;
+      return { ...pin, box: box[i], near: near[i], mark: pin.card && mark ? boxOf(mark) : null };
     });
     dirty = true;
     wake();
@@ -221,7 +235,8 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   const point = new Vector3();
   function pinAll(): void {
     /* what is spoken for in the picture: a nearer sign's card, a cloth with words on it */
-    const taken: Box[] = [];
+    const kept = corner?.() ?? null;
+    const taken: Box[] = kept ? [kept] : [];
     const walls: { box: Box; depth: number }[] = [];
     const k = focal(frame.height, camera.fov);
     const placed = pins.map((pin) => {
@@ -234,7 +249,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
       const scale = pin.kind === "sheet" ? raw : MathUtils.clamp(raw, ...TAG_SCALE);
       const inRange = at >= pin.show[0] && at <= pin.show[1] && depth > 0.4;
       const seen = inRange && y > -80 && y < frame.height + 120 && x > -frame.width && x < frame.width * 2;
-      const [l, t, r, b] = pin.box.map((v) => v * scale);
+      const [l, t, r, b] = (Math.abs(pin.at - at) < NOW ? pin.near : pin.box).map((v) => v * scale);
       if (seen && pin.wall) walls.push({ box: [x + l, y + t, x + r, y + b], depth });
       return { pin, depth, x, y, raw, scale, seen, l, t, r, b };
     });
@@ -255,7 +270,9 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
         /* the card of the stop one stands at keeps inside the picture; its number stays on its post */
         const close = Math.abs(pin.at - at) < 0.8;
         const dx = close ? Math.max(0, EDGE - (x + l)) - Math.max(0, x + r - (frame.width - EDGE)) : 0;
-        const dy = close ? Math.max(0, head - (y + t)) : 0;
+        const down = close ? Math.max(0, head - (y + t)) : 0;
+        const over = close && kept && x + r + dx > kept[0] - GAP && x + l + dx < kept[2] + GAP && y + t + down < kept[3] && y + b + down > kept[1] - GAP;
+        const dy = over ? kept[1] - GAP - (y + b) : down;
         const push = dx || dy ? `${(dx / scale).toFixed(1)}px ${(dy / scale).toFixed(1)}px` : "";
         pin.card.style.translate = push;
         const box: Box = [x + l + dx, y + t + dy, x + r + dx, y + b + dy];
@@ -299,7 +316,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
     if (flight) {
       const t = Math.min(1, (now - flight.start) / flight.long);
       const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-      window.scrollTo(0, MathUtils.lerp(flight.from, flight.to, eased));
+      scrollTo(MathUtils.lerp(flight.from, flight.to, eased));
       if (t === 1) flight = null;
     }
     const to = target();
@@ -310,8 +327,9 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
     const more = world.step({ at, camera, frame, now, moving });
     if (moving || dirty || more === "draw") {
       renderer.render(world.scene, camera);
+      /* first the page: where its own buttons lie depends on how far one has come */
+      if (moving || !ready || dirty) onMove?.(at);
       if (moving || dirty) pinAll();
-      if (moving || !ready) onMove?.(at);
       dirty = false;
       if (!ready) {
         ready = true;
@@ -324,7 +342,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   const goAt = (place: number, jump = false): void => {
     const to = place * unit;
     if (jump || Math.abs(to - window.scrollY) < 2) {
-      window.scrollTo(0, to);
+      scrollTo(to);
       at = target();
       dirty = true;
     } else {
@@ -343,6 +361,15 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   on("touchstart", land);
   on("keydown", land);
   on("resize", resize);
+  /* a phone may have emptied the canvas while the page was put away: what stood still is drawn once more */
+  const again = (): void => {
+    if (document.hidden) return;
+    dirty = true;
+    wake();
+  };
+  on("pageshow", again);
+  document.addEventListener("visibilitychange", again);
+  cleanups.push(() => document.removeEventListener("visibilitychange", again));
   const watch = new ResizeObserver(resize);
   watch.observe(canvas);
   cleanups.push(() => watch.disconnect());
@@ -365,9 +392,9 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   wake();
 
   return {
-    goTo(id, how) {
-      const stop = world.stops.find((s) => s.id === id);
-      if (stop) goAt(stop.at, how?.jump);
+    goTo(place, how) {
+      const to = typeof place === "number" ? place : world.stops.find((s) => s.id === place)?.at;
+      if (to !== undefined) goAt(to, how?.jump);
     },
     touch() {
       dirty = true;
@@ -382,8 +409,13 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
       world.dispose();
       renderer.dispose();
     },
+    /* where one is being led, or has scrolled to: the picture itself follows a little behind */
     get at() {
-      return at;
+      return flight ? flight.to / unit : target();
+    },
+    get here() {
+      const near = world.stops.reduce((a, b) => (Math.abs(b.at - at) < Math.abs(a.at - at) ? b : a));
+      return near.at > 0 ? near.id : null;
     },
   };
 }

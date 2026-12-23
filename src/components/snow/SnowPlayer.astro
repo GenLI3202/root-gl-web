@@ -3,9 +3,10 @@ import type { SnowLesson } from "@/data/snow/types";
 import SNOW from "@/training/snow.json";
 
 /**
- * A lesson's animation. The player is built in the engine repo (docs/app/snow/, copied here by its
- * build.py) and mounts itself on [data-snow]; this passes it what the lesson's steps and mistakes
- * are called and say, for the guide under the picture. It sends "snow-beat" when a step comes up and takes "snow-show" (see player.js).
+ * A lesson's animation. The player is built in the engine repo (docs/app/lesson/, the same for both
+ * courses, copied here by its pack.py) and mounts itself on [data-snow]; this passes it what the
+ * lesson's steps and mistakes are called and say, for the guide under the picture. It sends
+ * "snow-beat" when a step comes up and takes "snow-show" (see player.js).
  */
 interface Props {
   lesson: SnowLesson;

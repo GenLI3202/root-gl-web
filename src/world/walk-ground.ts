@@ -92,7 +92,8 @@ const BOUGHS = 1.5;
 function* trianglesOf(geometry: BufferGeometry, matrix: Matrix4, most = Infinity): Generator<Triangle> {
   const place = geometry.getAttribute("position");
   const { index } = geometry;
-  const count = index ? index.count : place.count;
+  // Of the valley's ground, what finer squares lie in place of is left out
+  const count = Math.min(index ? index.count : place.count, Number(geometry.userData.walkedTo ?? Infinity));
   const corner = (n: number): number => (index ? index.getX(n) : n);
   for (let n = 0; n + 2 < count; n += 3) {
     a.fromBufferAttribute(place, corner(n)).applyMatrix4(matrix);

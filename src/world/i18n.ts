@@ -155,7 +155,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     space: "Space",
     close: "Close",
     styleLabel: "Drawing style",
-    styles: { shanye: "Valley", pencil: "Pencil", ink: "Ink", pixel: "Pixels" },
+    styles: { shanye: "Valley", pencil: "Pencil", ink: "Ink" },
     stillNote: "Still picture: this device shows the valley as a drawing. Every place is linked below.",
     language: "Language",
     walk: "walk",
@@ -245,10 +245,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
         label: "Lake and boat",
         title: "The sky is in the water",
         lead:
-          "Most of the time it lies quite still. Pass over the water and fine cracks open, as in " +
-          "the glaze of old porcelain, and what lies beneath shines through. Press and hold for " +
-          "five seconds: the cracks close in, a light comes up from below, the boat glides over, " +
-          "and the way in is down.",
+          "Under it lies a sky full of stars. Press and hold the water for five seconds to go down, " +
+          "or walk to the end of the jetty and jump.",
         open: "Straight down, without the wait",
       },
       contact: {
@@ -335,7 +333,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     space: "空格",
     close: "合上",
     styleLabel: "画风",
-    styles: { shanye: "山野", pencil: "彩铅", ink: "水墨", pixel: "像素" },
+    styles: { shanye: "山野", pencil: "彩铅", ink: "水墨" },
     stillNote: "这台设备上山谷是一张静止的画，所有去处都列在下面。",
     language: "语言",
     walk: "步行",
@@ -418,9 +416,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       lake: {
         label: "湖与小船",
         title: "天在水",
-        lead:
-          "平时它一动不动。鼠标或手指划过水面，会裂开几道瓷器开片那样的细纹，透出水下的东西。" +
-          "在水面上按住五秒：裂纹向你收拢，光从底下慢慢亮上来，小船滑到近旁，进去的路是往下走。",
+        lead: "水下是一片星空。在水面上按住五秒就能下去，走到码头尽头跳下去也行。",
         open: "不等了，直接跳下去",
       },
       contact: {
@@ -502,7 +498,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     space: "Leertaste",
     close: "Schließen",
     styleLabel: "Zeichenstil",
-    styles: { shanye: "Tal", pencil: "Buntstift", ink: "Tusche", pixel: "Pixel" },
+    styles: { shanye: "Tal", pencil: "Buntstift", ink: "Tusche" },
     stillNote: "Standbild: Auf diesem Gerät ist das Tal eine Zeichnung. Alle Orte sind unten verlinkt.",
     language: "Sprache",
     walk: "zu Fuß",
@@ -592,10 +588,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
         label: "See und Boot",
         title: "Der Himmel liegt im Wasser",
         lead:
-          "Meistens liegt er ganz still. Fahr über das Wasser, und feine Risse öffnen sich wie in " +
-          "der Glasur alten Porzellans; was darunter liegt, schimmert durch. Fünf Sekunden " +
-          "gedrückt halten: Die Risse laufen auf dich zu, von unten kommt Licht herauf, das Boot " +
-          "gleitet herüber, und der Weg hinein führt nach unten.",
+          "Darunter liegt ein Himmel voller Sterne. Halt das Wasser fünf Sekunden lang gedrückt, " +
+          "dann geht es hinunter. Oder geh bis ans Ende des Stegs und spring.",
         open: "Gleich hinunter, ohne zu warten",
       },
       contact: {

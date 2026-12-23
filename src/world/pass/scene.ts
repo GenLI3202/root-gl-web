@@ -30,6 +30,8 @@ export interface PassOptions {
   /** The valley's own models, rough and as finely as the device has them: the mountain borrows them */
   rough: ModelPack;
   full: ModelPack;
+  /** Fetches what is not yet in `rough` and is seen from the mountain only */
+  bringRough?: () => Promise<unknown>;
   /** What is painted over the hut's door, and beside the boards on its wall */
   hut?: Signs;
   /** Trees of the valley: those that stand where the knoll lies are set on it while it is seen */
@@ -83,7 +85,7 @@ const afterPicture = (): Promise<void> =>
 
 const overMatrix = new Matrix4().makeTranslation(...OVER);
 
-export function createPass({ scene, materials, small, rough, full, hut, trees, ground, valley, pace }: PassOptions): Pass {
+export function createPass({ scene, materials, small, rough, full, bringRough, hut, trees, ground, valley, pace }: PassOptions): Pass {
   const geometries: BufferGeometry[] = [];
   const crowds: InstancedMesh[] = [];
   const near: Mesh[] = [];
@@ -241,6 +243,8 @@ export function createPass({ scene, materials, small, rough, full, hut, trees, g
       import("./ascent"),
       pack(small ? "world-pass-lite" : "world-pass").catch((): ModelPack => new Map()),
       bringGate(),
+      // Without them the lake down there holds no cliff
+      bringRough?.().catch(() => undefined),
     ]);
     if (!bore) return;
     await step();

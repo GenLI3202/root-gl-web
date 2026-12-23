@@ -84,6 +84,8 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
   let onTopTimer = 0;
   /** Out of the hut again: nobody has to be told where they are */
   let cameBack = false;
+  /** Counts the walks begun, so that one that fails late does not end the next */
+  let walks = 0;
   const marked = (what: Offer | null): void =>
     wayButtons.forEach((button) => button.toggleAttribute("data-key", button.dataset.way === what));
   const stick = root.querySelector<HTMLElement>("[data-pad-stick]");
@@ -151,6 +153,7 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     letGo();
     on = false;
     canvas.removeEventListener("wheel", wheel);
+    canvas.removeEventListener("touchstart", hold);
     offered = null;
     if (slip) slip.hidden = true;
     showDoors([]);
@@ -176,7 +179,10 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
   };
 
   // ── Thumbs ──────────────────────────────────────────────────────────────────────────
+  /** A finger that begins at the screen's edge steers, and does not turn back to the last page */
+  const hold = (event: TouchEvent): void => event.preventDefault();
   if (stick && knob) {
+    listen(stick, "touchstart", hold, { passive: false });
     let finger: number | null = null;
     const push = (event: PointerEvent): void => {
       const box = stick.getBoundingClientRect();
@@ -272,10 +278,13 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     const world = hooks.world();
     if (!world || on) return;
     on = true;
+    walks += 1;
+    const mine = walks;
     cameBack = back !== undefined && !look;
     hooks.onBegin();
     flag("data-walking", true);
     canvas.addEventListener("wheel", wheel, { passive: false });
+    canvas.addEventListener("touchstart", hold, { passive: false });
     canvas.style.cursor = "";
     // Away from whatever button had the focus: the space bar is for leaping now
     stage.focus({ preventScroll: true });
@@ -284,6 +293,8 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
       if (riding && on) world.ride();
     } catch (error: unknown) {
       console.warn("The walker could not come; staying with the picture.", error);
+      // Whoever has gone elsewhere meanwhile is left where they are
+      if (!on || mine !== walks) return;
       end();
       hooks.onFail();
     }

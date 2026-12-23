@@ -1,5 +1,5 @@
-/** One triangle over the whole picture: its vertex shader, its geometry and a plain copy */
-import { BufferAttribute, BufferGeometry, GLSL3, NoBlending, RawShaderMaterial } from "three";
+/** One triangle over the whole picture: its vertex shader and its geometry */
+import { BufferAttribute, BufferGeometry } from "three";
 
 export const FULLSCREEN_VERTEX = /* glsl */ `
 precision highp float;
@@ -11,16 +11,6 @@ void main() {
 }
 `;
 
-const COPY_FRAGMENT = /* glsl */ `
-precision highp float;
-in vec2 vUv;
-out vec4 outColor;
-uniform sampler2D tSource;
-void main() {
-  outColor = vec4(texture(tSource, vUv).rgb, 1.0);
-}
-`;
-
 export function fullscreenTriangle(): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute(
@@ -28,17 +18,4 @@ export function fullscreenTriangle(): BufferGeometry {
     new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)
   );
   return geometry;
-}
-
-/** Copies a small picture to the screen with hard pixel edges */
-export function createCopyMaterial(): RawShaderMaterial {
-  return new RawShaderMaterial({
-    glslVersion: GLSL3,
-    vertexShader: FULLSCREEN_VERTEX,
-    fragmentShader: COPY_FRAGMENT,
-    uniforms: { tSource: { value: null } },
-    depthTest: false,
-    depthWrite: false,
-    blending: NoBlending,
-  });
 }

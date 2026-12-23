@@ -183,6 +183,18 @@ const MOVES = [
   boot();
 </script>
 
+<style is:global>
+  /* The game fills the window: there is no page behind it to pull at, or to scroll the address bar
+     away with */
+  html:has(> .snow-game),
+  body.snow-game {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+</style>
+
 <style>
   .stage {
     position: fixed;
@@ -192,6 +204,7 @@ const MOVES = [
     color: var(--sg-ink);
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
     touch-action: none;
   }
 
@@ -246,9 +259,17 @@ const MOVES = [
 
   .back {
     left: max(0.9rem, env(safe-area-inset-left));
-    padding: 0.5rem 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    min-height: 44px;
+    padding: 0 0.95rem;
     font-size: 0.92rem;
     text-decoration: none;
+  }
+
+  .back[hidden] {
+    display: none;
   }
 
   .stage:not([data-phase="ready"], [data-phase="paused"], [data-phase="drawn"], [data-phase="failed"])
@@ -708,7 +729,7 @@ const MOVES = [
     transform: none;
     width: auto;
     max-width: none;
-    padding: max(5.5vh, 4.4rem) 1rem max(4.5vh, env(safe-area-inset-bottom));
+    padding: max(5.5svh, 4.4rem) 1rem max(4.5svh, env(safe-area-inset-bottom));
     align-content: space-between;
     border-radius: 0;
     background: none;
@@ -824,10 +845,25 @@ const MOVES = [
     top: 50%;
     transform: translate(-50%, -50%);
     width: min(33rem, 94vw);
-    max-height: 94vh;
+    max-height: 94svh;
     overflow: auto;
     background: var(--sg-paper);
     touch-action: pan-y;
+  }
+
+  /* Sideways the picture has the whole height, and the buttons stand beside it */
+  @media (max-height: 480px) and (min-width: 560px) {
+    [data-phase="card"] .lesson {
+      grid-template-columns: minmax(0, 1fr) auto;
+      width: min(42rem, 94vw);
+    }
+
+    .lesson .row {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      flex-direction: column;
+    }
   }
 
   /* Under the rider: the teacher's card is above */
@@ -837,9 +873,17 @@ const MOVES = [
 
   /* Thirteen moves by now: on a low window the card scrolls */
   .paused {
-    max-height: 88vh;
+    max-height: 88svh;
     overflow: auto;
     touch-action: pan-y;
+  }
+
+  /* Sideways it leaves the row of buttons above it free */
+  @media (max-height: 480px) {
+    .paused {
+      bottom: 0.6rem;
+      max-height: calc(100svh - 4.9rem);
+    }
   }
 
   .stage.alone .won .ride,

@@ -45,7 +45,7 @@ const title = {
 };
 ---
 
-<ClimbPage title={title} back={{ href: "/training/climb/", text: t("攀岩课", "Climbing course", "Kletterkurs") }}>
+<ClimbPage title={title} back={{ href: `/training/climb/#${lesson.id}`, text: t("攀岩课", "Climbing course", "Kletterkurs") }}>
   <main class="lesson" data-lesson={lesson.id} data-ids={CLIMB_IDS.join(" ")}>
     <header>
       <p class="level"><ClimbText text={level.name} /></p>

@@ -129,6 +129,20 @@ const { title, look } = Astro.props;
     display: none !important;
   }
 
+  /* Under a finger, ways on that are only words and small pills are as tall as its tip */
+  @media (pointer: coarse) {
+    body.training-room :is(.back, .to-room, .to-lib, .to-atlas, .to-moves, .shelf a):not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+      min-height: 44px;
+    }
+
+    body.training-room .chip {
+      min-height: 44px;
+    }
+  }
+
   /* German compounds are long: let them break at syllables on narrow cards */
   html[data-train-lang="de"] body.training-room {
     hyphens: auto;

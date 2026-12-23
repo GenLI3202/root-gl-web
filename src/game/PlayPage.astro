@@ -92,6 +92,7 @@ const home = exitOf(locale, outside);
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
 
       html,
@@ -1155,10 +1156,12 @@ const home = exitOf(locale, outside);
         flex-direction: column;
         align-items: flex-end;
         gap: 0.6rem;
-        pointer-events: auto;
+        /* Between and beside its buttons lies the game, and in a low window the way to the page */
+        pointer-events: none;
       }
 
       .zx-pad-button {
+        pointer-events: auto;
         font: inherit;
         color: var(--fg);
         background: var(--bg);
@@ -1423,7 +1426,7 @@ const home = exitOf(locale, outside);
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
         gap: 0.4rem 0.8rem;
-        max-height: 34vh;
+        max-height: 34svh;
         margin: 0.5rem 0 0;
         padding: 0;
         overflow-y: auto;
@@ -1468,7 +1471,7 @@ const home = exitOf(locale, outside);
       @media (pointer: coarse) {
         /* Fingers have the pad in that corner: the page moves up under the settings */
         .zx-page-button {
-          top: calc(max(0.75rem, env(safe-area-inset-top)) + 3rem);
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.2rem);
           right: max(0.75rem, env(safe-area-inset-right));
           bottom: auto;
         }
@@ -1477,7 +1480,35 @@ const home = exitOf(locale, outside);
       @media (pointer: coarse) and (max-width: 640px) {
         /* While the settings are open their list fills that corner: the page moves down below it */
         .zx-settings.is-open ~ .zx-page-button {
-          top: calc(max(0.75rem, env(safe-area-inset-top)) + 11rem);
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 12.9rem);
+        }
+
+        .zx-timed {
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.2rem);
+        }
+      }
+
+      /* Everything a finger presses is as large as its tip */
+      @media (pointer: coarse) {
+        :is(.zx-home, .zx-toggle, .zx-timed, .zx-page-button, .zx-book-button) {
+          min-height: 44px;
+        }
+
+        .zx-home,
+        .zx-book-button:not([hidden]) {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 44px;
+        }
+
+        .zx-settings-more {
+          width: 44px;
+          height: 44px;
+        }
+
+        .zx-book-cards-title {
+          line-height: 44px;
         }
       }
 

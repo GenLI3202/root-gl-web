@@ -257,6 +257,26 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
     border-bottom-color: var(--train-orange);
   }
 
+  /* Under a finger each name is as tall as its tip; the line stays with the word */
+  @media (pointer: coarse) {
+    .groups {
+      gap: 0;
+    }
+
+    .region-link {
+      display: inline-flex;
+      align-items: center;
+      min-width: 44px;
+      min-height: 44px;
+      border-bottom: 0;
+      text-underline-offset: 0.3em;
+    }
+
+    .region-link:is(:hover, :focus-visible, [aria-current="true"]) {
+      text-decoration: underline 2px var(--train-orange);
+    }
+  }
+
   .region-link:focus-visible {
     outline: 2px dashed var(--train-ink);
     outline-offset: 2px;

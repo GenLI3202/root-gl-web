@@ -18,7 +18,7 @@ import { HOUSE, MARKER_MARGIN, labelSide, scrollMarkers, spreadMarkers } from ".
 import type { Box } from "./markers";
 import { giveWay } from "./pace";
 import { probeGraphics } from "./probe";
-import { decideTier, isSoftwareRenderer, lowerTier, tierSettings } from "./quality";
+import { decideTier, isSlowConnection, isSoftwareRenderer, lowerTier, tierSettings } from "./quality";
 import type { Tier } from "./quality";
 import {
   CABIN_STATIONS,
@@ -38,6 +38,8 @@ const IN_CABIN: readonly string[] = CABIN_STATIONS.filter((id) => id !== "ride")
 const STYLE_KEY = "world-style";
 const ENTERED_KEY = "world-entered";
 /** One went into the lake off the jetty, on foot: out of the game one comes back to its boards */
+/** How long a page in sight waits for a graphics card that was taken away */
+const CARD_WAIT_MS = 5000;
 const JUMPED_KEY = "world-jumped";
 /** A press that moves less than this many pixels is a click, not a drag */
 const CLICK_SLOP = 6;
@@ -60,7 +62,7 @@ const ARRIVE_TIMEOUT_MS = 2600;
 
 interface NavigatorHints {
   deviceMemory?: number;
-  connection?: { saveData?: boolean };
+  connection?: { saveData?: boolean; effectiveType?: string };
 }
 
 function readStore(store: "local" | "session", key: string): string | null {
@@ -157,9 +159,7 @@ export function mountWorld(root: HTMLElement): () => void {
   const hints = navigator as Navigator & NavigatorHints;
   const forced = new URLSearchParams(location.search).get("tier");
   const asked =
-    forced === "still" || forced === "pixel" || forced === "light" || forced === "full"
-      ? forced
-      : null;
+    forced === "still" || forced === "light" || forced === "full" ? forced : null;
   const device = {
     reducedMotion,
     saveData: hints.connection?.saveData === true,
@@ -173,13 +173,13 @@ export function mountWorld(root: HTMLElement): () => void {
   const graphics = asked || tier === "still" ? null : probeGraphics();
   const settings = tierSettings(tier, reducedMotion);
 
-  const fromPlay = new URLSearchParams(location.search).get("from") === "play";
+  let fromPlay = new URLSearchParams(location.search).get("from") === "play";
   /** The door the visitor has just come back through: they stand before it again */
   const jumped = fromPlay && readStore("session", JUMPED_KEY) === "1";
   writeStore("session", JUMPED_KEY, "");
-  const backDoor: DoorId | null = jumped ? "lake" : doorFrom(location.search);
+  let backDoor: DoorId | null = jumped ? "lake" : doorFrom(location.search);
   const stored = readStore("local", STYLE_KEY);
-  let style: StyleId = isStyleId(stored) ? stored : settings.pixelFirst ? "pixel" : "shanye";
+  let style: StyleId = isStyleId(stored) ? stored : "shanye";
   let place: Place = placeFromHash(location.hash) ?? (fromPlay ? "lake" : (backDoor ? DOOR_NAMES[backDoor].place : "overview"));
   let entered =
     readStore("session", ENTERED_KEY) === "1" ||
@@ -364,12 +364,20 @@ export function mountWorld(root: HTMLElement): () => void {
     world?.setStyle(next, instant);
   };
 
+  /** Somebody is inside: what they may walk up to is fetched ahead, unless that takes long here */
+  const comeNear = (): void => {
+    if (!isSlowConnection(hints.connection)) void world?.comeNear();
+  };
+
   const setImmersive = (on: boolean): void => {
     if (immersive === on) return;
+    // On the page nobody walks: the stick goes, and a finger on the picture scrolls again
+    if (!on && stroll.walking()) go("overview");
     immersive = on;
     flag("data-immersive", on);
     document.documentElement.classList.toggle("world-immersive", on);
     world?.resize();
+    if (on) comeNear();
     if (on) {
       root.querySelector<HTMLElement>("[data-world-exit]")?.focus({ preventScroll: true });
     } else {
@@ -475,6 +483,19 @@ export function mountWorld(root: HTMLElement): () => void {
     }
   };
 
+  /** The scene goes, and the still picture is back in its place */
+  const takeDown = (): void => {
+    world?.dispose();
+    world = null;
+    stroll.end();
+    flag("data-live", false);
+    leaveDeep();
+    // The sound's switch goes with the scene, so the sound must not outlive it
+    setSound(false);
+    offer("scene", false);
+    paperHeld = false;
+  };
+
   /**
    * Frames stay slow. The scene makes its own picture easier, and that is all that happens to
    * somebody who walks through it; only when it cannot be drawn here at all (`hopeless`) and
@@ -489,15 +510,7 @@ export function mountWorld(root: HTMLElement): () => void {
     tier = lower;
     root.dataset.tier = tier;
     if (lower === "still") {
-      world?.dispose();
-      world = null;
-      stroll.end();
-      flag("data-live", false);
-      leaveDeep();
-      // The sound's switch goes with the scene, so the sound must not outlive it
-      setSound(false);
-      offer("scene", false);
-      paperHeld = false;
+      takeDown();
       if (immersive) setImmersive(false);
       showPoster();
       if (place !== "overview") openPaper(place);
@@ -832,6 +845,7 @@ export function mountWorld(root: HTMLElement): () => void {
       }
       world = made;
       catchUp(made, madeStill);
+      if (immersive) comeNear();
       // The cover may have been scrolled away, or the tab hidden, while the valley was built
       pause();
       offer("scene", true);
@@ -1267,6 +1281,40 @@ export function mountWorld(root: HTMLElement): () => void {
   listen(document, "visibilitychange", pause);
 
   listen(window, "pageshow", shownAgain);
+
+  // A phone short of memory takes the graphics card away from a page left in the background, and
+  // with it all that was drawn. The still picture stands in until the card is back and the valley
+  // made anew; without it for long, the still picture is what stays
+  let cardTimer = 0;
+  listen(canvas, "webglcontextlost", (event: Event) => {
+    if (!world) return;
+    // Only then does the browser give it back
+    event.preventDefault();
+    takeDown();
+    // The new one draws its own first pictures, and nobody comes through a door again
+    delete canvas.dataset.frames;
+    delete canvas.dataset.walker;
+    fromPlay = false;
+    backDoor = null;
+    endArrival();
+    showPoster();
+    const giveUp = (): void => {
+      // Behind another page nothing is given back yet
+      if (document.hidden) cardTimer = window.setTimeout(giveUp, CARD_WAIT_MS);
+      else {
+        cardTimer = 0;
+        stayStill();
+      }
+    };
+    cardTimer = window.setTimeout(giveUp, CARD_WAIT_MS);
+  });
+  listen(canvas, "webglcontextrestored", () => {
+    if (!cardTimer) return;
+    window.clearTimeout(cardTimer);
+    cardTimer = 0;
+    void startScene();
+  });
+  cleanups.push(() => window.clearTimeout(cardTimer));
 
   if (settings.live) {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));

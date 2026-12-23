@@ -104,10 +104,10 @@ let focus = 0;
 
 const stored = (): SkillBook => parseBook(read(SKILL_KEY));
 
-/** A card that comes while keys are being pressed takes them only after a moment */
+/** A card that comes while keys are being pressed takes them only after a moment, and stays at its top */
 function focusSoon(button: HTMLElement | null, after = 1000): void {
   window.clearTimeout(focus);
-  focus = window.setTimeout(() => button?.focus(), after);
+  focus = window.setTimeout(() => button?.focus({ preventScroll: true }), after);
 }
 
 let brushed: HTMLCanvasElement | null = null;

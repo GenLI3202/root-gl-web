@@ -4,7 +4,7 @@
  * device, so the rules are unit-tested.
  */
 
-export type Tier = "still" | "pixel" | "light" | "full";
+export type Tier = "still" | "light" | "full";
 
 export interface DeviceInfo {
   webgl2: boolean;
@@ -28,10 +28,16 @@ export interface TierSettings {
   live: boolean;
   /** Upper limit for the device pixel ratio */
   maxPixelRatio: number;
-  /** Start in the pixel style, which draws the picture small */
-  pixelFirst: boolean;
   /** Foliage sway and the redrawn-line flicker */
   motion: boolean;
+}
+
+/**
+ * Whether a connection is so slow that what might be wanted is not fetched ahead. Only some
+ * browsers tell; the others are taken for quick ones
+ */
+export function isSlowConnection(hints?: { saveData?: boolean; effectiveType?: string }): boolean {
+  return hints?.saveData === true || /^(slow-2g|2g|3g)$/.test(hints?.effectiveType ?? "");
 }
 
 export const SMALL_SCREEN = 560;
@@ -61,23 +67,18 @@ export function tierSettings(tier: Tier, reducedMotion: boolean): TierSettings {
   const motion = !reducedMotion;
   switch (tier) {
     case "still":
-      return { live: false, maxPixelRatio: 1, pixelFirst: false, motion: false };
-    case "pixel":
-      return { live: true, maxPixelRatio: 1.5, pixelFirst: true, motion };
+      return { live: false, maxPixelRatio: 1, motion: false };
     case "light":
-      return { live: true, maxPixelRatio: 1.5, pixelFirst: false, motion };
+      return { live: true, maxPixelRatio: 1.5, motion };
     case "full":
-      return { live: true, maxPixelRatio: 2, pixelFirst: false, motion };
+      return { live: true, maxPixelRatio: 2, motion };
   }
 }
 
-/**
- * One step down when frames stay slow; `null` when there is nothing lower to try. The pixel tier
- * is never stepped to: it is a style of its own, and a style is the visitor's to choose.
- */
+/** One step down when frames stay slow; `null` when there is nothing lower to try */
 export function lowerTier(tier: Tier): Tier | null {
   if (tier === "full") return "light";
-  if (tier === "light" || tier === "pixel") return "still";
+  if (tier === "light") return "still";
   return null;
 }
 

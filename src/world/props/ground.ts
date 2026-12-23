@@ -5,11 +5,12 @@
 import { BufferAttribute, BufferGeometry } from "three";
 import { MAT, Paint, SURFACE } from "../kit";
 import type { MatId, SurfaceId } from "../kit";
-import { clamp, fbm, smoothstep } from "../noise";
+import { clamp, fbm, lerp, smoothstep } from "../noise";
 import { unpaced } from "../pace";
 import type { Pace } from "../pace";
 import { C, WATER, mix } from "../palette";
 import type { RGB } from "../palette";
+import { roots } from "./painted-trees";
 import {
   BOUNDS,
   SHORE_BAND,
@@ -31,6 +32,16 @@ const NEAR = { minX: -62, maxX: 36, minZ: -46, maxZ: 42 } as const;
  * corner moves of the ground the wide view shows
  */
 const EAST_FINE = 66;
+
+/**
+ * The rocky knolls east of the pavilion. From over the lake the wide squares do; whoever walks there
+ * gets them laid anew, finer and with their edges worn round (`buildKnolls`)
+ */
+export const KNOLLS = { minX: 8.4, maxX: 35.5, minZ: -30.4, maxZ: -10.8 } as const;
+/** Into how many each side of a square is cut there */
+const CUTS = 3;
+/** Metres about a place over which its height is taken together */
+const WORN = 1.25;
 
 interface GroundSample {
   color: RGB;
@@ -208,12 +219,19 @@ export async function buildGround(
   const cells = (stride - 1) * (zs.length - 1);
   const index = new Uint32Array(cells * 6);
   let at = 0;
-  for (let j = 0; j < zs.length - 1; j += 1) {
-    for (let i = 0; i < stride - 1; i += 1) {
-      const a = j * stride + i;
-      index.set([a, a + stride, a + 1, a + 1, a + stride, a + stride + 1], at);
-      at += 6;
+  // The knolls' squares come last, so that they can be left out where finer ones lie
+  const [[left, right], [low, high]] = [within(xs, KNOLLS.minX, KNOLLS.maxX), within(zs, KNOLLS.minZ, KNOLLS.maxZ)];
+  let before = 0;
+  for (const last of [false, true]) {
+    for (let j = 0; j < zs.length - 1; j += 1) {
+      for (let i = 0; i < stride - 1; i += 1) {
+        if ((i >= left && i < right && j >= low && j < high) !== last) continue;
+        const a = j * stride + i;
+        index.set([a, a + stride, a + 1, a + 1, a + stride, a + stride + 1], at);
+        at += 6;
+      }
     }
+    if (!last) before = at;
   }
 
   const geometry = new BufferGeometry();
@@ -221,6 +239,109 @@ export async function buildGround(
   geometry.setAttribute("normal", new BufferAttribute(normal, 3));
   paint.apply(geometry);
   geometry.setIndex(new BufferAttribute(index, 1));
+  geometry.computeBoundingSphere();
+  geometry.userData.beforeKnolls = before;
+  return geometry;
+}
+
+/** The first and the last of the lines that lie between two values */
+function within(lines: Float64Array, from: number, to: number): [number, number] {
+  const first = lines.findIndex((line) => line >= from);
+  let last = first;
+  while (last + 1 < lines.length && lines[last + 1] <= to) last += 1;
+  return [first, last];
+}
+
+/** What stands on a crest was set on it when it was sharp: worn down, all of it lies so much higher */
+const RAISED = 0.18;
+
+/** Heights about a place taken together, the nearer the more: no edge is left sharper than a boot */
+function wornHeight(x: number, z: number): number {
+  let [sum, share] = [terrainHeight(x, z) * 1.6, 1.6];
+  for (const [away, weight] of [[WORN * 0.5, 1], [WORN, 0.5]]) {
+    for (let k = 0; k < 6; k += 1) {
+      const turn = (k * Math.PI) / 3 + away;
+      sum += terrainHeight(x + Math.cos(turn) * away, z + Math.sin(turn) * away) * weight;
+      share += weight;
+    }
+  }
+  return sum / share + RAISED;
+}
+
+/** The larger of two heights, without an edge where they meet */
+function higher(a: number, b: number): number {
+  const near = Math.max(0, 0.3 - Math.abs(a - b)) / 0.3;
+  return Math.max(a, b) + near * near * 0.075;
+}
+/** Metres over a trunk's foot that the ground about it reaches, and how fast it falls from there */
+const ROOTED = { over: 0.12, fall: 0.75, within: 2.4 } as const;
+
+/**
+ * Height of the knolls as `buildKnolls` lays them. Along the edge, where they meet the wide squares,
+ * and by the water, where the shore is drawn, they are at the height of those
+ */
+export function knollGround(detail: keyof typeof SQUARES): (x: number, z: number) => number {
+  const [xs, zs] = gridOf(detail);
+  const drawn = drawnGround(detail);
+  const [[left, right], [low, high]] = [within(xs, KNOLLS.minX, KNOLLS.maxX), within(zs, KNOLLS.minZ, KNOLLS.maxZ)];
+  const trunks = roots();
+  /** Worn down, but swelling up round every trunk, so that none shows its cut end down the slope */
+  const wornAbout = (x: number, z: number): number =>
+    trunks.reduce((height, [tx, ty, tz]) => {
+      const away = Math.hypot(tx - x, tz - z);
+      if (away > ROOTED.within) return height;
+      return higher(height, ty + ROOTED.over - ROOTED.fall * away * away);
+    }, wornHeight(x, z));
+  return (x, z) => {
+    const inside = Math.min(x - xs[left], xs[right] - x, z - zs[low], zs[high] - z);
+    if (inside <= 0) return drawn(x, z);
+    const share = smoothstep(0, 1.8, inside) * smoothstep(0.7, 2.2, lakeSdf(x, z));
+    return share === 0 ? drawn(x, z) : lerp(drawn(x, z), wornAbout(x, z), share);
+  };
+}
+
+/** The knolls for whoever walks there: the squares left out of the ground, each cut into nine */
+export async function buildKnolls(detail: keyof typeof SQUARES = "fine", pace: Pace = unpaced): Promise<BufferGeometry> {
+  const cut = (lines: Float64Array, from: number, to: number): number[] => {
+    const [first, last] = within(lines, from, to);
+    const out: number[] = [];
+    for (let i = first; i < last; i += 1) {
+      for (let k = 0; k < CUTS; k += 1) out.push(lerp(lines[i], lines[i + 1], k / CUTS));
+    }
+    return [...out, lines[last]];
+  };
+  const [allX, allZ] = gridOf(detail);
+  const [xs, zs] = [cut(allX, KNOLLS.minX, KNOLLS.maxX), cut(allZ, KNOLLS.minZ, KNOLLS.maxZ)];
+  const heightAt = knollGround(detail);
+  const wide = xs.length;
+  const position = new Float32Array(wide * zs.length * 3);
+  for (let j = 0; j < zs.length; j += 1) {
+    for (let i = 0; i < wide; i += 1) position.set([xs[i], heightAt(xs[i], zs[j]), zs[j]], (j * wide + i) * 3);
+    await pace();
+  }
+  const index: number[] = [];
+  for (let j = 0; j < zs.length - 1; j += 1) {
+    for (let i = 0; i < wide - 1; i += 1) {
+      const a = j * wide + i;
+      index.push(a, a + wide, a + 1, a + 1, a + wide, a + wide + 1);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(position, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const normal = geometry.getAttribute("normal");
+  const paint = new Paint(position.length / 3);
+  for (let n = 0; n < normal.count; n += 1) {
+    const [x, y, z] = [position[n * 3], position[n * 3 + 1], position[n * 3 + 2]];
+    const { color, mat, surface } = groundSample(x, z, y, 1 - normal.getY(n));
+    const [i, j] = [n % wide, Math.floor(n / wide)];
+    const at = (di: number, dj: number): number =>
+      position[(clamp(j + dj, 0, zs.length - 1) * wide + clamp(i + di, 0, wide - 1)) * 3 + 1];
+    const bend = clamp((y - (at(-2, 0) + at(2, 0) + at(0, -2) + at(0, 2)) / 4) * 1.4, -0.5, 0.5);
+    paint.set(n, color, mat, { surface, open: clamp(0.92 + bend * 1.2, 0.6, 1), ridge: bend * 0.6 });
+  }
+  paint.apply(geometry);
   geometry.computeBoundingSphere();
   return geometry;
 }
