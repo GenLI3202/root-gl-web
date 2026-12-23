@@ -175,7 +175,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
         height="1080"
       />
     </noscript>
-    <canvas class="world-canvas" data-world-canvas data-verse={VERSE} data-signs={names} aria-hidden="true"></canvas>
+    <canvas class="world-canvas" data-world-canvas data-verse={VERSE} data-signs={names} data-hut={copy.hut.join("|")} aria-hidden="true"></canvas>
 
     <div class="world-head">
       <p class="world-title">{copy.title}</p>
@@ -265,12 +265,20 @@ const STYLE_ICONS: Record<StyleId, string> = {
       <kbd class="key-use">F</kbd>
       <kbd class="key-leap">{copy.space}</kbd>
       <span class="offer-ride">{copy.getOn}</span>
-      <span class="offer-lake">{copy.jumpIn}</span>
       <span class="offer-leap">{copy.jumpOver}</span>
-      <span class="offer-climb">{copy.handOn}</span>
-      <span class="offer-snow">{copy.goIn}</span>
-      <span class="offer-snowgame">{copy.takeBoard}</span>
     </button>
+
+    <div class="world-ways" data-world-ways hidden>
+      <p class="ways-top hand" role="status">{copy.onTop}</p>
+      {([["snow", copy.goIn], ["snowgame", copy.takeBoard], ["climb", copy.handOn], ["lake", copy.jumpIn]] as const).map(
+        ([way, words]) => (
+          <button type="button" data-way={way} hidden>
+            <kbd aria-hidden="true">{way === "lake" ? copy.space : "F"}</kbd>
+            {words}
+          </button>
+        )
+      )}
+    </div>
 
     <div class="world-pad">
       <div class="pad-stick" data-pad-stick role="img" aria-label={copy.stick}>
@@ -280,10 +288,6 @@ const STYLE_ICONS: Record<StyleId, string> = {
         <button type="button" data-pad-ride>
           <span class="pad-on">{copy.rideShort}</span>
           <span class="pad-off">{copy.getOff}</span>
-          <span class="pad-climb">{copy.handOn}</span>
-          <span class="pad-snow">{copy.goIn}</span>
-          <span class="pad-snowgame">{copy.takeBoard}</span>
-          <span class="pad-lake">{copy.jumpIn}</span>
         </button>
         <button type="button" data-pad-jump>
           <span class="pad-jump">{copy.jump}</span>
@@ -1125,19 +1129,17 @@ const STYLE_ICONS: Record<StyleId, string> = {
   }
 
   .world-offer[data-what="ride"] .offer-ride,
-  .world-offer[data-what="lake"] .offer-lake,
-  .world-offer[data-what="leap"] .offer-leap,
-  .world-offer[data-what="climb"] .offer-climb,
-  .world-offer[data-what="snow"] .offer-snow,
-  .world-offer[data-what="snowgame"] .offer-snowgame {
+  .world-offer[data-what="leap"] .offer-leap {
     display: inline;
   }
 
-  .world-offer:not([data-what="lake"], [data-what="leap"]) .key-use,
-  .world-offer:is([data-what="lake"], [data-what="leap"]) .key-leap {
+  .world-offer[data-what="ride"] .key-use,
+  .world-offer[data-what="leap"] .key-leap,
+  .world-ways [data-key] kbd {
     display: inline-grid;
   }
 
+  .world-ways kbd,
   .world-offer kbd {
     min-width: 1.4rem;
     height: 1.4rem;
@@ -1155,11 +1157,106 @@ const STYLE_ICONS: Record<StyleId, string> = {
     border-color: var(--accent);
   }
 
+  /* The doors about: large buttons side by side along the lower edge, over everything else there */
+  .world-ways {
+    position: absolute;
+    right: 1rem;
+    bottom: clamp(0.9rem, 3vw, 2rem);
+    left: 1rem;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .world-ways[hidden],
+  .world-ways [hidden],
+  .world-ways kbd,
+  .world[data-reading] .world-ways,
+  .world:not([data-walking]) .world-ways {
+    display: none;
+  }
+
+  .world-ways button {
+    display: inline-flex;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.4rem;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--on-accent);
+    text-align: center;
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+    background: var(--accent-fill);
+    border: 0;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.24);
+    transition: transform 0.2s var(--ease-out);
+  }
+
+  .world-ways button:hover,
+  .world-ways button:focus-visible {
+    transform: translateY(-2px);
+  }
+
+  .world-ways button:active {
+    transform: none;
+  }
+
+  /* They stand where the hint does */
+  .world[data-ways][data-walking] .world-hint {
+    visibility: hidden;
+  }
+
+  .world-ways kbd {
+    color: inherit;
+    border-color: currentColor;
+  }
+
+  .ways-top {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    color: var(--fg);
+    text-align: center;
+    text-shadow:
+      0 0 0.2em var(--bg),
+      0 0 0.4em var(--bg),
+      0 0 0.7em var(--bg);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+
+  .world[data-on-top] .ways-top {
+    opacity: 1;
+  }
+
   /* Thumbs: the stick on the left, leaping and the bike on the right. What can be done stands on
      the button there, and not on a slip over the thing as well */
   @media (pointer: coarse) {
-    .world .world-offer {
+    .world .world-offer,
+    .world .world-ways kbd {
       display: none;
+    }
+
+    /* Two halves of the lower edge; stick, pad and the way back stand above them */
+    .world-ways {
+      right: 0.75rem;
+      bottom: max(0.9rem, env(safe-area-inset-bottom, 0px));
+      left: 0.75rem;
+    }
+
+    .world-ways button {
+      flex: 1 1 9rem;
+      padding: 0.5rem 0.9rem;
     }
 
     .world[data-walking]:not([data-reading]) .world-pad {
@@ -1212,8 +1309,13 @@ const STYLE_ICONS: Record<StyleId, string> = {
       border-radius: var(--radius-pill);
     }
 
+    /* Nobody leaps off the saddle */
+    .world[data-riding] [data-pad-jump] {
+      display: none;
+    }
+
     .pad-buttons button:active,
-    .world[data-offer]:not([data-offer="leap"]) [data-pad-ride],
+    .world[data-offer="ride"] [data-pad-ride],
     .world[data-offer="leap"] [data-pad-jump] {
       color: var(--accent-text);
       background: var(--bg);
@@ -1227,12 +1329,8 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
     .world:not([data-offer="leap"]) .pad-jump,
     .world[data-offer="leap"] .pad-leap,
-    .world:not([data-riding]):is(:not([data-offer]), [data-offer="ride"], [data-offer="leap"]) .pad-on,
-    .world[data-riding] .pad-off,
-    .world[data-offer="climb"] .pad-climb,
-    .world[data-offer="snow"] .pad-snow,
-    .world[data-offer="snowgame"] .pad-snowgame,
-    .world[data-offer="lake"] .pad-lake {
+    .world:not([data-riding]) .pad-on,
+    .world[data-riding] .pad-off {
       display: inline;
     }
 
@@ -1434,6 +1532,29 @@ const STYLE_ICONS: Record<StyleId, string> = {
     /* The hint and the way back to the whole valley stand above the way out, not under it */
     .world[data-live][data-immersive] .world-bar {
       bottom: 3.6rem;
+    }
+
+    /* On foot and in the saddle there is what one needs then: the stick, the bike, and one small
+       way back to the whole valley in the corner no thumb is in */
+    .world[data-walking]:not([data-reading]) :is(.world-dial, .world-exit) {
+      display: none;
+    }
+
+    .world[data-live][data-immersive][data-walking]:not([data-reading]) .world-bar {
+      inset: max(0.9rem, env(safe-area-inset-top, 0px)) 1rem max(0.9rem, env(safe-area-inset-bottom, 0px));
+      justify-content: flex-end;
+      width: auto;
+      max-width: none;
+      pointer-events: none;
+      transform: none;
+    }
+
+    .world[data-walking]:not([data-reading]) .world-overview {
+      position: absolute;
+      top: 0;
+      left: 0;
+      min-height: 2.75rem;
+      pointer-events: auto;
     }
   }
 

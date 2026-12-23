@@ -155,6 +155,12 @@ export function atHut([x, y, z]: Vec3): Vec3 {
 
 const intoHut = HUT.heading + Math.PI;
 
+/**
+ * All over the level place before the hut one is told of both ways on: whoever has ridden up here
+ * need not guess that they have to stand on the threshold
+ */
+const SUMMIT_REACH = 11;
+
 export const SUMMIT_DOORS: readonly Door[] = [
   {
     // Through the open front door
@@ -162,6 +168,7 @@ export const SUMMIT_DOORS: readonly Door[] = [
     at: atHut([0, 0, 0.6]),
     within: 1.9,
     facing: 1.1,
+    near: SUMMIT_REACH,
     heading: intoHut,
     back: atHut([0, 0, 3.4]),
   },
@@ -172,6 +179,7 @@ export const SUMMIT_DOORS: readonly Door[] = [
     within: 1.7,
     // One comes to them along the wall as often as straight up
     facing: 1.8,
+    near: SUMMIT_REACH,
     heading: intoHut,
     back: atHut([3.2, 0, 3.4]),
   },

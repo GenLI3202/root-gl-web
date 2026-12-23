@@ -90,7 +90,8 @@ const SHIFT = 1.3;
  * with the bridge and the pavilion in the same picture, it would cost more than it shows
  */
 export const BY_THE_CLIFF = 30;
-/** How near the bike has to be to be offered */
+/** How near the bike has to be to be offered, and to get on it without going to it first */
+const BIKE_OFFERED = 4.5;
 const BIKE_AT_HAND = 2.4;
 /** From how far off somebody who has never ridden it is told that they may */
 const BIKE_IN_SIGHT = 18;
@@ -127,6 +128,8 @@ interface Errand {
   face: Vec3 | null;
   /** Get on the bike there */
   mount: boolean;
+  /** Go through this door there */
+  door?: Door;
   tries: number;
 }
 
@@ -146,6 +149,8 @@ export class Stroll {
   private leapt = false;
   /** The rider wants to get off, and brakes first */
   private stopping = false;
+  /** The door that was chosen in the saddle, to be gone to as soon as one has got off */
+  private bound: Door | null = null;
   private stillFor = 0;
   /** 0..1 how much of an airborne stance shows */
   private air = 0;
@@ -226,7 +231,9 @@ export class Stroll {
 
   steer(steering: Steering): void {
     this.steering = steering;
-    if (steering.forward !== 0 || steering.side !== 0) this.errand = null;
+    if (steering.forward === 0 && steering.side === 0) return;
+    this.errand = null;
+    this.bound = null;
   }
 
   look(yaw: number, pitch: number): void {
@@ -240,16 +247,27 @@ export class Stroll {
     this.fresh = true;
   }
 
-  /** What can be done here, and where it is; `far` when one has to go there first */
+  /** The doors about, in the order the stage has them: on foot or in the saddle, wherever one looks */
+  doors(): readonly DoorId[] {
+    if (this.passing || this.plunging || this.bound || this.errand?.door) return [];
+    return this.stage.doors.filter((door) => this.open.has(door.id) && this.off(door) < door.near).map(({ id }) => id);
+  }
+
+  /** What the one key does here, and where it is; `far` when one has to go there first */
   offer(): { what: Offer; at: Vec3; far?: boolean } | null {
     const { rover } = this;
     if (rover.seat > 0 || rover.riding || this.passing || this.plunging || this.errand) return null;
-    const door = this.stage.doors.find((one) => this.open.has(one.id) && this.at(one));
-    if (door) return { what: door.id, at: [door.at[0], door.at[1] + 1.9, door.at[2]] };
+    const about = this.stage.doors.filter((one) => this.open.has(one.id) && this.off(one) < one.near);
+    const told = (door: Door): { what: Offer; at: Vec3 } => ({ what: door.id, at: [door.at[0], door.at[1] + 1.9, door.at[2]] });
+    const before = about.find((one) => this.at(one));
+    if (before) return told(before);
     const { bike } = rover;
     const away = Math.hypot(bike.at.x - rover.at.x, bike.at.z - rover.at.z);
     const ride = { what: "ride", at: [bike.at.x, bike.y + 1.25, bike.at.z] as Vec3 } as const;
     if (away < BIKE_AT_HAND) return ride;
+    const nearest = about.sort((a, b) => this.off(a) - this.off(b))[0];
+    if (nearest) return told(nearest);
+    if (away < BIKE_OFFERED) return ride;
     // The first fence one stands before: that it can be leapt over is told once
     if (rover.rising !== null || rover.leap) return null;
     const { x, z } = ahead(rover.heading);
@@ -258,10 +276,13 @@ export class Stroll {
     return !this.ridden && away < BIKE_IN_SIGHT ? { ...ride, far: true } : null;
   }
 
+  /** Metres to where one stands before a door */
+  private off(door: Door): number {
+    return Math.hypot(door.at[0] - this.rover.at.x, door.at[2] - this.rover.at.z);
+  }
+
   private at(door: Door): boolean {
-    const { at, heading } = this.rover;
-    return Math.hypot(door.at[0] - at.x, door.at[2] - at.z) < door.within &&
-      Math.abs(turnBetween(heading, door.heading)) < door.facing;
+    return this.off(door) < door.within && Math.abs(turnBetween(this.rover.heading, door.heading)) < door.facing;
   }
 
   /** Jump; at the end of the jetty that is into the lake */
@@ -313,21 +334,47 @@ export class Stroll {
     this.ridden ||= this.rover.riding;
   }
 
-  /** Go through the door one stands before; false when there is none */
+  /** Go through the door that is offered; false when there is none */
   use(): boolean {
     const offer = this.offer();
-    if (!offer || offer.what === "ride" || offer.what === "leap") return false;
-    if (offer.what === "lake") {
-      this.jump();
+    return offer !== null && offer.what !== "ride" && offer.what !== "leap" && this.choose(offer.what);
+  }
+
+  /** Go through one of the doors about: off the bike first, and up to it from wherever one stands */
+  choose(id: DoorId): boolean {
+    const door = this.doorOf(id);
+    if (!door || this.passing || this.plunging) return false;
+    if (this.rover.riding || this.rover.seat > 0) {
+      this.bound = door;
+      this.stopping = this.rover.riding;
       return true;
     }
-    const door = this.doorOf(offer.what);
-    if (!door) return false;
+    if (this.at(door)) {
+      this.begin(door);
+      return true;
+    }
+    const goal = this.stage.grid.nearest(door.at[0], door.at[2], 1.5);
+    const errand = goal && { goal, face: door.up ? this.beyond(door, 3) : null, mount: false, door, tries: 0 };
+    // Where no way leads there on foot the page behind it is opened all the same
+    if (!errand || !this.send(errand)) this.events.onDoor(id);
+    else this.shut = null;
+    return true;
+  }
+
+  /** A place so many metres on from where one stands before a door, the way one looks there */
+  private beyond({ at: [x, , z], heading }: Door, far: number): Vec3 {
+    return [x + Math.sin(heading) * far, 0, z - Math.cos(heading) * far];
+  }
+
+  private begin(door: Door): void {
+    if (door.id === "lake") {
+      this.plunge(door);
+      return;
+    }
     this.passing = { door, t: 0 };
     this.leave();
     const goal = this.stage.grid.nearest(door.at[0], door.at[2], 1.5);
     if (goal) this.rover = { ...this.rover, way: [goal], face: null };
-    return true;
   }
 
   private send(errand: Errand): boolean {
@@ -383,6 +430,11 @@ export class Stroll {
     if (this.stopping && this.rover.bike.speed < GETS_OFF) {
       this.rover = getOff(this.rover, this.stage.grid);
       this.stopping = this.rover.riding && this.rover.seat < 1;
+    }
+    if (this.bound && !this.rover.riding && this.rover.seat === 0) {
+      const { id } = this.bound;
+      this.bound = null;
+      this.choose(id);
     }
     let busy = (asked && !this.passing) || this.stopping || !atRest(this.rover) || this.passing !== null;
     if (busy) {
@@ -451,6 +503,11 @@ export class Stroll {
     if (errand.mount && left < 1.2) {
       this.errand = null;
       this.mount();
+      return;
+    }
+    if (errand.door && (left < 1.2 || errand.tries >= 3)) {
+      this.errand = null;
+      this.begin(errand.door);
       return;
     }
     if (left < 1.2 || errand.tries >= 3) {
@@ -538,9 +595,8 @@ export class Stroll {
   /** Standing before a door the camera turns to what is behind it */
   private doorRegard(): Regard | null {
     if (this.stillFor < PAUSE || this.passing) return null;
-    const offer = this.offer();
-    const door = offer && offer.what !== "ride" && offer.what !== "leap" ? this.doorOf(offer.what) : undefined;
-    if (!door) return null;
+    const door = this.stage.doors.find((one) => this.open.has(one.id) && this.at(one));
+    if (!door || this.rover.riding) return null;
     const [x, y, z] = door.at;
     return { at: [x + Math.sin(door.heading) * 4, y + 1.6, z - Math.cos(door.heading) * 4], sheet: null };
   }
@@ -582,8 +638,8 @@ export class Stroll {
     // Nobody reads in the saddle: whoever has just got on wants to be off
     if (this.rover.riding || this.rover.seat > 0) return;
     if (this.stillFor < PAUSE || this.passing || this.errand) return;
-    const offer = this.offer();
-    if (offer && offer.what !== "ride" && offer.what !== "leap") return;
+    // Right before a door nobody wants to read; a few steps from it a thing still has its sheet
+    if (this.stage.doors.some((door) => this.open.has(door.id) && this.at(door))) return;
     let best: StationId | null = null;
     let bestScore = Infinity;
     for (const id of this.stage.stations) {

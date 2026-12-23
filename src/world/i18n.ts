@@ -58,6 +58,10 @@ export interface WorldCopy {
   /** The two doors on the summit: into the hut, and the board that leans beside it */
   goIn: string;
   takeBoard: string;
+  /** Told once one has come up there */
+  onTop: string;
+  /** Painted on the hut: over its door, and over the boards on its wall */
+  hut: [school: string, game: string];
   stick: string;
   /** The name of the space bar, on its key */
   space: string;
@@ -145,6 +149,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "Onto the wall",
     goIn: "Go in, to the slopes",
     takeBoard: "Take the board for a run",
+    onTop: "You made it to the top",
+    hut: ["Snow school", "Flying Snow"],
     stick: "Stick for walking and running",
     space: "Space",
     close: "Close",
@@ -323,6 +329,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "上岩壁",
     goIn: "进屋，去雪场",
     takeBoard: "拿起雪板，滑一趟",
+    onTop: "到山顶了",
+    hut: ["雪场", "飞雪连天"],
     stick: "走路和跑步的摇杆",
     space: "空格",
     close: "合上",
@@ -488,6 +496,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     handOn: "An die Wand",
     goIn: "Hinein, zur Piste",
     takeBoard: "Brett nehmen und los",
+    onTop: "Oben angekommen",
+    hut: ["Snowboardschule", "Fliegender Schnee"],
     stick: "Stick zum Gehen und Rennen",
     space: "Leertaste",
     close: "Schließen",

@@ -162,6 +162,8 @@ export interface WorldOptions {
   verse?: Verse;
   /** The names on the signpost's blades, in the page's language */
   signs?: Signs;
+  /** What is painted over the summit hut's door, and beside the boards on its wall */
+  hut?: Signs;
   /** Called when the camera has moved, with every station marker's place on the canvas */
   /**
    * Where the stations' numbers stand. `cabin` is the cabin's place on the picture, given
@@ -176,6 +178,8 @@ export interface WorldOptions {
    * canvas it is; null when there is nothing
    */
   onOffer?: (offer: { what: Offer; x: number; y: number } | null) => void;
+  /** On a walk or a ride: the doors about, each of which `choose` goes through from here */
+  onDoors?: (doors: readonly DoorId[]) => void;
   /** On a walk: one has gone through a gate and is on another stage now */
   onStage?: (stage: Stage) => void;
   /** On a walk: on the bike now, or off it */
@@ -229,6 +233,8 @@ export interface World {
   ride(): void;
   /** On a walk: do what is offered here; false when nothing is */
   use(): boolean;
+  /** On a walk or a ride: go to one of the doors about and through it; false when it is not there */
+  choose(door: DoorId): boolean;
   /** On a walk: whether one is on the bike */
   riding(): boolean;
   /** The page behind a door did not take the visitor, or they are back by the browser's button */
@@ -476,7 +482,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     const cards = loadCards(options.lean ?? false);
     cards.catch(() => undefined);
     const sheets = loadSheets(options.lean ? 256 : 512, pace);
-    valley = await buildValley(pipeline.materials, { lean: options.lean, pace });
+    valley = await buildValley(pipeline.materials, { lean: options.lean, pace, hut: options.hut });
     pipeline.setCards(await cards.catch(() => null));
     if (options.place === "train" || options.place === "longmen") {
       await Promise.all([valley.bringLongmen(), bringCarving()]);
@@ -1111,10 +1117,20 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     return true;
   };
 
+  /** The doors the page has been told of */
+  let about = "";
+  const showDoors = (): void => {
+    const doors = play.kind === "none" ? stroll?.doors() ?? [] : [];
+    if (doors.join() === about) return;
+    about = doors.join();
+    options.onDoors?.(doors);
+  };
+
   /** Tell the page what can be done here, and where on the canvas that is */
   let offered = false;
   let ridden = options.ridden ?? false;
   const showOffer = (): void => {
+    showDoors();
     const offer = play.kind === "none" ? stroll?.offer() : null;
     if (offer) scratch.set(...offer.at).project(camera);
     const outside = scratch.z > 1 || Math.abs(scratch.x) > 0.96 || Math.abs(scratch.y) > 0.96;
@@ -1434,6 +1450,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (play.kind === "none") stroll?.bike();
     },
     use: () => (play.kind === "none" ? stroll?.use() ?? false : false),
+    choose: (door: DoorId) => (play.kind === "none" ? stroll?.choose(door) ?? false : false),
     riding: () => stroll?.onBike ?? false,
     draw(more: number): void {
       stroll?.draw(more);

@@ -10,9 +10,11 @@ import { composeMatrix } from "../kit";
 import { many } from "../models";
 import type { Pace } from "../pace";
 import type { GBufferMaterials } from "../render/gbuffer";
+import type { Signs } from "../render/signboard";
 import { LAYER_MIRROR_ONLY } from "../render/pipeline";
 import { FRAME, PIECES, RANGE_PLACE, placeOf } from "./below";
 import { buildFarLand, buildLake, buildLand, buildSnowPatches } from "./ground";
+import { buildHutSigns } from "./hut-signs";
 import { casting, placed, seen, standing } from "./placing";
 import {
   buildFigures,
@@ -41,6 +43,8 @@ export interface AscentOptions {
   full: ModelPack;
   /** The mountain's own; what has not come is stood in for by plain shapes */
   models: ModelPack;
+  /** What is painted over the hut's door, and beside the boards on its wall */
+  hut?: Signs;
   pace: Pace;
 }
 
@@ -129,6 +133,8 @@ export async function raiseMountain(options: AscentOptions): Promise<Ascent> {
     ...single("pass-board-a", standing({ at: atHut([3.42, 0.02, 0.42]), heading: HUT.heading + 0.06 })),
     ...single("pass-board-b", standing({ at: atHut([4.02, 0.02, 0.4]), heading: HUT.heading - 0.08 })),
   ];
+  const words = await buildHutSigns(options.hut);
+  const signs = seen(place(own(words), "pass-hut-signs", standing(HUT)));
   // The valley's things as finely as this device has them; in the lake their rough copies do
   const below = PIECES.flatMap((piece): Mesh[] => {
     const plain = rough.get(piece.model);
@@ -157,7 +163,7 @@ export async function raiseMountain(options: AscentOptions): Promise<Ascent> {
   return {
     things: [
       land, hills, ...range, patches, lake, road, banks, stakes, racks, figures, ...walls, ...kerbs, ...rocks, ...hut,
-      ...boards, run, ...lift, ...below, ...woods.near, ...woods.far,
+      ...boards, signs, run, ...lift, ...below, ...woods.near, ...woods.far,
       ...woods.hills, ...grass,
     ],
     solids: [land, road, banks, ...walls, ...kerbs, ...rocks, ...hut, ...woods.near],

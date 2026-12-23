@@ -49,6 +49,7 @@ import { paintedTrees } from "./props/painted-trees";
 import { RiddenBike } from "./props/ridden-bike";
 import { Wanderer } from "./props/wanderer";
 import type { GBufferMaterials } from "./render/gbuffer";
+import type { Signs } from "./render/signboard";
 import type { Lamp } from "./render/light";
 import { LAYER_LAKE, LAYER_MAIN_ONLY, LAYER_MIRROR_ONLY } from "./render/pipeline";
 import { LAYER_CAST, LAYER_CAST_MOVING } from "./render/shadows";
@@ -352,6 +353,8 @@ export interface ValleyOptions {
   lean?: boolean;
   /** Called between the parts, so that building can give way to the page */
   pace?: Pace;
+  /** What is painted over the summit hut's door, and beside the boards on its wall */
+  hut?: Signs;
 }
 
 export async function buildValley(
@@ -639,6 +642,7 @@ export async function buildValley(
 
   const pass = createPass({
     scene, materials, small, rough, full, pace,
+    hut: options.hut,
     trees: [...conifers.seen, ...conifers.both],
     ground,
     valley: solids,

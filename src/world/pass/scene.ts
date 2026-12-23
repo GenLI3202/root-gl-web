@@ -11,6 +11,7 @@ import type { ModelPack } from "../../models/load";
 import type { Vec3 } from "../camera";
 import type { Pace } from "../pace";
 import type { GBufferMaterials } from "../render/gbuffer";
+import type { Signs } from "../render/signboard";
 import type { Beyond, Landing, Stage } from "../stage";
 import { buildAfar } from "./afar";
 import { buildBore, buildKnoll, knollAt, lanterns, meadowOver } from "./bore";
@@ -29,6 +30,8 @@ export interface PassOptions {
   /** The valley's own models, rough and as finely as the device has them: the mountain borrows them */
   rough: ModelPack;
   full: ModelPack;
+  /** What is painted over the hut's door, and beside the boards on its wall */
+  hut?: Signs;
   /** Trees of the valley: those that stand where the knoll lies are set on it while it is seen */
   trees: readonly InstancedMesh[];
   /** The valley's ground: it gives way to the bore while that is seen */
@@ -80,7 +83,7 @@ const afterPicture = (): Promise<void> =>
 
 const overMatrix = new Matrix4().makeTranslation(...OVER);
 
-export function createPass({ scene, materials, small, rough, full, trees, ground, valley, pace }: PassOptions): Pass {
+export function createPass({ scene, materials, small, rough, full, hut, trees, ground, valley, pace }: PassOptions): Pass {
   const geometries: BufferGeometry[] = [];
   const crowds: InstancedMesh[] = [];
   const near: Mesh[] = [];
@@ -241,7 +244,7 @@ export function createPass({ scene, materials, small, rough, full, trees, ground
     ]);
     if (!bore) return;
     await step();
-    const raised = await raiseMountain({ materials, small, rough, full, models, pace: step });
+    const raised = await raiseMountain({ materials, small, rough, full, models, hut, pace: step });
     raised.geometries.forEach(own);
     const tube = casting(seen(place(bore, "pass-bore", overMatrix)));
     const front = mouthOf(FAR_MOUTH);

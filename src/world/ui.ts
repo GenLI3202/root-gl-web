@@ -110,6 +110,13 @@ function signsOf(canvas: HTMLCanvasElement): Signs | undefined {
   return words && family ? { words, family } : undefined;
 }
 
+/** What is painted on the summit hut, and the hand it is painted in */
+function hutOf(canvas: HTMLCanvasElement): Signs | undefined {
+  const words = canvas.dataset.hut?.split("|");
+  const family = getComputedStyle(canvas).getPropertyValue("--font-hand").trim();
+  return words && family ? { words, family } : undefined;
+}
+
 /** Milliseconds for the deep of the fall to cover the page before it leaves for the game */
 const VEIL_MS = 160;
 /** The same for a door into another page: the colour of its threshold */
@@ -788,6 +795,7 @@ export function mountWorld(root: HTMLElement): () => void {
         paper: pagePaper(root),
         verse: verseOf(canvas),
         signs: signsOf(canvas),
+        hut: hutOf(canvas),
         now: clockFromAddress(location.search),
         weather: askedWeather,
         returning: fromPlay && !jumped,
@@ -796,6 +804,7 @@ export function mountWorld(root: HTMLElement): () => void {
           if (stroll.walking()) openPaper(id);
         },
         onOffer: stroll.offer,
+        onDoors: stroll.doors,
         onRiding: stroll.riding,
         onStage: ({ name }) => (root.dataset.stage = name),
         ridden: stroll.ridden(),
