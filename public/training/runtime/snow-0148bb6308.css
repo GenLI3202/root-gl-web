@@ -3,7 +3,7 @@
   position: relative; display: grid; gap: 10px; color: var(--ink, var(--sn-ink)); font-family: var(--font, inherit); min-width: 0; }
 .sn [hidden] { display: none !important; }
 .sn button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.sn-stage { position: relative; overflow: hidden; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 24px; background: linear-gradient(var(--sn-sky1), var(--sn-sky2) 70%); box-shadow: 0 6px 0 var(--sn-line, var(--sn-ink)); aspect-ratio: 1 / 1.02; max-height: 74vh; width: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; box-sizing: border-box; }
+.sn-stage { position: relative; overflow: hidden; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 24px; background: linear-gradient(var(--sn-sky1), var(--sn-sky2) 70%); box-shadow: 0 6px 0 var(--sn-line, var(--sn-ink)); aspect-ratio: 1 / 1.02; max-height: min(74vh, max(300px, 100svh - 350px)); width: 100%; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; box-sizing: border-box; }
 .sn-stage:active { cursor: grabbing; }
 .sn-stage:focus-visible { outline: 3px dashed var(--sn-warm); outline-offset: 4px; }
 .sn-stage.is-wrong { border-color: #d92d4a; box-shadow: 0 6px 0 #d92d4a; }
@@ -25,9 +25,23 @@
 .sn-weight b:last-child { text-align: right; }
 .sn-weight i { position: relative; height: 12px; border-radius: 9px; background: #b6a2ff; overflow: hidden; border: 2px solid var(--sn-line, var(--sn-ink)); }
 .sn-weight u { position: absolute; inset: 0 auto 0 0; background: #d4ff3f; border-right: 2.5px solid #13264a; }
-.sn-map { position: absolute; right: 9px; top: 9px; width: 25%; max-width: 128px; min-width: 76px; border: 2.5px solid #13264a; border-radius: 14px; background: #f6fbffee; pointer-events: none; }
+.sn-map { position: absolute; right: 9px; top: 9px; width: 22%; max-width: 128px; min-width: 70px; border: 2.5px solid #13264a; border-radius: 14px; background: #f6fbffee; pointer-events: none; }
 .sn-tag { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); box-sizing: border-box; padding: 5px 13px; border: 2.5px solid #13264a; border-radius: 16px; background: #d92d4a; color: #fff; font-weight: 800; font-size: 14px; line-height: 1.3; pointer-events: none; }
 .sn-tag.good { background: #1f8a55; }
+/* the guide under the picture: its arrows stay where they are, however long the words are */
+.sn-guide { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 0 10px; padding: 8px; border-radius: 20px; background: var(--sn-card); }
+.sn-guide p { margin: 0; }
+.sn-turn { display: grid; place-items: center; min-height: 56px; padding: 0; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 16px; background: var(--sn-card); }
+.sn-turn[data-go="1"] { background: var(--sn-warm); color: #13264a; }
+.sn-turn[aria-disabled="true"] { opacity: .3; cursor: default; }
+.sn-turn svg { width: 26px; height: 26px; fill: currentColor; }
+.sn-turn:active:not([aria-disabled="true"]) { transform: translateY(2px); }
+.sn-name { min-height: 56px; display: grid; align-content: center; text-align: center; font-size: 17px; line-height: 1.25; }
+.sn-name i { font-style: normal; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sn-name b { font-weight: 900; }
+.sn-text { grid-column: 1 / -1; padding: 6px 6px 4px; font-size: 16px; line-height: 1.55; }
+.sn-text b { color: var(--sn-warm-ink, #b03c00); }
+.sn-guide[data-at="wrong"] .sn-name { color: var(--sn-bad, #c3203c); }
 .sn-hint { margin: 0; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.3; }
 .sn-bar { display: grid; grid-template-columns: 60px 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
 .sn-bar button { display: grid; place-items: center; min-height: 48px; padding: 0; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 16px; background: var(--sn-card); }
@@ -63,7 +77,7 @@
 .sn-strip span { display: block; padding: 7px 10px 9px; font-weight: 800; font-size: 13px; line-height: 1.3; }
 @media (hover: hover) { .sn-row button:hover, .sn-speed button:hover, .sn-bar button:hover { filter: brightness(1.05); transform: translateY(-1px); } }
 @media (min-width: 620px) {
-  .sn-stage { aspect-ratio: 1.28 / 1; }
+  .sn-stage { aspect-ratio: 1.28 / 1; max-height: 74vh; }
   .sn-bar { grid-template-columns: 60px 48px minmax(0, 1fr) 48px 168px; }
   .sn-speed { grid-column: auto; }
   .sn-speed button { padding: 6px 4px; }

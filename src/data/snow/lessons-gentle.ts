@@ -117,6 +117,11 @@ export const GENTLE_LESSONS: SnowLesson[] = [
         "Der Kantwinkel regelt das Tempo: mehr Winkel bremst, weniger macht schneller.",
       ),
       t(
+        "画面右上角是脚下特写。绿线是山下那条刃离雪的高度，变成红圈就是碰到雪、要摔了。",
+        "The little window shows your foot from close by. The green line is how far the downhill edge is off the snow; a red ring means it has touched, and you fall.",
+        "Das kleine Fenster zeigt den Fuß von nahem. Die grüne Linie ist der Abstand der Talkante zum Schnee; ein roter Ring heißt: Sie berührt ihn, und du stürzt.",
+      ),
+      t(
         "两只脚一样重，板就一直横着。",
         "Equal weight on both feet keeps the board across the hill.",
         "Gleich viel Gewicht auf beiden Füßen hält das Brett quer.",
@@ -128,6 +133,11 @@ export const GENTLE_LESSONS: SnowLesson[] = [
       ),
     ],
     drill: [
+      t(
+        "上坡坐魔毯，怎么坐见第 16 课。到了上面，坐在雪道边把后脚穿好，再站起来。",
+        "Take the carpet up, lesson 16 shows how. At the top, sit at the side of the run, do up your rear foot, then stand.",
+        "Hinauf geht es mit dem Förderband, siehe Lektion 16. Oben am Pistenrand hinsetzen, den hinteren Fuß anschnallen, dann aufstehen.",
+      ),
       t(
         "每滑一两米就停一次，连停十次。",
         "Stop every metre or two, ten times in a row.",
@@ -187,7 +197,7 @@ export const GENTLE_LESSONS: SnowLesson[] = [
             id: "stand",
             name: t("站住", "Stand still", "Ruhig stehen"),
             text: t(
-              "面朝山上，重量在前脚掌。膝盖往前弯，胫骨压住鞋舌，髋往山的方向送，胸口挺着。",
+              "面朝山上，重量在前脚掌。膝盖往前弯，小腿压住鞋舌，髋往山的方向送，胸口挺着。",
               "Face uphill, weight on the balls of your feet. Knees forward, shins on the boot tongues, hips toward the hill, chest up.",
               "Blick zum Berg, Gewicht auf den Fußballen. Knie nach vorn, Schienbeine an der Zunge, Hüfte zum Berg, Brust hoch.",
             ),
@@ -205,7 +215,7 @@ export const GENTLE_LESSONS: SnowLesson[] = [
             id: "press",
             name: t("压膝盖，刹车", "Press the knees, brake", "Knie drücken, bremsen"),
             text: t(
-              "膝盖和胫骨往山上压，脚跟抬高。别用弯腰来刹车。",
+              "膝盖和小腿往山上压，脚跟抬高。别用弯腰来刹车。",
               "Drive knees and shins into the hill, heels up. Never brake by folding at the waist.",
               "Knie und Schienbeine zum Berg drücken, Fersen hoch. Nie durch Abknicken in der Hüfte bremsen.",
             ),

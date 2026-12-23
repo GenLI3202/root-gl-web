@@ -203,7 +203,7 @@ export const LEAF_LESSONS: SnowLesson[] = [
             id: "set",
             name: t("前刃站稳", "Settle on the toe edge", "Ruhig auf der Zehenkante"),
             text: t(
-              "面朝山上，胫骨压住鞋舌，慢慢往下推。",
+              "面朝山上，小腿压住鞋舌，慢慢往下推。",
               "Face uphill, shins on the boot tongues, slipping slowly.",
               "Blick zum Berg, Schienbeine an der Zunge, langsam rutschen.",
             ),
@@ -368,9 +368,9 @@ export const LEAF_LESSONS: SnowLesson[] = [
     level: "leaf",
     title: t("横穿和花瓣弯", "Traverses and garlands", "Querfahrt und Girlande"),
     lead: t(
-      "斜着穿过整条雪道，中间让板头往下探一下，再拉回来。这就是一个弯的头和尾，只差换刃。",
-      "Cross the whole run on a slant, let the nose dip downhill, then bring it back up. That is the beginning and the end of a turn; only the edge change is missing.",
-      "Quer über die ganze Piste fahren, die Nose kurz talwärts lassen und wieder hochholen. Das sind Anfang und Ende einer Kurve, es fehlt nur der Kantenwechsel.",
+      "斜着穿过整条雪道，中间让板头往下探一下，再拉回来。雪上的印子像一串花瓣。这就是一个弯的头和尾，只差换刃。",
+      "Cross the whole run on a slant, let the nose dip downhill, then bring it back up; the track looks like a row of petals. That is the beginning and the end of a turn; only the edge change is missing.",
+      "Quer über die ganze Piste fahren, die Nose kurz talwärts lassen und wieder hochholen; die Spur sieht aus wie eine Reihe Blütenblätter. Das sind Anfang und Ende einer Kurve, es fehlt nur der Kantenwechsel.",
     ),
     parts: [
       {
@@ -448,7 +448,7 @@ export const LEAF_LESSONS: SnowLesson[] = [
             id: "across",
             name: t("横着穿过去", "Go across", "Quer fahren"),
             text: t(
-              "面朝山上，头转向要去的那边，胫骨压着鞋舌。",
+              "面朝山上，头转向要去的那边，小腿压着鞋舌。",
               "Facing uphill, head turned to where you are going, shins on the tongues.",
               "Blick zum Berg, Kopf in Fahrtrichtung, Schienbeine an der Zunge.",
             ),

@@ -6,7 +6,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
   {
     id: "shape",
     level: "next",
-    title: t("用弯形管速度", "Turn shape controls speed", "Mit der Kurvenform das Tempo steuern"),
+    title: t("用弯形管速度", "Turn shape controls speed", "Tempo über die Kurvenform"),
     lead: t(
       "弯转得越圆、越横，就越慢。会这个，很多坡就不可怕了。",
       "The rounder your turns and the further across you finish them, the slower you go. That makes many slopes less scary.",
@@ -154,9 +154,9 @@ export const NEXT_LESSONS: SnowLesson[] = [
           {
             id: "brake",
             name: t(
-              "早一点立刃，转到横",
-              "Edge firmly, finish across",
-              "Deutlich kanten, quer beenden",
+              "一过线就立刃，转到横",
+              "Past the line, edge and finish across",
+              "Nach der Falllinie kanten, quer beenden",
             ),
             text: t(
               "过了滚落线就把刃立稳，蹲低，马上转到横着。",
@@ -698,7 +698,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
     level: "next",
     title: t("第一次刻滑", "Your first carve", "Der erste geschnittene Schwung"),
     lead: t(
-      "不搓雪，让板沿着自己的刃跑，身后只留下一条细线。",
+      "不搓雪（板不横着蹭），让板沿着自己的刃跑，身后只留下一条细线。",
       "Stop skidding: let the board run along its own edge and leave one thin line behind.",
       "Nicht mehr driften: Das Brett läuft auf seiner eigenen Kante und hinterlässt eine dünne Linie.",
     ),

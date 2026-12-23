@@ -43,7 +43,7 @@ export const SNOW_LEVELS: SnowLevel[] = [
     gate: t(
       "前刃后刃都能左右飘、想停就停，横穿雪道不下滑，就可以学换刃。",
       "Drift both ways and stop at will on either edge, and cross the run without slipping down: then learn to change edges.",
-      "Du driftest auf beiden Kanten nach beiden Seiten, hältst an, wann du willst, und querst die Piste, ohne abzurutschen: Dann kommt der Kantenwechsel.",
+      "Auf beiden Kanten nach beiden Seiten driften, jederzeit anhalten, die Piste queren: Dann kommt der Kantenwechsel.",
     ),
   },
   {
@@ -61,7 +61,7 @@ export const SNOW_LEVELS: SnowLevel[] = [
     gate: t(
       "连着十个弯、速度不越来越快、随时能停，就可以练弯形、陡坡和反脚。",
       "Ten linked turns without speeding up, and you can stop at any time: go on to turn shape, steeper slopes and riding switch.",
-      "Zehn verbundene Kurven, ohne schneller zu werden, und du kannst jederzeit anhalten: Dann kommen Kurvenform, steilere Hänge und Switch.",
+      "Zehn Kurven am Stück, ohne schneller zu werden, jederzeit anhalten: Dann kommen Kurvenform, steilere Hänge und Switch.",
     ),
   },
   {
@@ -86,5 +86,4 @@ export const SNOW_LESSONS: SnowLesson[] = [
   ...NEXT_LESSONS,
 ];
 
-export const SNOW_IDS: string[] = SNOW_LESSONS.map((l) => l.id);
-export const lessonHref = (id: string): string => `/training/snow/${id}/`;
+export { lessonHref } from "./ids";

@@ -13,6 +13,51 @@ export const FLAT_LESSONS: SnowLesson[] = [
       "Find a loose position you can sink and rise from at any moment. Every later lesson starts here.",
       "Finde eine lockere Haltung, aus der du jederzeit tiefer gehen und aufstehen kannst. Jede weitere Lektion beginnt hier.",
     ),
+    first: {
+      title: t("先把板穿上", "First, strap in", "Zuerst anschnallen"),
+      rows: [
+        {
+          head: t("1. 找平地坐下", "1. Sit down on the flat", "1. Auf ebenem Schnee hinsetzen"),
+          body: t(
+            "选没人滑过来的地方，坐下来穿。",
+            "Pick a spot nobody rides through and sit down to do it.",
+            "Such dir einen Platz, durch den niemand fährt, und setz dich dafür hin.",
+          ),
+        },
+        {
+          head: t("2. 清雪", "2. Clear the snow", "2. Schnee entfernen"),
+          body: t(
+            "鞋底和固定器里的雪都弄干净。有防溜绳就先系在前腿上。",
+            "Off your soles and out of the bindings. If there is a leash, fasten it to your front leg first.",
+            "Von den Sohlen und aus der Bindung. Gibt es eine Fangleine, zuerst am vorderen Bein befestigen.",
+          ),
+        },
+        {
+          head: t("3. 前脚先进", "3. Front foot first", "3. Zuerst der vordere Fuß"),
+          body: t(
+            "{左|右}脚的脚跟推到底，贴紧靠背。先扣脚踝带，再扣脚尖带。",
+            "Push your {left|right} heel right back against the highback. Ankle strap first, then the toe strap.",
+            "Die {linke|rechte} Ferse ganz nach hinten an das Highback schieben. Erst der Knöchelriemen, dann der Zehenriemen.",
+          ),
+        },
+        {
+          head: t("4. 后脚照做", "4. The rear foot likewise", "4. Der hintere Fuß genauso"),
+          body: t(
+            "带子贴紧，脚不疼、不发麻。",
+            "Straps snug, but no pain and no numb feet.",
+            "Die Riemen sitzen fest, ohne dass der Fuß schmerzt oder taub wird.",
+          ),
+        },
+        {
+          head: t("以后在坡上穿", "Later, on a slope", "Später am Hang"),
+          body: t(
+            "坐在雪道边，面朝山下，先用脚跟在雪里刮出一个小台子，再扣后脚。",
+            "Sit at the side of the run facing downhill, scrape a small ledge with your heels, then do up the rear foot.",
+            "An den Pistenrand setzen, Blick ins Tal, mit den Fersen eine kleine Stufe in den Schnee schaben, dann den hinteren Fuß anschnallen.",
+          ),
+        },
+      ],
+    },
     parts: [
       {
         scene: "stance",
@@ -34,7 +79,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
               "Sprunggelenke, Knie und Hüfte beugen",
             ),
             text: t(
-              "三个关节都弯一点，像要坐又没坐下去。膝盖朝脚尖的方向，胫骨轻轻压住鞋舌。",
+              "三个关节都弯一点，像要坐又没坐下去。膝盖朝脚尖的方向，小腿轻轻压住鞋舌，就是鞋前面那一片。",
               "All three joints give a little, as if about to sit. Knees point over the toes, shins rest on the boot tongues.",
               "Alle drei Gelenke geben etwas nach, als wolltest du dich gleich setzen. Die Knie zeigen über die Zehen, die Schienbeine liegen an der Zunge an.",
             ),
@@ -85,7 +130,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
               "Beine gestreckt, Oberkörper abgeklappt. Sieht tief aus, aber die Beine können nichts mehr abfedern.",
             ),
             fix: t(
-              "先把胸抬起来，再弯脚踝和膝盖。胫骨压到鞋舌就对了。",
+              "先把胸抬起来，再弯脚踝和膝盖。小腿压到鞋舌就对了。",
               "Lift your chest first, then bend ankles and knees until your shins press the boot tongues.",
               "Erst die Brust aufrichten, dann Sprunggelenke und Knie beugen, bis die Schienbeine gegen die Zunge drücken.",
             ),
@@ -188,7 +233,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
         "Mit beiden Füßen in der Bindung kannst du nicht ausweichen: Halte einen Meter Platz um dich frei.",
       ),
     ],
-    src: ["CASI", "NZSIA-stance", "DSLV-green"],
+    src: ["CASI", "NZSIA-stance", "DSLV-green", "special-olympics"],
   },
   {
     id: "fall",
@@ -534,9 +579,9 @@ export const FLAT_LESSONS: SnowLesson[] = [
             id: "swing",
             name: t("板头朝上绕过去", "Swing the nose over the top", "Nose oben herumführen"),
             text: t(
-              "让板尾落在雪上当支点，{左|右}腿伸向天，带着板头从上面绕过去。身体跟着往{右|左}侧翻。",
-              "Rest the tail on the snow as a pivot, stretch your {left|right} leg to the sky and take the nose over the top. Your body rolls to the {right|left} with it.",
-              "Das Tail als Drehpunkt auf den Schnee setzen, das {linke|rechte} Bein nach oben strecken und die Nose oben herumführen. Der Körper rollt nach {rechts|links} mit.",
+              "两腿把板举高，板尾点在雪上当支点，板头从上面绕过去。身体跟着往{右|左}侧翻。",
+              "Hold the board up with both legs, rest the tail on the snow as a pivot and take the nose over the top. Your body rolls to the {right|left} with it.",
+              "Das Brett mit beiden Beinen hochhalten, das Tail als Drehpunkt auf den Schnee setzen und die Nose oben herumführen. Der Körper rollt nach {rechts|links} mit.",
             ),
           },
           {
@@ -618,7 +663,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
             id: "stand",
             name: t("髋往山上送，站起来", "Hips uphill, stand", "Hüfte zum Berg, aufrichten"),
             text: t(
-              "髋往山的方向送，胸口抬起来，胫骨压住鞋舌，站稳。",
+              "髋往山的方向送，胸口抬起来，小腿压住鞋舌，站稳。",
               "Bring your hips toward the hill, lift your chest, press your shins into the boots and stand.",
               "Hüfte zum Berg schieben, Brust heben, Schienbeine in die Schuhe drücken und stehen.",
             ),

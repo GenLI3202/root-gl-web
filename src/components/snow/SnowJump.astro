@@ -1,0 +1,150 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { t } from "@/data/snow/text";
+
+/**
+ * The parts of the course as a short list that opens from the name of the part one is in, for
+ * whoever knows where they want to go: 26 stops are a long way to scroll on a phone. A part leads
+ * to its first lesson that is not ticked yet; the addresses are the stops' own (`#stance`), so it
+ * works the same on the flat page and on the hill.
+ */
+const levels = SNOW_LEVELS.map((level) => ({
+  name: level.name,
+  ids: SNOW_LESSONS.filter((l) => l.level === level.id).map((l) => l.id),
+}));
+---
+
+<nav class="jump" id="jump" data-jump hidden aria-labelledby="jump-h">
+  <p id="jump-h"><SnowText text={t("去哪一段", "Go to", "Wohin?")} /></p>
+  <ul>
+    <li><a href="#door"><SnowText text={t("山顶门口", "The door at the top", "Oben an der Tür")} /></a></li>
+    {
+      levels.map(({ name, ids }) => (
+        <li>
+          <a href={`#${ids[0]}`} data-ids={ids.join(" ")}>
+            <SnowText text={name} />
+            <span class="count" data-level={ids.join(" ")}>
+              <span data-n>0</span>/{ids.length}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+    <li><a href="#valley"><SnowText text={t("谷底，拉伸", "The valley, stretching", "Im Tal, Dehnen")} /></a></li>
+  </ul>
+</nav>
+
+<script>
+  import { SNOW_IDS } from "@/data/snow/ids";
+  import { readProgress } from "@/data/snow/progress";
+
+  const list = document.querySelector<HTMLElement>("[data-jump]");
+  const openers = [...document.querySelectorAll<HTMLButtonElement>("[data-jump-open]")];
+  let from: HTMLButtonElement | null = null;
+  openers.forEach((b) => {
+    b.disabled = false;
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-controls", "jump");
+  });
+
+  function show(opener: HTMLButtonElement | null): void {
+    if (!list) return;
+    list.hidden = !opener;
+    openers.forEach((b) => b.setAttribute("aria-expanded", String(b === opener)));
+    if (!opener) return;
+    from = opener;
+    const { done } = readProgress(SNOW_IDS);
+    list.querySelectorAll<HTMLAnchorElement>("[data-ids]").forEach((a) => {
+      const ids = (a.dataset.ids ?? "").split(" ");
+      a.hash = ids.find((id) => !done.includes(id)) ?? ids[0];
+    });
+    /* the list stands after the whole run in the page: whoever has no pointer is led there */
+    list.querySelector("a")?.focus({ preventScroll: true });
+  }
+  openers.forEach((b) => b.addEventListener("click", () => show(list?.hidden ? b : null)));
+  list?.addEventListener("click", (e) => {
+    const link = (e.target as HTMLElement).closest("a");
+    if (!link) return;
+    show(null);
+    /* the same address twice in a row is no change to the browser, but one may have walked on meanwhile */
+    if (link.hash === location.hash) window.dispatchEvent(new HashChangeEvent("hashchange"));
+    /* chosen with a key: go on from the stop, not from the top of the page */
+    if (e.detail === 0) {
+      const stop = document.getElementById(link.hash.slice(1));
+      requestAnimationFrame(() => stop?.querySelector("a")?.focus({ preventScroll: true }));
+    }
+  });
+  list?.addEventListener("focusout", (e) => {
+    const to = e.relatedTarget;
+    if (to instanceof Node && !list.contains(to) && !openers.some((b) => b.contains(to))) show(null);
+  });
+  document.addEventListener("click", (e) => {
+    const at = e.target as HTMLElement;
+    if (list && !list.hidden && !at.closest("[data-jump], [data-jump-open]")) show(null);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !list || list.hidden) return;
+    show(null);
+    from?.focus();
+  });
+</script>
+
+<style>
+  .jump {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top, 0px)) + 52px);
+    left: 50%;
+    z-index: 1250;
+    box-sizing: border-box;
+    width: min(320px, 100vw - 32px);
+    max-height: calc(100svh - 80px);
+    padding: 0.7rem 0.6rem 0.6rem;
+    overflow-y: auto;
+    border: 3px solid var(--snow-line);
+    border-radius: 20px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    transform: translateX(-50%);
+  }
+
+  .jump[hidden] {
+    display: none;
+  }
+
+  .jump p {
+    margin: 0 0.7rem 0.3rem;
+    color: var(--snow-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    min-height: 46px;
+    padding: 0 0.7rem;
+    border-radius: 12px;
+    color: inherit;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--snow-ice);
+  }
+
+  .count {
+    color: var(--snow-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

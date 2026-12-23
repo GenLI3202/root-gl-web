@@ -1,4 +1,5 @@
 ---
+import "@fontsource-variable/inter/wght.css";
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingLangSwitch from "@/components/TrainingLangSwitch.astro";
 import SnowText from "@/components/snow/SnowText.astro";
@@ -14,9 +15,11 @@ import { t } from "@/data/snow/text";
 interface Props {
   title: Text;
   back: { href: string; text: Text };
+  /** where the way back leads for someone who came up from the valley, by language (SNOW_VALLEY) */
+  valley?: Record<"en" | "zh" | "de", string>;
 }
 
-const { title, back } = Astro.props;
+const { title, back, valley } = Astro.props;
 ---
 
 <TrainingLayout title={title} look={{ body: "snow-room", colour: "#dcedff" }}>
@@ -41,7 +44,30 @@ const { title, back } = Astro.props;
     })();
   </script>
   <div class="snow-top">
-    <a class="snow-back" href={back.href}>← <SnowText text={back.text} /></a>
+    <a class="snow-back" href={back.href} data-back>← <SnowText text={back.text} /></a>
+    {valley && (
+      <a class="snow-back" href={valley.en} data-valley={JSON.stringify(valley)} hidden>
+        ← <SnowText text={t("回山谷", "Back to the valley", "Zurück ins Tal")} />
+      </a>
+      <script is:inline>
+        (() => {
+          const KEY = "snow-from";
+          let from = new URLSearchParams(location.search).get("from");
+          try {
+            if (from === "valley") sessionStorage.setItem(KEY, from);
+            else from = sessionStorage.getItem(KEY);
+          } catch (_) {}
+          if (from !== "valley") return;
+          const link = document.querySelector("[data-valley]");
+          const ways = JSON.parse(link.dataset.valley);
+          const lead = () => (link.href = ways[document.documentElement.dataset.trainLang] || ways.en);
+          lead();
+          window.addEventListener("training-lang", lead);
+          link.hidden = false;
+          document.querySelector("[data-back]").hidden = true;
+        })();
+      </script>
+    )}
     <TrainingLangSwitch />
     <div class="stance" role="group" aria-labelledby="stance-name">
       <span id="stance-name" class="stance-name"><SnowText text={t("前脚", "Front foot", "Vorderer Fuß")} /></span>
@@ -90,6 +116,9 @@ const { title, back } = Astro.props;
     --snow-heel: #1769ff;
     --snow-press: #13264a;
     --snow-press-ink: #ffffff;
+    /* letters from this site and from the device: nothing here waits for another house */
+    --train-font: "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
     --train-lime: var(--snow-paper);
     --train-ink: var(--snow-ink);
     --train-cream: var(--snow-card);
@@ -110,6 +139,7 @@ const { title, back } = Astro.props;
     --sn-warm: var(--snow-warm);
     --sn-press: var(--snow-press);
     --sn-press-ink: var(--snow-press-ink);
+    --sn-warm-ink: var(--snow-warm-ink);
   }
 
   .snow-night body.snow-room {
@@ -132,6 +162,7 @@ const { title, back } = Astro.props;
   .snow-night body.snow-room .sn {
     --sn-sky1: #1d3b70;
     --sn-sky2: #7ea6dc;
+    --sn-bad: #ff8fa3;
   }
 
   /* the hill by night: blue-white, in the sky's own family of blues */
@@ -164,7 +195,8 @@ const { title, back } = Astro.props;
     color: inherit;
   }
 
-  body.snow-room :is(h1, h2, h3) {
+  /* one step stronger than the site's rule for Chinese headings, whose brush face has a single weight */
+  html body.snow-room :is(h1, h2, h3) {
     font-weight: 900;
   }
 
@@ -192,6 +224,10 @@ const { title, back } = Astro.props;
     color: var(--snow-ink);
     font-weight: 800;
     text-decoration: none;
+  }
+
+  .snow-back[hidden] {
+    display: none;
   }
 
   .snow-back:hover {

@@ -1,0 +1,133 @@
+---
+/**
+ * What every standing route's page needs before its world is there: the decision to stand, made
+ * before the first paint; room to scroll; the canvas behind the page; and the rules for pinned
+ * elements. The page stays flat without a script, without WebGL 2, for visitors who ask for less
+ * movement, and for whoever prefers it: the choice is kept in this browser under `store`.
+ *
+ * The page gives `.still` a picture of the first view to stand in for the world until it is drawn,
+ * marks every pinned element with `data-pin`, and calls `standPage` (page.ts). <html> carries
+ * `can-stand`, `stood` (standing, perhaps still loading) and `is-up` (the world is drawn).
+ */
+interface Props {
+  /** localStorage key */
+  store: string;
+  /** screens of scrolling from the first picture to the last */
+  screens: number;
+}
+
+const { store, screens } = Astro.props;
+---
+
+<script is:inline define:vars={{ store }}>
+  let flat = false;
+  try {
+    flat = localStorage.getItem(store) === "flat";
+  } catch (_) {}
+  const root = document.documentElement;
+  const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && "WebGL2RenderingContext" in window && !/[?&]flat\b/.test(location.search);
+  root.classList.toggle("can-stand", able);
+  if (able && !flat) {
+    root.classList.add("stood");
+    /* a script that never comes must not leave an empty world */
+    setTimeout(() => root.classList.contains("is-up") || root.classList.remove("stood"), 12000);
+  }
+</script>
+
+<div class="stand" aria-hidden="true" style={`--screens: ${screens.toFixed(2)}`} data-stand>
+  <div class="screen" data-screen></div>
+  <div class="still"></div>
+  <canvas data-scene></canvas>
+</div>
+<div class="views">
+  <button type="button" data-view-to="flat"><slot name="flat" /></button>
+  <button type="button" data-view-to="stood"><slot name="stood" /></button>
+</div>
+
+<style is:global>
+  .stand,
+  .views {
+    display: none;
+  }
+
+  /* on the flat page: a way to the world, for whoever chose the flat one before */
+  html.can-stand .views {
+    display: flex;
+    justify-content: center;
+  }
+
+  html:not(.stood) .views [data-view-to="flat"],
+  html.stood .views [data-view-to="stood"] {
+    display: none;
+  }
+
+  html.stood .stand {
+    display: block;
+    height: calc((var(--screens) + 1) * 100svh);
+  }
+
+  html.stood .screen {
+    position: absolute;
+    width: 1px;
+    height: 100svh;
+    visibility: hidden;
+  }
+
+  /* as high as the window gets, so nothing is drawn again when a phone hides its address bar */
+  html.stood :is(.still, [data-scene]) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100lvh;
+  }
+
+  /* as high as the window, cut off at the sides: just how the eye sees more or less of the first view */
+  html.stood .still {
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: auto 100%;
+  }
+
+  html.stood.is-up .still {
+    display: none;
+  }
+
+  html.stood [data-scene] {
+    display: block;
+    opacity: 0;
+    touch-action: pan-y;
+  }
+
+  html.stood.is-up [data-scene] {
+    opacity: 1;
+  }
+
+  /* pinned: at the window's corner until the world says where */
+  html.stood.stood [data-pin] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  html.stood.stood [data-pin].is-here {
+    opacity: 1;
+  }
+
+  html.stood [data-pin].is-here [data-card] {
+    pointer-events: auto;
+  }
+
+  html.stood [data-pin].is-quiet [data-card] {
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>

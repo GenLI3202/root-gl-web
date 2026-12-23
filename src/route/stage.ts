@@ -1,0 +1,389 @@
+/**
+ * A page that stands up: the browser's own scrolling moves an eye along a track through a world,
+ * and the page's own elements (titles, signs, links) stay pinned to places in it. Nothing here
+ * knows what the world shows; `snow/` is one, and a climbing wall can be another.
+ *
+ * Needs an element with room to scroll. Pinned elements are `position: fixed` at the top left of
+ * the window (the page's style sheet says so); this moves them with a transform and nothing else,
+ * so their order, their text and their links are the page's.
+ */
+import { MathUtils, PerspectiveCamera, Vector3, WebGLRenderer } from "three";
+import type { Scene } from "three";
+import { track } from "./track";
+import type { Key, Pose } from "./track";
+
+export interface Frame {
+  width: number;
+  height: number;
+  /** a phone held upright */
+  tall: boolean;
+}
+
+/** A place to jump to; `at` counts screens of scrolling */
+export interface Stop {
+  id: string;
+  at: number;
+}
+
+export interface Pin {
+  el: HTMLElement;
+  spot: Vector3;
+  /** where along the page it is seen at its own size */
+  at: number;
+  /** where along the page it is there at all */
+  show: readonly [number, number];
+  /**
+   * sheet: painted on something, so it grows and shrinks with it. tag: a sign one reads on the way, so it never
+   * gets too small to read; its card (`[data-card]`) gives way to the cards of nearer signs and to the mark
+   * (`[data-mark]`, a number on its post, if there is one) of the sign one stands at. What should shrink with
+   * the distance all the same finds the rest of the way in `--s`
+   */
+  kind: "sheet" | "tag";
+  /** a sheet's width in metres; the element gets it in pixels as seen from `at`, and every pin a metre there as `--m` */
+  wide?: number;
+  /** a sheet's height in metres, when it covers all of what it is on */
+  high?: number;
+  /** a sheet no sign shines through */
+  wall?: boolean;
+  /** degrees it leans in the picture */
+  tilt?: number;
+}
+
+export interface View {
+  at: number;
+  camera: PerspectiveCamera;
+  frame: Frame;
+  /** milliseconds */
+  now: number;
+  moving: boolean;
+}
+
+export interface RouteWorld {
+  scene: Scene;
+  stops: readonly Stop[];
+  /** screens of scrolling from the first picture to the last */
+  length: number;
+  keys(frame: Frame): Key[];
+  pins(frame: Frame): Pin[];
+  /** before each picture: "draw" when something changed, "later" when something will, "still" when nothing moves */
+  step(view: View): "draw" | "later" | "still";
+  dispose(): void;
+}
+
+export interface Route {
+  /** leads the eye to a stop by scrolling the page there */
+  goTo(id: string, how?: { jump?: boolean }): void;
+  /** draws once more: colours or pictures changed */
+  touch(): void;
+  /** measures the pinned elements again: their text changed */
+  measure(): void;
+  /** takes the world down and leaves the page as it was */
+  lower(): void;
+  readonly at: number;
+}
+
+export interface RouteOptions {
+  canvas: HTMLCanvasElement;
+  world: RouteWorld;
+  /** an element as high as one screen of scrolling, which stays the same when a phone hides its address bar */
+  screen: HTMLElement;
+  /** the first picture is on the canvas */
+  onReady?: () => void;
+  /** the graphics card gave up: show the page without the world */
+  onLost?: () => void;
+  onMove?: (at: number) => void;
+  /** pixels at the top of the window that the page keeps for its own buttons: no card lies there */
+  headroom?: () => number;
+}
+
+type Box = readonly [number, number, number, number];
+
+interface PinState extends Pin {
+  /** pixels a metre takes at its own size */
+  size: number;
+  card: HTMLElement | null;
+  /** the card's box around the pin's point, at its own size */
+  box: Box;
+  /** the mark's, likewise */
+  mark: Box | null;
+  shown: boolean;
+  quiet: boolean;
+  now: boolean;
+}
+
+/** how long the eye takes to catch up with the page, ms */
+const LAG = 80;
+const TAG_SCALE = [0.74, 1.15] as const;
+const EDGE = 10;
+const BACK = 30;
+/** screens of scrolling: this near, a stop is the one in front of the eye; farther than this, its card says nothing yet */
+const NOW = 0.36;
+const AHEAD = 1.6;
+/** and this near, a sign's mark is large enough to stand on another's card */
+const PASSING = 0.62;
+
+const focal = (height: number, fov: number): number => height / 2 / Math.tan((fov * Math.PI) / 360);
+
+function place(camera: PerspectiveCamera, pose: Pose): void {
+  camera.position.set(pose.x, pose.y, pose.z);
+  camera.rotation.set(MathUtils.degToRad(pose.pitch), MathUtils.degToRad(pose.yaw), 0, "YXZ");
+  if (camera.fov !== pose.fov) {
+    camera.fov = pose.fov;
+    camera.updateProjectionMatrix();
+  }
+  camera.updateMatrixWorld();
+}
+
+export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, headroom }: RouteOptions): Route {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.autoClear = true;
+  const camera = new PerspectiveCamera(50, 1, 0.12, 900);
+  const cleanups: (() => void)[] = [];
+  let frame: Frame = { width: 1, height: 1, tall: false };
+  let unit = 1;
+  let pose: (at: number) => Pose = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 50 });
+  let pins: PinState[] = [];
+  let at = 0;
+  let last = 0;
+  let queued = 0;
+  let head = -Infinity;
+  let dirty = true;
+  let ready = false;
+  let flight: { from: number; to: number; start: number; long: number } | null = null;
+
+  const on = <K extends keyof WindowEventMap>(name: K, run: (e: WindowEventMap[K]) => void): void => {
+    window.addEventListener(name, run, { passive: true });
+    cleanups.push(() => window.removeEventListener(name, run));
+  };
+  const target = (): number => MathUtils.clamp(window.scrollY / unit, 0, world.length);
+  const wake = (): void => {
+    if (!queued) queued = requestAnimationFrame(tick);
+  };
+
+  /** an element the world no longer pins looks as it did before */
+  function release(el: HTMLElement): void {
+    el.classList.remove("is-here", "is-quiet", "is-now");
+    for (const p of ["transform", "z-index", "width", "height", "--m", "--s", "--push"]) el.style.removeProperty(p);
+    delete el.dataset.at;
+    el.querySelector<HTMLElement>("[data-card]")?.style.removeProperty("translate");
+  }
+
+  function measure(): void {
+    const seen = new Vector3();
+    const before = pins;
+    head = headroom?.() ?? -Infinity;
+    pins = world.pins(frame).map((pin) => {
+      place(camera, pose(pin.at));
+      seen.copy(pin.spot).applyMatrix4(camera.matrixWorldInverse);
+      const size = focal(frame.height, camera.fov) / Math.max(0.1, -seen.z);
+      if (pin.wide) pin.el.style.width = `${(pin.wide * size).toFixed(0)}px`;
+      if (pin.high) pin.el.style.height = `${(pin.high * size).toFixed(0)}px`;
+      pin.el.dataset.at = pin.at.toFixed(2);
+      pin.el.style.setProperty("--m", `${size.toFixed(1)}px`);
+      const card = pin.el.querySelector<HTMLElement>("[data-card]");
+      /* what it shows already stays true until it is looked at again */
+      const has = (name: string): boolean => pin.el.classList.contains(name);
+      return { ...pin, size, card, box: [0, 0, 0, 0] as const, mark: null, shown: has("is-here"), quiet: has("is-quiet"), now: has("is-now") };
+    });
+    for (const { el } of before) if (!pins.some((pin) => pin.el === el)) release(el);
+    /* all sizes are set before any is read */
+    pins = pins.map((pin) => {
+      if (pin.kind === "sheet") {
+        const { offsetWidth: w, offsetHeight: h } = pin.el;
+        return { ...pin, box: [-w / 2, -h / 2, w / 2, h / 2] as const };
+      }
+      if (!pin.card) return pin;
+      const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = pin.card;
+      const mark = pin.el.querySelector<HTMLElement>("[data-mark]");
+      const at = mark && ([mark.offsetLeft, mark.offsetTop, mark.offsetLeft + mark.offsetWidth, mark.offsetTop + mark.offsetHeight] as const);
+      return { ...pin, box: [x, y, x + w, y + h] as const, mark: at };
+    });
+    dirty = true;
+    wake();
+  }
+
+  function resize(): void {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const dots = Math.min(window.devicePixelRatio || 1, 2);
+    unit = screen.offsetHeight || window.innerHeight;
+    if (frame.width === width && frame.height === height && renderer.getPixelRatio() === dots) return;
+    frame = { width, height, tall: width / height < 0.8 };
+    renderer.setPixelRatio(dots);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    pose = track(world.keys(frame));
+    at = target();
+    measure();
+  }
+
+  const point = new Vector3();
+  function pinAll(): void {
+    /* what is spoken for in the picture: a nearer sign's card, a cloth with words on it */
+    const taken: Box[] = [];
+    const walls: { box: Box; depth: number }[] = [];
+    const k = focal(frame.height, camera.fov);
+    const placed = pins.map((pin) => {
+      point.copy(pin.spot).applyMatrix4(camera.matrixWorldInverse);
+      const depth = -point.z;
+      point.applyMatrix4(camera.projectionMatrix);
+      const x = (point.x * 0.5 + 0.5) * frame.width;
+      const y = (0.5 - point.y * 0.5) * frame.height;
+      const raw = k / Math.max(depth, 0.1) / pin.size;
+      const scale = pin.kind === "sheet" ? raw : MathUtils.clamp(raw, ...TAG_SCALE);
+      const inRange = at >= pin.show[0] && at <= pin.show[1] && depth > 0.4;
+      const seen = inRange && y > -80 && y < frame.height + 120 && x > -frame.width && x < frame.width * 2;
+      const [l, t, r, b] = pin.box.map((v) => v * scale);
+      if (seen && pin.wall) walls.push({ box: [x + l, y + t, x + r, y + b], depth });
+      return { pin, depth, x, y, raw, scale, seen, l, t, r, b };
+    });
+    placed.sort((a, b) => Math.abs(a.pin.at - at) - Math.abs(b.pin.at - at));
+    for (const { pin, depth, x, y, raw, scale, seen, l, t, r, b } of placed) {
+      /* behind a cloth there is nothing to see */
+      const shown =
+        seen &&
+        (pin.kind === "sheet" ||
+          !walls.some(({ box, depth: d }) => d < depth - 1 && x > box[0] - 14 && x < box[2] + 14 && y > box[1] - 16 && y < box[3] + 8));
+      if (shown !== pin.shown) {
+        pin.shown = shown;
+        pin.el.classList.toggle("is-here", shown);
+      }
+      if (!shown) continue;
+      if (pin.kind === "sheet") taken.push([x + l, y + t, x + r, y + b]);
+      else if (pin.card) {
+        /* the card of the stop one stands at keeps inside the picture; its number stays on its post */
+        const close = Math.abs(pin.at - at) < 0.8;
+        const dx = close ? Math.max(0, EDGE - (x + l)) - Math.max(0, x + r - (frame.width - EDGE)) : 0;
+        const dy = close ? Math.max(0, head - (y + t)) : 0;
+        const push = dx || dy ? `${(dx / scale).toFixed(1)}px ${(dy / scale).toFixed(1)}px` : "";
+        pin.card.style.translate = push;
+        const box: Box = [x + l + dx, y + t + dy, x + r + dx, y + b + dy];
+        /* words on a cloth come before the card of a stop farther on */
+        const now = Math.abs(pin.at - at) < NOW;
+        /* once quiet, a card on the way needs more room to come back, or it would flicker past another */
+        const room = pin.quiet && !now ? BACK : 6;
+        const clear = (q: Box): boolean => box[2] < q[0] - room || box[0] > q[2] + room || box[3] < q[1] - room || box[1] > q[3] + room;
+        const free = taken.every(clear);
+        if (now !== pin.now) {
+          pin.now = now;
+          pin.el.classList.toggle("is-now", now);
+        }
+        /* a card without its post in the picture says nothing, unless one stands right at it */
+        const lone = !now && (x < 0 || x > frame.width);
+        const quiet = box[1] < head || !free || lone || (!now && !walls.every((w) => clear(w.box))) || Math.abs(pin.at - at) > AHEAD || box[0] < 0 || box[2] > frame.width;
+        /* a page whose numbers belong to their cards moves them along with this; without its card a number stays at its post */
+        if (push && !quiet) pin.el.style.setProperty("--push", push);
+        else pin.el.style.removeProperty("--push");
+        if (!quiet) taken.push(box);
+        if (Math.abs(pin.at - at) < PASSING && pin.mark) {
+          const [ml, mt, mr, mb] = pin.mark.map((v) => v * scale);
+          taken.push([x + ml, y + mt, x + mr, y + mb]);
+        }
+        if (quiet !== pin.quiet) {
+          pin.quiet = quiet;
+          pin.el.classList.toggle("is-quiet", quiet);
+        }
+        pin.el.style.setProperty("--s", (raw / scale).toFixed(3));
+      }
+      const turn = pin.tilt ? ` rotate(${pin.tilt}deg)` : "";
+      pin.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})${turn} translate(-50%, -50%)`;
+      pin.el.style.zIndex = String(Math.max(1, Math.round(900 - depth * 2)));
+    }
+  }
+
+  function tick(now: number): void {
+    queued = 0;
+    const dt = Math.min(64, now - last || 16);
+    last = now;
+    if (flight) {
+      const t = Math.min(1, (now - flight.start) / flight.long);
+      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      window.scrollTo(0, MathUtils.lerp(flight.from, flight.to, eased));
+      if (t === 1) flight = null;
+    }
+    const to = target();
+    const before = at;
+    at = flight || Math.abs(to - at) < 0.0004 ? to : at + (to - at) * (1 - Math.exp(-dt / LAG));
+    const moving = at !== before || !!flight;
+    if (moving || dirty) place(camera, pose(at));
+    const more = world.step({ at, camera, frame, now, moving });
+    if (moving || dirty || more === "draw") {
+      renderer.render(world.scene, camera);
+      if (moving || dirty) pinAll();
+      if (moving || !ready) onMove?.(at);
+      dirty = false;
+      if (!ready) {
+        ready = true;
+        onReady?.();
+      }
+    }
+    if (moving || at !== to || more !== "still") wake();
+  }
+
+  const goAt = (place: number, jump = false): void => {
+    const to = place * unit;
+    if (jump || Math.abs(to - window.scrollY) < 2) {
+      window.scrollTo(0, to);
+      at = target();
+      dirty = true;
+    } else {
+      const far = Math.abs(to - window.scrollY) / unit;
+      flight = { from: window.scrollY, to, start: performance.now(), long: Math.min(2800, 650 + 230 * far) };
+    }
+    wake();
+  };
+  const land = (): void => {
+    flight = null;
+  };
+
+  resize();
+  on("scroll", wake);
+  on("wheel", land);
+  on("touchstart", land);
+  on("keydown", land);
+  on("resize", resize);
+  const watch = new ResizeObserver(resize);
+  watch.observe(canvas);
+  cleanups.push(() => watch.disconnect());
+
+  /* whoever walks the page by keyboard takes the eye along */
+  const focused = (e: FocusEvent): void => {
+    const el = e.target;
+    if (!(el instanceof HTMLElement) || !el.matches(":focus-visible")) return;
+    const pin = pins.find((p) => p.el.contains(el));
+    if (pin && Math.abs(pin.at - target()) > 0.05) goAt(pin.at);
+  };
+  document.addEventListener("focusin", focused);
+  cleanups.push(() => document.removeEventListener("focusin", focused));
+  const lost = (e: Event): void => {
+    e.preventDefault();
+    onLost?.();
+  };
+  canvas.addEventListener("webglcontextlost", lost);
+  cleanups.push(() => canvas.removeEventListener("webglcontextlost", lost));
+  wake();
+
+  return {
+    goTo(id, how) {
+      const stop = world.stops.find((s) => s.id === id);
+      if (stop) goAt(stop.at, how?.jump);
+    },
+    touch() {
+      dirty = true;
+      wake();
+    },
+    measure,
+    lower() {
+      cancelAnimationFrame(queued);
+      queued = -1;
+      cleanups.forEach((run) => run());
+      for (const { el } of pins) release(el);
+      world.dispose();
+      renderer.dispose();
+    },
+    get at() {
+      return at;
+    },
+  };
+}

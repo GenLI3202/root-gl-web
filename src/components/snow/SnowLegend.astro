@@ -1,0 +1,141 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { t } from "@/data/snow/text";
+import type { SnowText as Text } from "@/data/snow/types";
+
+/** What the lines, dots and colours in the lessons' pictures stand for, folded away under the picture */
+interface Mark {
+  /** the mark itself, in a box of 44 by 28 */
+  art: string;
+  text: Text;
+}
+
+const INK = "#13264a";
+const board = (biting: string, up: number): string =>
+  `<path d="M6 ${14 + up}L38 ${14 - up}" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M6 ${14 + up}L38 ${14 - up}" stroke="#d4ff3f" stroke-width="5" stroke-linecap="round"/>${biting}`;
+
+const MARKS: Mark[] = [
+  {
+    art: board(`<path d="M31 14H38" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>`, 0),
+    text: t("板黑的那一头是板头。", "The dark end of the board is the nose.", "Das dunkle Ende des Bretts ist die Nose."),
+  },
+  {
+    art: `<path d="M5 9H39" stroke="#1769ff" stroke-width="5" stroke-linecap="round"/><path d="M5 20H39" stroke="#ff6a1f" stroke-width="5" stroke-linecap="round"/>`,
+    text: t(
+      "正吃着雪的那条刃：蓝色是后刃，橙色是前刃。",
+      "The edge that bites the snow: blue is the heel edge, orange the toe edge.",
+      "Die Kante, die greift: blau die Fersenkante, orange die Zehenkante.",
+    ),
+  },
+  {
+    art: `<path d="M5 23H40M5 23L36 9" stroke="#1769ff" stroke-width="3" fill="none" stroke-linecap="round"/><text x="28" y="22" font-size="11" font-weight="800" fill="#1769ff">°</text>`,
+    text: t(
+      "度数：板从雪面立起来多少。推坡时，度数大就慢，小就快。",
+      "The degrees: how far the board is tipped up off the snow. In a sideslip, more is slower, less is faster.",
+      "Die Gradzahl: wie weit das Brett aufgekantet ist. Beim Seitrutschen bremst mehr, weniger macht schneller.",
+    ),
+  },
+  {
+    art: `<circle cx="22" cy="8" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M22 8V2A6 6 0 0 1 28 8ZM22 8V14A6 6 0 0 1 16 8Z" fill="${INK}"/><path d="M22 15V26" stroke="${INK}" stroke-width="2.4" stroke-dasharray="3 3"/>`,
+    text: t(
+      "重心，和它压在板上的哪一点。",
+      "Your centre of mass, and the point of the board it presses on.",
+      "Dein Schwerpunkt und die Stelle des Bretts, auf die er drückt.",
+    ),
+  },
+  {
+    art: `<path d="M5 8H33" stroke="#7a35e8" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/><circle cx="38" cy="8" r="3.6" fill="#7a35e8"/><path d="M8 21H36" stroke="#7a35e8" stroke-width="4" stroke-linecap="round"/>`,
+    text: t(
+      "点线是眼睛看的方向，横杠是肩膀。",
+      "Dotted: where the eyes look. The bar: the shoulders.",
+      "Gepunktet: wohin die Augen schauen. Der Balken: die Schultern.",
+    ),
+  },
+  {
+    art: `<path d="M6 6L32 20" stroke="#4a5a78" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M25 24L35 22L30 13" stroke="#4a5a78" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    text: t(
+      "箭头指向山下，这就是滚落线。",
+      "The arrow points straight down the hill: the fall line.",
+      "Der Pfeil zeigt gerade den Hang hinunter: die Falllinie.",
+    ),
+  },
+  {
+    art: `<rect x="10" y="2" width="24" height="24" rx="5" fill="#f6fbff" stroke="${INK}" stroke-width="2.4"/><path d="M17 8C27 11 15 17 26 21" stroke="#1769ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    text: t(
+      "右上角的小窗：从正上方看走过的路，或者前脚的特写。",
+      "The little window: your track from straight above, or the front foot from close by.",
+      "Das kleine Fenster: deine Spur von oben oder der vordere Fuß von nahem.",
+    ),
+  },
+];
+---
+
+<details class="legend">
+  <summary><SnowText text={t("画面上的记号是什么意思", "What the marks in the picture mean", "Was die Zeichen im Bild bedeuten")} /></summary>
+  <ul>
+    {
+      MARKS.map(({ art, text }) => (
+        <li>
+          <svg viewBox="0 0 44 28" width="44" height="28" fill="none" aria-hidden="true" set:html={art} />
+          <span>
+            <SnowText text={text} />
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</details>
+
+<style>
+  .legend {
+    border-radius: 18px;
+    background: var(--snow-card);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0.2rem 1rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  summary::after {
+    content: "＋";
+    margin-left: auto;
+    font-weight: 900;
+  }
+
+  .legend[open] summary::after {
+    content: "－";
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.2rem 1rem 1rem;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 0.8rem;
+    line-height: 1.45;
+  }
+
+  /* the marks are drawn for snow and sky, so they stand on white by night too */
+  svg {
+    box-sizing: content-box;
+    padding: 4px;
+    border-radius: 9px;
+    background: #eef6ff;
+  }
+</style>

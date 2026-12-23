@@ -1,9 +1,8 @@
 ---
-import TrainingFollow from "@/components/TrainingFollow.astro";
+import SnowFollow from "@/components/snow/SnowFollow.astro";
 import { SNOW_WARMUP_SESSION } from "@/data/training-sessions";
-import { TO_THE_RUN } from "@/data/snow/body";
 
 /** The same session as /training/snow-warmup/, inside the snow school, so it is there without a signal (sw.js.ts) */
 ---
 
-<TrainingFollow session={SNOW_WARMUP_SESSION} back={TO_THE_RUN} />
+<SnowFollow session={SNOW_WARMUP_SESSION} stop="warmup" />

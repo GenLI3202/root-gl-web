@@ -4,13 +4,16 @@ import { lessonHref, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
 import { t } from "@/data/snow/text";
 import type { SnowText as Text } from "@/data/snow/types";
 import { STRETCH, WARMUP } from "@/data/snow/body";
+import { SNOW_GAME } from "@/data/snow/doors";
 import SNOW from "@/training/snow.json";
 
 /**
  * The course as a run down the mountain: from the lift station at the top, sign after sign, to the
  * hut in the valley. The track swings from side to side like linked turns. What is ticked off, the
  * next lesson and the way ahead come from this browser's progress (progress.ts); the script below
- * marks them, so without it the map is a plain list of links.
+ * marks them, so without it the map is a plain list of links. Where the page stands up
+ * (SnowStand.astro), these same signs, gates and links are pinned to places on a hill; the `data-`
+ * names are how it finds them.
  */
 const pictures: Record<string, string> = SNOW.pictures;
 const groups = SNOW_LEVELS.map((level) => ({
@@ -38,6 +41,7 @@ const words: Record<string, Text> = {
     `When you are done: ${STRETCH.minutes} min stretching`,
     `Zum Schluss: ${STRETCH.minutes} min Dehnen`,
   ),
+  game: t("坐缆车上去，自己滑一趟", "Take the lift up and ride it yourself", "Mit dem Lift hinauf und selbst fahren"),
   gate: t("下一段之前", "Before the next part", "Vor dem nächsten Abschnitt"),
 };
 let side = 0;
@@ -60,16 +64,19 @@ let side = 0;
 
   {
     groups.map(({ level, lessons }) => (
-      <section class="level" aria-labelledby={`lv-${level.id}`}>
+      <section class="level" aria-labelledby={`lv-${level.id}`} data-level-id={level.id}>
         <div class="banner">
           <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
           </svg>
-          <h2 id={`lv-${level.id}`}>
-            <SnowText text={level.name} />
-            <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}>
-              <span data-n>0</span>/{lessons.length}
-            </span>
+          <h2 id={`lv-${level.id}`} data-level-name>
+            <button type="button" data-jump-open disabled>
+              <SnowText text={level.name} />
+              <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}>
+                <span data-n>0</span>/{lessons.length}
+              </span>
+              <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
+            </button>
           </h2>
         </div>
         {level.id === "flat" && (
@@ -77,7 +84,9 @@ let side = 0;
             <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
             </svg>
-            <a class="body" href={WARMUP.href}><SnowText text={words.warmup} /> →</a>
+            <span class="pin" id="warmup" data-warmup data-pin>
+              <a class="body" href={WARMUP.href} data-card><SnowText text={words.warmup} /> →</a>
+            </span>
           </div>
         )}
         <ol>
@@ -85,18 +94,19 @@ let side = 0;
             const left = side++ % 2 === 0;
             const picture = lesson.parts?.[0] && pictures[lesson.parts[0].scene];
             return (
-              <li class:list={["stop", left ? "left" : "right"]} data-stop={lesson.id}>
+              <li class:list={["stop", left ? "left" : "right"]} id={lesson.id} data-stop={lesson.id} data-pin>
                 <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                   <path class="piste" d={bend(left)} />
                   <path class="snow" d={bend(left)} />
                   <path class:list={["track", left ? "heel" : "toe"]} d={bend(left)} />
                 </svg>
                 <a href={lessonHref(lesson.id)}>
-                  <span class="sign" aria-hidden="true">
+                  <span class="reach" aria-hidden="true"></span>
+                  <span class="sign" aria-hidden="true" data-mark>
                     <span class="num">{i + 1}</span>
                     <span class="ok">✓</span>
                   </span>
-                  <span class="card">
+                  <span class="card" data-card>
                     {picture && <img src={picture} alt="" width="200" height="200" loading="lazy" decoding="async" />}
                     <span class="words">
                       <span class="here"><SnowText text={words.here} /></span>
@@ -113,7 +123,7 @@ let side = 0;
           <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
           </svg>
-          <p><b><SnowText text={words.gate} /></b> <SnowText text={level.gate} /></p>
+          <p data-gate data-pin><b><SnowText text={words.gate} /></b> <SnowText text={level.gate} /></p>
         </div>
       </section>
     ))
@@ -123,9 +133,11 @@ let side = 0;
     <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <path class="piste" d={STRAIGHT} /><path class="snow" d={STRAIGHT} />
     </svg>
-    <a class="body" href={STRETCH.href}><SnowText text={words.stretch} /> →</a>
+    <span class="pin" data-stretch data-pin>
+      <a class="body" href={STRETCH.href} data-card><SnowText text={words.stretch} /> →</a>
+    </span>
   </div>
-  <div class="end">
+  <div class="end" id="valley" data-hut data-pin>
     <svg class="run" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <path class="piste" d="M50 0V34" /><path class="snow" d="M50 0V34" />
     </svg>
@@ -137,10 +149,17 @@ let side = 0;
     </svg>
     <b><SnowText text={words.hut} /></b>
   </div>
+  {SNOW_GAME.open && (
+    <div class="again">
+      <span class="pin" data-game data-pin>
+        <a class="body" href={SNOW_GAME.href} data-card><SnowText text={words.game} /> →</a>
+      </span>
+    </div>
+  )}
 </div>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/course";
+  import { SNOW_IDS } from "@/data/snow/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
 
   function paint(): void {
@@ -194,6 +213,10 @@ let side = 0;
     fill: none;
     vector-effect: non-scaling-stroke;
     stroke-linecap: butt;
+  }
+
+  .reach {
+    display: none;
   }
 
   .piste {
@@ -290,12 +313,59 @@ let side = 0;
     align-items: center;
     gap: 0.7rem;
     margin: 0;
-    padding: 0.45rem 1.1rem;
     border-radius: 14px;
     background: var(--snow-press);
     color: var(--snow-press-ink);
     font-size: 1.2rem;
     font-weight: 900;
+  }
+
+  /* the name of a part opens the list of all parts (SnowJump.astro) */
+  .banner h2 button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 46px;
+    padding: 0.2rem 1.1rem;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* without a script there is no list to open: only a heading */
+  .banner h2 button:disabled {
+    cursor: default;
+  }
+
+  .banner h2 button:disabled svg {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .banner h2 button:not(:disabled):hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .banner h2 svg {
+    width: 12px;
+    height: 8px;
+    margin-left: -0.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .again {
+    display: grid;
+    justify-items: center;
+    padding: 0.8rem 0;
   }
 
   .banner.slim {
@@ -331,6 +401,7 @@ let side = 0;
 
   .stop {
     padding: 0.55rem 0;
+    scroll-margin-top: 5rem;
   }
 
   .stop a {

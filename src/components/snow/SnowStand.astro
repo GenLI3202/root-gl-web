@@ -1,0 +1,531 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { t } from "@/data/snow/text";
+import { makeWay } from "@/route/snow/stops";
+import Stand from "@/route/Stand.astro";
+
+/**
+ * Stands the snow school's front page up: a canvas behind the page shows the hut on the summit and
+ * the run below it, scrolling walks through them, and the page's own titles, signs and links are
+ * pinned to places in the picture (src/route). What every standing page shares is in Stand.astro;
+ * here is how this course's signs, cloths and notices look once they stand.
+ *
+ * Until the hill can be drawn, a still of the front door stands in its place (scripts/route-door.mjs).
+ */
+const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filter((x) => x.level === l.id).map((x) => x.id) })));
+---
+
+<Stand store="snow-view" screens={way.length}>
+  <SnowText slot="flat" text={t("看平面图", "Flat map", "Flache Karte")} />
+  <SnowText slot="stood" text={t("看立体雪道", "Walk the run in 3D", "Piste in 3D")} />
+</Stand>
+
+<script>
+  import { SNOW_IDS } from "@/data/snow/ids";
+  import { nextLesson, readProgress } from "@/data/snow/progress";
+  import { standPage } from "@/route/page";
+
+  const standing = standPage({
+    page: document.querySelector<HTMLElement>("[data-school]"),
+    store: "snow-view",
+    raise: async (parts) => (await import("@/route/snow/main")).standSnow({ ...parts, done: () => readProgress(SNOW_IDS).done }),
+  });
+
+  /* the big button leads down the run to the next stop; there, its sign opens the lesson */
+  document.querySelector<HTMLAnchorElement>("[data-go]")?.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const next = nextLesson(readProgress(SNOW_IDS), SNOW_IDS);
+    if (next && standing.goTo(next)) e.preventDefault();
+  });
+</script>
+
+<style is:global>
+  /* here the big button leads down the run; on the flat page it opens the lesson at once */
+  html.stood .go .arrow {
+    transform: rotate(90deg);
+  }
+  .views button {
+    min-height: 44px;
+    padding: 0.2rem 1rem;
+    border: 2.5px solid var(--snow-line);
+    border-radius: 99px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .views button:hover {
+    background: var(--snow-ice);
+  }
+
+  /* ── standing ── */
+  html.stood body.snow-room {
+    background: #8cc1fd;
+  }
+
+  html.stood.snow-night body.snow-room {
+    background: #1c3a72;
+  }
+
+  html.stood .still {
+    background-image: url("/models/route-snow-door-wide.webp");
+  }
+
+  html.stood.snow-night .still {
+    background-image: url("/models/route-snow-door-wide-night.webp");
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    html.stood .still {
+      background-image: url("/models/route-snow-door-tall.webp");
+    }
+
+    html.stood.snow-night .still {
+      background-image: url("/models/route-snow-door-tall-night.webp");
+    }
+  }
+
+  html.stood .school {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+
+  html.stood .snow-top {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1200;
+    max-width: none;
+    padding-inline: max(16px, 2vw);
+  }
+
+  html.stood .snow-top :is(.snow-back, .stance-name) {
+    padding: 0 0.9rem;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--snow-card) 92%, transparent);
+    color: var(--snow-ink);
+  }
+
+  html.stood .snow-top .stance-name {
+    padding-block: 0.3rem;
+  }
+
+  html.stood .views {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    z-index: 1100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  html.stood .at-door .views {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  html.stood .views button {
+    border-width: 2px;
+    font-size: 0.82rem;
+  }
+
+  /* what only the flat page draws */
+  html.stood .map :is(.run, .station, .card img, .stop:not(.is-now) .words .lead),
+  html.stood .map .end:not([data-hut]) {
+    display: none;
+  }
+
+  html.stood :is(.school header, .map, .map *, .school .start) {
+    max-width: none;
+    margin: 0;
+  }
+
+  html.stood .map :is(.level, .banner, .gate, .again, ol) {
+    position: static;
+    display: block;
+    padding: 0;
+  }
+
+  html.stood .map .stop {
+    display: block;
+    padding: 0;
+  }
+
+  html.stood .is-here :is(.sign, .reach) {
+    pointer-events: auto;
+  }
+
+  /* the title on its plaque */
+  html.stood h1[data-plaque] > span {
+    color: #13264a;
+    font-size: calc(var(--m, 130px) * var(--letters, 0.31));
+    letter-spacing: 0;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  html.stood.stood h1[data-plaque] {
+    display: grid;
+    place-items: center;
+    height: auto;
+    font-size: inherit;
+  }
+
+  /* the same title on the still, where the hill will put it: the plaque's place in the first pose (world.ts) */
+  html.stood.stood:not(.is-up) h1[data-plaque] {
+    --m: 19.72lvh;
+    top: 25.7lvh;
+    left: 50%;
+    width: auto;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    html.stood.stood:not(.is-up) h1[data-plaque] {
+      --m: 11.93lvh;
+      top: 35.9lvh;
+    }
+  }
+
+  html[data-train-lang="de"] h1[data-plaque] {
+    --letters: 0.23;
+  }
+
+  /* the first button */
+  html.stood .start {
+    position: fixed;
+    left: 50%;
+    bottom: calc(100lvh - 100svh + max(20px, env(safe-area-inset-bottom, 0px)));
+    z-index: 1050;
+    width: min(420px, 100vw - 32px);
+    gap: 0.6rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 12px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  html.stood .at-door .start,
+  html.stood:not(.is-up) .start {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+
+  html.stood .start .lead {
+    padding: 0.35rem 0.9rem;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--snow-card) 92%, transparent);
+    color: var(--snow-ink);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* the notice */
+  html.stood .sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    gap: 0.5rem;
+    width: min(430px, 100vw - 28px);
+    padding: 0.9rem 0.9rem 0.8rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 18px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    transform: translate(-50%, -50%);
+  }
+
+  html.stood .sheet .day {
+    padding: 0;
+    background: none;
+  }
+
+  html.stood .sheet .day ol {
+    display: grid;
+    grid-template: none;
+    grid-auto-flow: row;
+  }
+
+  html.stood .sheet .day a {
+    min-height: 44px;
+    padding-block: 0;
+  }
+
+  html.stood .care {
+    order: 0;
+    gap: 0.5rem;
+  }
+
+  html.stood .care .coach {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  html.stood .care .offline button {
+    min-height: 44px;
+    font-size: 0.86rem;
+  }
+
+  html.stood .care .offline p {
+    margin-top: 0.15rem;
+    font-size: 0.8rem;
+  }
+
+  /* a short window: every line of the notice stays in it */
+  @media (max-height: 640px) {
+    html.stood .care .coach {
+      display: none;
+    }
+  }
+
+  @media (max-height: 720px) {
+    html:not([data-train-lang="zh"]).stood .care .coach {
+      display: none;
+    }
+  }
+
+  /* a sign: its number on the post, its card beside it, toward the middle of the picture */
+  html.stood .map .stop a {
+    position: static;
+    display: block;
+  }
+
+  html.stood .map .sign {
+    position: absolute;
+    --d: max(50px, calc(var(--m, 90px) * 0.72));
+    left: calc(var(--d) / -2);
+    top: calc(var(--d) / -2);
+    z-index: 2;
+    width: var(--d);
+    height: var(--d);
+    box-sizing: border-box;
+    font-size: calc(var(--d) * 0.42);
+    pointer-events: none;
+    transform: scale(max(0.42, var(--s, 1)));
+  }
+
+  html.stood .map .stop .card,
+  html.stood .map .pin .body {
+    position: absolute;
+    top: -30px;
+    left: calc(max(50px, var(--m, 90px) * 0.72) / 2 + 6px);
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 250px;
+    min-width: 96px;
+    min-height: 60px;
+    padding: 0.5rem 0.85rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 16px;
+    background: var(--snow-card);
+    transition: opacity 0.18s ease, background-color 0.15s ease;
+  }
+
+  html.stood .map [data-side="right"] :is(.card, .body) {
+    left: auto;
+    right: calc(max(50px, var(--m, 90px) * 0.72) / 2 + 6px);
+  }
+
+  html.stood .map .next .card {
+    border-color: var(--snow-warm);
+  }
+
+  html.stood .map .stop a:hover .card {
+    background: var(--snow-ice);
+    transform: none;
+  }
+
+  html.stood .map .words strong {
+    font-size: 1.05rem;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  html.stood .map .words .lead {
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  html.stood .map .is-now .card {
+    width: 240px;
+  }
+
+  /* the rider beside the sign opens the lesson too */
+  html.stood .map .reach {
+    position: absolute;
+    display: block;
+    top: calc(var(--m, 90px) * -0.6);
+    right: calc(var(--m, 90px) * 0.9);
+    width: calc(var(--m, 90px) * 2.2);
+    height: calc(var(--m, 90px) * 2.4);
+  }
+
+  html.stood .map [data-side="right"] .reach {
+    right: auto;
+    left: calc(var(--m, 90px) * 0.9);
+  }
+
+  html.stood .map [data-level-id="lodge"] .reach {
+    display: none;
+  }
+
+  /* in the hut the number sits on the corner of its card */
+  html.stood .map [data-level-id="lodge"] .stop .sign {
+    --d: 50px;
+  }
+
+  html.stood .map [data-level-id="lodge"] .stop .card {
+    top: 4px;
+    left: 4px;
+    right: auto;
+    padding-left: 1.6rem;
+  }
+
+  html.stood .map .pin .body {
+    display: flex;
+    align-items: center;
+    left: -24px;
+    max-width: 236px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  html.stood .map [data-side="right"] .body {
+    right: -24px;
+    left: auto;
+  }
+
+  /* the cloth across the run */
+  html.stood.stood .map .gate p {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #13264a;
+    font-size: min(1.3rem, var(--m, 60px) * 0.25);
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* longer words on the same cloth */
+  html:not([data-train-lang="zh"]).stood.stood .map .gate p {
+    font-size: min(1.15rem, var(--m, 60px) * 0.205);
+    line-height: 1.2;
+  }
+
+  /* the board over the hut's back door is a smaller one */
+  html.stood.stood .map [data-level-id="lodge"] .gate p {
+    font-size: min(1.2rem, var(--m, 130px) * 0.105);
+  }
+
+  html:not([data-train-lang="zh"]).stood.stood .map [data-level-id="lodge"] .gate p {
+    font-size: min(1.1rem, var(--m, 130px) * 0.09);
+  }
+
+  html.stood .map .gate b {
+    color: #13264a;
+    font-size: 0.86em;
+    font-weight: 900;
+    opacity: 0.75;
+  }
+
+  /* the part one is in */
+  html.stood .map .banner h2 {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 1080;
+    width: max-content;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 1rem;
+    transform: translate(-50%, -8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  html.stood .map .banner h2.is-here {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+
+  /* the hut's name, painted on the board over its door */
+  html.stood.stood [data-hut] {
+    display: grid;
+    place-items: center;
+    height: auto;
+  }
+
+  html.stood.stood [data-hut] b {
+    padding: 0;
+    background: none;
+    color: #13264a;
+    font-size: calc(var(--m, 60px) * 0.36);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  html[data-train-lang="de"].stood.stood [data-hut] b {
+    font-size: calc(var(--m, 60px) * 0.33);
+  }
+
+  @media (max-aspect-ratio: 4/5) {
+    html.stood .views {
+      top: 124px;
+      right: 16px;
+      bottom: auto;
+    }
+
+    /* upright phone: the card hangs under its number */
+    html.stood .map .stop .card {
+      top: calc(max(50px, var(--m, 90px) * 0.72) / 2 - 10px);
+      left: -30px;
+      max-width: min(43vw, 200px);
+      padding: 0.95rem 0.7rem 0.55rem;
+      hyphens: manual;
+    }
+
+    html:not([data-train-lang="zh"]).stood .map .words strong {
+      font-size: 0.94rem;
+    }
+
+    html.stood .map [data-side="right"] .card {
+      right: -30px;
+      left: auto;
+    }
+
+    html.stood .map .words strong {
+      font-size: 1rem;
+    }
+
+    html.stood .map .is-now .card {
+      width: max-content;
+    }
+
+    html.stood .map .stop .words .lead {
+      display: none;
+    }
+
+    html.stood .map .pin .body {
+      max-width: 44vw;
+      font-size: 0.92rem;
+    }
+  }
+</style>

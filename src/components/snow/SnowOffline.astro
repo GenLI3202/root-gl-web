@@ -11,11 +11,20 @@ import { t } from "@/data/snow/text";
 
 <div class="offline" data-offline hidden>
   <button type="button" data-save>
-    <SnowText text={t("存到手机，没信号也能看（约 6 MB）", "Save for offline (about 6 MB)", "Offline speichern (etwa 6 MB)")} />
+    <SnowText text={t("存到手机，没信号也能看（约 7 MB）", "Save for offline (about 7 MB)", "Offline speichern (etwa 7 MB)")} />
   </button>
   <button type="button" data-remove hidden>
     <SnowText text={t("✓ 已存好，点一下删除", "✓ Saved. Tap to remove", "✓ Gespeichert. Tippen zum Löschen")} />
   </button>
+  <p class="when">
+    <SnowText
+      text={t(
+        "出发前一天存好，打开飞行模式试一次。",
+        "Save it the day before, then try it once in flight mode.",
+        "Am Tag davor speichern und einmal im Flugmodus testen.",
+      )}
+    />
+  </p>
   <p role="status">
     <span data-say="saving" hidden><SnowText text={t("正在存……", "Saving…", "Wird gespeichert…")} /></span>
     <span data-say="failed" hidden>

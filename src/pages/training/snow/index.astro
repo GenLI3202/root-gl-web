@@ -1,15 +1,19 @@
 ---
 import SnowDayOne from "@/components/snow/SnowDayOne.astro";
+import SnowJump from "@/components/snow/SnowJump.astro";
 import SnowMap from "@/components/snow/SnowMap.astro";
 import SnowOffline from "@/components/snow/SnowOffline.astro";
+import SnowStand from "@/components/snow/SnowStand.astro";
 import SnowPage from "@/components/snow/SnowPage.astro";
 import SnowText from "@/components/snow/SnowText.astro";
 import { SNOW_LESSONS } from "@/data/snow/course";
+import { SNOW_VALLEY } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 
 /**
  * The snow school's front page: a snowboard course for people who have never stood on a board, laid
- * out as a run from the lift station to the valley (SnowMap.astro).
+ * out as a run from the lift station to the valley (SnowMap.astro). SnowStand.astro stands the same
+ * page up as a hill to walk down; without it, everything here is a flat page.
  */
 const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
 ---
@@ -17,45 +21,56 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
 <SnowPage
   title={t("雪场 · 单板入门", "Snow school · Snowboarding from zero", "Snowboardschule · Von null an")}
   back={{ href: "/training/", text: t("训练室", "Training room", "Trainingsraum") }}
+  valley={SNOW_VALLEY.open ? SNOW_VALLEY.back : undefined}
 >
-  <main class="school">
+  <main class="school" data-school>
+    <SnowStand />
     <header>
-      <h1><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
-      <p class="lead">
-        <SnowText
-          text={t(
-            "从没滑过单板，也能照着一站一站学。从缆车站开始，沿雪道往下走。",
-            "Never stood on a snowboard? Learn stop by stop, starting at the lift station and working your way down the run.",
-            "Noch nie auf dem Snowboard gestanden? Lerne Station für Station, von der Bergstation die Piste hinunter.",
-          )}
-        />
-      </p>
-      <a class="go" href="/training/snow/gear/" data-go hidden>
-        <span class="go-to">
-          <span data-again><SnowText text={t("接着滑", "Carry on", "Weiter")} /></span>
-          <span data-begin><SnowText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
-        </span>
-        {Object.entries(names).map(([id, title]) => <strong data-name={id} hidden><SnowText text={title} /></strong>)}
-        <span class="arrow" aria-hidden="true">→</span>
-      </a>
-      <p class="coach">
-        <SnowText
-          text={t(
-            "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。进度只存在这个浏览器里。",
-            "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach. Your progress stays in this browser.",
-            "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft. Dein Fortschritt bleibt in diesem Browser.",
-          )}
-        />
-      </p>
-      <SnowOffline />
+      <h1 id="door" data-plaque data-pin><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
+      <div class="start">
+        <p class="lead">
+          <SnowText
+            text={t(
+              "从没滑过单板，也能照着一站一站学。从山顶出发，沿雪道往下走。",
+              "Never stood on a snowboard? Learn stop by stop, from the top of the run down to the valley.",
+              "Noch nie auf dem Snowboard gestanden? Lerne Station für Station, vom Gipfel die Piste hinunter.",
+            )}
+          />
+        </p>
+        <a class="go" href="/training/snow/gear/" data-go hidden>
+          <span class="go-to">
+            <span data-again><SnowText text={t("接着滑", "Carry on", "Weiter")} /></span>
+            <span data-begin><SnowText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
+          </span>
+          {Object.entries(names).map(([id, title]) => <strong data-name={id} hidden><SnowText text={title} /></strong>)}
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
     </header>
-    <SnowDayOne />
+    <div class="notice" data-notice data-pin>
+      <div class="sheet" data-card>
+        <SnowDayOne />
+        <div class="care">
+          <p class="coach">
+            <SnowText
+              text={t(
+                "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。进度只存在这个浏览器里。",
+                "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach. Your progress stays in this browser.",
+                "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft. Dein Fortschritt bleibt in diesem Browser.",
+              )}
+            />
+          </p>
+          <SnowOffline />
+        </div>
+      </div>
+    </div>
     <SnowMap />
+    <SnowJump />
   </main>
 </SnowPage>
 
 <script>
-  import { lessonHref, SNOW_IDS } from "@/data/snow/course";
+  import { lessonHref, SNOW_IDS } from "@/data/snow/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
 
   const go = document.querySelector<HTMLAnchorElement>("[data-go]");
@@ -85,12 +100,24 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     color: var(--snow-ink);
   }
 
-  header {
+  header,
+  .start,
+  .sheet,
+  .care {
     display: grid;
     gap: 0.8rem;
     width: 100%;
     max-width: 720px;
     margin: 0 auto;
+  }
+
+  .sheet {
+    gap: 1.2rem;
+  }
+
+  /* on the flat page the caution and the save button come before the list, as one reads them */
+  .care {
+    order: -1;
   }
 
   h1 {

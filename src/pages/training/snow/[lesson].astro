@@ -1,4 +1,5 @@
 ---
+import SnowLegend from "@/components/snow/SnowLegend.astro";
 import SnowPage from "@/components/snow/SnowPage.astro";
 import SnowPlayer from "@/components/snow/SnowPlayer.astro";
 import SnowText from "@/components/snow/SnowText.astro";
@@ -41,16 +42,39 @@ const title = {
 };
 ---
 
-<SnowPage title={title} back={{ href: "/training/snow/", text: t("雪道图", "The run", "Zur Piste") }}>
+<SnowPage title={title} back={{ href: `/training/snow/#${lesson.id}`, text: t("雪道图", "The run", "Zur Piste") }}>
   <main class="lesson" data-lesson={lesson.id}>
     <header class="head">
-      <p class="level"><SnowText text={level.name} /></p>
+      <p class="level">
+        <SnowText text={level.name} /> · <SnowText text={t(`第 ${i + 1} 课`, `Lesson ${i + 1}`, `Lektion ${i + 1}`)} />
+      </p>
       <h1><SnowText text={lesson.title} /></h1>
       <p class="lead"><SnowText text={lesson.lead} /></p>
     </header>
 
+    {
+      lesson.first && (
+        <details class="card first">
+          <summary><SnowText text={lesson.first.title} /></summary>
+          <dl>
+            {lesson.first.rows?.map((r) => (
+              <div class="row">
+                <dt><SnowText text={r.head} /></dt>
+                <dd><SnowText text={r.body} /></dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )
+    }
+
     <div class:list={["top", { plain: !parts.length }]}>
-      {parts.length > 0 && <SnowPlayer lesson={lesson} />}
+      {parts.length > 0 && (
+        <div class="picture">
+          <SnowPlayer lesson={lesson} />
+          {!indoors && <SnowLegend />}
+        </div>
+      )}
       {
         parts.length > 0 && (
           <section class="steps" aria-labelledby="steps-h">
@@ -147,6 +171,7 @@ const title = {
           </section>
         )
       }
+
       <section class="card safety" aria-labelledby="safe-h">
         <h2 id="safe-h"><SnowText text={t("注意安全", "Stay safe", "Sicherheit")} /></h2>
         <ul>{lesson.safety.map((s) => <li><SnowText text={s} /></li>)}</ul>
@@ -186,7 +211,7 @@ const title = {
 </SnowPage>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/course";
+  import { SNOW_IDS } from "@/data/snow/ids";
   import { readProgress, toggleDone, writeProgress, type SnowProgress } from "@/data/snow/progress";
 
   const page = document.querySelector<HTMLElement>("[data-lesson]");
@@ -198,7 +223,8 @@ const title = {
     id: string | null;
     scene: string;
   }
-  const show = (detail: { scene?: string; beat?: string | null; mistake?: string | null }): void => {
+  /* `near`: the picture comes onto the screen when it is not, as on a phone, where the steps are far below it */
+  const show = (detail: { scene?: string; beat?: string | null; mistake?: string | null; near?: boolean }): void => {
     player?.dispatchEvent(new CustomEvent("snow-show", { detail }));
   };
   const press = (list: HTMLButtonElement[], on: (b: HTMLButtonElement) => boolean): void =>
@@ -208,7 +234,10 @@ const title = {
   player?.addEventListener("snow-scene", (e) => {
     const { scene } = (e as CustomEvent<Shown>).detail;
     page?.querySelectorAll<HTMLElement>("[data-part]").forEach((p) => (p.hidden = p.dataset.part !== scene));
-    press(steps, () => false);
+  });
+  player?.addEventListener("snow-hold", (e) => {
+    const now = (e as CustomEvent<Shown>).detail;
+    press(steps, (s) => s.dataset.beat === now.id && s.dataset.sceneOf === now.scene);
   });
   /* the steps run with the animation; a tap repeats one of them */
   player?.addEventListener("snow-beat", (e) => {
@@ -218,20 +247,16 @@ const title = {
   steps.forEach((s) =>
     s.addEventListener("click", () => {
       const on = s.getAttribute("aria-pressed") !== "true";
-      press(steps, (x) => on && x === s);
-      show({ beat: on ? (s.dataset.beat ?? null) : null });
+      show({ beat: on ? (s.dataset.beat ?? null) : null, near: true });
     }),
   );
   player?.addEventListener("snow-mistake", (e) => {
     const now = (e as CustomEvent<Shown>).detail;
     press(sees, (b) => b.dataset.see === now.id && b.dataset.sceneOf === now.scene);
-    if (now.id) press(steps, () => false);
   });
   sees.forEach((b) =>
     b.addEventListener("click", () => {
-      show({ scene: b.dataset.sceneOf, mistake: b.getAttribute("aria-pressed") === "true" ? null : (b.dataset.see ?? null) });
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      player?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      show({ scene: b.dataset.sceneOf, mistake: b.getAttribute("aria-pressed") === "true" ? null : (b.dataset.see ?? null), near: true });
     }),
   );
 
@@ -302,6 +327,48 @@ const title = {
   .top {
     display: grid;
     gap: 1.4rem;
+  }
+
+  .picture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+
+  /* what comes before the animation: folded, but not to be missed */
+  .first {
+    padding: 0;
+    border: 3px solid var(--snow-warm);
+  }
+
+  .first summary {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0.2rem 1.1rem;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .first summary::after {
+    content: "＋";
+    margin-left: auto;
+  }
+
+  .first[open] summary::after {
+    content: "－";
+  }
+
+  .first summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .first dl {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0.2rem 1.1rem 1.1rem;
   }
 
   ol,
@@ -576,6 +643,12 @@ const title = {
     margin-left: auto;
   }
 
+  /* ticked off: the way on */
+  .pass:has([aria-pressed="true"]) + .around .next {
+    background: var(--snow-warm);
+    color: #13264a;
+  }
+
   .src summary {
     min-height: 44px;
     display: inline-flex;
@@ -585,12 +658,16 @@ const title = {
   }
 
   .src li {
-    margin: 0.35rem 0;
     font-size: 0.9rem;
   }
 
   .src a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.2rem 0;
     color: inherit;
+    line-height: 1.4;
   }
 
   .lesson .coach {
@@ -618,6 +695,11 @@ const title = {
     .top:not(.plain) {
       grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
       align-items: start;
+    }
+
+    /* the steps stand beside the picture: the guide under it would say them twice */
+    .top :global(.sn-guide) {
+      display: none;
     }
   }
 

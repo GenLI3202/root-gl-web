@@ -58,6 +58,8 @@ export interface SnowLesson {
   title: SnowText;
   /** what this lesson teaches, one sentence */
   lead: SnowText;
+  /** what has to be done before the animation makes sense: opens above it */
+  first?: SnowBlock;
   parts?: SnowPart[];
   points: SnowText[];
   blocks?: SnowBlock[];

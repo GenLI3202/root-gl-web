@@ -233,9 +233,9 @@ export const STRAIGHT_LESSON: SnowLesson = {
       "Schultern nicht zur Nose drehen, sie bleiben parallel zum Brett.",
     ),
     t(
-      "下一步是 J 弯：滑起来以后，膝盖和髋往一边带，板拐到横过来，自己停住。",
-      "Next comes the J-turn: once gliding, lead with knees and hips to one side until the board comes across and stops.",
-      "Danach kommt der J-Turn: Aus dem Gleiten führen Knie und Hüfte zu einer Seite, bis das Brett quer steht und anhält.",
+      "下一步是 J 弯：滑起来以后，看向要去的那一边，膝盖和髋跟着往那边带，板拐到横过来，自己停住。",
+      "Next comes the J-turn: once gliding, look to one side and let knees and hips follow until the board comes across and stops.",
+      "Danach kommt der J-Turn: Aus dem Gleiten zu einer Seite schauen, Knie und Hüfte folgen, bis das Brett quer steht und anhält.",
     ),
   ],
   drill: [
@@ -245,9 +245,9 @@ export const STRAIGHT_LESSON: SnowLesson = {
       "Ein paar Schritte hoch, hinuntergleiten, anhalten. Fünfmal.",
     ),
     t(
-      "再练 J 弯，前刃、后刃各五次。",
-      "Then the J-turn, five times onto each edge.",
-      "Dann den J-Turn, fünfmal auf jede Kante.",
+      "再练 J 弯：往脚跟那边拐五次，再往脚尖那边拐五次。",
+      "Then the J-turn: five times toward your heels, then five times toward your toes.",
+      "Dann den J-Turn: fünfmal zu den Fersen hin, dann fünfmal zu den Zehen hin.",
     ),
   ],
   pass: [
@@ -264,7 +264,7 @@ export const STRAIGHT_LESSON: SnowLesson = {
   ],
   safety: [
     t(
-      "下面必须是平地或反坡，没有人、没有栏杆。",
+      "下面必须是平地，或者往上的坡，没有人、没有栏杆。",
       "Below you: flat ground or a rise, no people, no fences.",
       "Unter dir: ebenes Gelände oder ein Gegenhang, keine Leute, keine Zäune.",
     ),
@@ -405,9 +405,9 @@ export const LIFT_LESSONS: SnowLesson[] = [
         "Verpasst? Zur Seite gehen und den nächsten nehmen. Das stört niemanden.",
       ),
       t(
-        "没坐稳就马上松手，别抓着椅子不放。",
-        "Not properly on? Let go at once. Never hang on to the chair.",
-        "Nicht richtig drauf? Sofort loslassen, nie am Sessel festhalten.",
+        "没坐稳，趁椅子还没升高，马上松手让开，别抓着不放。",
+        "Not properly on? Let go at once, before the chair rises, and step aside. Don't hang on to it.",
+        "Nicht richtig drauf? Sofort loslassen, bevor der Sessel steigt, und zur Seite. Nicht daran festhalten.",
       ),
       t(
         "看牌子：蓝色圆牌是“必须做”，红圈斜杠是“不许做”。坐缆车时一般先见“放下护栏”，快到站见“抬起板头”和“打开护栏”。",

@@ -13,13 +13,17 @@ import SNOW from "@/training/snow.json";
  * course's content, so a new version replaces the old one; removing it deletes both.
  */
 const PAGES = ["/training/snow/", WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
+/* the front door, which stands there before the hill is drawn */
+const DOORS = ["wide", "wide-night", "tall", "tall-night"].map((k) => `/models/route-snow-door-${k}.webp`);
 /* the player's sound effects sit beside its script, which names them itself */
-const FILES = [SNOW.runtime.js, SNOW.runtime.css, ...Object.values(SNOW.pictures), TRAINING_MANIFEST.runtime.js, TRAINING_MANIFEST.runtime.css, "/favicon.svg"];
+const FILES = [SNOW.runtime.js, SNOW.runtime.css, ...Object.values(SNOW.pictures), TRAINING_MANIFEST.runtime.js, TRAINING_MANIFEST.runtime.css, ...DOORS, "/favicon.svg"];
 
 const worker = (version: string): string => `/* snow school, offline copy ${version} */
 const NAME = "snow-${version}";
 const PAGES = ${JSON.stringify(PAGES)};
 const FILES = ${JSON.stringify(FILES)};
+/* one file is one file, whoever asks for it: a server's Vary header must not hide a stored script from the page */
+const STORED = { cacheName: NAME, ignoreVary: true };
 const ours = (key) => key.startsWith("snow-");
 /* the warm-up and the stretching speak: the voice of the language the course was saved in */
 const LANG = (new URL(location.href).searchParams.get("lang") || "").replace(/[^a-z]/g, "");
@@ -65,12 +69,17 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  /* letters from another house hold up the whole page on a weak line: a saved page is written in the device's own */
+  if (/^fonts\\.(googleapis|gstatic)\\.com$/.test(url.hostname)) {
+    event.respondWith(new Response("", { headers: { "Content-Type": "text/css" } }));
+    return;
+  }
   if (request.method !== "GET" || url.origin !== location.origin) return;
   if (request.mode === "navigate") {
     if (!url.pathname.startsWith("/training/snow/")) return;
     event.respondWith(
       (async () => {
-        const stored = caches.match(url.pathname, { cacheName: NAME });
+        const stored = caches.match(url.pathname, STORED);
         const wait = new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000));
         try {
           return await Promise.race([fetch(request), wait]);
@@ -83,13 +92,13 @@ self.addEventListener("fetch", (event) => {
   }
   /* the voice keeps its name when it is recorded again: from the network when there is one */
   if (url.pathname.startsWith("/training/voice/")) {
-    event.respondWith(fetch(request).catch(async () => (await caches.match(url.pathname, { cacheName: NAME })) || Response.error()));
+    event.respondWith(fetch(request).catch(async () => (await caches.match(url.pathname, STORED)) || Response.error()));
     return;
   }
-  if (!/^\\/(_astro|training\\/runtime|fonts)\\/|\\.(woff2|svg)$/.test(url.pathname)) return;
+  if (!/^\\/(_astro|training\\/runtime|fonts)\\/|^\\/models\\/route-|\\.(woff2|svg)$/.test(url.pathname)) return;
   event.respondWith(
     (async () => {
-      const stored = await caches.match(request, { cacheName: NAME });
+      const stored = await caches.match(request, STORED);
       if (stored) return stored;
       const res = await fetch(request);
       if (res.ok) (await caches.open(NAME)).put(request, res.clone());

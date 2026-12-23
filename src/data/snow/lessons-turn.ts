@@ -12,9 +12,9 @@ export const TURN_LESSONS: SnowLesson[] = [
       "Erste Kurve: von der Zehen- auf die Fersenkante",
     ),
     lead: t(
-      "从前刃斜着滑出去，让板头朝山下，再坐到后刃上停住。多数人先学会这一边。",
-      "Traverse on your toe edge, let the nose drop downhill, then sit onto your heel edge and stop. Most people get this side first.",
-      "Auf der Zehenkante schräg fahren, die Nose talwärts lassen, dann auf die Fersenkante setzen und anhalten. Diese Seite gelingt den meisten zuerst.",
+      "从前刃斜着滑出去，让板头朝山下，再坐到后刃上停住。教练多半先教这一边。",
+      "Traverse on your toe edge, let the nose drop downhill, then sit onto your heel edge and stop. Instructors usually teach this side first.",
+      "Auf der Zehenkante schräg fahren, die Nose talwärts lassen, dann auf die Fersenkante setzen und anhalten. Meist wird diese Seite zuerst unterrichtet.",
     ),
     parts: [
       {
@@ -31,11 +31,11 @@ export const TURN_LESSONS: SnowLesson[] = [
           },
           {
             id: "look",
-            name: t("先看山下", "Look down the hill", "Ins Tal schauen"),
+            name: t("先看山上，再看山下", "Look uphill, then down", "Erst bergauf, dann ins Tal"),
             text: t(
-              "回头看过没人，再把头转向山下。肩膀打开一点，重心移到{左|右}脚。",
-              "Check that nobody is coming, then turn your head downhill. Open your shoulders a little and move onto your {left|right} foot.",
-              "Prüfen, dass niemand kommt, dann den Kopf talwärts drehen. Schultern etwas öffnen, Gewicht auf den {linken|rechten} Fuß.",
+              "先看一眼山上，没人下来，再把头转向山下。肩膀跟着往板头那边转一点，重心移到{左|右}脚。",
+              "Look up the hill first: nobody coming? Then turn your head downhill. Let your shoulders follow a little toward the nose and move onto your {left|right} foot.",
+              "Erst bergauf schauen: Kommt niemand? Dann den Kopf talwärts drehen. Die Schultern folgen ein wenig zur Nose, Gewicht auf den {linken|rechten} Fuß.",
             ),
           },
           {
@@ -69,9 +69,9 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "finish",
             name: t("横过来，停", "Across the hill, stop", "Quer stellen, anhalten"),
             text: t(
-              "眼睛看{左|右}边，让板一直转到横在坡上，变成后刃推坡，停住。",
-              "Look to your {left|right} and let the board come all the way across the hill until you are in a heel-edge sideslip. Stop.",
-              "Nach {links|rechts} schauen und das Brett ganz quer kommen lassen, bis du auf der Fersenkante rutschst. Anhalten.",
+              "眼睛看板头要去的方向，让板一直转到横在坡上，变成后刃推坡，停住。",
+              "Look where the nose is going and let the board come all the way across the hill until you are in a heel-edge sideslip. Stop.",
+              "Dorthin schauen, wohin die Nose fährt, und das Brett ganz quer kommen lassen, bis du auf der Fersenkante rutschst. Anhalten.",
             ),
           },
         ],
@@ -218,11 +218,11 @@ export const TURN_LESSONS: SnowLesson[] = [
           },
           {
             id: "look",
-            name: t("看弯里面", "Look into the turn", "In die Kurve schauen"),
+            name: t("先看山上，再看弯里", "Look uphill, then into the turn", "Erst bergauf, dann in die Kurve"),
             text: t(
-              "看过山上没人，头转向山下，再往{右|左}看，重心移到{左|右}脚。",
-              "Check uphill, then look down the hill and on toward your {right|left}, and move onto your {left|right} foot.",
-              "Nach oben schauen, dann talwärts und weiter nach {rechts|links}, Gewicht auf den {linken|rechten} Fuß.",
+              "回头看一眼山上，没人下来，再把头转向山下，看你要转去的那一边。重心移到{左|右}脚。",
+              "Look back up the hill: nobody coming? Then look down the hill and on to the side you will turn to. Move onto your {left|right} foot.",
+              "Zurück bergauf schauen: Kommt niemand? Dann talwärts und weiter dorthin, wohin die Kurve geht. Gewicht auf den {linken|rechten} Fuß.",
             ),
           },
           {
@@ -247,7 +247,7 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "edge",
             name: t("膝盖压向前刃", "Press onto the toe edge", "Auf die Zehenkante drücken"),
             text: t(
-              "先{左|右}膝，再{右|左}膝，往脚尖方向压，胫骨顶住鞋舌，髋往前送。",
+              "先{左|右}膝，再{右|左}膝，往脚尖方向压，小腿顶住鞋舌，髋往前送。",
               "{Left|Right} knee first, then the {right|left}: press them over your toes, shins into the tongues, hips forward.",
               "Erst das {linke|rechte}, dann das {rechte|linke} Knie über die Zehen drücken, Schienbeine an die Zunge, Hüfte nach vorn.",
             ),
@@ -256,9 +256,9 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "finish",
             name: t("转到面朝山上", "Finish facing uphill", "Bis zum Blick bergauf drehen"),
             text: t(
-              "眼睛看{左|右}边（前脚那侧），让板转到横在坡上，变成前刃推坡，停住。",
-              "Look over your {left|right} shoulder, the front one, and let the board come across the hill until you are in a toe-edge sideslip. Stop.",
-              "Über die vordere Schulter nach {links|rechts} schauen und das Brett quer kommen lassen, bis du auf der Zehenkante rutschst. Anhalten.",
+              "眼睛还是看板头要去的方向。让板转到横在坡上，变成前刃推坡，停住。现在你面朝山上。",
+              "Keep looking where the nose is going and let the board come across the hill until you are in a toe-edge sideslip. Stop. You now face uphill.",
+              "Weiter dorthin schauen, wohin die Nose fährt, und das Brett quer kommen lassen, bis du auf der Zehenkante rutschst. Anhalten. Jetzt blickst du bergauf.",
             ),
           },
         ],
@@ -315,7 +315,7 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Dieselbe Reihenfolge wie vorher: schauen, flach, warten, kanten, fertig drehen.",
       ),
       t(
-        "压的是膝盖和胫骨，不是弯腰去够雪。",
+        "压的是膝盖和小腿，不是弯腰去够雪。",
         "Press with knees and shins. Don't bend down toward the snow.",
         "Drück mit Knien und Schienbeinen, statt dich zum Schnee zu beugen.",
       ),
@@ -362,9 +362,9 @@ export const TURN_LESSONS: SnowLesson[] = [
     id: "edge-catch",
     level: "turn",
     title: t(
-      "反刃：为什么摔，怎么躲开",
-      "Caught edges: why, and how to avoid them",
-      "Verkanten: warum es passiert und wie du es vermeidest",
+      "反刃：怎么躲开",
+      "Caught edges: how to avoid them",
+      "Verkanten vermeiden",
     ),
     lead: t(
       "反刃（卡刃，edge catch）不是运气不好，是一条能记住的规律。",
@@ -422,9 +422,9 @@ export const TURN_LESSONS: SnowLesson[] = [
               "Fersenkante greift, Sturz nach hinten",
             ),
             look: t(
-              "看板下那条蓝线：它在山下，一碰到雪，板停、人不停，后脑勺先到。",
-              "Watch the blue line under the board: it is the downhill edge. When it touches, the board stops and you don't, and your head arrives first.",
-              "Achte auf die blaue Linie unter dem Brett: Das ist die Talkante. Berührt sie den Schnee, stoppt das Brett, du nicht, und dein Kopf ist zuerst unten.",
+              "看右上角的脚下特写：脚跟那侧在山下，一碰到雪，板停、人不停，后脑勺先到。",
+              "Watch the foot in the little window: the heel side is downhill. When it touches, the board stops and you don't, and your head arrives first.",
+              "Achte auf den Fuß im kleinen Fenster: Die Fersenseite liegt talwärts. Berührt sie den Schnee, stoppt das Brett, du nicht, und dein Kopf ist zuerst unten.",
             ),
             fix: t(
               "脚跟永远留几度。来不及了就收下巴、抱胸，别往后伸手。",
@@ -484,9 +484,9 @@ export const TURN_LESSONS: SnowLesson[] = [
               "Zehenkante greift, Sturz nach vorn",
             ),
             look: t(
-              "橙色的前刃在山下，一碰到雪，人就往山下扑出去。",
-              "The orange toe edge is downhill. When it touches, you are thrown down the hill.",
-              "Die orange Zehenkante liegt talseitig. Berührt sie den Schnee, wirft es dich den Hang hinunter.",
+              "脚尖那侧在山下，一碰到雪，人就往山下扑出去。",
+              "The toe side is downhill. When it touches, you are thrown down the hill.",
+              "Die Zehenseite liegt talwärts. Berührt sie den Schnee, wirft es dich den Hang hinunter.",
             ),
             fix: t(
               "脚尖永远留几度。扑出去时弯膝、握拳、前臂着地。",

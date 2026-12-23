@@ -4,6 +4,7 @@ import Footer from "@/components/Footer.astro";
 import { getLocaleFromUrl, type Locale } from "@/i18n";
 import { ViewTransitions } from "astro:transitions";
 import Analytics from "@vercel/analytics/astro";
+import Letters from "@/components/Letters.astro";
 import "@/styles/global.css";
 
 interface Props {
@@ -67,9 +68,7 @@ const fullTitle = title === "Gen Li" ? title : `${title} — Gen Li`;
     <!-- Sitemap -->
     <link rel="sitemap" href="/sitemap-index.xml" />
 
-    <!-- Preconnect for Google Fonts (already loaded in global.css) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <Letters />
   </head>
   <body>
     <!-- Shared wobble filter for HandIcon strokes -->

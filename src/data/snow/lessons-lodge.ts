@@ -38,9 +38,9 @@ export const LODGE_LESSONS: SnowLesson[] = [
             id: "binding",
             name: t("固定器", "Bindings", "Bindung"),
             text: t(
-              "两脚大约与肩同宽。前脚朝板头转 9 到 15 度，后脚朝板尾转 9 到 15 度（八字脚），哪个角度膝盖舒服就用哪个。靠背前倾调到零。",
-              "Feet about shoulder-width apart. Front foot turned 9 to 15° toward the nose, rear foot 9 to 15° toward the tail (duck stance); use whatever feels easy on your knees. Forward lean at zero.",
-              "Füße etwa schulterbreit. Vorderer Fuß 9 bis 15° zur Nose, hinterer 9 bis 15° zum Tail gedreht (Duck Stance); nimm, was sich in den Knien gut anfühlt. Vorlage des Highbacks auf null.",
+              "两脚大约与肩同宽。前脚朝板头转 9 到 15 度，后脚朝板尾转 9 到 15 度（八字脚），哪个角度膝盖舒服就用哪个。小腿后面立着的硬片叫靠背，前倾调到零。",
+              "Feet about shoulder-width apart. Front foot turned 9 to 15° toward the nose, rear foot 9 to 15° toward the tail (duck stance); use whatever feels easy on your knees. The stiff panel behind your calf is the highback: forward lean at zero.",
+              "Füße etwa schulterbreit. Vorderer Fuß 9 bis 15° zur Nose, hinterer 9 bis 15° zum Tail gedreht (Duck Stance); nimm, was sich in den Knien gut anfühlt. Die steife Platte hinter der Wade heißt Highback: Vorlage auf null.",
             ),
           },
         ],
@@ -79,6 +79,48 @@ export const LODGE_LESSONS: SnowLesson[] = [
       ),
     ],
     blocks: [
+      {
+        title: t("先认几个词", "A few words first", "Erst ein paar Wörter"),
+        text: t(
+          "后面每一课都会用到。",
+          "Every later lesson uses them.",
+          "Jede weitere Lektion benutzt sie.",
+        ),
+        rows: [
+          {
+            head: t("板头、板尾", "Nose and tail", "Nose und Tail"),
+            body: t(
+              "板的两端。靠前脚的那一端是板头，动画里是黑色的。",
+              "The two ends of the board. The one by your front foot is the nose; it is black in the animations.",
+              "Die beiden Enden des Bretts. Am vorderen Fuß ist die Nose, in den Animationen ist sie schwarz.",
+            ),
+          },
+          {
+            head: t("前刃、后刃", "Toe edge and heel edge", "Zehenkante und Fersenkante"),
+            body: t(
+              "板的两条长边。脚尖那边是前刃，脚跟那边是后刃。让板斜着立起来、压在一条边上，叫立刃。",
+              "The two long sides of the board: the toe edge under your toes, the heel edge under your heels. Tipping the board up onto one of them is called edging.",
+              "Die beiden Längsseiten: unter den Zehen die Zehenkante, unter den Fersen die Fersenkante. Das Brett auf eine davon zu stellen heißt aufkanten.",
+            ),
+          },
+          {
+            head: t("固定器", "Bindings", "Bindung"),
+            body: t(
+              "把鞋扣在板上的两副架子，各有一条脚踝带、一条脚尖带。",
+              "The two frames that hold your boots, each with an ankle strap and a toe strap.",
+              "Die beiden Halterungen für die Schuhe, jede mit einem Knöchel- und einem Zehenriemen.",
+            ),
+          },
+          {
+            head: t("滚落线", "Fall line", "Falllinie"),
+            body: t(
+              "从你脚下放一个球，它自己滚下去的方向。",
+              "The way a ball would roll if you let it go at your feet.",
+              "Die Richtung, in die ein Ball von deinen Füßen aus rollen würde.",
+            ),
+          },
+        ],
+      },
       {
         title: t(
           "左脚在前，还是右脚在前",
@@ -123,9 +165,9 @@ export const LODGE_LESSONS: SnowLesson[] = [
     ],
     safety: [
       t(
-        "别在坡上穿板，先找平地。",
-        "Don't strap in on a slope. Find flat ground first.",
-        "Schnall dich nicht am Hang an. Such dir erst ebenes Gelände.",
+        "第一次穿板，找一块平地。",
+        "Strap in for the first time on flat ground.",
+        "Schnall dich beim ersten Mal auf ebenem Gelände an.",
       ),
       t(
         "在坡上，没绑脚的板不要松手，除非已经固定器朝下放稳了。",
@@ -343,7 +385,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
             mark: "#d92d4a",
             head: t("红", "Red", "Rot"),
             body: t(
-              "欧洲和日本的中级，奥地利和意大利到 40%（约 22 度）。换刃连得顺以后再去。",
+              "欧洲和日本的中级，奥地利和意大利到 40%（约 22 度）。能连着转弯以后再去。",
               "Intermediate in Europe and Japan, up to 40 % (about 22°) in Austria and Italy. Wait until you link turns smoothly.",
               "Mittelschwer in Europa und Japan, in Österreich und Italien bis 40 % (etwa 22°). Erst wenn du Kurven flüssig verbindest.",
             ),
@@ -770,7 +812,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
             "Die Oberschenkel zittern oder du fällst dreimal bei derselben Bewegung: Pause, oder Feierabend.",
           ),
           t(
-            "看不清雪面起伏了（雾、平光、天黑）：下山。",
+            "看不清雪面起伏了（起雾、天阴没有影子、天黑）：下山。",
             "You can no longer read the snow (fog, flat light, dusk): go down.",
             "Du erkennst den Schnee nicht mehr (Nebel, diffuses Licht, Dämmerung): runterfahren.",
           ),

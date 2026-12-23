@@ -1,4 +1,5 @@
 ---
+import Letters from "@/components/Letters.astro";
 import "@/styles/global.css";
 import type { TrainingText } from "@/data/training-sessions";
 
@@ -34,6 +35,8 @@ const { title, look } = Astro.props;
     <title>{title.zh}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content={look?.colour ?? "#d4ff3f"} />
+    {/* the snow school brings its letters along */}
+    {!Astro.url.pathname.startsWith("/training/snow/") && <Letters />}
     <slot name="head" />
     <script is:inline define:vars={{ titles: title }}>
       (() => {

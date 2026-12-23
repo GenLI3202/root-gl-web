@@ -1,0 +1,49 @@
+---
+import "@fontsource-variable/inter/wght.css";
+import TrainingFollow from "@/components/TrainingFollow.astro";
+import { TO_THE_RUN } from "@/data/snow/body";
+import type { TrainingSession } from "@/data/training-sessions";
+
+/** A follow-along session inside the snow school, where sw.js.ts can keep it, with room for cold fingers */
+interface Props {
+  session: TrainingSession;
+  /** the stop on the run where the session's sign stands */
+  stop: string;
+}
+
+const { session, stop } = Astro.props;
+---
+
+<TrainingFollow session={session} back={{ href: `${TO_THE_RUN.href}#${stop}`, text: TO_THE_RUN.text }} />
+
+<style is:global>
+  /* letters from this site and from the device: nothing here waits for another house */
+  html body.training-room {
+    --train-font: "Inter Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+      "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+    --hand: var(--train-font);
+  }
+
+  body.training-room .to-room {
+    font-family: var(--train-font);
+    font-size: 1.05rem;
+  }
+
+  /* one step stronger than the site's rule for Chinese headings, whose brush face has a single weight */
+  html body.training-room :is(h1, h2, h3) {
+    font-weight: 900;
+  }
+
+  @media (max-width: 720px) {
+    body.training-room .to-room {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 4px;
+    }
+
+    body.training-room .wrap button {
+      min-height: 44px;
+    }
+  }
+</style>
