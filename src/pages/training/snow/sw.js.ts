@@ -40,8 +40,8 @@ async function keep(cache, url, seen) {
   if (!/html|css|javascript/.test(type)) return;
   const text = await res.text();
   const found = [...text.matchAll(/["'(]((?:\\/_astro\\/|\\.\\/)[^"'()\\s]+\\.(?:css|js))["')]/g)].map((m) => new URL(m[1], new URL(url, location.origin)).pathname);
-  /* the hand-written face of the follow-along pages; the other fonts are named by the page that uses them */
-  if (type.includes("css")) for (const m of text.matchAll(/url\\((\\/_astro\\/caveat-latin-wght[^)"']+\\.woff2)\\)/g)) found.push(m[1]);
+  /* the hand-written face of the follow-along pages and the course's own letters; other fonts are named by the page that uses them */
+  if (type.includes("css")) for (const m of text.matchAll(/url\\((\\/_astro\\/(?:caveat|inter)-latin-wght-normal[^)"']+\\.woff2)\\)/g)) found.push(m[1]);
   if (url.includes("/runtime/follow-")) for (const m of text.matchAll(/sfx\\/[a-z]+-[0-9a-f]+\\.mp3/g)) found.push(new URL(m[0], new URL(url, location.origin)).pathname);
   await Promise.all(found.map((f) => keep(cache, f, seen)));
 }

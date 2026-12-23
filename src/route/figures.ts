@@ -42,7 +42,7 @@ export interface FigureOptions {
   figures: readonly Figure[];
   /** a worker that calls `serveFigures` */
   worker: () => Worker;
-  /** the same painter on the page, for browsers whose workers cannot draw */
+  /** the same painter on the page, for browsers whose workers cannot draw, and for when the worker does not come */
   painter: () => Promise<FigurePainter>;
   /** a picture is ready: draw again */
   wake: () => void;
@@ -157,13 +157,13 @@ export function makeFigures({ inks, figures, worker: hire, painter, wake, pitch,
     if (!s.texture) {
       s.texture = new Texture();
       s.texture.flipY = false;
-      s.texture.premultiplyAlpha = !(typeof ImageBitmap !== "undefined" && picture instanceof ImageBitmap);
       s.texture.minFilter = LinearMipmapLinearFilter;
       s.texture.magFilter = LinearFilter;
       s.mesh.material.uniforms.uPicture.value = s.texture;
     }
     const old: unknown = s.texture.image;
     s.texture.image = picture;
+    s.texture.premultiplyAlpha = !(typeof ImageBitmap !== "undefined" && picture instanceof ImageBitmap);
     s.texture.needsUpdate = true;
     if (old && typeof ImageBitmap !== "undefined" && old instanceof ImageBitmap) old.close();
     s.drawn = side;
@@ -178,20 +178,30 @@ export function makeFigures({ inks, figures, worker: hire, painter, wake, pitch,
 
   let ask: (order: FigureOrder) => void;
   let worker: Worker | null = null;
-  if (typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined") {
-    worker = hire();
-    worker.onmessage = ({ data }: MessageEvent<FigureReply>) => hang(data, data.picture);
-    ask = (order) => worker?.postMessage(order);
-  } else {
+  const onPage = (): typeof ask => {
     const ready = painter();
-    ask = (order) =>
+    return (order) =>
       void ready.then((paint) => {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = order.px;
         const pen = canvas.getContext("2d");
         if (pen) hang(paint(pen, order), canvas);
       });
-  }
+  };
+  if (typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined") {
+    worker = hire();
+    worker.onmessage = ({ data }: MessageEvent<FigureReply>) => hang(data, data.picture);
+    /* a saved page without a signal: a browser does not take a worker's script from what a course
+       has stored, as it lies outside the course's own folder. The page draws the figures then */
+    worker.onerror = () => {
+      worker?.terminate();
+      worker = null;
+      ask = onPage();
+      waiting.clear();
+      wake();
+    };
+    ask = (order) => worker?.postMessage(order);
+  } else ask = onPage();
 
   function order(s: Shown, t: number | null, tilt: number): void {
     const key = `${s.id}|${mirrored}`;
