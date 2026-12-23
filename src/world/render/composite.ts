@@ -10,7 +10,9 @@ import { SIGNPOST_BLADES } from "../anchors";
 import { MAT, SURFACE } from "../kit";
 import { FIREFLIES } from "../drift";
 import { climbMiddle, lakeMiddle } from "../pass/below";
+import { MOUTH_HEIGHT } from "../pass/land";
 import { CLIFF, SHORE_BAND } from "../terrain";
+import { RAIN_LAYERS } from "../weather";
 import {
   DIVE_DEEP,
   PAPER,
@@ -36,6 +38,9 @@ import type { ShadowUniforms } from "./shadows";
 
 const [VALE_X, , VALE_Z] = lakeMiddle();
 const CLIMB_AT = climbMiddle();
+
+/** Metres up the mountain's road over which rain turns into snow: where the ground turns white */
+const SNOW_LINE = [MOUTH_HEIGHT + 26, MOUTH_HEIGHT + 38] as const;
 
 /** Lights that can burn in the cliff's niches at once */
 const NICHES = 16;
@@ -154,27 +159,27 @@ vec3 quantize(vec3 c, vec2 cell, bool allowRed, float dither) {
 }
 
 // One layer of falling snow over the sheet. x: the flake itself, y: the faint ring about it
-vec2 snowLayer(vec2 at, float size, float speed, float seed) {
+vec2 snowLayer(vec2 at, float size, float speed, float seed, float share) {
   vec2 g = at / size;
   g.y += uTime * speed;
   g.x -= uTime * speed * uWind * 0.35 + sin(g.y * 0.7 + seed) * 0.35;
   vec4 h = cellHash(floor(g) + seed);
-  if (h.x > uWeather.y * 0.75) return vec2(0.0);
+  if (h.x > share) return vec2(0.0);
   float d = distance(fract(g), 0.25 + 0.5 * h.yz);
   float r = 0.045 + 0.05 * h.w;
   float core = 1.0 - smoothstep(r * 0.7, r, d);
   return vec2(core, (1.0 - smoothstep(r, r * 1.9, d)) - core);
 }
 
-// One layer of rain: short slanted strokes running down the sheet
-float rainLayer(vec2 at, vec2 size, float speed, float seed) {
+// One layer of rain: short thin strokes running down the sheet, each column at a beat of its own
+float rainLayer(vec2 at, vec2 size, float speed, float seed, float share) {
   vec2 g = vec2(at.x - at.y * (0.16 + uWind * 0.07), at.y) / size;
-  g.y += uTime * speed;
+  g.y += uTime * speed + cellHash(vec2(floor(g.x), seed)).y * 7.0;
   vec4 h = cellHash(floor(g) + seed);
-  if (h.x > uWeather.z * 0.6) return 0.0;
+  if (h.x > share) return 0.0;
   vec2 f = fract(g);
-  float along = smoothstep(0.0, 0.25, f.y) * (1.0 - smoothstep(0.45 + 0.4 * h.z, 0.95, f.y));
-  return along * (1.0 - smoothstep(0.05, 0.11, abs(f.x - 0.2 - 0.6 * h.y)));
+  float along = smoothstep(0.1, 0.3, f.y) * (1.0 - smoothstep(0.36 + 0.2 * h.z, 0.62 + 0.2 * h.z, f.y));
+  return along * (1.0 - smoothstep(0.35, 0.95, abs(f.x - 0.2 - 0.6 * h.y) * size.x));
 }
 
 // Outlines. x: where a thing ends before what lies behind it, on the thing's own side only, so
@@ -683,14 +688,28 @@ void main() {
     col = mix(col, uMistCol, clamp(veil, 0.0, 0.92));
   }
   vec2 fall = mix(frag, (floor(frag / 4.0) + 0.5) * 4.0, step(0.5, uPixel));
-  if (uWeather.z > 0.001) {
-    float drops = max(rainLayer(fall, vec2(11.0, 64.0), 7.5, 3.0),
-                      rainLayer(fall, vec2(17.0, 96.0), 5.5, 11.0) * 0.7);
-    col = mix(col, mix(vec3(0.44, 0.52, 0.68), vec3(0.72, 0.78, 0.95), uNight), drops * 0.45);
+  // Up where the ground is white the rain comes down as a few small flakes
+  float white = uBeyond * smoothstep(${SNOW_LINE[0].toFixed(1)}, ${SNOW_LINE[1].toFixed(1)}, uEye.y);
+  float wet = uWeather.z * (1.0 - white);
+  if (wet > 0.001) {
+    // It hangs before what is far off: nothing of it crosses whoever walks here, and little the sky
+    float seen = sky ? 0.5 : smoothstep(9.0, 30.0, dist);
+    float drops = max(${RAIN_LAYERS.map(({ wide, tall, share, speed, faint }, n) =>
+      `rainLayer(fall, vec2(${wide.toFixed(1)}, ${tall.toFixed(1)}), ${speed.toFixed(1)}, ${(3 + n * 8).toFixed(1)}, wet * ${share}) * ${faint.toFixed(1)}`
+    ).join(",\n                      ")});
+    col = mix(col, mix(vec3(0.44, 0.52, 0.68), vec3(0.72, 0.78, 0.95), uNight), drops * seen * mix(0.36, 0.5, wet));
+  }
+  if (uWeather.z * white > 0.001) {
+    float share = 0.16 * uWeather.z * white;
+    vec2 flakes = snowLayer(fall, 34.0, 1.0, 7.0, share) * 0.8 + snowLayer(fall, 22.0, 0.75, 13.0, share) * 0.65;
+    float seen = mix(0.45, 1.0, sky ? 1.0 : smoothstep(7.0, 24.0, dist));
+    col = mix(col, vec3(0.6, 0.67, 0.8), clamp(flakes.y, 0.0, 1.0) * 0.24 * seen);
+    col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0) * seen);
   }
   if (uWeather.y > 0.001) {
-    vec2 flakes = snowLayer(fall, 40.0, 1.5, 1.0) + snowLayer(fall, 27.0, 1.1, 7.0) * 0.85 +
-                  snowLayer(fall, 18.0, 0.8, 13.0) * 0.7;
+    float share = uWeather.y * 0.75;
+    vec2 flakes = snowLayer(fall, 40.0, 1.5, 1.0, share) + snowLayer(fall, 27.0, 1.1, 7.0, share) * 0.85 +
+                  snowLayer(fall, 18.0, 0.8, 13.0, share) * 0.7;
     col = mix(col, vec3(0.6, 0.67, 0.8), clamp(flakes.y, 0.0, 1.0) * 0.3);
     col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0));
   }

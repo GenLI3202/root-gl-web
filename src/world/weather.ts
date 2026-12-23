@@ -16,6 +16,8 @@ export interface Weather {
   celsius?: number;
   /** Wind along the valley's west-east axis in m/s: positive blows toward the east */
   wind: number;
+  /** How hard it rains, 0..1, when it does; a steady rain when left out */
+  rain?: number;
 }
 
 export const FAIR: Weather = { sky: "clear", cloud: 0.25, wind: 0.6 };
@@ -43,6 +45,28 @@ export function skyForCode(code: number): Sky {
   return "clear";
 }
 
+/** A drizzle, a steady rain and a downpour, 0..1 */
+const DRIZZLE = 0.5;
+const STEADY = 0.8;
+const DOWNPOUR = 1;
+
+/** How hard it rains by the same codes: slight ones, moderate ones, heavy ones and thunderstorms */
+export function rainForCode(code: number): number {
+  if ([51, 53, 56, 61, 66, 80].includes(code)) return DRIZZLE;
+  if (code === 65 || code === 67 || code === 82 || code >= 95) return DOWNPOUR;
+  return STEADY;
+}
+
+/**
+ * The strokes of the rain on the sheet: two layers of cells, in CSS pixels, a `share` of which
+ * holds a stroke when it pours. Few, short and thin: one is to know that it rains, and to see the
+ * valley
+ */
+export const RAIN_LAYERS = [
+  { wide: 27, tall: 46, share: 0.27, speed: 7.5, faint: 1 },
+  { wide: 41, tall: 64, share: 0.25, speed: 5.8, faint: 0.8 },
+] as const;
+
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** Open-Meteo's `current` block for the fields asked for in `WEATHER_URL` */
@@ -63,6 +87,7 @@ export function weatherFromReport(report: CurrentReport): Weather {
     cloud: clamp01((report.cloud_cover ?? 25) / 100),
     celsius: report.temperature_2m,
     wind: -Math.sin(from) * Math.min(speed, 12),
+    rain: rainForCode(report.weather_code ?? 0),
   };
 }
 
@@ -73,7 +98,7 @@ export function weatherLook(weather: Weather): WeatherLook {
       // A thin morning mist: both banks keep their colours, the far ones a little paler
       return { fog: 0.34, snow: 0, cover: 0, rain: 0, cloudy: 0.55, wind };
     case "rain":
-      return { fog: 0.22, snow: 0, cover: 0, rain: 0.85, cloudy: 1, wind };
+      return { fog: 0.22, snow: 0, cover: 0, rain: weather.rain ?? STEADY, cloudy: 1, wind };
     case "snow":
       return { fog: 0.3, snow: 0.9, cover: 1, rain: 0, cloudy: 1, wind };
     case "clear":
