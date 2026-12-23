@@ -1,0 +1,56 @@
+---
+/** The name of the game: read as text, seen as brush lettering in the colours of the mountains */
+import SnowText from "@/components/snow/SnowText.astro";
+import { WORDS } from "../play/words";
+import { LETTERING } from "./title/lettering";
+
+const LANGS = ["zh", "en", "de"] as const;
+---
+
+<h1 class="title">
+  <span class="said"><SnowText text={WORDS.title} /></span>
+  {
+    LANGS.map((lang) => {
+      const { src, width, height } = LETTERING[lang];
+      return (
+        <span
+          class:list={["brush", lang]}
+          data-l={lang}
+          aria-hidden="true"
+          style={`--ink: url("${src}"); aspect-ratio: ${width} / ${height}`}
+        />
+      );
+    })
+  }
+</h1>
+
+<style>
+  .title {
+    display: grid;
+    justify-items: center;
+    margin: 0 0 -0.6rem;
+    /* A breath of paper round the ink, so that it stands out from the mountains */
+    filter: drop-shadow(0 0 2px var(--sg-paper)) drop-shadow(0 0 14px var(--sg-paper-soft));
+  }
+
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .brush {
+    display: block;
+    width: min(88vw, 40rem, 72vh);
+    background: var(--sg-brush);
+    -webkit-mask: var(--ink) center / contain no-repeat;
+    mask: var(--ink) center / contain no-repeat;
+  }
+
+  .brush.de {
+    width: min(92vw, 47rem, 84vh);
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { SNOW_LESSONS } from "@/data/snow/course";
+import { WORDS } from "@/snowgame/play/words";
+import { LESSON, SKILLS } from "@/snowgame/sim/skills";
+
+/** What the chair shows: the lesson behind each skill, and its own animation */
+const lessons = SKILLS.flatMap((skill) => {
+  const lesson = SNOW_LESSONS.find((l) => l.id === LESSON[skill]);
+  const part = lesson?.parts?.[0];
+  if (!lesson || !part) return [];
+  const name = (x: { zh: string; en: string; de: string }): string[] => [x.zh, x.en, x.de];
+  const scene = {
+    id: part.scene,
+    name: name(part.name ?? lesson.title),
+    beats: Object.fromEntries(part.steps.map((s) => [s.id, name(s.name)])),
+    mistakes: {},
+  };
+  return [{ skill, lesson, part, data: JSON.stringify([scene]).replace(/</g, "\\u003c") }];
+});
+---
+
+{
+  lessons.map(({ skill, lesson, part, data }) => (
+    <div data-lesson={skill} hidden>
+      <h2><SnowText text={lesson.title} /></h2>
+      <p class="good"><SnowText text={WORDS[`${skill}Good`]} /></p>
+      <div class="snow-player" data-snow>
+        <script is:inline type="application/json" set:html={data} />
+      </div>
+    </div>
+  ))
+}
+
+<style>
+  :is(h2, p, ol) {
+    margin: 0;
+    padding: 0;
+  }
+
+  h2 {
+    font-family: var(--font-hand);
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+
+  .good {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--sg-leaf);
+  }
+
+  [data-lesson] {
+    width: 100%;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  [data-lesson][hidden] {
+    display: none;
+  }
+
+  .snow-player {
+    min-width: 0;
+    min-height: 17rem;
+    text-align: left;
+    --font: var(--train-font);
+  }
+
+  /* On the chair the lesson is a glance: the picture and its play button are enough */
+  .snow-player :global(:is(.sn-views, .sn-layers, .sn-hint, .sn-wrong, .sn-speed)) {
+    display: none;
+  }
+</style>

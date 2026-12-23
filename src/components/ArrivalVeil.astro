@@ -1,0 +1,67 @@
+---
+/**
+ * For a page behind one of the valley's doors, in its head. Whoever walks through the door leaves
+ * the valley under a veil of the threshold's own colour, the dark wood of a hut's door; the page begins under the same one,
+ * from its very first paint, and lifts it once its picture is there.
+ */
+import { C, cssRgb } from "@/world/palette";
+
+interface Props {
+  /** What the picture is ready with: the page itself, or an element that is no longer `loading` */
+  until?: "page" | "[data-game]";
+  /** The threshold is the climbers' boulder, and no hut's door */
+  stone?: boolean;
+}
+
+const { until = "page", stone = false } = Astro.props;
+const threshold = cssRgb(stone ? C.honeyDeep : C.woodDark);
+---
+
+<script is:inline define:vars={{ until, threshold }}>
+  (() => {
+    if (!/[?&]from=valley(?:&|$)/.test(location.search)) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = document.documentElement;
+    root.style.setProperty("--threshold", threshold);
+    root.dataset.arriving = "veiled";
+    let lifted = false;
+    const lift = () => {
+      if (lifted) return;
+      lifted = true;
+      // Two pictures on, so that what is lifted off has been drawn
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        root.dataset.arriving = "lifting";
+        setTimeout(() => delete root.dataset.arriving, 1000);
+      }));
+    };
+    // Whatever goes wrong behind it, nobody is left in the dark
+    setTimeout(lift, 7000);
+    addEventListener("load", () => {
+      const scene = until === "page" ? null : document.querySelector(until);
+      if (!scene) return lift();
+      const look = () => scene.dataset.phase !== "loading" && lift();
+      new MutationObserver(look).observe(scene, { attributes: true, attributeFilter: ["data-phase"] });
+      look();
+    });
+  })();
+</script>
+
+<style is:global>
+  html[data-arriving] {
+    background: var(--threshold);
+  }
+
+  html[data-arriving]::after {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    pointer-events: none;
+    content: "";
+    background: var(--threshold);
+  }
+
+  html[data-arriving="lifting"]::after {
+    opacity: 0;
+    transition: opacity 0.9s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+</style>

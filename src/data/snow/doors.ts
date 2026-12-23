@@ -1,5 +1,5 @@
 /**
- * The ways from the snow school's front page to other parts of the site. Each is there only when
+ * The ways from the snow school and its game to other parts of the site. Each is there only when
  * what it leads to is part of this build, so the course can go online by itself. For the pages'
  * own markup, not for scripts in the browser: the build looks for the files here.
  */
@@ -9,6 +9,11 @@ const has = (files: Record<string, unknown>): boolean => Object.keys(files).leng
 export const SNOW_GAME = {
   open: has(import.meta.glob("/src/pages/training/snow/game.astro")),
   href: "/training/snow/game/",
+} as const;
+
+/** The star game behind the ice: without it there are no caves on the mountain, and no word of them */
+export const STAR_GAME = {
+  open: has(import.meta.glob("/src/pages/play/index.astro")),
 } as const;
 
 /**

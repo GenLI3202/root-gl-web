@@ -1,0 +1,26 @@
+/* The snow game's page colours: paper, pencil ink, the coral of the board. The mountain's own are
+   in render/tones.ts. */
+.snow-game {
+  --sg-paper: #fffaf1;
+  --sg-paper-soft: rgba(255, 250, 241, 0.88);
+  --sg-paper-thin: rgba(255, 250, 241, 0.6);
+  --sg-ink: #2b2d5b;
+  --sg-ink-soft: rgba(43, 45, 91, 0.68);
+  --sg-line: rgba(43, 45, 91, 0.2);
+  --sg-coral: #c8432f;
+  --sg-leaf: #1f7a60;
+  --sg-gold: #e8a63c;
+  --sg-gold-soft: #ffe9bd;
+  --sg-sky: #dfe8f6;
+  /* The name: from the indigo of the shade to the lilac of the far mountains, with a few strokes
+     of the pencil in it. The same colours stand in render/tones.ts for the last picture */
+  --sg-brush:
+    repeating-linear-gradient(-63deg, rgba(255, 250, 241, 0.11) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(-57deg, rgba(255, 250, 241, 0.09) 0 1.5px, transparent 1.5px 11px),
+    linear-gradient(97deg, #363b8e 0%, #4c52b0 45%, #7a75d4 78%, #a79eea 100%);
+  /* Behind the ice: the dark the other game begins with, its night, the light of its stars */
+  --sg-deep: #160d3e;
+  --sg-night: rgba(36, 26, 92, 0.9);
+  --sg-star: #cfc4ff;
+  --sg-scan: rgba(43, 45, 91, 0.065);
+}

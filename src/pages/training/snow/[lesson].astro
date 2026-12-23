@@ -7,6 +7,7 @@ import { lessonHref, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
 import { SNOW_REFS } from "@/data/snow/refs";
 import { t } from "@/data/snow/text";
 import type { SnowLesson } from "@/data/snow/types";
+import { groundOf } from "@/snowgame/sim/skills";
 
 /**
  * One lesson of the snow school. The animation comes first; under it the steps, which run with it
@@ -27,6 +28,8 @@ const level = SNOW_LEVELS.find((l) => l.id === lesson.level)!;
 const prev = SNOW_LESSONS[i - 1];
 const next = SNOW_LESSONS[i + 1];
 const parts = lesson.parts ?? [];
+/** the skill of the snow game that this lesson teaches, when it has a training ground there */
+const ground = groundOf(lesson.id);
 /** the lessons before the first slope are about things to know, not moves */
 const indoors = lesson.level === "lodge";
 const wrongs = parts.flatMap((p) => p.mistakes.map((m) => ({ scene: p.scene, m })));
@@ -171,6 +174,20 @@ const title = {
           </section>
         )
       }
+      {ground && (
+        <a class="ground" href={`/training/snow/game/?train=${ground}&from=lesson&lesson=${lesson.id}`}>
+          <strong><SnowText text={t("去训练场练", "Try it on the training ground", "Auf dem Übungsplatz ausprobieren")} /></strong>
+          <span>
+            <SnowText
+              text={t(
+                "3D 小场地，用键盘或两个拇指操控身体，一分钟左右。",
+                "A small 3D slope: move the body with the keys or two thumbs, about a minute.",
+                "Ein kleiner 3D-Hang: den Körper mit Tasten oder zwei Daumen bewegen, etwa eine Minute.",
+              )}
+            />
+          </span>
+        </a>
+      )}
 
       <section class="card safety" aria-labelledby="safe-h">
         <h2 id="safe-h"><SnowText text={t("注意安全", "Stay safe", "Sicherheit")} /></h2>
@@ -460,6 +477,26 @@ const title = {
   .plain {
     display: grid;
     gap: 0.55rem;
+  }
+
+  .ground {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 1rem;
+    padding: 0.8rem 1.1rem;
+    border: 2px solid var(--snow-line);
+    border-radius: 0.9rem;
+    background: var(--snow-ice);
+    color: var(--snow-ink);
+    text-decoration: none;
+  }
+
+  .ground:hover {
+    background: var(--snow-card);
+  }
+
+  .ground:active {
+    transform: translateY(1px);
   }
 
   .points li,

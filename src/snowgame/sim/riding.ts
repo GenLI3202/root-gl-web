@@ -1,0 +1,69 @@
+/** What goes into a ride and what comes out of it. */
+export interface Controls {
+  /** -1 left … 1 right */
+  steer: number;
+  /** 0 … 1: low and hard on the edge */
+  crouch: number;
+  /** 0 … 1: tall and flat, letting it run */
+  tall: number;
+}
+
+export type Side = -1 | 1;
+export type Mode = "ride" | "air" | "fall" | "rise";
+export type Verdict = "perfect" | "clean" | "late" | "early" | "shaky";
+export type Tumble = "front" | "back";
+export type Why = "edge" | "flat" | "tree" | "landing";
+
+export type RideEvent =
+  /** `round`: how far the nose had come round before it, in degrees */
+  | { kind: "change"; verdict: Verdict; side: Side; flow: number; round: number }
+  | { kind: "swing"; count: number }
+  | { kind: "caught"; edge: Side; angle: number }
+  | { kind: "fall"; how: Tumble; why: Why }
+  /** Rolled off in time, or not */
+  | { kind: "saved" }
+  | { kind: "hurt" }
+  | { kind: "bump" }
+  /** Too fast on a flat base: it begins to shake; it swerves and has cost speed */
+  | { kind: "chatter" }
+  | { kind: "swerve" }
+  /** `hopped`: up on one's own legs, not over a roll */
+  | { kind: "land"; hard: number; hopped: boolean }
+  | { kind: "up" }
+  /** Onto the edge alone, and off it again; the other foot in front */
+  | { kind: "carve" }
+  | { kind: "carved" }
+  | { kind: "swap" };
+
+export interface Tree {
+  x: number;
+  z: number;
+  r: number;
+  /** One only bounces off it */
+  soft?: boolean;
+}
+
+export interface RideOptions {
+  /** The left foot in front, or the right one */
+  goofy?: boolean;
+  /** Whether the edge change has been learned */
+  turns?: boolean;
+  pardons?: number;
+  /** How hard the piste is frozen, 0 … 1 */
+  hard?: number;
+  /** Other moves learned: braking on the edge, the full leaf, rolling off a fall, getting up */
+  slip?: boolean;
+  leaf?: boolean;
+  save?: boolean;
+  rise?: boolean;
+  /** From the later lessons: a firm toe edge, the leaf on it as well, across the hill without losing way, calm on ice */
+  slipToe?: boolean;
+  leafToe?: boolean;
+  traverse?: boolean;
+  ice?: boolean;
+  /** The edge alone, and either foot in front */
+  carve?: boolean;
+  switch?: boolean;
+  /** Trees near a point */
+  trees?: (x: number, z: number) => readonly Tree[];
+}

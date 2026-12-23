@@ -1,0 +1,95 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { WORDS } from "@/snowgame/play/words";
+import { LESSON, SKILLS } from "@/snowgame/sim/skills";
+
+/** The moves in the pause: each leads to its lesson and, once that is watched, to its ground */
+---
+
+<ul class="book">
+  {
+    SKILLS.map((skill) => (
+      <li data-skill={skill}>
+        <a href={`/training/snow/${LESSON[skill]}/`} target="_blank"><SnowText text={WORDS[skill]} /></a>
+        <a class="go" href={`/training/snow/game/?train=${skill}`} target="_blank">
+          <SnowText text={WORDS.practiseNow} />
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .book {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    list-style: none;
+  }
+
+  .book li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0.2rem 0.4rem 0.2rem 0.9rem;
+    border: 1px dashed var(--sg-line);
+    border-radius: 99px;
+  }
+
+  .book li:global(.known) {
+    border-style: solid;
+    background: var(--sg-gold-soft);
+  }
+
+  .book a {
+    padding: 0.55rem 0;
+    color: var(--sg-ink);
+  }
+
+  /* First the lesson, then its training ground */
+  .book .go {
+    display: none;
+    padding: 0.4rem 0.8rem;
+    border-radius: 99px;
+    background: var(--sg-paper);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .book li:global(.seen) .go {
+    display: block;
+  }
+
+  .book a:hover {
+    background: var(--sg-paper);
+  }
+
+  /* A wide window has room for three beside each other, a phone for two close ones */
+  @media (min-width: 720px) {
+    .book {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .book {
+      gap: 0.3rem;
+      font-size: 0.88rem;
+    }
+
+    .book li {
+      gap: 0.2rem;
+      padding: 0 0.25rem 0 0.7rem;
+      line-height: 1.15;
+    }
+
+    .book .go {
+      padding: 0.4rem 0.6rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>

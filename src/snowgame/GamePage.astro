@@ -1,0 +1,1003 @@
+---
+import TrainingLayout from "@/layouts/TrainingLayout.astro";
+import ArrivalVeil from "@/components/ArrivalVeil.astro";
+import SnowText from "@/components/snow/SnowText.astro";
+import { SNOW_VALLEY, STAR_GAME } from "@/data/snow/doors";
+import { t } from "@/data/snow/text";
+import CaveLayer from "@/snowgame/page/CaveLayer.astro";
+import Coach from "@/snowgame/page/Coach.astro";
+import Help from "@/snowgame/page/Help.astro";
+import LessonCard from "@/snowgame/page/LessonCard.astro";
+import Purse from "@/snowgame/page/Purse.astro";
+import SkillList from "@/snowgame/page/SkillList.astro";
+import Title from "@/snowgame/page/Title.astro";
+import { WORDS } from "@/snowgame/play/words";
+import type { Word } from "@/snowgame/play/words";
+import "@/snowgame/tokens.css";
+
+/**
+ * The snow game's page: the mountain fills the window, a few pencilled things lie on top. The
+ * language and the front foot are the snow school's own settings. The 3D code loads after the
+ * first paint, the player of the lessons with the first lesson on the chair.
+ */
+const word = (id: Word) => WORDS[id];
+const MOVES = [
+  { id: "slip", name: "keySlip", key: null },
+  { id: "leaf", name: "keyLeaf", key: "Q" },
+  { id: "turn", name: "keyTurn", key: "E" },
+  { id: "carve", name: "keyCarve", key: "C" },
+  { id: "switch", name: "keySwitch", key: "X" },
+  { id: "help", name: "keyFall", key: "F" },
+  { id: "hop", name: "keyHop", key: "R" },
+] as const;
+---
+
+<TrainingLayout
+  title={word("title")}
+  look={{ body: "snow-game", colour: "#dcedff" }}
+>
+  <ArrivalVeil slot="head" until="[data-game]" />
+  <main class="stage" data-game data-phase="loading" data-caves={STAR_GAME.open ? "" : undefined}>
+    <canvas class="view" data-view aria-hidden="true"></canvas>
+    <canvas class="sheet" data-sheet hidden></canvas>
+    <div class="white" data-white></div>
+    <div class="surface" data-surface></div>
+
+    <a class="back" href="/training/snow/" data-back>
+      ← <SnowText text={t("雪场", "Snow school", "Snowboardkurs")} />
+    </a>
+    {/* Whoever took the board at the summit hut goes back there, as on the snow school's front page */}
+    {SNOW_VALLEY.open && (
+      <a class="back" href={SNOW_VALLEY.back.en} data-valley={JSON.stringify(SNOW_VALLEY.back)} hidden>
+        ← <SnowText text={t("回山谷", "Back to the valley", "Zurück ins Tal")} />
+      </a>
+      <script is:inline>
+        (() => {
+          const KEY = "snow-from";
+          let from = new URLSearchParams(location.search).get("from");
+          try {
+            if (from === "valley") sessionStorage.setItem(KEY, from);
+            else from = sessionStorage.getItem(KEY);
+          } catch (_) {}
+          if (from !== "valley") return;
+          const link = document.querySelector("[data-valley]");
+          const ways = JSON.parse(link.dataset.valley);
+          const lead = () => (link.href = ways[document.documentElement.dataset.trainLang] || ways.en);
+          lead();
+          window.addEventListener("training-lang", lead);
+          link.hidden = false;
+          document.querySelector("[data-back]").hidden = true;
+        })();
+      </script>
+    )}
+    <button class="round pause" type="button" data-pause>
+      <i aria-hidden="true"></i>
+      <span class="said"><SnowText text={word("pause")} /></span>
+    </button>
+
+    <button class="round sound" type="button" data-sound aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M4 9.5v5h3.2l4.6 3.8V5.7L7.2 9.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+        <path class="waves" d="M15 9.2c1.5 1.6 1.5 4 0 5.6M17.6 6.8c2.9 2.9 2.9 7.5 0 10.4"></path>
+        <path class="off" d="M15.4 9.6l4.8 4.8m0-4.8l-4.8 4.8"></path>
+      </svg>
+      <span class="said"><SnowText text={word("sound")} /> (M)</span>
+    </button>
+
+    <button class="round help" type="button" data-help>
+      <b aria-hidden="true">?</b>
+      <span class="said"><SnowText text={word("help")} /> (H)</span>
+    </button>
+    <Help />
+
+    <Purse />
+
+    <p class="word" data-word aria-live="polite"></p>
+    <p class="hurry" data-hurry>
+      <span class="fine"><SnowText text={word("hurry")} /></span>
+      <span class="coarse"><SnowText text={word("hurryTouch")} /></span>
+    </p>
+    <div class="ring" data-ring hidden><i><kbd><SnowText text={word("keySpace")} /></kbd></i><b></b></div>
+
+    <div class="moves">
+      {
+        MOVES.map(({ id, name, key }) => (
+          <button type="button" class="move" data-move={id}>
+            <kbd>{key ?? <SnowText text={word("keySpace")} />}</kbd>
+            <span class="name"><SnowText text={word(name)} /></span>
+            {id === "help" && <span class="name other"><SnowText text={word("keyRise")} /></span>}
+          </button>
+        ))
+      }
+    </div>
+    <ol class="flow" data-flow aria-hidden="true">
+      {Array.from({ length: 6 }, () => <li />)}
+      <b>×2</b>
+    </ol>
+
+    <section class="card ready" data-card="ready">
+      <div class="poster">
+        <Title />
+      </div>
+      <p class="go fine"><SnowText text={word("begin")} /></p>
+      <p class="go coarse"><SnowText text={word("touch")} /></p>
+    </section>
+
+    <CaveLayer />
+
+    <section class="card lesson" data-card="card">
+      <LessonCard />
+      <div class="row">
+        <button type="button" class="main" data-practise><SnowText text={word("practise")} /></button>
+        <button type="button" data-later><SnowText text={word("later")} /></button>
+      </div>
+    </section>
+
+    <section class="card question" data-card="ask">
+      <h2><SnowText text={word("caveAsk")} /></h2>
+      <div class="row">
+        <button type="button" class="main" data-go><SnowText text={word("caveGo")} /><kbd class="fine">⏎</kbd></button>
+        <button type="button" data-stay><SnowText text={word("caveStay")} /><kbd class="fine">Esc</kbd></button>
+      </div>
+    </section>
+
+    <Coach />
+    <section class="card won">
+      <p class="over"><SnowText text={word("learned")} /></p>
+      <h2 data-passed-name></h2>
+      <p class="use" data-use></p>
+      <div class="row">
+        <button type="button" class="main ride" data-leave><SnowText text={word("onward")} /></button>
+        <button type="button" class="main school" data-leave><SnowText text={word("back")} /></button>
+        <button type="button" class="school" data-play><SnowText text={word("play")} /></button>
+      </div>
+    </section>
+
+    <section class="card paused" data-card="paused">
+      <h2><SnowText text={word("paused")} /></h2>
+      <div class="row">
+        <button type="button" class="main" data-resume><SnowText text={word("resume")} /></button>
+        <button type="button" data-again><SnowText text={word("restart")} /></button>
+      </div>
+      <button type="button" class="ghost" data-ghost aria-pressed="true" hidden><SnowText text={word("ghost")} /></button>
+      <p class="over"><SnowText text={word("skills")} /></p>
+      <SkillList />
+    </section>
+
+    <section class="card done" data-card="drawn">
+      <h2 data-end></h2>
+      <p class="best" data-best></p>
+      <div class="row">
+        <button type="button" class="main" data-again><SnowText text={word("again")} /></button>
+        <button type="button" data-save><SnowText text={word("save")} /></button>
+        <a data-rule hidden href="/training/snow/rules/"><SnowText text={word("rule")} /></a>
+      </div>
+    </section>
+
+    <p class="failed" data-failed hidden><SnowText text={word("failed")} /></p>
+  </main>
+</TrainingLayout>
+
+<script>
+  import { boot } from "@/snowgame/boot";
+  boot();
+</script>
+
+<style>
+  .stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--sg-sky);
+    color: var(--sg-ink);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  .view,
+  .sheet,
+  .white,
+  .surface {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .view {
+    transition: opacity 0.7s ease;
+  }
+
+  [data-phase="loading"] .view {
+    opacity: 0;
+  }
+
+  .sheet {
+    pointer-events: none;
+    font-family: var(--font-hand);
+  }
+
+  .sheet[hidden] {
+    display: none;
+  }
+
+  .white {
+    background: var(--sg-paper);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .back,
+  .round {
+    position: absolute;
+    top: max(0.9rem, env(safe-area-inset-top));
+    z-index: 2;
+  }
+
+  .back,
+  .round {
+    color: var(--sg-ink);
+    background: var(--sg-paper-soft);
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+  }
+
+  .back {
+    left: max(0.9rem, env(safe-area-inset-left));
+    padding: 0.5rem 0.95rem;
+    font-size: 0.92rem;
+    text-decoration: none;
+  }
+
+  .stage:not([data-phase="ready"], [data-phase="paused"], [data-phase="drawn"], [data-phase="failed"])
+    .back {
+    display: none;
+  }
+
+  .round {
+    right: max(0.9rem, env(safe-area-inset-right));
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  /* Read out, not drawn */
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .pause i {
+    display: block;
+    width: 12px;
+    height: 14px;
+    margin: auto;
+    border: solid var(--sg-ink);
+    border-width: 0 4px;
+  }
+
+  .stage:not([data-phase="riding"], [data-phase="lift"], [data-phase="learning"]) .pause {
+    visibility: hidden;
+  }
+
+  .help {
+    right: calc(max(0.9rem, env(safe-area-inset-right)) + 52px);
+    font: inherit;
+    font-size: 1.15rem;
+  }
+
+  .sound {
+    right: calc(max(0.9rem, env(safe-area-inset-right)) + 104px);
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+
+  .sound path:not(:first-child) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .sound[aria-pressed="false"] .waves,
+  .sound[aria-pressed="true"] .off {
+    display: none;
+  }
+
+  /* Up there before the first run without the pause */
+  [data-phase="ready"] .help {
+    right: max(0.9rem, env(safe-area-inset-right));
+  }
+
+  [data-phase="ready"] .sound {
+    right: calc(max(0.9rem, env(safe-area-inset-right)) + 52px);
+  }
+
+  /* Alone while the picture is drawn */
+  :is([data-phase="above"], [data-phase="drawn"], [data-phase="cave"], [data-phase="rewind"], [data-phase="walk"]) .sound {
+    right: max(0.9rem, env(safe-area-inset-right));
+  }
+
+  :is([data-phase="loading"], [data-phase="failed"], [data-phase="star"], [data-phase="card"], [data-phase="ask"], [data-phase="learning"]) .sound {
+    display: none;
+  }
+
+
+  .stage:not([data-phase="ready"], [data-phase="riding"], [data-phase="lift"], [data-phase="paused"])
+    .help {
+    display: none;
+  }
+
+  /* One thing at a time */
+  .stage.asking :is(.paused, .ready, .word) {
+    visibility: hidden;
+  }
+
+  .moves {
+    position: absolute;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 0.45rem;
+    z-index: 2;
+  }
+
+  .stage:not([data-phase="riding"]) .moves,
+  .stage:not([data-phase="riding"]) .flow {
+    display: none;
+  }
+
+  /* Two thumbs need the button for falls on the grounds that ask for it */
+  @media (pointer: coarse) {
+    .stage.rolls[data-phase="learning"]:not(.passed) .moves {
+      display: block;
+    }
+
+    [data-phase="learning"] .move,
+    [data-phase="learning"] .move.locked {
+      display: none;
+    }
+
+    [data-phase="learning"][data-asks~="F"] .move[data-move="help"],
+    [data-phase="learning"][data-asks~="C"] .move[data-move="carve"],
+    [data-phase="learning"][data-asks~="X"] .move[data-move="switch"] {
+      display: grid;
+    }
+  }
+
+  .move {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    min-width: 4rem;
+    padding: 0.4rem 0.5rem 0.45rem;
+    border: 1.5px solid var(--sg-line);
+    border-radius: 0.8rem;
+    background: var(--sg-paper-soft);
+    color: var(--sg-ink);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    touch-action: none;
+    transition:
+      background 0.15s ease,
+      transform 0.15s ease,
+      opacity 0.3s ease;
+  }
+
+  .move kbd {
+    font: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+
+  .move:not(.ready, .lit, .held) {
+    opacity: 0.45;
+  }
+
+  /* This is the moment for it */
+  .move.lit {
+    background: var(--sg-gold-soft);
+    border-color: var(--sg-gold);
+    color: var(--sg-ink);
+    transform: translateY(-4px) scale(1.12);
+  }
+
+  .move.held {
+    background: var(--sg-ink);
+    border-color: var(--sg-ink);
+    color: var(--sg-paper);
+  }
+
+  /* Saved up turn by turn: the key fills from its foot */
+  .move[data-move="carve"]:not(.held) {
+    background-image: linear-gradient(
+      to top,
+      var(--sg-gold-soft) calc(var(--fill, 0) * 100%),
+      transparent calc(var(--fill, 0) * 100%)
+    );
+  }
+
+  /* A move appears with its lesson */
+  .move.locked {
+    display: none;
+  }
+
+  .move .other,
+  .move.lying .name:not(.other) {
+    display: none;
+  }
+
+  .move.lying .other {
+    display: inline;
+  }
+
+  .word {
+    position: absolute;
+    left: 50%;
+    top: 20%;
+    margin: 0;
+    transform: translate(-50%, 6px);
+    font-family: var(--font-hand);
+    font-size: clamp(1.5rem, 3.4vw, 2.3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--sg-ink);
+    opacity: 0;
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease;
+    pointer-events: none;
+    text-align: center;
+    width: max-content;
+    max-width: min(88vw, 34rem);
+    padding: 0.1em 0.7em 0.15em;
+    border-radius: 0.6em;
+    background: var(--sg-paper-soft);
+    z-index: 3;
+  }
+
+  .word.on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .word:not([data-tone="good"]) {
+    font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+  }
+
+  .hurry {
+    position: absolute;
+    left: 50%;
+    bottom: max(1.2rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    margin: 0;
+    width: max-content;
+    padding: 0.3rem 1rem;
+    border-radius: 99px;
+    background: var(--sg-paper-soft);
+    color: var(--sg-ink);
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  [data-phase="lift"] .hurry.on {
+    opacity: 1;
+  }
+
+  /* What has to be done is read, not admired */
+  .word:not([data-tone="good"]) {
+    font-family: inherit;
+  }
+
+  .word[data-tone="good"] {
+    color: var(--sg-leaf);
+  }
+
+  .word[data-tone="bad"] {
+    color: var(--sg-coral);
+  }
+
+  .stage:is([data-phase="above"], [data-phase="drawn"], [data-phase="card"], [data-phase="paused"])
+    .word {
+    opacity: 0;
+  }
+
+  .ring {
+    position: absolute;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .ring[hidden] {
+    display: none;
+  }
+
+  .ring :is(i, b) {
+    position: absolute;
+    inset: -3.4rem;
+    border: 4px solid var(--sg-paper);
+    border-radius: 50%;
+  }
+
+  .ring i {
+    display: grid;
+    place-items: center;
+    font-style: normal;
+  }
+
+  .ring kbd {
+    margin-top: 2.6rem;
+    padding: 0.1rem 0.9rem 0.3rem;
+    border: 1.5px solid var(--sg-line);
+    border-bottom-width: 4px;
+    border-radius: 0.5rem;
+    background: var(--sg-paper);
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .ring b {
+    border-color: var(--sg-gold);
+    transform: scale(calc(1 + var(--far) * 1.6));
+  }
+
+  .ring.now i {
+    border-color: var(--sg-leaf);
+    background: var(--sg-paper-thin);
+  }
+
+  .flow {
+    position: absolute;
+    left: 50%;
+    bottom: max(1.2rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .flow.on {
+    opacity: 1;
+  }
+
+  /* The row of keys reaches the middle of a narrow window */
+  @media (max-width: 1100px) and (pointer: fine) {
+    .flow {
+      bottom: 5.8rem;
+    }
+  }
+
+  .flow li {
+    width: 1.5rem;
+    height: 0.34rem;
+    border-radius: 99px;
+    background: var(--sg-line);
+    transform: skewX(-24deg);
+  }
+
+  .flow li.on {
+    background: var(--sg-leaf);
+    animation: pop 0.45s ease-out;
+  }
+
+  @keyframes pop {
+    35% {
+      transform: skewX(-24deg) scale(1.35, 2.3);
+    }
+  }
+
+  .flow b {
+    align-self: center;
+    margin: -0.7rem 0 -0.7rem 0.3rem;
+    font-family: var(--font-hand);
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--sg-ink);
+    opacity: 0;
+  }
+
+  .flow.full li.on {
+    background: var(--sg-gold);
+  }
+
+  .flow.full b {
+    opacity: 1;
+  }
+
+  .card {
+    position: absolute;
+    left: 50%;
+    bottom: 13%;
+    transform: translateX(-50%);
+    display: none;
+    justify-items: center;
+    gap: 0.55rem;
+    width: max-content;
+    max-width: 92vw;
+    padding: 1.1rem 1.6rem 1.2rem;
+    border-radius: 1.1rem;
+    background: var(--sg-paper-soft);
+    text-align: center;
+    z-index: 3;
+  }
+
+  .card :is(h1, h2, p) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .card :is(h1, h2) {
+    font-family: var(--font-hand);
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+  }
+
+  .over {
+    font-size: 0.9rem;
+    color: var(--sg-ink-soft);
+  }
+
+  /* Before the stars: night under the words */
+  .card.question {
+    left: 67%;
+    bottom: 9%;
+    width: min(27rem, 60vw);
+    background: var(--sg-night);
+    color: var(--sg-paper);
+    border: 1px solid var(--sg-star);
+  }
+
+  .card.question h2 {
+    color: inherit;
+    font-family: inherit;
+    font-size: 1.7rem;
+    text-wrap: balance;
+  }
+
+  .question button {
+    gap: 0.6rem;
+    min-width: 6.5rem;
+    justify-content: center;
+  }
+
+  .question kbd {
+    font: inherit;
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+
+  .card.question button:not(.main) {
+    background: none;
+    color: var(--sg-paper);
+    border-color: var(--sg-star);
+  }
+
+  .best {
+    color: var(--sg-ink-soft);
+  }
+
+  .use {
+    max-width: 24rem;
+    font-weight: 700;
+  }
+
+  .best:empty {
+    display: none;
+  }
+
+  /* A poster: the title in the sky, the rider and the valley free, how to start at the feet */
+  .stage .card.ready {
+    inset: 0;
+    transform: none;
+    width: auto;
+    max-width: none;
+    padding: max(5.5vh, 4.4rem) 1rem max(4.5vh, env(safe-area-inset-bottom));
+    align-content: space-between;
+    border-radius: 0;
+    background: none;
+  }
+
+  .poster {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    max-width: 92vw;
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
+    text-wrap: balance;
+    text-shadow:
+      0 0 3px var(--sg-paper),
+      0 0 9px var(--sg-paper),
+      0 0 18px var(--sg-paper);
+  }
+
+  .card.ready .go {
+    padding: 0.45rem 1.4rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+    background: var(--sg-paper-soft);
+    font-weight: 700;
+    color: var(--sg-coral);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card :is(button, .row a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.4rem 1.15rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 99px;
+    background: var(--sg-paper-thin);
+    color: var(--sg-ink);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .card :is(a, .ghost)[hidden] {
+    display: none;
+  }
+
+  /* On or off: a filled dot, an open one */
+  .card .ghost {
+    gap: 0.55rem;
+    border-color: transparent;
+    background: none;
+  }
+
+  .ghost::before {
+    content: "";
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1.5px solid var(--sg-leaf);
+    border-radius: 50%;
+  }
+
+  .ghost[aria-pressed="true"]::before {
+    background: var(--sg-leaf);
+  }
+
+  .card button.main {
+    border-color: var(--sg-coral);
+    background: var(--sg-coral);
+    color: var(--sg-paper);
+    font-weight: 700;
+  }
+
+  .card button.main:hover {
+    background: var(--sg-ink);
+    border-color: var(--sg-ink);
+  }
+
+  :is(.back, .round, .card a, .move):hover {
+    background: var(--sg-paper);
+  }
+
+  .stage :global(:is(a, button):focus-visible) {
+    outline: 3px solid var(--sg-coral);
+    outline-offset: 2px;
+  }
+
+  :is(.round, .card button):active {
+    transform: translateY(1px);
+  }
+
+  [data-phase="ready"] [data-card="ready"],
+  [data-phase="card"] [data-card="card"],
+  [data-phase="ask"] [data-card="ask"],
+  [data-phase="paused"] [data-card="paused"],
+  [data-phase="drawn"] [data-card="drawn"],
+  .stage.passed .won {
+    display: grid;
+  }
+
+  [data-phase="ready"] .ready {
+    pointer-events: none;
+  }
+
+  .lesson {
+    bottom: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(33rem, 94vw);
+    max-height: 94vh;
+    overflow: auto;
+    background: var(--sg-paper);
+    touch-action: pan-y;
+  }
+
+  /* Under the rider: the teacher's card is above */
+  [data-phase="learning"] .word {
+    top: 80%;
+  }
+
+  /* Thirteen moves by now: on a low window the card scrolls */
+  .paused {
+    max-height: 88vh;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+
+  .stage.alone .won .ride,
+  .stage:not(.alone) .won .school {
+    display: none;
+  }
+
+  [data-phase="drawn"] .done {
+    left: max(1.4rem, env(safe-area-inset-left));
+    bottom: max(1.4rem, env(safe-area-inset-bottom));
+    transform: none;
+    justify-items: start;
+    padding: 0;
+    background: none;
+    text-align: left;
+    max-width: min(30rem, 60vw);
+  }
+
+  .done h2 {
+    font-size: 1.5rem;
+  }
+
+  .coarse {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .coarse {
+      display: block;
+    }
+
+    .fine,
+    .move kbd,
+    .ring kbd {
+      display: none;
+    }
+
+    /* Both lower corners belong to the thumbs: the row of good turns goes up, under the coins */
+    .flow {
+      left: max(0.9rem, env(safe-area-inset-left));
+      top: calc(max(0.9rem, env(safe-area-inset-top)) + 3.4rem);
+      bottom: auto;
+      transform: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 99px;
+      background: var(--sg-paper-soft);
+    }
+
+    /* Round the right thumb: the brake under it, the others in an arc */
+    .moves {
+      display: block;
+      width: 14.4rem;
+      height: 15.8rem;
+      right: env(safe-area-inset-right);
+      bottom: env(safe-area-inset-bottom);
+      pointer-events: none;
+    }
+
+    .move {
+      position: absolute;
+      align-content: center;
+      min-width: 0;
+      width: 4.1rem;
+      height: 4.1rem;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      pointer-events: auto;
+    }
+
+    .move[data-move="slip"] {
+      right: 0.9rem;
+      bottom: 1rem;
+      width: 5.2rem;
+      height: 5.2rem;
+      font-size: 0.95rem;
+    }
+
+    .move[data-move="leaf"] {
+      right: 6.7rem;
+      bottom: 0.8rem;
+    }
+
+    .move[data-move="turn"] {
+      right: 5.7rem;
+      bottom: 5.4rem;
+    }
+
+    .move[data-move="help"] {
+      right: 1.2rem;
+      bottom: 7rem;
+    }
+
+    .move[data-move="hop"] {
+      right: 1rem;
+      bottom: 11.4rem;
+    }
+
+    .move[data-move="carve"] {
+      right: 5.6rem;
+      bottom: 9.9rem;
+    }
+
+    .move[data-move="switch"] {
+      right: 10rem;
+      bottom: 4.4rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .card.question {
+      left: 50%;
+      bottom: 6%;
+      width: min(24rem, 92vw);
+      padding-inline: 1rem;
+    }
+
+    .card.question h2 {
+      font-size: 1.4rem;
+    }
+
+    .paused {
+      bottom: 3%;
+      width: min(24rem, 94vw);
+      padding-inline: 0.8rem;
+    }
+
+    [data-phase="drawn"] .done {
+      left: 0;
+      right: 0;
+      justify-items: center;
+      width: auto;
+      max-width: none;
+      bottom: max(0.9rem, env(safe-area-inset-bottom));
+    }
+
+    .done h2 {
+      font-size: 1.05rem;
+    }
+  }
+
+  .failed {
+    position: absolute;
+    inset: 40% 1rem auto;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .view,
+    .word,
+    .flow,
+    .move,
+    .hurry {
+      transition: none;
+    }
+
+    .flow li.on {
+      animation: none;
+    }
+  }
+</style>

@@ -1,0 +1,159 @@
+---
+/** How it is played, for whoever asks: the keys one has by now, and four things worth knowing */
+import SnowText from "@/components/snow/SnowText.astro";
+import { STAR_GAME } from "@/data/snow/doors";
+import { WORDS } from "../play/words";
+
+const KEYS = [
+  { keys: ["←", "→"], touch: "helpLeft", does: "helpTurn", skill: null },
+  { keys: ["keySpace"], touch: "helpBrake", does: "keySlip", skill: null },
+  { keys: ["↑"], touch: "helpUp", does: "helpFast", skill: null },
+  { keys: ["Q"], touch: "keyLeaf", does: "helpDrift", skill: "leaf" },
+  { keys: ["E"], touch: "keyTurn", does: "helpEdge", skill: "turn" },
+  { keys: ["F"], touch: "keyFall", does: "helpRoll", skill: "fall" },
+  { keys: ["C"], touch: "keyCarve", does: "helpCarve", skill: "carve" },
+  { keys: ["X"], touch: "keySwitch", does: "helpSwitch", skill: "switch" },
+] as const;
+const FACTS = ["helpLives", "helpDay", "helpRow", ...(STAR_GAME.open ? (["helpCave"] as const) : [])] as const;
+---
+
+<div class="helping" data-helping role="dialog" aria-modal="true">
+  <div class="sheet">
+    <dl>
+      {
+        KEYS.map(({ keys, touch, does, skill }) => (
+          <div data-knows={skill} hidden={skill !== null}>
+            <dt>
+              <span class="fine">
+                {keys.map((key) => (
+                  <kbd>{key === "keySpace" ? <SnowText text={WORDS.keySpace} /> : key}</kbd>
+                ))}
+              </span>
+              <span class="coarse"><SnowText text={WORDS[touch]} /></span>
+            </dt>
+            <dd>
+              {skill && <b class="fine"><SnowText text={WORDS[touch]} /></b>}
+              <SnowText text={WORDS[does]} />
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <ul>
+      {FACTS.map((fact) => <li><SnowText text={WORDS[fact]} /></li>)}
+    </ul>
+    <button type="button" data-understood><SnowText text={WORDS.helpClose} /></button>
+  </div>
+</div>
+
+<style>
+  .helping {
+    position: absolute;
+    inset: 0;
+    display: none;
+    /* Safe: what is higher than the window begins at its top and scrolls */
+    place-items: safe center;
+    padding: 1rem;
+    z-index: 5;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+
+  :global(.stage.asking) .helping {
+    display: grid;
+  }
+
+  .sheet {
+    display: grid;
+    gap: 1rem;
+    justify-items: center;
+    width: min(23rem, 100%);
+    padding: 1.4rem 1.5rem 1.2rem;
+    border: 1px solid var(--sg-line);
+    border-radius: 1.1rem;
+    background: var(--sg-paper);
+  }
+
+  dl,
+  ul,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.45rem;
+    width: 100%;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* A move stands here once it is learned */
+  dl div[hidden] {
+    display: none;
+  }
+
+  dt {
+    text-align: right;
+    font-weight: 700;
+  }
+
+  kbd {
+    display: inline-block;
+    min-width: 1.9rem;
+    padding: 0.1rem 0.55rem 0.2rem;
+    border: 1.5px solid var(--sg-line);
+    border-bottom-width: 3px;
+    border-radius: 0.45rem;
+    font: inherit;
+    text-align: center;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.35rem;
+    width: 100%;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--sg-line);
+    list-style: none;
+    text-align: center;
+    color: var(--sg-ink-soft);
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0.4rem 1.5rem;
+    border: 1px solid var(--sg-coral);
+    border-radius: 99px;
+    background: var(--sg-coral);
+    color: var(--sg-paper);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--sg-ink);
+    background: var(--sg-ink);
+  }
+
+  .coarse {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+
+    .coarse {
+      display: inline;
+    }
+  }
+</style>
