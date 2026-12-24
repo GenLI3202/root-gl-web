@@ -7,6 +7,7 @@
 import type { Sheet } from "../render/icesheet";
 import type { PisteId } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
+import { part } from "../sim/people";
 import type { Person } from "../sim/people";
 import { Prints } from "../sim/prints";
 import { Ride } from "../sim/ride";
@@ -359,7 +360,11 @@ export class Encounter {
     stage.played = played;
     stage.tapped = this.taps.size > 0;
     ride.step(controls);
-    for (const p of stage.people) if (p.hands) p.ride.step({ steer: 0, crouch: 0, tall: 0, ...p.hands });
+    for (const p of stage.people) {
+      if (p.hands) p.ride.step({ steer: 0, crouch: 0, tall: 0, ...p.hands });
+      // Whoever stands there stays there, and nobody slides through them
+      part(ride, p.ride, 1);
+    }
     what.goes?.(stage);
     this.prints.follow(ride);
     stage.events = ride.events.splice(0);

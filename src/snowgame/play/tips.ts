@@ -38,6 +38,14 @@ export const HINTS: Record<Hint | "rise", { keys: Text; thumbs: Text }> = {
     keys: t("按住 ← 或 → 转弯", "Hold ← or → to turn", "Zum Lenken ← oder → halten"),
     thumbs: t("左拇指左右滑，按住转弯", "Slide your left thumb and hold", "Linken Daumen schieben und halten"),
   },
+  drift: {
+    keys: t("按住 ← 或 → 往旁边飘", "Hold ← or → to drift", "Zum Pendeln ← oder → halten"),
+    thumbs: t("左拇指左右滑，往旁边飘", "Slide your left thumb to drift", "Linken Daumen schieben: pendeln"),
+  },
+  brake: {
+    keys: t("想停？按住{slip}", "To stop, hold {slip}", "Anhalten? {slip} halten"),
+    thumbs: t("想停？按住{slip}", "To stop, hold {slip}", "Anhalten? {slip} halten"),
+  },
   book: {
     keys: t("想转弯？按 B 拿招式", "Want to turn? Press B", "Kurven fahren? Drück B"),
     thumbs: t("想转弯？点「招式」", "Want to turn? Tap Skills", "Kurven? Tippe auf Techniken"),

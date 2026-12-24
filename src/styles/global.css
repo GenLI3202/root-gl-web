@@ -607,6 +607,11 @@ h3 { font-size: var(--text-xl); }
   overflow-wrap: break-word;
 }
 
+/* Whatever holds such a title balances its lines */
+:has(> .phrased) {
+  text-wrap: balance;
+}
+
 /* Titles of notes, in lists and on their own pages, and the name on the home page: lines of
    about one length, so that no word is left alone on the last */
 .note-title,

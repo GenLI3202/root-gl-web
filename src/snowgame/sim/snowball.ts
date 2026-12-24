@@ -6,6 +6,7 @@
 import type { Mountain } from "./mountain";
 import { random } from "./noise";
 import type { Ride, Tree } from "./ride";
+import { away } from "./solids";
 
 export const BALL = {
   /** The run it lies on, where, and how large it is there and at most, metres */
@@ -76,7 +77,7 @@ export class Snowball {
     this.turned += by / this.size;
     this.size = Math.min(BALL.large, this.size + by * BALL.grows);
     this.settle();
-    const hit = trees(this.x, this.z).some((t) => Math.hypot(t.x - this.x, t.z - this.z) < t.r + this.size * 0.7);
+    const hit = trees(this.x, this.z).some((t) => away(t, this.x, this.z) < this.size * 0.7);
     const met = far < this.size + 0.35 && ride.mode === "ride";
     if (met || hit || this.size >= BALL.large || far > BALL.lost) {
       this.part = "burst";

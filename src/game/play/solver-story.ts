@@ -291,6 +291,8 @@ export function storyMarks(story: SolverStory, beat: StoryBeat, part: number, ou
 export interface SolverRow {
   label: string;
   value: string;
+  /** A flight that was tried, not a quantity of the throw. */
+  trial: boolean;
   /** The throw that is made. */
   final: boolean;
   /** The row of the beat being told. */
@@ -371,12 +373,14 @@ export function storyPanel(
     if (beat === "try") {
       const step = story.trials[i];
       if (step === undefined) continue;
-      rows.push({ label: `#${step.trial}`, value: `Δ ${solverNumber(step.miss)}`, final: step.final, now });
+      const value = `Δ ${solverNumber(step.miss)}`;
+      rows.push({ label: `#${step.trial}`, value, trial: true, final: step.final, now });
       dots += 1;
       continue;
     }
     const fact = facts[beat];
-    rows.push({ label: fact.label, value: fill(fact.value, values), final: false, now });
+    const value = fill(fact.value, values);
+    rows.push({ label: fact.label, value, trial: false, final: false, now });
   }
   const beat = beats[Math.min(moment.beat, beats.length - 1)];
   const say = beat === "try" ? words.solverTrySay : facts[beat].say;

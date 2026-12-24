@@ -13,6 +13,7 @@ import type { Mountain } from "../sim/mountain";
 import type { People } from "../sim/people";
 import type { Prints } from "../sim/prints";
 import type { Ride, Tree } from "../sim/ride";
+import { away } from "../sim/solids";
 import { CaveMesh } from "../render/cave";
 import { caveOf, draw, enters, trail, walls } from "./caves";
 import type { Cave } from "./caves";
@@ -201,7 +202,7 @@ export class Caving {
     const [dx, dz] = [Math.sin(ride.course), -Math.cos(ride.course)];
     for (const far of [3, 6, 9]) {
       const [x, z] = [ride.x + dx * far, ride.z + dz * far];
-      if (trees(x, z).some((t) => Math.hypot(t.x - x, t.z - z) < LENS.trees * 0.7 + t.r)) return true;
+      if (trees(x, z).some((t) => away(t, x, z) < LENS.trees * 0.7)) return true;
     }
     return people.all.some((p) => {
       const [ox, oz] = [p.ride.x - ride.x, p.ride.z - ride.z];

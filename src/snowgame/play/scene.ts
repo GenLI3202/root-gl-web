@@ -1,5 +1,6 @@
 /** Everything there is to see, put together once: ground, wood, tracks, riders, things, sky. */
 import {
+  Color,
   InstancedBufferGeometry,
   LinearSRGBColorSpace,
   Matrix4,
@@ -30,7 +31,7 @@ import { Spray } from "../render/spray";
 import { Strips } from "../render/strips";
 import { LAMP_FAR, createShared, setTones } from "../render/strokes";
 import type { Shared } from "../render/strokes";
-import { TONES } from "../render/tones";
+import { TONES, channels } from "../render/tones";
 import type { Tones } from "../render/tones";
 import { TrackMesh } from "../render/tracks";
 import { LIFT } from "../sim/map";
@@ -115,6 +116,7 @@ export class Mountainside {
   placed: readonly [number, number, number] = [0, 0, 0];
   private sorted = { x: 1e9, z: 1e9, yaw: 9 };
   private high = 1;
+  private readonly under = new Color();
 
   static async build(
     canvas: HTMLCanvasElement,
@@ -227,6 +229,9 @@ export class Mountainside {
   setTones(tones: Tones): void {
     setTones(this.shared, tones);
     this.sky.setTones(tones);
+    // Where two pieces of the ground meet, a hair of what lies under them can show: that is snow too
+    const [r, g, b] = channels(tones.lit);
+    this.renderer.setClearColor(this.under.setRGB(r, g, b), 1);
   }
 
   /** Draws the mountain's shadows for where the sun is now */

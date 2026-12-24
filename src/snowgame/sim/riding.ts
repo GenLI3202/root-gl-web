@@ -12,7 +12,9 @@ export type Side = -1 | 1;
 export type Mode = "ride" | "air" | "fall" | "rise";
 export type Verdict = "perfect" | "clean" | "late" | "early" | "shaky";
 export type Tumble = "front" | "back";
-export type Why = "edge" | "flat" | "tree" | "landing";
+/** What stands beside the pistes besides the trees */
+export type Thing = "tower" | "hut" | "net" | "sign";
+export type Why = "edge" | "flat" | "tree" | "tower" | "hut" | "people" | "landing";
 
 export type RideEvent =
   /** `round`: how far the nose had come round before it, in degrees */
@@ -24,6 +26,8 @@ export type RideEvent =
   | { kind: "saved" }
   | { kind: "hurt" }
   | { kind: "bump" }
+  /** Held by one of the nets where two pistes part */
+  | { kind: "net" }
   /** Too fast on a flat base: it begins to shake; it swerves and has cost speed */
   | { kind: "chatter" }
   | { kind: "swerve" }
@@ -41,6 +45,12 @@ export interface Tree {
   r: number;
   /** One only bounces off it */
   soft?: boolean;
+  /** Nothing at all: a tree, or the ice of a cave */
+  what?: Thing;
+  /** Half of something long, as a way from its middle to one end */
+  along?: { x: number; z: number };
+  /** How high it reaches; without it nobody meets it in the air */
+  top?: number;
 }
 
 export interface RideOptions {

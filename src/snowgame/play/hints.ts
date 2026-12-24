@@ -9,8 +9,16 @@ import { KNOWN, has } from "../sim/skills";
 import type { SkillBook } from "../sim/skills";
 import type { Move } from "./input";
 
-/** A move on its key, how to steer at all, or where the book of moves is */
-export type Hint = Move | "steer" | "book";
+/** A move on its key, how to steer at all, or what somebody who learns is told first: how to drift
+ *  sideways, where the brake is, and then where turning is to be had */
+export type Hint = Move | "steer" | First;
+export type First = "drift" | "brake" | "book";
+/** The first ones in their order, each with the second after which it gives way to the next */
+const FIRSTS: readonly (readonly [First, number])[] = [
+  ["drift", 10],
+  ["brake", 19],
+  ["book", 28],
+];
 
 const HINT = {
   /** Seconds it stays at least, and the quiet after it */
@@ -18,10 +26,9 @@ const HINT = {
   rest: 3.5,
   /** So often it is shown on one day, whether somebody does it or not */
   most: 4,
-  /** Seconds after the start: how to steer; for whoever learns, where the moves are, and for how long */
+  /** Seconds after the start when the first one comes, and the quiet between the very first */
   steer: 0.8,
-  book: 4,
-  reads: 6,
+  soon: 1,
   /** Metres per second at which one had better brake; so near somebody ahead, in one's way */
   fast: 12.5,
   near: 15,
@@ -47,10 +54,9 @@ export function moment(
     const helps = ride.saving > 0 ? has(book, "fall") : has(book, "rise");
     return helps ? "help" : null;
   }
-  if (book.way === "learn" && !has(book, "turn") && time > HINT.book && time < HINT.book + HINT.reads) return "book";
-  if (ride.mode !== "ride") return null;
-  if (ride.speed > HINT.fast || crowded(ride, people)) return "slip";
-  if (!ride.turning) return null;
+  if (ride.mode === "ride" && (ride.speed > HINT.fast || crowded(ride, people))) return "slip";
+  if (book.way === "learn" && !has(book, "turn")) return time > HINT.steer ? first(book, time) : null;
+  if (ride.mode !== "ride" || !ride.turning) return null;
   if ((book.used?.steer ?? 0) < KNOWN) return time > HINT.steer ? "steer" : null;
   if (ride.ripe) return "turn";
   if (has(book, "carve") && ride.charge >= 1 && ride.carving === 0) return "carve";
@@ -60,6 +66,13 @@ export function moment(
   if (has(book, "switch") && calm && !ride.switched && ride.flow >= HINT.flow) return "switch";
   return null;
 }
+
+/** What somebody who has only just begun does not know yet: once done, a thing is known */
+function first(book: SkillBook, time: number): First | null {
+  return FIRSTS.find(([what, until]) => !book.used?.[what] && time < until)?.[0] ?? null;
+}
+
+const isFirst = (hint: Hint | null): boolean => FIRSTS.some(([what]) => what === hint);
 
 /** Somebody ahead, in the way */
 function crowded(ride: Ride, people: Pick<People, "all">): boolean {
@@ -93,14 +106,15 @@ export class Hints {
     this.rest = Math.max(0, this.rest - dt);
     const urgent = wants === "help" && this.now !== "help";
     // Done often enough, or over: gone
-    const known = this.now !== null && (book.used?.[this.now] ?? 0) >= KNOWN;
+    const enough = (hint: Hint): boolean => (book.used?.[hint] ?? 0) >= (isFirst(hint) ? 1 : KNOWN);
+    const known = this.now !== null && enough(this.now);
     if (this.now && (known || urgent || (wants !== this.now && this.left === 0))) {
+      this.rest = isFirst(this.now) ? HINT.soon : HINT.rest;
       this.now = null;
-      this.rest = HINT.rest;
     }
     if (this.now || !wants || (this.rest > 0 && !urgent)) return;
     const seen = this.shown.get(wants) ?? 0;
-    if (seen >= HINT.most || (book.used?.[wants] ?? 0) >= KNOWN) return;
+    if (seen >= HINT.most || enough(wants)) return;
     this.shown.set(wants, seen + 1);
     [this.now, this.left] = [wants, HINT.stays];
   }

@@ -74,8 +74,11 @@ void main() {
   vec3 c;
   if (abs(vKind - 10.0) < 0.5) {
     float g = 1.0 - smoothstep(0.26, 0.56, l + (grain.b - 0.5) * 0.12);
-    c = mix(uLit, uShade, g * 0.8);
-    c = mix(c, uPen, hatchAt(p, foot, g * 0.6, 1.0) * 0.42);
+    // Close by a cap keeps a breath of blue and of pencil in the sun too: before white snow a
+    // bough would be an empty frame without it
+    float near = (1.0 - smoothstep(16.0, 40.0, d)) * (1.0 - uMorph);
+    c = mix(uLit, uShade, max(g * 0.8, 0.26 * near));
+    c = mix(c, uPen, hatchAt(p, foot, max(g * 0.6, 0.3 * near), 1.0) * 0.42);
   } else {
     vec3 dark = vC.rgb * mix(vec3(1.0), uShade, 0.5) * mix(0.74, 0.62, uMorph);
     c = mix(dark, vC.rgb * mix(vec3(1.0), uLit, 0.5) * 1.12, smoothstep(0.12, 0.7, l));

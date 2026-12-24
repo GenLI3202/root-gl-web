@@ -1,6 +1,7 @@
 ---
 import type { Locale } from "@/i18n";
 import { seeded, sketchCurve, type Point } from "@/utils/sketch";
+import Phrased from "@/components/Phrased.astro";
 // Long Cang draws only this page's brush title, cut to its characters by scripts/subset-fonts.mjs
 import "@/styles/fonts/subset/long-cang.css";
 
@@ -140,7 +141,6 @@ const RIDGES: string[] = [
   ridge(112, 40, [200, 390, 540], 24),
   ridge(132, 22, [150, 300, 440, 560], 20),
 ];
-
 ---
 
 <header class:list={["study-head", { "is-zh": isZh }]}>
@@ -176,7 +176,9 @@ const RIDGES: string[] = [
   </svg>
 
   <div class="head-title">
-    <h1 class:list={["head-heading", { brush: isZh }]} id="room-heading">{copy.title}</h1>
+    <h1 class:list={["head-heading", { brush: isZh }]} id="room-heading">
+      <Phrased text={copy.title} />
+    </h1>
     <span class="head-seal" aria-hidden="true">{copy.seal}</span>
     <p class="head-subtitle">{copy.subtitle}</p>
   </div>
@@ -190,9 +192,9 @@ const RIDGES: string[] = [
   <figure class="head-quote">
     <blockquote lang={isZh ? undefined : "zh"} class:list={{ "quote-zh": !isZh }}>
       {isZh ? (
-        <p>「{copy.quote[0]}{copy.quote[1]}」</p>
+        <p><Phrased text={`「${copy.quote[0]}${copy.quote[1]}」`} verse /></p>
       ) : (
-        <p>粗缯大布裹生涯，腹有诗书气自华。</p>
+        <p><Phrased text="粗缯大布裹生涯，腹有诗书气自华。" verse /></p>
       )}
     </blockquote>
     {!isZh && (

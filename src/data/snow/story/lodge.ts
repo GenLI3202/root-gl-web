@@ -8,7 +8,7 @@ export const LODGE_STORY: Record<string, LessonStory<SnowKindId>> = {
       kind: "safe",
       open: { scene: "kit", beat: "boots" },
       works: { scene: "kit", beat: "boots" },
-      stuck: t("鞋太大，脚尖一勾，脚跟就往上跑。", "Boots a size too big: lift your toes, and nothing happens.", "Schuhe eine Nummer zu groß: Das Brett folgt den Zehen nicht."),
+      stuck: t("鞋太大，脚尖一勾，脚跟就往上跑。", "Boots a size too big: lift your toes, and the heel slips up.", "Schuhe zu groß: Zehen hoch, und die Ferse rutscht mit hoch."),
       sure: t("系紧走十分钟不疼，脚跟不乱跑。", "Laced up, ten minutes of walking: no pain, heel stays down.", "Fest geschnürt zehn Minuten gehen: kein Schmerz, Ferse sitzt."),
       helps: t("去租店之前", "before you go to the rental shop", "bevor du zum Verleih gehst"),
       when: t(

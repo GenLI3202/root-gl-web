@@ -1,6 +1,7 @@
 ---
 import type { Locale } from "@/i18n";
 import { AGENT_SKILLS } from "@/data/skills";
+import Phrased from "@/components/Phrased.astro";
 
 /**
  * Agent skills as one folded card. Opening it lists the skills; each skill is itself a
@@ -82,7 +83,7 @@ const promptLang = (prompt: string): Locale => (/[\u4e00-\u9fff]/.test(prompt) ?
   <summary class="skills-summary">
     <span class="skills-tab" aria-hidden="true">~/.claude/skills</span>
     <span class="skills-head">
-      <span class="skills-title">{copy.title}</span>
+      <span class="skills-title"><Phrased text={copy.title} /></span>
       <span class="skills-note hand">{copy.note}</span>
     </span>
     <span class="skills-intro">{copy.intro}</span>

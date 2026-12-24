@@ -1,5 +1,6 @@
 ---
 import Fold from "@/components/Fold.astro";
+import Phrased from "@/components/Phrased.astro";
 import { HIGHLIGHTS } from "@/data/cycling-highlights";
 import type { Locale } from "@/i18n";
 import {
@@ -71,7 +72,7 @@ const cards = [...HIGHLIGHTS].sort((a, b) => b.from.localeCompare(a.from)).map((
           </div>
           <div class="text">
             <p class="when">{card.when}</p>
-            <h3 class="title">{card.title}</h3>
+            <h3 class="title"><Phrased text={card.title} /></h3>
             <p class="note hand">{card.note}</p>
             <p class="facts">{card.facts}</p>
           </div>

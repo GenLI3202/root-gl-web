@@ -21,15 +21,19 @@ export interface EdgeSpot {
   turn: number;
 }
 
+/** In a window this low, in CSS pixels, the pad lies down in two rows, as in the page's styles. */
+const LOW = 480;
+
 /** The frame for a picture of this size: under the buttons at the top, over the hint at the foot. */
 export function edgeFrame(width: number, height: number, touch: boolean): EdgeFrame {
   const side = Math.max(34, width * 0.05);
+  const [across, up] = height <= LOW ? [238, 192] : [182, 332];
   return {
     left: side,
     top: 126,
     right: width - side,
     bottom: height - (touch ? 122 : 78),
-    pad: touch ? { x: width - 182, y: height - 332 } : null,
+    pad: touch ? { x: width - across, y: height - up } : null,
   };
 }
 

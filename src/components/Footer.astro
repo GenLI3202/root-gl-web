@@ -1,6 +1,7 @@
 ---
 import { t, getLocaleFromUrl, type Locale } from "@/i18n";
 import { getFeed } from "@/utils/feeds";
+import Phrased from "@/components/Phrased.astro";
 
 interface Props {
   locale?: Locale;
@@ -47,7 +48,9 @@ const SIGN_OFF: Record<Locale, { line: string; sign: string }> = {
     <div class="footer-inner">
       <div class="footer-sign">
         <span class="footer-hand hand"
-          >{SIGN_OFF[locale].line}<span class="footer-name">{SIGN_OFF[locale].sign}</span></span
+          ><Phrased text={SIGN_OFF[locale].line} /><span class="footer-name"
+            >{SIGN_OFF[locale].sign}</span
+          ></span
         >
         <span class="footer-copy">
           © {year} Gen Li · {t(locale, "footer.built")}

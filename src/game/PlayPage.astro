@@ -647,8 +647,59 @@ const home = exitOf(locale, outside);
         .zx-solver {
           left: max(0.75rem, env(safe-area-inset-left));
           /* Under the button of the timed game */
-          top: calc(6.4rem + env(safe-area-inset-top));
+          top: calc(7rem + env(safe-area-inset-top));
           width: 176px;
+        }
+      }
+
+      /* A phone on its side: the right is the pad's, so the panel stands on the left under the way
+         home. To be low enough it has its curve beside the title and the flights two in a row */
+      @media (pointer: coarse) and (max-height: 480px) {
+        .zx-solver {
+          left: max(0.75rem, env(safe-area-inset-left));
+          top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.2rem);
+          width: 208px;
+          padding: 0.4rem 0.6rem 0.3rem;
+          line-height: 1.4;
+        }
+
+        .zx-solver-title {
+          min-height: 1.6rem;
+        }
+
+        .zx-solver-curve {
+          position: absolute;
+          top: 0.35rem;
+          right: 0.5rem;
+          width: 4rem;
+          margin: 0;
+          border: 0;
+        }
+
+        .zx-solver-rows {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 0.8rem;
+        }
+
+        .zx-solver-rows li:not(.is-trial) {
+          grid-column: 1 / -1;
+        }
+
+        .zx-solver-say {
+          margin-top: 0.2rem;
+          line-height: 1.3;
+        }
+
+        /* The button of the timed game keeps to the middle, clear of it, on the smallest too */
+        .zx-timed {
+          left: 50%;
+          transform: translateX(-50%);
+        }
+
+        /* It reaches down to the pots, which nobody spends while a throw is explained */
+        .zx-root:has(.zx-solver:not([hidden])) .zx-ink {
+          display: none;
         }
       }
 
@@ -1212,8 +1263,9 @@ const home = exitOf(locale, outside);
         display: none;
       }
 
-      /* On a narrow screen the switches fold away behind one button, clear of the way home */
-      @media (max-width: 640px) {
+      /* On a narrow screen, and on most phones on their side, the switches fold away behind one
+         button, clear of the way home and of the score */
+      @media (max-width: 640px), (pointer: coarse) and (max-width: 820px) and (max-height: 480px) {
         .zx-settings {
           flex-direction: column;
           align-items: flex-end;
@@ -1288,6 +1340,11 @@ const home = exitOf(locale, outside);
 
         .zx-hint {
           max-width: calc(100% - 22rem);
+        }
+
+        /* A word called out high in the picture stays under the buttons at the top */
+        .zx-word {
+          margin-top: 2.6rem;
         }
       }
 
@@ -1552,10 +1609,32 @@ const home = exitOf(locale, outside);
         .zx-timed {
           top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.2rem);
         }
+
+        /* A long way home takes a second line before it reaches the score, two figures wide */
+        .zx-home {
+          max-width: calc(50% - 2.6rem);
+          padding-inline: 0.55rem;
+          box-sizing: border-box;
+          line-height: 1.15;
+          text-wrap: balance;
+        }
+      }
+
+      /* A low window has no room below the open list: the page moves up beside its button */
+      @media (pointer: coarse) and (max-width: 820px) and (max-height: 480px) {
+        .zx-settings.is-open ~ .zx-page-button {
+          top: max(0.75rem, env(safe-area-inset-top));
+          right: calc(max(0.75rem, env(safe-area-inset-right)) + 3.3rem);
+        }
       }
 
       /* Everything a finger presses is as large as its tip */
       @media (pointer: coarse) {
+        /* The buttons under the score are larger with it: a card's sticker hangs below them */
+        .zx-card {
+          top: calc(max(0.5rem, env(safe-area-inset-top)) + 6.9rem);
+        }
+
         :is(.zx-home, .zx-toggle, .zx-timed, .zx-page-button, .zx-book-button) {
           min-height: 44px;
         }
@@ -1615,6 +1694,11 @@ const home = exitOf(locale, outside);
       .zx-root[data-phase="show"] .zx-hint,
       .zx-root[data-phase="farewell"] .zx-hint,
       .zx-root[data-phase="leaving"] .zx-hint {
+        display: none;
+      }
+
+      /* The pause lists what each thumb does where the buttons are */
+      .zx-root[data-phase="paused"] :is(.zx-pad, .zx-stick) {
         display: none;
       }
 

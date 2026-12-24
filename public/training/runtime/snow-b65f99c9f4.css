@@ -1,0 +1,132 @@
+/* the lesson player: what the courses share. "pl" stands for a course's letters (pack.py); its own sheet follows this one
+   and has the last word. It gives --sn-ink, --sn-card, --sn-warm, --sn-dark (words on warm), --sn-press, --sn-press-ink, --sn-soft, --sn-paper */
+.sn { position: relative; display: grid; gap: 10px; color: var(--ink, var(--sn-ink)); font-family: var(--font, inherit); min-width: 0; }
+.sn [hidden] { display: none !important; }
+.sn button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* the frame holds the picture and, along its foot, the captions: the picture ends where they begin */
+.sn-frame { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 24px; box-shadow: 0 6px 0 var(--sn-line, var(--sn-ink)); box-sizing: border-box; min-width: 0; container-type: inline-size; }
+.sn-stage { position: relative; overflow: hidden; width: 100%; min-height: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; box-sizing: border-box; }
+.sn-stage:active { cursor: grabbing; }
+.sn-stage:focus-visible { outline: none; }
+.sn-frame:has(> .sn-stage:focus-visible) { outline: 3px dashed var(--sn-warm); outline-offset: 4px; }
+.sn-frame:has(> .sn-stage.is-wrong) { border-color: #d92d4a; box-shadow: 0 6px 0 #d92d4a; }
+.sn-frame:has(> .sn-stage.is-right) { border-color: #1f8a55; box-shadow: 0 6px 0 #1f8a55; }
+/* the captions, on the light paper of the signs in the picture by day and by night */
+.sn-band { position: relative; flex: none; border-top: 3px solid var(--sn-dark); background: var(--sn-paper, #fff); color: var(--sn-dark); }
+.sn-stage.is-wrong + .sn-band { border-color: #d92d4a; }
+.sn-stage.is-right + .sn-band { border-color: #1f8a55; }
+/* eighteen Chinese signs, the longest caption, fit one line of a 390 px phone */
+.sn-caps { display: grid; grid-template-columns: minmax(0, 1fr); padding: 17px 13px 11px; }
+.sn-caps p { grid-area: 1 / 1; margin: 0; visibility: hidden; }
+.sn-caps .on { visibility: visible; }
+.sn-caps .soon span { visibility: hidden; }
+.sn-caps b { display: block; margin-right: 34px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 800; line-height: 1.35; }
+.sn-caps i { font-style: normal; font-variant-numeric: tabular-nums; color: #a83e00; }
+.sn-caps .is-bad :is(b, i) { color: #c3203c; }
+.sn-caps .is-good b { color: #1a7347; }
+.sn-caps span { display: block; font-size: 17px; font-weight: 800; line-height: 1.38; text-wrap: pretty; hyphens: manual; }
+[data-train-lang="zh"] .sn-caps span { font-size: 18px; }
+/* the band names the mistake, the picture need not */
+.sn-frame:has(> .sn-band:not([hidden])) .sn-tag:not(.good) { display: none; }
+@container (max-width: 345px) { .sn-tag { padding: 3px 9px; font-size: 12px; } .sn-caps span { font-size: 16px; } [data-train-lang="zh"] .sn-caps span { font-size: 17px; } }
+@container (min-width: 560px) { .sn-caps { padding: 19px 18px 13px; } .sn-caps b { font-size: 15px; } .sn-caps span, [data-train-lang="zh"] .sn-caps span { font-size: 21px; } }
+/* a piece of the line is thin, and a finger may land well above and below it */
+.sn-segs { position: absolute; z-index: 1; left: 12px; right: 12px; top: -25px; display: flex; gap: 0; }
+.sn-segs button { flex: 1 1 0; min-width: 0; height: 44px; padding: 32px 2px 7px; border: 0; background: none; }
+.sn-segs .first { margin-left: 7px; }
+.sn-segs i { display: block; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--sn-dark) 20%, transparent); overflow: hidden; }
+.sn-segs u { display: block; width: 0; height: 100%; border-radius: 9px; background: var(--sn-warm); }
+.is-wrong + .sn-band .sn-segs u { background: #d92d4a; }
+.is-right + .sn-band .sn-segs u { background: #1f8a55; }
+.sn-hold { position: absolute; z-index: 1; right: 3px; top: 14px; display: grid; justify-items: center; width: 44px; height: 44px; padding: 4px 0 0; border: 0; background: none; opacity: .75; }
+.sn-hold svg { width: 17px; height: 17px; fill: currentColor; }
+/* the drawing is made anew in every frame: a finger on one of its lines would find another there when it lifts, and Safari
+   takes that for no tap at all. So it lands on the stage */
+.sn-view, .sn-gone { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the picture before: it fades over the new one when a mistake goes over to its cure, and back */
+.sn-gone { opacity: 0; }
+.sn-gone.on { animation: pl-gone .55s ease-in-out; }
+@keyframes pl-gone { from { opacity: 1; } to { opacity: 0; } }
+/* a label on the picture, which is as light by night as by day */
+.sn-tag { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); box-sizing: border-box; padding: 5px 13px; border: 2.5px solid var(--sn-dark); border-radius: 16px; background: #d92d4a; color: #fff; font-weight: 800; font-size: 14px; line-height: 1.3; pointer-events: none; }
+.sn-hint { margin: 0; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.3; }
+.sn-bar { display: grid; grid-template-columns: 60px 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
+.sn-bar button { display: grid; place-items: center; min-height: 48px; padding: 0; border: 3px solid var(--sn-line, var(--sn-ink)); border-radius: 16px; background: var(--sn-card); }
+.sn-bar svg { width: 24px; height: 24px; fill: currentColor; }
+.sn-bar .sn-play { min-height: 60px; border-radius: 50%; background: var(--sn-warm); color: var(--sn-dark); box-shadow: 0 4px 0 var(--sn-line, var(--sn-ink)); }
+.sn-bar .sn-play svg { width: 30px; height: 30px; }
+.sn-bar button:active { transform: translateY(2px); }
+.sn-track { position: relative; display: flex; align-items: center; min-height: 48px; }
+.sn input[type="range"] { width: 100%; margin: 0; height: 48px; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; position: relative; z-index: 1; }
+.sn input::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: var(--sn-soft); border: 2px solid var(--sn-line, var(--sn-ink)); }
+.sn input::-moz-range-track { height: 8px; border-radius: 9px; background: var(--sn-soft); border: 2px solid var(--sn-line, var(--sn-ink)); }
+.sn input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; border: 3px solid var(--sn-line, var(--sn-ink)); background: var(--sn-warm); }
+.sn input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--sn-line, var(--sn-ink)); background: var(--sn-warm); }
+.sn-ticks { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 5px; pointer-events: none; }
+.sn-ticks i { position: absolute; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
+.sn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.sn-row button, .sn-speed button { min-height: 48px; padding: 6px 12px; border: 2.5px solid var(--sn-line, var(--sn-ink)); border-radius: 15px; background: var(--sn-card); font-weight: 800; font-size: 15px; line-height: 1.2; text-align: center; }
+.sn-row button[aria-pressed="true"], .sn-speed button[aria-pressed="true"] { background: var(--sn-press); color: var(--sn-press-ink); }
+.sn-wrong button[aria-pressed="true"]:not(.ok) { background: #d92d4a; color: #fff; }
+.sn-tabs { flex-wrap: nowrap; }
+.sn-tabs button { flex: 1 1 0; min-height: 52px; font-size: 16px; }
+.sn-lead { flex-basis: 100%; font-weight: 800; font-size: 14px; }
+.sn-row button.sn-more { border-style: dashed; }
+.sn-more::after { content: " ▾"; }
+.sn-more[aria-expanded="true"]::after { content: " ▴"; }
+.sn-layers button { min-height: 44px; border-style: dashed; }
+.sn-layers button[aria-pressed="true"] { border-style: solid; }
+.sn button:focus-visible, .sn input:focus-visible { outline: 3px dashed var(--sn-warm); outline-offset: 3px; }
+.sn-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.sn-strip button { width: 100%; padding: 0; border: 2.5px solid var(--sn-line, var(--sn-ink)); border-radius: 16px; overflow: hidden; background: var(--sn-card); text-align: left; }
+.sn-strip svg { display: block; width: 100%; }
+.sn-strip span { display: block; padding: 7px 10px 9px; font-weight: 800; line-height: 1.3; }
+@media (hover: hover) { .sn-row button:hover, .sn-speed button:hover, .sn-bar button:hover { filter: brightness(1.05); transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .sn * { transition: none !important; } }
+/* the rows a page asks for by name (data-tools, see player.js) stand open, the others are away */
+[data-tools] .sn-more { display: none; }
+[data-tools]:not([data-tools~="hint"]) .sn-hint { display: none; }
+[data-tools]:not([data-tools~="bar"]) .sn-bar { display: none; }
+[data-tools]:not([data-tools~="speed"]) .sn-speed { display: none; }
+[data-tools]:not([data-tools~="wrong"]) .sn-wrong { display: none; }
+[data-tools]:not([data-tools~="views"]) .sn-views { display: none; }
+[data-tools] .sn-layers[hidden] { display: flex !important; }
+[data-tools]:not([data-tools~="layers"]) .sn-layers > button { display: none; }
+[data-tools]:not([data-tools~="layers"]):not([data-tools~="speed"]) .sn-layers { display: none !important; }
+/* a scene without signs has no overlays to switch */
+[data-tools] .sn-views:has(.sn-more[hidden]) ~ .sn-layers { display: none !important; }
+/* the snow school's side of the lesson player (docs/app/lesson/player.css). The page may set --sn-*; these are the daylight values. */
+.sn { --sn-ink: #13264a; --sn-dark: #13264a; --sn-card: #fff; --sn-ice: #d7e9fd; --sn-soft: var(--sn-ice); --sn-sky1: #7cc0ff; --sn-sky2: #e6f4ff; --sn-hill: #9cc3ec; --sn-hill2: #c4ddf6; --sn-warm: #ff6a1f; --sn-heel: #1769ff; --sn-press: #13264a; --sn-press-ink: #fff; }
+.sn-stage { background: linear-gradient(var(--sn-sky1), var(--sn-sky2) 70%); aspect-ratio: 1 / 1.02; max-height: min(74vh, max(300px, 100svh - 350px)); }
+.sn-sky { position: absolute; inset: 0; transform: translateY(var(--drop, 0)); }
+.sn-sky::before, .sn-sky::after { content: ""; position: absolute; inset: 0; background-repeat: repeat-x; background-position: var(--pan, 0) 12%; background-size: 520px 200px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 200'%3E%3Cpath d='M0 150L60 78L92 108L150 34L196 92L228 66L300 140L352 62L392 104L430 80L520 150V200H0Z' fill='%23a9cdf2'/%3E%3Cpath d='M150 34L196 92L176 84L160 100L146 78L124 96L116 78ZM60 78L82 100L66 96L52 108L42 100ZM352 62L380 92L362 86L350 102L338 88L330 94Z' fill='%23fff'/%3E%3C/svg%3E"); }
+.sn-sky::after { background-position: calc(var(--pan, 0px) * 1.7 + 210px) 34%; background-size: 420px 170px; opacity: .75; }
+/* what stands on the picture is always on snow or sky, day and night: navy on white */
+.sn-marks { position: absolute; left: 10px; top: 10px; display: grid; justify-items: start; gap: 6px; pointer-events: none; color: #13264a; font-weight: 800; font-size: 14px; }
+.sn-slope { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 9px; background: #ffffffd9; font-size: 12px; }
+.sn-slope:empty { display: none; }
+.sn-slope svg { width: 20px; height: 11px; fill: #7fa9d8; stroke: #13264a; stroke-width: 1.4; stroke-linejoin: round; }
+.sn-edge { padding: 4px 11px; border: 2.5px solid #13264a; border-radius: 99px; background: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sn-edge[data-edge="heel"] { background: var(--sn-heel); color: #fff; }
+.sn-edge[data-edge="toe"] { background: #ff6a1f; color: #13264a; }
+.sn-weight { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 0 4px; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sn-weight b { min-width: 4.4em; }
+.sn-weight b:last-child { text-align: right; }
+.sn-weight i { position: relative; height: 12px; border-radius: 9px; background: #b6a2ff; overflow: hidden; border: 2px solid var(--sn-line, var(--sn-ink)); }
+.sn-weight u { position: absolute; inset: 0 auto 0 0; background: #d4ff3f; border-right: 2.5px solid #13264a; }
+.sn-map { position: absolute; right: 9px; top: 9px; width: 22%; max-width: 128px; min-width: 70px; border: 2.5px solid #13264a; border-radius: 14px; background: #f6fbffee; pointer-events: none; }
+.sn-tag.good { background: #1f8a55; }
+@container (max-width: 345px) { .sn-marks { font-size: 12px; } .sn-edge { padding: 3px 9px; } }
+.sn-speed { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sn-layers button { font-size: 13.5px; padding: 5px 12px; }
+.sn-layers button[aria-pressed="true"] { background: var(--sn-ice); color: var(--sn-ice-ink, var(--sn-ink)); }
+.sn-strip svg { background: linear-gradient(#a9d5ff, #e6f4ff); }
+.sn-strip span { font-size: 13px; }
+@media (min-width: 620px) {
+  .sn-stage { aspect-ratio: 1.28 / 1; max-height: 74vh; }
+  .sn-bar { grid-template-columns: 60px 48px minmax(0, 1fr) 48px 168px; }
+  [data-tools]:not([data-tools~="speed"]) .sn-bar { grid-template-columns: 60px 48px minmax(0, 1fr) 48px; }
+  .sn-speed { grid-column: auto; }
+  .sn-speed button { padding: 6px 4px; }
+}

@@ -130,6 +130,7 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
             t("脚跟抬一点，要摔就收下巴、抱胸。", "Keep the heels up a little. Too late? Tuck your chin.", "Fersen immer etwas hoch. Zu spät? Kinn zur Brust."),
           ],
         },
+        cures: { flat: "fall" },
       },
       slip_heel: {
         steps: {
@@ -144,6 +145,7 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
             t("脚尖抬着，前扑时握拳，用前臂着地。", "Toes always up a little. Thrown? Land on your forearms.", "Zehen immer etwas hoch. Fliegst du? Auf die Unterarme."),
           ],
         },
+        cures: { flat: "fall" },
       },
     },
   },

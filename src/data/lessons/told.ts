@@ -12,6 +12,8 @@ export interface SceneCaptions {
   steps: Record<string, TrainingText>;
   /** by mistake: what is wrong, then the cure */
   slips?: Record<string, [TrainingText, TrainingText]>;
+  /** by mistake: the engine's name of the picture that shows this cure, where it is not the usual one (docs/app/lesson/cures/) */
+  cures?: Record<string, string>;
 }
 
 /** A lesson told: why one needs it, and its captions */
@@ -37,6 +39,7 @@ export function captionsOf(lesson: LessonStory, scene: string, first: boolean): 
   return {
     caps: each(own.steps, list),
     slips: each(own.slips ?? {}, (pair) => pair.map(list)),
+    ...(own.cures && { cures: own.cures }),
     ...(first && {
       asides: {
         why: { label: list(LABELS.why), text: list(why.stuck), at: why.at },

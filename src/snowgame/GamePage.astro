@@ -152,11 +152,14 @@ const MOVES = [
     <CaveLayer />
 
     <section class="card lesson" data-card="card">
-      <LessonCard />
+      <button type="button" class="pass" data-later>
+        <span aria-hidden="true">×</span>
+        <span class="said"><SnowText text={word("pass")} /></span>
+      </button>
+      <div class="told"><LessonCard /></div>
       <div class="row">
         <button type="button" class="main" data-own><SnowText text={word("haveNow")} /></button>
         <button type="button" data-practise><SnowText text={word("practise")} /></button>
-        <button type="button" class="pass" data-later><SnowText text={word("pass")} /></button>
       </div>
     </section>
 
@@ -614,6 +617,29 @@ const MOVES = [
     z-index: 3;
   }
 
+  /* Under the book's own tip */
+  .shows-book .word {
+    top: 31%;
+  }
+
+  /* On a low upright window right under the buttons, so that a tip has its place below it */
+  @media (max-height: 700px) and (orientation: portrait) {
+    .word {
+      top: max(7.1rem, 17.5%);
+    }
+  }
+
+  /* Sideways a line for the word, and under it a line for the tip */
+  @media (max-height: 480px) {
+    .word {
+      top: 3.7rem;
+    }
+
+    .word:not([data-tone="good"]) {
+      font-size: 1.2rem;
+    }
+  }
+
   .word.on {
     opacity: 1;
     transform: translate(-50%, 0);
@@ -1044,9 +1070,14 @@ const MOVES = [
   [data-phase="card"] [data-card="card"],
   [data-phase="ask"] [data-card="ask"],
   [data-phase="paused"] [data-card="paused"],
-  [data-phase="drawn"] [data-card="drawn"],
+  :is([data-phase="above"], [data-phase="drawn"]) [data-card="drawn"],
   .stage.passed .won {
     display: grid;
+  }
+
+  /* There already, so that the picture can leave room for it, but not to be seen yet */
+  [data-phase="above"] .done {
+    visibility: hidden;
   }
 
   /* The name can be read at once; how to start comes with the mountain */
@@ -1062,41 +1093,57 @@ const MOVES = [
     pointer-events: none;
   }
 
-  .pass {
+  .card button.pass {
     position: absolute;
-    top: 0.5rem;
-    right: 0.6rem;
-  }
-
-  .card .pass {
+    top: 0.4rem;
+    right: 0.4rem;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
     border-color: transparent;
     background: none;
-    color: var(--sg-ink-soft);
+    font-size: 1.5rem;
+    line-height: 1;
+    z-index: 1;
   }
 
+  /* What is told scrolls if it has to; what one can press is always in sight */
   .lesson {
     bottom: auto;
     top: 50%;
     transform: translate(-50%, -50%);
+    grid-template-rows: minmax(0, 1fr) auto;
     width: min(33rem, 94vw);
     max-height: 94svh;
-    overflow: auto;
     background: var(--sg-paper);
+  }
+
+  .told {
+    width: 100%;
+    max-height: 100%;
+    padding-bottom: 6px;
+    overflow: auto;
+    overscroll-behavior: contain;
     touch-action: pan-y;
   }
 
   /* Sideways the picture has the whole height, and the buttons stand beside it */
   @media (max-height: 480px) and (min-width: 560px) {
     [data-phase="card"] .lesson {
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+      gap: 1rem;
       width: min(42rem, 94vw);
+      padding: 0.7rem 1.1rem;
     }
 
     .lesson .row {
-      position: sticky;
-      top: 0;
-      align-self: start;
       flex-direction: column;
+      align-items: stretch;
+      padding-top: 2.6rem;
+    }
+
+    .lesson .row button {
+      justify-content: center;
     }
   }
 
@@ -1120,7 +1167,7 @@ const MOVES = [
     }
   }
 
-  [data-phase="drawn"] .done {
+  .card.done {
     left: max(1.4rem, env(safe-area-inset-left));
     bottom: max(1.4rem, env(safe-area-inset-bottom));
     transform: none;
@@ -1133,6 +1180,10 @@ const MOVES = [
 
   .done h2 {
     font-size: 1.5rem;
+  }
+
+  .done .row {
+    justify-content: flex-start;
   }
 
   .coarse {
@@ -1188,17 +1239,30 @@ const MOVES = [
       margin: 0 auto -0.05rem;
     }
 
-    /* Over the arc of keys */
+    /* Over the arc of keys, on the side of the thumb it is about */
     .tip {
-      bottom: calc(env(safe-area-inset-bottom) + 15.4rem);
+      bottom: calc(env(safe-area-inset-bottom) + 15.9rem);
     }
 
-    /* Where the left thumb goes */
-    .tip[data-of="steer"] {
+    .tip:is([data-of="steer"], [data-of="drift"]) {
       right: auto;
       left: max(1rem, env(safe-area-inset-left));
-      bottom: calc(env(safe-area-inset-bottom) + 6rem);
-      max-width: calc(100vw - 15.6rem);
+    }
+
+    /* Upright the rider stands beside that arc and lies in the middle: it goes over their head */
+    @media (orientation: portrait) {
+      .tip:not([data-of="book"]) {
+        bottom: 64%;
+        max-width: calc(100vw - 2rem);
+      }
+    }
+
+    @media (max-height: 480px) {
+      .tip {
+        max-width: calc(100vw - 2rem);
+        padding-block: 0.15rem 0.2rem;
+        font-size: 0.92rem;
+      }
     }
 
     .move[data-move="slip"] {
@@ -1258,13 +1322,22 @@ const MOVES = [
       padding-inline: 0.8rem;
     }
 
-    [data-phase="drawn"] .done {
+    .card.done {
       left: 0;
       right: 0;
       justify-items: center;
       width: auto;
       max-width: none;
       bottom: max(0.9rem, env(safe-area-inset-bottom));
+      padding-inline: 0.5rem;
+    }
+
+    .done .row {
+      justify-content: center;
+    }
+
+    .done .row > * {
+      padding-inline: 0.85rem;
     }
 
     .done h2 {

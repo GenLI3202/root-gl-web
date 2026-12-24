@@ -175,6 +175,20 @@ export const DRIFTS: readonly { piste: PisteId; s: number; d: number; long: numb
   { piste: "kickers", s: 30, d: -8.5, long: 14, wide: 3.8 },
 ];
 
+/** The uphill ends of the two islands between the pistes, where the nets hang: x, z */
+export const NOSES: readonly (readonly [number, number])[] = [
+  [-3, -92],
+  [4, -398],
+];
+
+/** Signs where the pistes part: metres down a piste, aside, which way they point */
+export const SIGNS = [
+  { piste: "top", s: 40, d: -11, left: true },
+  { piste: "top", s: 40, d: 11, left: false },
+  { piste: "mid", s: 36, d: -11, left: true },
+  { piste: "mid", s: 36, d: 11, left: false },
+] as const satisfies readonly { piste: PisteId; s: number; d: number; left: boolean }[];
+
 /** Round the hidden way no tree stands here: where the deer leaps the bank (x, z, how much
  *  room), where it looks back (metres down that way, metres right of its middle, how much room) */
 export const GAPS = { bank: [60, -140, 5], lookout: [178, 10.5, 6] } as const;

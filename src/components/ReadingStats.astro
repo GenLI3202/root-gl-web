@@ -3,6 +3,7 @@ import Fold from "@/components/Fold.astro";
 import type { Locale } from "@/i18n";
 import { READING_STATS } from "@/data/library";
 import { seeded, sketchCurve, sketchRect, sketchSegment, type Point } from "@/utils/sketch";
+import Phrased from "@/components/Phrased.astro";
 
 /**
  * Reading numbers from WeChat Reading: headline counts, hours per year as a pen-drawn
@@ -197,7 +198,7 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
 
 <section class="reading-stats" aria-labelledby="reading-stats-heading">
   <div class="stats-head">
-    <h2 class="stats-heading" id="reading-stats-heading">{copy.heading}</h2>
+    <h2 class="stats-heading" id="reading-stats-heading"><Phrased text={copy.heading} /></h2>
     <p class="stats-synced hand">
       <a href="https://weread.qq.com/" target="_blank" rel="noopener noreferrer">{copy.synced} ↗</a>
     </p>

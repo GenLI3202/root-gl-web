@@ -2,7 +2,8 @@
 import { FIELD, GAPS, HUTS, LIFT } from "./map";
 import type { Mountain } from "./mountain";
 import { random, wander } from "./noise";
-import type { Tree } from "./ride";
+import type { Tree } from "./riding";
+import { away, nets } from "./solids";
 
 export interface Spruce extends Tree {
   y: number;
@@ -12,11 +13,13 @@ export interface Spruce extends Tree {
 }
 
 const CELL = 8;
-const NONE: readonly Spruce[] = [];
+/** Metres to a side in which a rider could touch something */
+const TOUCH = 1.2;
+const NONE: readonly Tree[] = [];
 
 export class Wood {
   readonly trees: Spruce[] = [];
-  private readonly cells = new Map<number, Spruce[]>();
+  private readonly cells = new Map<number, Tree[]>();
 
   constructor(mountain: Mountain, seed = 7, most = 2300) {
     const next = random(seed);
@@ -46,6 +49,7 @@ export class Wood {
       }
     }
     spots.sort((a, b) => a.rank - b.rank);
+    const hung = nets(mountain);
     for (const { x, z, heart } of spots.slice(0, most)) {
       // The old trees stand in the heart of a grove, the young ones at its rim
       const size = Math.min(1.15, 0.42 + 1.1 * heart + 0.42 * next());
@@ -53,29 +57,33 @@ export class Wood {
         x,
         z,
         y: mountain.height(x, z) - 0.25,
+        top: mountain.height(x, z) + 9 * size,
         r: 0.28 + 0.3 * size,
         size,
         turn: next() * Math.PI * 2,
       };
+      // Whoever glides along a net to its end finds the way free
+      if (hung.some((net) => away(net, x, z) < 2.4)) continue;
       this.trees.push(tree);
       this.enter(Wood.key(x, z), tree);
     }
   }
 
-  private enter(key: number, tree: Spruce): void {
+  private enter(key: number, tree: Tree): void {
     const cell = this.cells.get(key);
     if (cell) cell.push(tree);
     else this.cells.set(key, [tree]);
   }
 
-  /** Something else one runs into like a tree: a tower of the lift, a hut */
-  block(x: number, z: number, r: number): void {
-    const post: Spruce = { x, z, r, y: 0, size: 0, turn: 0 };
+  /** Something else that stops one: a tower of the lift, a hut, a net */
+  stand(thing: Tree): void {
+    const { x, z, r, along = { x: 0, z: 0 } } = thing;
     const keys = new Set<number>();
-    for (let dx = -r - CELL; dx <= r + CELL; dx += CELL / 2) {
-      for (let dz = -r - CELL; dz <= r + CELL; dz += CELL / 2) keys.add(Wood.key(x + dx, z + dz));
+    const [wide, deep] = [Math.abs(along.x) + r + CELL, Math.abs(along.z) + r + CELL];
+    for (let dx = -wide; dx <= wide; dx += CELL / 2) {
+      for (let dz = -deep; dz <= deep; dz += CELL / 2) keys.add(Wood.key(x + dx, z + dz));
     }
-    for (const key of keys) this.enter(key, post);
+    for (const key of keys) this.enter(key, thing);
   }
 
   /** Room for the lift and the huts */
@@ -91,15 +99,19 @@ export class Wood {
     return Math.floor((x + 1000) / CELL) * 4096 + Math.floor((z + 2000) / CELL);
   }
 
-  /** Every tree a rider at this place could touch */
-  readonly near = (x: number, z: number): readonly Spruce[] => {
-    let found: Spruce[] | null = null;
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) {
-        const cell = this.cells.get(Wood.key(x + dx * 1.2, z + dz * 1.2));
-        if (cell && !found?.includes(cell[0])) found = found ? [...found, ...cell] : cell;
-      }
+  /** Everything a rider at this place could touch */
+  readonly near = (x: number, z: number): readonly Tree[] => {
+    const [west, east] = [x - TOUCH, x + TOUCH];
+    const [north, south] = [z - TOUCH, z + TOUCH];
+    const first = Wood.key(west, north);
+    let found: readonly Tree[] = this.cells.get(first) ?? NONE;
+    let seen = [first];
+    for (const key of [Wood.key(west, south), Wood.key(east, north), Wood.key(east, south)]) {
+      if (seen.includes(key)) continue;
+      seen = [...seen, key];
+      const cell = this.cells.get(key);
+      if (cell) found = found.length ? [...found, ...cell] : cell;
     }
-    return found ?? NONE;
+    return found;
   };
 }

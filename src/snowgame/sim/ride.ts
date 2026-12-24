@@ -23,7 +23,8 @@ import type {
   Verdict,
   Why,
 } from "./riding";
-import { AIR, BOOST, CHANGE, FALL, FLAT, HILL, IDLE, LEAF, RIDE, SKILLED, STEP } from "./tuning";
+import { nearest } from "./solids";
+import { AIR, BOOST, CHANGE, CLEAR, FALL, FLAT, HILL, IDLE, LEAF, NET, RIDE, SKILLED, STEP } from "./tuning";
 
 export type { Controls, Mode, RideEvent, RideOptions, Side, Tree, Tumble, Verdict, Why } from "./riding";
 
@@ -119,6 +120,8 @@ export class Ride {
   /** Light legs from out there: a hop, and little pull in the air */
   moon: { hop: number; pull: number } | null = null;
   private hopped = false;
+  /** A net has taken one out of the air: what follows is no landing that can go wrong */
+  private dropped = false;
   /** Seconds left to roll off this fall */
   saving = 0;
   /** How deep and untouched the snow under the board is, 0 … 1 */
@@ -146,6 +149,8 @@ export class Ride {
   /** Where and since when one touches trees, and seconds left to slip between them */
   private wedged = { x: 1e9, z: 1e9, since: 0 };
   private through = 0;
+  /** Seconds a net still holds one */
+  private caught = 0;
   private readonly ground: Ground = { y: 0, gx: 0, gz: 0 };
   private readonly trees: ((x: number, z: number) => readonly Tree[]) | null;
 
@@ -246,6 +251,7 @@ export class Ride {
     this.flow = 0;
     this.letGo = 0;
     this.rashly = 0;
+    this.caught = 0;
   }
 
   /** The lie of the snow under the board; the piste's own direction helps where it is level */
@@ -288,7 +294,9 @@ export class Ride {
     else if (this.mode === "rise") this.getUp(dt);
     else if (this.turning) this.turnOn(clamp(controls.steer, -1, 1), dt);
     else this.leafOn(clamp(controls.steer, -1, 1), dt);
-    if (this.mode === "ride") this.meetTrees();
+    this.caught = Math.max(0, this.caught - dt);
+    this.meetThings();
+    if (this.caught > 0) [this.vx, this.vz] = [0, 0];
     this.move(dt);
     const k = 1 - Math.exp(-dt / 0.09);
     this.pushX += ((this.vx - beforeX) / dt - this.pushX) * k;
@@ -645,6 +653,14 @@ export class Ride {
     this.events.push({ kind: "fall", how, why });
   }
 
+  /** Down after running into somebody: nothing rolls this off, and it is no life that it costs */
+  knock(vx: number, vz: number): void {
+    this.topple("back", "people");
+    [this.vx, this.vz] = [vx, vz];
+    this.saving = 0;
+    this.hurtDue = false;
+  }
+
   /** A fall that nobody rolled off in time hurts */
   protected count(dt: number): void {
     if (!this.hurtDue) return;
@@ -740,42 +756,89 @@ export class Ride {
     return true;
   }
 
-  protected meetTrees(): void {
-    if (!this.trees) return;
+  /** Trees, towers, huts, nets: nobody gets through them, riding, sliding or in the air */
+  protected meetThings(): void {
+    if (!this.trees || this.mode === "rise") return;
     this.through = Math.max(0, this.through - STEP);
-    if (this.through > 0) return;
-    for (const tree of this.trees(this.x, this.z)) {
-      const dx = this.x - tree.x;
-      const dz = this.z - tree.z;
+    for (const thing of this.trees(this.x, this.z)) {
+      // Between two trees one squeezes through in the end, but never through what somebody built
+      const built = thing.what !== undefined;
+      if (this.through > 0 && !built) continue;
+      const at = nearest(thing, this.x, this.z);
+      const dx = this.x - at.x;
+      const dz = this.z - at.z;
       const far = Math.hypot(dx, dz);
-      const reach = tree.r + 0.35;
+      const reach = thing.r + 0.35;
       if (far >= reach || far === 0) continue;
-      if (this.caughtHere()) {
+      if (this.mode === "air" && this.y > (thing.top ?? -Infinity)) continue;
+      if (this.mode === "ride" && !built && this.caughtHere()) {
         this.through = FALL.through;
         return;
       }
       const nx = dx / far;
       const nz = dz / far;
       const into = -(this.vx * nx + this.vz * nz);
-      this.x = tree.x + nx * reach;
-      this.z = tree.z + nz * reach;
-      if (into <= 0) continue;
-      if (this.speed < 2) {
-        // Leaning against it at walking pace, one slips round the trunk on the downhill side
-        const [ax, az] = [Math.sin(this.downhill), -Math.cos(this.downhill)];
-        const round = -nz * ax + nx * az < 0 ? -1 : 1;
-        this.vx += nx * into - nz * round * 1.1;
-        this.vz += nz * into + nx * round * 1.1;
-        continue;
-      }
-      const hard = this.speed > FALL.bump && into > FALL.bump * 0.6 && this.safe === 0 && !tree.soft;
-      this.vx += nx * into * 1.35;
-      this.vz += nz * into * 1.35;
-      this.vx *= 0.6;
-      this.vz *= 0.6;
-      if (hard) this.topple("back", "tree");
-      else if (into > 1) this.events.push({ kind: "bump" });
+      this.x = at.x + nx * reach;
+      this.z = at.z + nz * reach;
+      if (this.mode === "fall") {
+        // Sliding on the back one comes to rest against it
+        this.vx += nx * Math.max(0, into);
+        this.vz += nz * Math.max(0, into);
+      } else if (thing.what === "net") this.hang(thing, into);
+      else if (into > 0) this.run(thing, nx, nz, into);
     }
+  }
+
+  /** Into something round and firm */
+  private run(thing: Tree, nx: number, nz: number, into: number): void {
+    if (this.speed < 2 && this.mode === "ride") {
+      // Leaning against it at walking pace, one slips round it on the downhill side
+      const [ax, az] = [Math.sin(this.downhill), -Math.cos(this.downhill)];
+      const round = -nz * ax + nx * az < 0 ? -1 : 1;
+      this.vx += nx * into - nz * round * 1.1;
+      this.vz += nz * into + nx * round * 1.1;
+      return;
+    }
+    const fast = this.speed > FALL.bump && into > FALL.bump * 0.6 && this.safe === 0;
+    // Just over a roll of the snow counts as on it
+    const low = this.mode === "ride" || this.y - this.ground.y < 0.5;
+    const hard = fast && low && !thing.soft;
+    this.vx += nx * into * 1.35;
+    this.vz += nz * into * 1.35;
+    this.vx *= 0.6;
+    this.vz *= 0.6;
+    if (hard) {
+      if (thing.what) {
+        const clear = Math.max(0, CLEAR - into * 0.35 * 0.6);
+        this.vx += nx * clear;
+        this.vz += nz * clear;
+      }
+      this.topple("back", thing.what === "tower" || thing.what === "hut" ? thing.what : "tree");
+    } else if (into > 1) this.events.push({ kind: "bump" });
+  }
+
+  /** Into a net: it holds one for a moment, then one glides along it, the way the hill falls */
+  private hang(net: Tree, into: number): void {
+    const { along = { x: 1, z: 0 } } = net;
+    const long = Math.hypot(along.x, along.z);
+    const [ax, az] = [along.x / long, along.z / long];
+    const falls = ax * Math.sin(this.downhill) - az * Math.cos(this.downhill);
+    const end = falls < 0 ? -1 : 1;
+    const had = this.vx * ax + this.vz * az;
+    const goes = into > NET.from || Math.abs(had) < NET.along ? end * NET.along : had;
+    [this.vx, this.vz] = [ax * goes, az * goes];
+    // Out of the air one drops down before it, and from the snow nothing throws one up
+    if (this.mode === "air") this.dropped = true;
+    else this.vy = 0;
+    if (into <= NET.from) return;
+    this.caught = NET.holds;
+    this.safe = Math.max(this.safe, NET.safe);
+    this.flow = 0;
+    this.boost = 0;
+    this.rashly = 0;
+    this.change = null;
+    if (this.carving > 0) this.flatten();
+    this.events.push({ kind: "net" });
   }
 
   // ── on the snow and off it ──
@@ -805,7 +868,9 @@ export class Ride {
       this.t = 0;
       this.events.push({ kind: "land", hard, hopped: this.hopped });
       this.hopped = false;
-      if (long > AIR.long && turned > AIR.askew && !this.moon) this.topple("back", "landing");
+      const { dropped } = this;
+      this.dropped = false;
+      if (long > AIR.long && turned > AIR.askew && !this.moon && !dropped) this.topple("back", "landing");
       return;
     }
     // On the edge alone the legs swallow the rolls

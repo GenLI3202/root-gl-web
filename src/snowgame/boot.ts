@@ -40,6 +40,7 @@ async function start(root: HTMLElement): Promise<void> {
     const game = await SnowGame.create({
       canvas: find<HTMLCanvasElement>("view"),
       sheet: find<HTMLCanvasElement>("sheet"),
+      under: () => window.innerHeight - (root.querySelector(".done")?.getBoundingClientRect().top ?? Infinity),
       surface: find("surface"),
       goofy: read("snow-stance") === "goofy",
       calm: matchMedia("(prefers-reduced-motion: reduce)").matches,

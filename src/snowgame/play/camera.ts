@@ -24,6 +24,15 @@ const EYE = {
   /** How quickly it swings round, per second */
   swing: 3.1,
   low: 1.45,
+  /** It sees the body, so high over the board, past whatever rises between: looked for in so many
+   *  places on the way, with so much room over the snow there, and never raised by more */
+  body: 0.05,
+  looks: 8,
+  room: 0.1,
+  raise: 4,
+  /** Somebody who lies there reaches so much further from it, and is looked at from higher up */
+  long: 1.2,
+  above: 0.2,
   /** How quickly it follows sideways, per second, and how many metres it may lag */
   drift: 2.1,
   lag: 2.1,
@@ -83,6 +92,17 @@ export class ChaseCamera {
     return clamp(Math.sign(off) * Math.max(0, Math.abs(off) - half * EYE.within), -most, most);
   }
 
+  /** How high it has to stand at a place to see over the snow between itself and a body */
+  private over(x: number, body: number, z: number, ex: number, ez: number, room: number): number {
+    let high = -Infinity;
+    for (let i = 1; i <= EYE.looks; i++) {
+      const u = i / EYE.looks;
+      const snow = this.mountain.height(x + (ex - x) * u, z + (ez - z) * u) + room;
+      high = Math.max(high, body + (snow - body) / u);
+    }
+    return high;
+  }
+
   update(ride: Ride, x: number, y: number, z: number, dt: number): void {
     const ease = (rate: number): number => (this.ready ? 1 - Math.exp(-dt * rate) : 1);
     const lying = ride.mode === "fall" || ride.mode === "rise";
@@ -126,15 +146,24 @@ export class ChaseCamera {
     const ex = fx - sin * back;
     const ez = fz - cos * back;
     const under = this.mountain.height(ex, ez);
-    const ey = Math.max(this.y + EYE.high + 0.35 * fast, under + EYE.low);
+    const usual = Math.max(this.y + EYE.high + 0.35 * fast, under + EYE.low);
+    let clear = this.over(x, y + EYE.body, z, ex, ez, EYE.room);
+    if (lying) {
+      const [hx, hz] = [x + sin * EYE.long, z + cos * EYE.long];
+      const head = this.mountain.height(hx, hz) + EYE.body;
+      clear = Math.max(clear, this.over(hx, head, hz, ex, ez, EYE.above));
+    }
+    const ey = Math.max(usual, Math.min(usual + EYE.raise, clear));
     this.dip += (ey - this.dip) * ease(9);
     if (!this.ready) this.dip = ey;
     this.shaken *= Math.exp(-dt * 6);
     const jolt = this.shaken * 0.12 * Math.sin(ride.time * 60);
     this.camera.position.set(ex, this.dip + jolt, ez);
 
-    // Look past the rider, down the hill
-    const reach = 7 + 5 * fast;
+    // Look past the rider, down the hill; from higher up nearer to them, or they would sink out of
+    // the picture
+    const up = clamp((this.dip - usual) / EYE.raise, 0, 1);
+    const reach = (7 + 5 * fast) * (1 - 0.7 * up);
     const lx = fx + sin * reach;
     const lz = fz + cos * reach;
     const ahead = this.mountain.height(lx, lz);

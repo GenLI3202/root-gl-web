@@ -13,14 +13,14 @@ import type { Item } from "../sim/course";
 import { DAY, Day, HARD, HOURS } from "../sim/day";
 import type { End } from "../sim/day";
 import { Rope } from "../sim/lift";
-import { HUTS } from "../sim/map";
 import { Mountain } from "../sim/mountain";
 import { People } from "../sim/people";
 import { Prints, RUNS } from "../sim/prints";
 import { Ride, wrap } from "../sim/ride";
-import type { Controls, RideEvent, RideOptions } from "../sim/ride";
+import type { Controls, RideEvent, RideOptions, Why } from "../sim/ride";
 import { SKILLS, TIERS, has, mark, merge, nextSkill, practised, startOver, take, undecided, use } from "../sim/skills";
 import type { Skill, SkillBook, Way } from "../sim/skills";
+import { solids } from "../sim/solids";
 import { CHANGE, STEP } from "../sim/tuning";
 import { Wood } from "../sim/wood";
 import { Drawing } from "../drawing/drawing";
@@ -33,6 +33,7 @@ import { CHAIR, ChairRide } from "./chair";
 import { Crowd } from "./crowd";
 import { Ears } from "./ears";
 import { Hints, moment } from "./hints";
+import type { First } from "./hints";
 import { Hands } from "./input";
 import { Lean } from "./lean";
 import type { Move } from "./input";
@@ -60,6 +61,10 @@ const FORK = -16;
 /** Seconds of the slow moment of a caught edge, and how slow it is */
 const HELD = 0.34;
 const SLOW = 0.14;
+/** Seconds one sees what has happened after running into somebody, before the day is over */
+const SEEN = 2.4;
+/** What a fall is called */
+const CALLED: Partial<Record<Why, Word>> = { edge: "caught", people: "giveWay" };
 /** While a fall can still be rolled off, time goes slowly enough to find the key */
 const SAVING = 0.32;
 
@@ -102,6 +107,8 @@ export class SnowGame {
   private owed = 0;
   private last = 0;
   private held = 0;
+  /** Seconds left of a day that has ended with a crash into somebody; 0: it goes on */
+  private ending = 0;
   /** Cheers that have been given today: each is said once, afterwards the marks say it */
   private readonly told = new Set<Word>();
   /** Good turns in a row, as last told */
@@ -141,8 +148,7 @@ export class SnowGame {
     const wood = new Wood(mountain, 7, coarse() ? 1100 : 1900);
     const { canvas, calm } = options;
     const rope = new Rope(mountain);
-    for (const { x, z } of rope.towers) wood.block(x, z, 0.45);
-    for (const [x, z, , width] of HUTS) wood.block(x, z, width * 0.62);
+    for (const thing of solids(mountain, rope.towers)) wood.stand(thing);
     const small = coarse();
     const view = await Mountainside.build(canvas, mountain, wood, rope, { calm, small });
     let caving: Caving | null = null;
@@ -257,6 +263,7 @@ export class SnowGame {
     this.resize();
     this.options.sheet.hidden = true;
     this.time = 0;
+    this.ending = 0;
     this.light(this.day.hour);
     this.beginRun();
     if (made || !this.warmed) this.view.warm();
@@ -516,7 +523,7 @@ export class SnowGame {
       this.trainer?.move(move, this.hands);
       return;
     }
-    if (this.phase !== "riding") return;
+    if (this.phase !== "riding" || this.ending > 0) return;
     const lock = LOCKS[move];
     if (lock && !has(this.book, lock)) {
       // Lying in the snow somebody hammers the key for help: that is no question
@@ -529,6 +536,7 @@ export class SnowGame {
       return;
     }
     if (move === "slip" && this.ride.speed > 2) this.done("slip");
+    if (move === "slip") this.once("brake");
     if (move === "leaf" && this.ride.turns) this.done("leaf");
     if (move === "help" && this.ride.help() !== null) this.done("help");
     if (move === "hop" && this.ride.hop()) {
@@ -544,6 +552,11 @@ export class SnowGame {
   private done(what: string): void {
     const next = use(this.book, what);
     if (next !== this.book) this.write((book) => use(book, what));
+  }
+
+  /** One of the first things somebody is told who learns step by step: known once it is done */
+  private once(what: First): void {
+    if (this.book.way === "learn" && !this.book.used?.[what]) this.done(what);
   }
 
   /** The book has been opened: nobody has to be told any more where it is */
@@ -661,6 +674,13 @@ export class SnowGame {
       if (this.phase !== "riding") return;
     }
     if (this.trainer) return;
+    if (this.ending > 0) {
+      this.ending -= dt;
+      if (this.ending > 0) return;
+      this.day.end = "people";
+      this.finish("people");
+      return;
+    }
     this.pardons = ride.pardons;
     if (this.day.pass(dt)) this.call();
     if (caving?.enters(ride) && this.figure) {
@@ -675,6 +695,9 @@ export class SnowGame {
     this.pick();
     this.meet();
     this.fork();
+    // Far enough over to one side for the board to go there, or low enough on its edge to stop
+    if (!ride.turning && Math.abs(ride.drift) > 0.6) this.once("drift");
+    if (ride.crouch > 0.6) this.once("brake");
     this.hints.step(dt, moment(this.ride, this.mountain, this.people, this.book, this.hints.time), this.book);
     if (this.phase === "riding" && ride.z < LODGE && ride.mode === "ride") this.arrive();
   }
@@ -752,8 +775,8 @@ export class SnowGame {
     }
     if (met.bad) {
       this.ears.play("people");
-      this.day.end = "people";
-      this.finish("people");
+      this.people.knock(this.ride);
+      this.ending = SEEN;
       return;
     }
     this.ride.shake = 1;
@@ -788,9 +811,9 @@ export class SnowGame {
       onWord("swerve", "bad");
       this.chase.bump(0.6);
     } else if (event.kind === "fall") {
-      onWord(event.why === "edge" ? "caught" : event.why, "bad");
+      onWord(CALLED[event.why] ?? (event.why as Word), "bad");
       this.falls.push({ x: ride.x, z: ride.z, run: this.prints.run });
-      this.held = event.why === "edge" || event.why === "flat" ? HELD : 0;
+      this.held = ["edge", "flat", "people"].includes(event.why) ? HELD : 0;
       view.spray.burst(ride, 16);
       this.ears.play("fall");
       this.chase.bump(1);
@@ -816,6 +839,11 @@ export class SnowGame {
       }
     } else if (event.kind === "carve" || event.kind === "swap") {
       this.cheer(event.kind);
+    } else if (event.kind === "net") {
+      onWord("net", "plain");
+      this.ears.play("bump");
+      view.spray.burst(ride, 10);
+      this.chase.bump(0.5);
     } else if (event.kind === "bump") {
       this.ears.play("bump");
       view.spray.burst(ride, 8);
@@ -952,7 +980,7 @@ export class SnowGame {
 
   private state(): State {
     const { ride, hands, phase, day, chair, trainer } = this;
-    const riding = phase === "riding";
+    const riding = phase === "riding" && this.ending <= 0;
     const knows = (skill: Skill): boolean => has(this.book, skill);
     const lift = (phase === "paused" ? this.resumeTo : phase) === "lift";
     return {
@@ -1014,7 +1042,7 @@ export class SnowGame {
   }
 
   private fitPicture(): void {
-    this.picture?.hang(this.options.surface, this.pace.scale);
+    this.picture?.hang(this.options.surface, this.pace.scale, this.options.under());
   }
 
   dispose(): void {

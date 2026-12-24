@@ -5,6 +5,7 @@ import { HUTS, LIFT, PISTES } from "../sim/map";
 import type { Item } from "../sim/course";
 import type { Rope } from "../sim/lift";
 import type { Mountain } from "../sim/mountain";
+import { panels, signs } from "../sim/solids";
 import { helmet, mug } from "./gadgets";
 import { STROKES } from "./strokes";
 import type { Shared } from "./strokes";
@@ -30,14 +31,6 @@ const NAMES = {
 } as const;
 type Name = keyof typeof NAMES;
 
-/** Signs where the pistes part: metres down a piste, aside, which way they point */
-const SIGNS = [
-  { piste: "top", s: 40, d: -11, left: true },
-  { piste: "top", s: 40, d: 11, left: false },
-  { piste: "mid", s: 36, d: -11, left: true },
-  { piste: "mid", s: 36, d: 11, left: false },
-] as const;
-
 export class Props {
   readonly stocks: Record<Name, Stock>;
   readonly meshes: Mesh[];
@@ -55,7 +48,11 @@ export class Props {
     rope: Rope,
   ) {
     const material = thingsMaterial(shared);
-    const depth = thingsMaterial(shared, true);
+    const depth = thingsMaterial(shared, "depth");
+    const yields: Partial<Record<Name, RawShaderMaterial>> = {
+      net: thingsMaterial(shared, 9),
+      flag: thingsMaterial(shared, 3.4),
+    };
     const geometry = (name: string, part?: string): BufferGeometry => {
       const model = pack.get(name);
       const found = part ? model?.parts.get(part)?.geometry : model?.geometry;
@@ -64,7 +61,7 @@ export class Props {
     };
     const own: Partial<Record<Name, () => BufferGeometry>> = { cocoa: mug, helmet };
     const stock = (name: Name): Stock =>
-      new Stock(own[name]?.() ?? geometry(name), material, NAMES[name]);
+      new Stock(own[name]?.() ?? geometry(name), yields[name] ?? material, NAMES[name]);
     this.stocks = Object.fromEntries(
       (Object.keys(NAMES) as Name[]).map((name) => [name, stock(name)]),
     ) as Record<Name, Stock>;
@@ -97,13 +94,11 @@ export class Props {
         }
       }
     }
-    for (const { piste, s, d, left } of SIGNS) {
-      const p = m.place(piste, s, d);
+    for (const { x, z, yaw, left } of signs(m)) {
       const tint = left ? WOOD.arrow : WOOD.arrowAlt;
-      const yaw = left ? Math.PI - p.yaw + 0.25 : -p.yaw - 0.25;
-      stocks.arrow.put(p.x, m.height(p.x, p.z), p.z, yaw, 1, tint);
+      stocks.arrow.put(x, m.height(x, z), z, left ? Math.PI - yaw + 0.25 : -yaw - 0.25, 1, tint);
     }
-    this.fence();
+    for (const { x, z, yaw } of panels(m)) stocks.net.put(x, m.height(x, z), z, yaw);
     for (const t of rope.towers) stocks["lift-tower"].put(t.x, t.y, t.z);
     const [ax, az] = LIFT.bottom;
     const [bx, bz] = LIFT.top;
@@ -111,19 +106,6 @@ export class Props {
     stocks["lift-station"].put(bx, m.height(bx, bz), bz + 6.4);
     for (const [x, z, , w] of HUTS) stocks.hut.put(x, m.height(x, z) - 0.2, z, 0, w / 12);
     stocks.chapel.put(88, m.height(88, -684) - 0.5, -684, 0.4, 1.15);
-  }
-
-  /** Nets where two pistes part, before the first trees */
-  private fence(): void {
-    const { mountain: m, stocks } = this;
-    for (const [x0, z0] of NOSES) {
-      for (let i = -2; i <= 2; i++) {
-        const x = x0 + i * 3.8;
-        const z = z0 - Math.abs(i) * 2.1;
-        if (m.past(x, z) < 0.4) continue;
-        stocks.net.put(x, m.height(x, z), z, Math.sign(i) * 0.5);
-      }
-    }
   }
 
   /** Coins, packs and other things that nobody has taken yet */
@@ -170,12 +152,6 @@ export class Props {
     this.bar.done();
   }
 }
-
-/** The uphill ends of the two islands between the pistes: x, z */
-const NOSES: readonly (readonly [number, number])[] = [
-  [-3, -92],
-  [4, -398],
-];
 
 /** Both ropes as thin tubes */
 function ropes(shared: Shared, rope: Rope): Mesh {

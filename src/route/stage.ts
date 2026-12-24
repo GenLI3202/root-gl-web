@@ -45,6 +45,8 @@ export interface Pin {
   high?: number;
   /** a sheet no sign shines through */
   wall?: boolean;
+  /** a card in the middle of a sheet: it hangs higher where it would cover this sheet, which has words of its own */
+  over?: HTMLElement;
   /** degrees it leans in the picture */
   tilt?: number;
 }
@@ -112,6 +114,8 @@ interface PinState extends Pin {
   near: Box;
   /** the mark's, likewise */
   mark: Box | null;
+  /** how high the card is that hangs in the middle of a sheet without a size of its own */
+  hung: number;
   shown: boolean;
   quiet: boolean;
   now: boolean;
@@ -217,7 +221,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
       const card = pin.el.querySelector<HTMLElement>("[data-card]");
       /* what it shows already stays true until it is looked at again */
       const has = (name: string): boolean => pin.el.classList.contains(name);
-      return { ...pin, size, card, box: [0, 0, 0, 0] as const, near: [0, 0, 0, 0] as const, mark: null, shown: has("is-here"), quiet: has("is-quiet"), now: has("is-now") };
+      return { ...pin, size, card, box: [0, 0, 0, 0] as const, near: [0, 0, 0, 0] as const, mark: null, hung: 0, shown: has("is-here"), quiet: has("is-quiet"), now: has("is-now") };
     });
     for (const { el } of before) if (!pins.some((pin) => pin.el === el)) release(el);
     /* all sizes are set before any is read, once with every card as one meets it on the way and once as one stands at it */
@@ -233,7 +237,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
     pins = pins.map((pin, i) => {
       if (pin.card) pin.el.classList.toggle("is-now", pin.now);
       const mark = pin.kind === "tag" ? pin.el.querySelector<HTMLElement>("[data-mark]") : null;
-      return { ...pin, box: box[i], near: near[i], mark: pin.card && mark ? boxOf(mark) : null };
+      return { ...pin, box: box[i], near: near[i], mark: pin.card && mark ? boxOf(mark) : null, hung: pin.kind === "sheet" && pin.card && !pin.el.offsetHeight ? pin.card.offsetHeight : 0 };
     });
     dirty = true;
     wake();
@@ -288,7 +292,17 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
         pin.el.classList.toggle("is-here", shown);
       }
       if (!shown) continue;
-      if (pin.kind === "sheet") taken.push([x + l, y + t, x + r, y + b]);
+      if (pin.kind === "sheet") {
+        taken.push([x + l, y + t, x + r, y + b]);
+        /* a card in the middle of a sheet without a size of its own keeps off that other sheet, and below the page's buttons */
+        if (pin.hung) {
+          const half = (pin.hung * scale) / 2;
+          const below = pin.over && placed.find((p) => p.pin.el === pin.over && p.seen);
+          const up = below ? Math.min(0, below.y + below.t - GAP - (y + half)) : 0;
+          const down = Math.max(0, head - (y + up - half));
+          pin.card?.style.setProperty("translate", up || down ? `0 ${((up + down) / scale).toFixed(1)}px` : "none");
+        }
+      }
       else if (pin.card) {
         /* the card of the stop one stands at keeps inside the picture; its number stays on its post */
         const close = Math.abs(pin.at - at) < 0.8;

@@ -168,7 +168,7 @@ function isExternal(href: string): boolean {
     </p>
 
     <div class="hero-name-row">
-      <h1 class="hero-name">{copy.nameLine}</h1>
+      <h1 class="hero-name"><Phrased text={copy.nameLine} /></h1>
       <span class="hero-seal" title={copy.sealNote}>
         <Seal size={46} tilt={-5} />
       </span>
@@ -196,7 +196,7 @@ function isExternal(href: string): boolean {
 <section class="section">
   <div class="container">
     <div class="section-header">
-      <h2 class="section-title">{copy.lately}</h2>
+      <h2 class="section-title"><Phrased text={copy.lately} /></h2>
       <span class="now-stamp hand">{copy.updated} {nowUpdatedLabel}</span>
     </div>
 
@@ -227,7 +227,7 @@ function isExternal(href: string): boolean {
 <section class="section">
   <div class="container">
     <div class="section-header">
-      <h2 class="section-title">{t(locale, "index.writing.title")}</h2>
+      <h2 class="section-title"><Phrased text={t(locale, "index.writing.title")} /></h2>
       <a href={localizeUrl("/posts/", locale)} class="section-link">
         {t(locale, "index.writing.link")}
       </a>
@@ -256,7 +256,7 @@ function isExternal(href: string): boolean {
 <section class="section">
   <div class="container">
     <div class="section-header">
-      <h2 class="section-title">{t(locale, "index.projects.title")}</h2>
+      <h2 class="section-title"><Phrased text={t(locale, "index.projects.title")} /></h2>
       <a href={localizeUrl("/projects/", locale)} class="section-link">
         {t(locale, "index.projects.link")}
       </a>

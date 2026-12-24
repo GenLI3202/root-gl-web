@@ -99,6 +99,10 @@ export function setTones(shared: Shared, tones: Tones): void {
   shared.uDisc.value.set(x, y, z, DISC);
 }
 
+/** What stands between the eye and the rider is rubbed out: all of it so many metres off the way
+ *  from one to the other, nothing of it further off, and up to so near before the rider */
+export const SEEN = { off: [1.3, 1.9], ends: [0.4, 0.1] } as const;
+
 /** For the vertex shaders of whatever lies on the ground */
 export { UNFOLD };
 
@@ -140,13 +144,14 @@ bool rubbed(vec3 p, vec2 at, float close, bool between) {
   float far = length(q);
   float gone = 1.0 - smoothstep(close * 0.6, close, far);
   if (between) {
+    // Off the line to the middle of the body, and before it as the ground plan shows it: a bough
+    // before the knees counts as well as one before the head
     vec3 way = uWho - uEye;
-    float reach = length(way);
-    way /= reach;
-    float along = dot(q, way);
-    float off = length(q - way * along);
-    float before = step(0.0, along) * (1.0 - smoothstep(reach - 1.6, reach - 0.7, along));
-    gone = max(gone, (1.0 - smoothstep(1.1, 2.3, off)) * before);
+    float reach = length(way.xz);
+    float off = length(cross(q, way)) / length(way);
+    float along = dot(q.xz, way.xz) / reach;
+    float before = step(0.0, along) * (1.0 - smoothstep(reach - ${SEEN.ends[0].toFixed(2)}, reach - ${SEEN.ends[1].toFixed(2)}, along));
+    gone = max(gone, (1.0 - smoothstep(${SEEN.off[0].toFixed(2)}, ${SEEN.off[1].toFixed(2)}, off)) * before);
   }
   return gone > fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715)))) * 0.98 + 0.01;
 }

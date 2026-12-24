@@ -132,6 +132,13 @@ export const FALL = {
   through: 1.2,
 } as const;
 
+/** A net where two pistes part: faster into it than this it catches one, holds one for so many
+ *  seconds, and leaves one safe for a while; then one glides along it to its end, m/s */
+export const NET = { from: 2.2, holds: 0.45, safe: 1.6, along: 1.8 } as const;
+
+/** Running into something as firm as a tower or a hut throws one clear of its snow, m/s */
+export const CLEAR = 3;
+
 /** What a learned skill changes */
 export const SKILLED = {
   /** Seconds in which a fall can still be rolled off, and how much shorter the rest is then */

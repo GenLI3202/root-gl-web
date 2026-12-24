@@ -56,6 +56,8 @@ export interface GameOptions {
   canvas: HTMLCanvasElement;
   /** The sheet the last picture is drawn on, over the canvas */
   sheet: HTMLCanvasElement;
+  /** Pixels that the words and buttons under it take up at the window's lower edge */
+  under: () => number;
   /** Where the other game opens when one falls through a cave; null: no caves */
   gate: HTMLElement | null;
   caption: (day: Day) => Caption;

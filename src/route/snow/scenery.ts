@@ -279,13 +279,13 @@ const along = (land: Land, x: number, z: number) => ([u, v]: P2): P2 => land.bes
 const shadowOf = (land: Land, x: number, z: number, long: number): P2[] =>
   roundRect(-0.1, -0.13, long, 0.13, 0.12).map(([u, v]): P2 => along(land, x, z)([u * 0.94 - v * 0.34, u * 0.34 + v * 0.94]));
 
-/** the post under a stop's number */
+/** how high the middle of a sign is; the number itself is the page's own, pinned to this place (world.ts) */
 export const SIGN = 1.72;
-export function post(kit: Kit, flat: Kit, land: Land, x: number, z: number, round: boolean): void {
+/** the post under it */
+export function post(kit: Kit, flat: Kit, land: Land, x: number, z: number): void {
   const y = land.height(x, z);
   kit.at([x, y, z], () => {
     kit.box([-0.07, -0.3, -0.05], [0.07, SIGN - 0.36, 0.05], { all: "wood" });
-    if (round) kit.at([0, SIGN, 0.09], () => kit.cut(oval(0, 0, 0.35, 0.35), 0.06, ["paper", 0], ["paper", 0]), [0, -20, 0]);
   }, [land.heading(z), 0, 0]);
   lay(flat, land, shadowOf(land, x, z, 1.7), "shadow", 0.04);
 }

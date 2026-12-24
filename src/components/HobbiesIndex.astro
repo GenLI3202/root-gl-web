@@ -5,6 +5,7 @@ import { LIBRARY } from "@/data/library";
 import { formatDate, formatNumber, loadCycling } from "@/utils/cycling";
 import type { HandIconName } from "@/components/hand-icons";
 import { HOBBY_TEASERS, type HobbyId } from "@/data/hobbies";
+import Phrased from "@/components/Phrased.astro";
 
 interface Props {
   locale: Locale;
@@ -66,7 +67,7 @@ const ENTRIES: HobbyEntry[] = [
 
 <div class="hobbies-index">
   <header class="index-header">
-    <h1 class="index-title">{t(locale, "hobbies.title")}</h1>
+    <h1 class="index-title"><Phrased text={t(locale, "hobbies.title")} /></h1>
     <p class="index-intro">{t(locale, "hobbies.intro")}</p>
   </header>
 
@@ -89,7 +90,7 @@ const ENTRIES: HobbyEntry[] = [
               {t(locale, `hobbies.${entry.id}.label`)}
             </span>
             <span class="entry-teaser">{entry.teaser[locale]}</span>
-            <span class="entry-fact hand">{entry.fact[locale]}</span>
+            <span class="entry-fact hand"><Phrased text={entry.fact[locale]} /></span>
             <span class="entry-arrow" aria-hidden="true">→</span>
           </span>
         </a>

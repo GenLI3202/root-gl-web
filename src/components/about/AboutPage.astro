@@ -9,6 +9,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import HandIcon from "@/components/HandIcon.astro";
 import Fold from "@/components/Fold.astro";
 import { t, type Locale } from "@/i18n";
+import Phrased from "@/components/Phrased.astro";
 
 interface Props {
   locale: Locale;
@@ -216,12 +217,12 @@ const home = locale === "en" ? "" : `/${locale}`;
   <div class="roadbook container">
     <header class="rb-head">
       <p class="rb-kicker pixel">{COPY.kicker[locale]}</p>
-      <h1 class="rb-title pencil-rule">{t(locale, "about.title")}</h1>
+      <h1 class="rb-title pencil-rule"><Phrased text={t(locale, "about.title")} /></h1>
       <p class="rb-intro">{COPY.intro[locale]}</p>
     </header>
 
     <section class="rb-section" aria-labelledby="rb-profile">
-      <h2 id="rb-profile" class="rb-h2">{COPY.profile[locale]}</h2>
+      <h2 id="rb-profile" class="rb-h2"><Phrased text={COPY.profile[locale]} /></h2>
       <div class="rb-profile">
         <svg class="rb-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -254,7 +255,7 @@ const home = locale === "en" ? "" : `/${locale}`;
     </section>
 
     <section class="rb-section" aria-labelledby="rb-cues">
-      <h2 id="rb-cues" class="rb-h2">{COPY.cues[locale]}</h2>
+      <h2 id="rb-cues" class="rb-h2"><Phrased text={COPY.cues[locale]} /></h2>
       <ol class="rb-cues">
         {
           STAGES.map((s, i) => (
@@ -263,7 +264,7 @@ const home = locale === "en" ? "" : `/${locale}`;
               <details class="rb-cue">
                 <summary>
                   <span class="rb-when pixel">{s.when[locale]}</span>
-                  <h3 class="rb-cue-title">{s.title[locale]}</h3>
+                  <h3 class="rb-cue-title"><Phrased text={s.title[locale]} /></h3>
                 </summary>
                 <p class="rb-cue-note" set:html={s.note[locale]} />
               </details>
@@ -278,13 +279,13 @@ const home = locale === "en" ? "" : `/${locale}`;
     </section>
 
     <section class="rb-section" aria-labelledby="rb-kit">
-      <h2 id="rb-kit" class="rb-h2">{COPY.kit[locale]}</h2>
+      <h2 id="rb-kit" class="rb-h2"><Phrased text={COPY.kit[locale]} /></h2>
       <Fold label={COPY.kitOpen[locale]}>
       <div class="rb-kit">
         {
           KIT.map((g) => (
             <div class="rb-kit-group">
-              <h3 class="rb-kit-label">{g.label[locale]}</h3>
+              <h3 class="rb-kit-label"><Phrased text={g.label[locale]} /></h3>
               <ul>
                 {g.items.map((item) => (
                   <li>{item}</li>
@@ -298,7 +299,7 @@ const home = locale === "en" ? "" : `/${locale}`;
     </section>
 
     <section class="rb-section" aria-labelledby="rb-rest">
-      <h2 id="rb-rest" class="rb-h2">{COPY.rest[locale]}</h2>
+      <h2 id="rb-rest" class="rb-h2"><Phrased text={COPY.rest[locale]} /></h2>
       <dl class="rb-rest">
         <dt>{COPY.restRides[locale]}</dt>
         <dd set:html={COPY.restRidesText[locale]} />
@@ -310,7 +311,7 @@ const home = locale === "en" ? "" : `/${locale}`;
     </section>
 
     <section class="rb-section rb-finish" aria-labelledby="rb-finish">
-      <h2 id="rb-finish" class="rb-h2">{COPY.finish[locale]}</h2>
+      <h2 id="rb-finish" class="rb-h2"><Phrased text={COPY.finish[locale]} /></h2>
       <p>{t(locale, "about.contact.note")}</p>
       <div class="rb-contacts">
         {

@@ -139,7 +139,7 @@ export async function makeSnowWorld(levels: readonly LevelStops[], els: SnowElem
     if (p.kind === "gate") gate(things, flat, land, p.z);
     else if (p.kind !== "stretch") {
       if (p.kind === "stop") pad(flat, land, p.x, p.z, RUN_RIDERS[p.id]?.snow === "ice");
-      post(things, flat, land, ...signAt(p), p.kind === "stop");
+      post(things, flat, land, ...signAt(p));
     }
   }
   /* the last two signs stand elsewhere for an upright phone than for a wide window */
@@ -147,8 +147,8 @@ export async function makeSnowWorld(levels: readonly LevelStops[], els: SnowElem
   const lastPosts = (["wide", "tall"] as const).map((shape) => {
     const [posts, shadows] = [new Kit(inks), new Kit(inks)];
     const { game, stretch } = valley.signs[shape];
-    post(posts, shadows, land, ...stretch, false);
-    if (els.game) post(posts, shadows, land, ...game, false);
+    post(posts, shadows, land, ...stretch);
+    if (els.game) post(posts, shadows, land, ...game);
     const holder = new Group();
     holder.add(posts.build(), shadows.build(inks.lying));
     return { shape, holder };

@@ -53,6 +53,7 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 ${STROKES}
+uniform float uClose;
 in vec3 vP;
 in vec3 vN;
 in vec3 vL;
@@ -66,7 +67,12 @@ void main() {
   colour = vec4(1.0);
 #else
   // What one picks up fades before it could fill a corner of the picture
+#ifdef YIELDS
+  // Nobody looks through a lattice from close by, or past a flag right before the eye
+  if (rubbed(vP, gl_FragCoord.xy, uClose, true)) discard;
+#else
   if (rubbed(vP, gl_FragCoord.xy, mix(1.5, 5.6, vPrize), false)) discard;
+#endif
   vec3 n = normalize(vN);
   float d = distance(uEye, vP);
   if (dot(n, uEye - vP) < 0.0) n = -n;
@@ -97,13 +103,15 @@ void main() {
 }
 `;
 
-export function thingsMaterial(shared: Shared, depth = false): RawShaderMaterial {
+/** `as`: only for the shadows, or for what makes way for the eye when it is so near, metres */
+export function thingsMaterial(shared: Shared, as?: "depth" | number): RawShaderMaterial {
+  const yields = typeof as === "number";
   return new RawShaderMaterial({
     glslVersion: GLSL3,
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: shared,
-    defines: depth ? { DEPTH: 1 } : {},
+    uniforms: yields ? { ...shared, uClose: { value: as } } : shared,
+    defines: as === "depth" ? { DEPTH: 1 } : yields ? { YIELDS: 1 } : {},
     side: DoubleSide,
   });
 }

@@ -288,9 +288,15 @@ import { TIERS } from "@/snowgame/sim/skills";
       margin-right: 0.4rem;
     }
 
+    /* The name of the book in one piece; what is asked beside it takes two lines */
+    h2 {
+      font-size: clamp(1.4rem, 7vw, 1.8rem);
+      hyphens: none;
+    }
+
     .over {
       padding-inline: 0.3rem;
-      max-width: 9.5rem;
+      max-width: min(9.5rem, 28vw);
       line-height: 1.2;
     }
 

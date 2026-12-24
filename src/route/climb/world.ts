@@ -44,9 +44,11 @@ interface Gate {
   at: readonly [number, number];
   /** on an upright phone, nearer to who climbs next */
   tall?: readonly [number, number];
+  /** in a low window, where the words are large beside the wall: off the next climber's number */
+  low?: readonly [number, number];
 }
 const GATES: Readonly<Record<string, Gate>> = {
-  ground: { at: [-2.75, 3.35] },
+  ground: { at: [-2.75, 3.35], low: [-3.2, 3.35] },
   feet: { line: 5.1, at: [-1.15, 5.5], tall: [0.05, 5.5] },
   holds: { line: 10.95, at: [1.75, 10.6], tall: [-0.35, 10.6] },
   balance: { line: 15.72, at: [-1.35, 15.4], tall: [0, 15.4] },
@@ -55,6 +57,8 @@ const GATES: Readonly<Record<string, Gate>> = {
 /** at a stop, through a wide window: the picture's upright angle, and how steeply the eye looks up */
 const WIDE = 62;
 const STEEP = (37 * Math.PI) / 180;
+/** pixels: a window lower than this is a phone on its side */
+const LOW = 500;
 /** seen from the mat, these lie behind the large climber or are one */
 const HIDDEN: ReadonlySet<string> = new Set([...Object.keys(FIRST_LOOK), "feet-arms", "feet-hips", "holds-route", "holds-shake"]);
 const placeOf = (g: Gate, tall: boolean): [number, number] => [...((tall && g.tall) || g.at)] as [number, number];
@@ -169,7 +173,7 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
     return list.sort((a, b) => a.at - b.at);
   }
 
-  function pins({ tall }: Frame): Pin[] {
+  function pins({ tall, height }: Frame): Pin[] {
     const list: Pin[] = [];
     const v = (p: P3): Vector3 => new Vector3(...p);
     spots.forEach((s, i) => {
@@ -194,13 +198,16 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
     for (const [id, el] of els.gates) {
       const g = GATES[id];
       const at = way.gate(id);
-      const place: P3 = g ? spot(...placeOf(g, tall), 0.12) : [-0.4, TOP.y + 2.35, TOP.z - 2.4];
-      list.push({ el, spot: v(place), at, show: [at - (g ? 0.52 : 0.34), at + (g ? 0.31 : 0.5)], kind: "sheet", wide: tall ? 2.05 : 2.9 });
+      const low = !tall && height < LOW;
+      const place: P3 = g ? spot(...((low && g.low) || placeOf(g, tall)), 0.12) : [low ? -1.1 : -0.4, TOP.y + 2.35, TOP.z - 2.4];
+      /* the last one hangs farther off than the others: in a low window it is wider instead of higher */
+      list.push({ el, spot: v(place), at, show: [at - (g ? 0.52 : 0.34), at + (g ? 0.31 : 0.5)], kind: "sheet", wide: tall ? 2.05 : low && !g ? 4.8 : 2.9 });
     }
     const warm = way.spots.get("ground-warmup");
     if (els.warmup && warm) {
       const at = way.gate("ground");
-      list.push({ el: els.warmup, spot: v(spot(-2.75, tall ? 4.62 : 4.45, 0.1)), at, show: [at - 0.35, at + 0.35], kind: "sheet" });
+      const x = !tall && height < LOW ? -3.2 : -2.75;
+      list.push({ el: els.warmup, spot: v(spot(x, tall ? 4.62 : 4.45, 0.1)), at, show: [at - 0.35, at + 0.35], kind: "sheet", over: els.gates.get("ground") });
     }
     if (els.after) list.push({ el: els.after, spot: v([0.3, TOP.y + (tall ? 3.3 : 2.9), TOP.z - 2]), at: way.length, show: [way.length - 0.42, way.length + 1], kind: "sheet" });
     return list;

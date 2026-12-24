@@ -40,9 +40,12 @@ const lessons = SKILLS.flatMap((skill) => {
     padding: 0;
   }
 
+  /* Clear of the way out in the corner */
   h2 {
+    padding-inline: 1.8rem;
     font-family: var(--font-hand);
-    font-size: 2rem;
+    font-size: clamp(1.4rem, 6vw, 2rem);
+    text-wrap: balance;
     line-height: 1.15;
     font-weight: 700;
   }
@@ -75,8 +78,19 @@ const lessons = SKILLS.flatMap((skill) => {
     display: none;
   }
 
+  /* On a small phone the picture and its words have the room to themselves */
+  @media (max-height: 700px) {
+    .snow-player :global(.sn-weight) {
+      display: none;
+    }
+  }
+
   /* a phone held sideways: picture and captions in what the name leaves of the window */
   @media (max-height: 500px) and (orientation: landscape) {
+    h2 {
+      font-size: 1.25rem;
+    }
+
     .snow-player {
       min-height: 0;
     }
@@ -91,8 +105,5 @@ const lessons = SKILLS.flatMap((skill) => {
       aspect-ratio: auto;
     }
 
-    .snow-player :global(.sn-weight) {
-      display: none;
-    }
   }
 </style>

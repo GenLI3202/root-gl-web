@@ -170,6 +170,18 @@ const { Words, section, lessons, now } = Astro.props;
     }
   }
 
+  /* beside the picture of a phone on its side */
+  @media (min-width: 640px) and (max-width: 899px) and (max-height: 500px) {
+    .many a:not([aria-current]) {
+      flex-basis: 26px;
+    }
+
+    .many [aria-current] {
+      gap: 0.2rem;
+      padding-inline: 0.35rem;
+    }
+  }
+
   /* room for every name */
   @media (min-width: 980px) {
     a,

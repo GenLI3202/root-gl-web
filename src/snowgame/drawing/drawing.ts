@@ -44,6 +44,10 @@ export const DRAWING_SECONDS = 5;
 const WIDTH = [0.0098, 0.0082] as const;
 /** The finished sheet as a file: pixels as if on a screen of this height */
 const FILE = { wide: 940, upright: 1180 } as const;
+/** Pixels kept free under an upright drawing at least */
+const FOOT = 132;
+/** … and in the lower left corner of a wide one */
+const CORNER = 150;
 /** How far below the level the eye looks halfway, so that it sees the slope unfold */
 const DIVE = 0.62;
 
@@ -74,7 +78,7 @@ export class Drawing {
   private readonly points: Vector3[] = [];
   /** The rider, for as long as he can be seen */
   readonly at = new Vector3();
-  private css = { w: 1, h: 1, foot: 0, side: false };
+  private css = { w: 1, h: 1, foot: 0, side: 0 };
 
   constructor(
     private readonly view: Mountainside,
@@ -151,14 +155,14 @@ export class Drawing {
 
   /**
    * Lays the picture out for a sheet of this size; `foot`: pixels kept free at the lower edge,
-   * `side`: whether the lower left corner is kept free for the buttons
+   * `side`: pixels kept free in the lower left corner for the buttons
    */
-  fit(w: number, h: number, ratio: number, foot: number, side: boolean): void {
+  fit(w: number, h: number, ratio: number, foot: number, side: number): void {
     this.css = { w, h, foot, side };
     this.frame = new Frame(w / h, foot / h);
     const upright = w < h;
     const kept = [{ x0: upright ? 0.3 : 0.7, x1: 1, y0: 1 - (foot + 84) / h, y1: 1 }];
-    if (side) kept.push({ x0: 0, x1: 0.36, y0: 1 - 150 / h, y1: 1 });
+    if (side) kept.push({ x0: 0, x1: 0.36, y0: 1 - side / h, y1: 1 });
     if (foot) kept.push({ x0: 0, x1: 1, y0: 1 - foot / h, y1: 1 });
     this.plan = layOut(this.frame, this.lines, kept, undefined, this.deer !== null);
     this.settle();
@@ -169,13 +173,14 @@ export class Drawing {
     this.sheet.height = Math.round(h * ratio);
   }
 
-  /** Fits it to the window; `pace`: how sharp the screen may be drawn while it still moves */
-  hang(surface: HTMLElement, pace: number): void {
+  /** Fits it to the window; `pace`: how sharp the screen may be drawn while it still moves; `under`:
+   *  pixels the words and buttons take up at the lower edge */
+  hang(surface: HTMLElement, pace: number, under: number): void {
     const [w, h] = [Math.max(1, surface.clientWidth), Math.max(1, surface.clientHeight)];
     const upright = w < h;
     const sharp = this.done ? Math.min(2, window.devicePixelRatio || 1) : pace;
     // On an upright screen the buttons stand below the drawing
-    this.fit(w, h, sharp, upright ? 132 : 0, !upright);
+    this.fit(w, h, sharp, upright ? Math.max(FOOT, under + 10) : 0, upright ? 0 : Math.max(CORNER, under));
     this.show();
   }
 
@@ -419,7 +424,7 @@ export class Drawing {
     const pen = out.getContext("2d");
     if (!pen) return null;
     this.finish();
-    this.fit((width / height) * high, high, height / high, 0, false);
+    this.fit((width / height) * high, high, height / high, 0, 0);
     this.show();
     // At once, as long as the graphics card still holds the frame
     pen.drawImage(this.view.renderer.domElement, 0, 0, width, height);

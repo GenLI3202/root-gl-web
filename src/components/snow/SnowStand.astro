@@ -284,6 +284,59 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
     }
   }
 
+  /* a small phone: the notice ends above the button in the corner */
+  @media (max-aspect-ratio: 4/5) and (max-height: 700px) {
+    html.stood .sheet {
+      gap: 0.2rem;
+      padding-block: 0.55rem;
+      transform: translate(-50%, calc(-50% - 24px));
+    }
+
+    html.stood .sheet .day h2 {
+      margin-bottom: 0.1rem;
+    }
+
+    html.stood .care .offline p {
+      line-height: 1.35;
+    }
+  }
+
+  /* a phone on its side: the first button leaves the corner to the other one, and the nine lines hang in three
+     columns, read downward */
+  @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+    html.stood .start {
+      width: min(420px, 100vw - 300px);
+    }
+
+    html.stood .sheet {
+      width: min(760px, 100vw - 24px);
+      gap: 0.2rem;
+      padding: 0.6rem 0.8rem;
+      transform: translate(-50%, calc(-50% - 16px));
+    }
+
+    html.stood .care .offline:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    html:not([data-train-lang="zh"]).stood .sheet .day strong {
+      font-size: 0.92rem;
+    }
+
+    html.stood .sheet .day ol {
+      grid-template: repeat(3, auto) / repeat(3, minmax(0, 1fr));
+      grid-auto-flow: column;
+      column-gap: 0.8rem;
+    }
+
+    html.stood .sheet .day a {
+      hyphens: auto;
+      line-height: 1.2;
+    }
+  }
+
   /* a sign: its number on the post, its card beside it, toward the middle of the picture */
   html.stood .map .stop a {
     position: static;

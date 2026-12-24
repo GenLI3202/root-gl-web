@@ -1,6 +1,7 @@
 ---
 import HandIcon from "@/components/HandIcon.astro";
 import type { Locale } from "@/i18n";
+import Phrased from "@/components/Phrased.astro";
 
 interface Props {
   locale: Locale;
@@ -49,7 +50,7 @@ const copy = COPY[locale];
   <div class="container">
     <div class="hello-card">
       <span class="hello-note hand" aria-hidden="true">{copy.note}</span>
-      <h2 class="hello-title">{copy.title}</h2>
+      <h2 class="hello-title"><Phrased text={copy.title} /></h2>
       <p class="hello-body">{copy.body}</p>
       <div class="hello-actions">
         <a class="hello-btn" href={`mailto:${EMAIL}`}>

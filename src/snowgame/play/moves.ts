@@ -66,7 +66,8 @@ export function movesOf(
     carve: { ...key("carve", up && full, up && full, ride.carving > 0), fill: ride.charge },
     switch: key("switch", up, false, ride.switched),
   };
-  const lit = hint && hint in moves ? (hint as Move) : FIRST.find((move) => moves[move].now);
+  const asks = hint === "brake" ? "slip" : hint;
+  const lit = asks && asks in moves ? (asks as Move) : FIRST.find((move) => moves[move].now);
   for (const move of FIRST) moves[move].now = move === lit;
   return { moves, lying };
 }

@@ -392,7 +392,9 @@ export class Hud {
       dance: text.kindDance,
     };
     this.resultsMade.textContent = fill(result.made > 0 ? text.resultsMade : text.resultsNone);
-    this.resultsKinds.textContent = result.kinds.map((entry) => `${names[entry.kind]} × ${entry.made}`).join(" · ");
+    // A line never breaks between the sign and its number
+    const kinds = result.kinds.map((entry) => `${names[entry.kind]} ×\u00a0${entry.made}`);
+    this.resultsKinds.textContent = kinds.join(" · ");
     this.resultsKinds.hidden = result.kinds.length === 0;
     this.resultsBest.textContent = fill(text.resultsBest);
     this.resultsRecord.hidden = !result.record;
@@ -580,7 +582,10 @@ export class Hud {
     if (panel === null) return;
     this.solverRows.replaceChildren();
     for (const row of panel.rows) {
-      const li = el("li", [row.final ? "is-final" : "", row.now ? "is-now" : ""].join(" ").trim(), this.solverRows);
+      const li = el("li", "", this.solverRows);
+      li.classList.toggle("is-trial", row.trial);
+      li.classList.toggle("is-final", row.final);
+      li.classList.toggle("is-now", row.now);
       el("span", "", li, row.label);
       el("span", "", li, row.value);
     }

@@ -8,7 +8,7 @@
       "source": "https://github.com/google/fonts/tree/main/ofl/bangers",
       "licence": "SIL Open Font License 1.1",
       "licenceFile": "fonts/OFL-Bangers.txt",
-      "changes": "Subset to U+0020-007E and converted to WOFF2; loaded under the family name \"Zhaixing Bangers\"."
+      "changes": "Subset to U+0020-007E, the German letters and the times sign, and converted to WOFF2; loaded under the family name \"Zhaixing Bangers\"."
     },
     {
       "file": "fonts/zcool-kuaile-sfx.woff2",

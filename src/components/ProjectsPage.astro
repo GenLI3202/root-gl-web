@@ -93,14 +93,14 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   <!-- ── Hero ── -->
   <header class="hero">
     <p class="hero-kicker hand">{copy.kicker}</p>
-    <h1 class="hero-title">{copy.title}</h1>
+    <h1 class="hero-title"><Phrased text={copy.title} /></h1>
     <p class="hero-intro">{copy.intro}</p>
   </header>
 
   <!-- ── Value chain ── -->
   <section class="chain" aria-labelledby="chain-title">
     <div class="chain-head">
-      <h2 class="section-title" id="chain-title">{copy.chainTitle}</h2>
+      <h2 class="section-title" id="chain-title"><Phrased text={copy.chainTitle} /></h2>
       <span class="chain-note hand">{copy.chainNote}</span>
     </div>
     <ol class="chain-steps">
@@ -109,7 +109,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
         return (
           <li class="step" style={`--tint: ${stage.tint}; --tilt: ${i % 2 === 0 ? -0.8 : 0.7}deg;`}>
             <span class="step-num">0{i + 1}</span>
-            <h3 class="step-name">{stage.name[locale]}</h3>
+            <h3 class="step-name"><Phrased text={stage.name[locale]} /></h3>
             <p class="step-question">{stage.question[locale]}</p>
             {items.length > 0 && (
               <ul class="step-projects" role="list">
@@ -126,7 +126,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
 
   <!-- ── Research projects ── -->
   <section class="group" aria-labelledby="research-title">
-    <h2 class="section-title" id="research-title">{copy.researchTitle}</h2>
+    <h2 class="section-title" id="research-title"><Phrased text={copy.researchTitle} /></h2>
     <ul class="cards cards--research" role="list">
       {research.map((p) => {
         const stage = stageOf(p);
@@ -190,7 +190,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
 
   <!-- ── Other builds ── -->
   <section class="group" aria-labelledby="other-title">
-    <h2 class="section-title" id="other-title">{copy.otherTitle}</h2>
+    <h2 class="section-title" id="other-title"><Phrased text={copy.otherTitle} /></h2>
     <ul class="cards cards--other" role="list">
       {other.map((p) => {
         const href = p.href[locale];
@@ -248,7 +248,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
   <!-- ── Invitation to researchers ── -->
   <section class="cta">
     <span class="cta-note hand">{copy.ctaNote}</span>
-    <h2 class="cta-title">{copy.ctaTitle}</h2>
+    <h2 class="cta-title"><Phrased text={copy.ctaTitle} /></h2>
     <p class="cta-body">{copy.ctaBody}</p>
     <a class="cta-btn" href={`mailto:${EMAIL}`}>
       <HandIcon name="mail" size={18} /> {copy.ctaButton}

@@ -11,6 +11,7 @@ import TrainingDoor from "@/components/TrainingDoor.astro";
 import PaperSketch from "@/components/PaperSketch.astro";
 import { t, type Locale } from "@/i18n";
 import { formatDate, formatNumber, funFigures, loadCycling, loadRoutes } from "@/utils/cycling";
+import Phrased from "@/components/Phrased.astro";
 
 interface Props {
   locale: Locale;
@@ -213,7 +214,7 @@ const tableRows = data
 
   {routeYears.length > 0 && (
     <section class="hobby-section">
-      <h2 class="section-title">{copy.mapTitle}</h2>
+      <h2 class="section-title"><Phrased text={copy.mapTitle} /></h2>
       <CyclingMap
         locale={locale}
         years={routeYears}
@@ -234,7 +235,7 @@ const tableRows = data
   <PaperSketch locale={locale} art="ride" side="left" top="-1rem" reach="40px" size={0.48} />
   {data && (
     <section class="hobby-section">
-      <h2 class="section-title">{copy.bigTitle}</h2>
+      <h2 class="section-title"><Phrased text={copy.bigTitle} /></h2>
       <CyclingBigDays locale={locale} rides={data.rides} days={copy.days} earlier={copy.earlier} />
     </section>
   )}
@@ -247,20 +248,20 @@ const tableRows = data
 
         <div class="cycling-charts">
           <article class="chart-card">
-            <h3 class="chart-title">{copy.yoyTitle}</h3>
+            <h3 class="chart-title"><Phrased text={copy.yoyTitle} /></h3>
             <p class="chart-caption">{copy.yoyCaption}</p>
             <CyclingYearLines data={data} locale={locale} title={copy.yoyTitle} hint={copy.yoyHint} />
           </article>
 
           <article class="chart-card">
-            <h3 class="chart-title">{copy.calendarTitle}</h3>
+            <h3 class="chart-title"><Phrased text={copy.calendarTitle} /></h3>
             <p class="chart-caption">{copy.calendarCaption}</p>
             <CyclingKey title={copy.keyTitle} empty={copy.noRide} />
             <CyclingCalendar data={data} locale={locale} title={copy.calendarTitle} />
           </article>
 
           <article class="chart-card">
-            <h3 class="chart-title">{copy.mixTitle}</h3>
+            <h3 class="chart-title"><Phrased text={copy.mixTitle} /></h3>
             <p class="chart-caption">{copy.mixCaption}</p>
             <CyclingKey title={copy.keyTitle} />
             <CyclingRideMix data={data} locale={locale} title={copy.mixTitle} />
@@ -292,7 +293,7 @@ const tableRows = data
   )}
 
   <section class="hobby-section">
-    <h2 class="section-title">{copy.findMe}</h2>
+    <h2 class="section-title"><Phrased text={copy.findMe} /></h2>
     <ul class="links" role="list">
       <li>
         <a class="link-card" href="https://www.strava.com/athletes/119635546" target="_blank" rel="noopener noreferrer">

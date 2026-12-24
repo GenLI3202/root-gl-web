@@ -444,6 +444,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   @media (min-aspect-ratio: 4/5) and (max-height: 560px) {
     html.stood .course .start {
       bottom: max(14px, env(safe-area-inset-bottom, 0px));
+      width: min(360px, 34vw);
     }
 
     html.stood .course .lead {
@@ -451,7 +452,8 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     }
 
     html[data-train-lang].stood .course h1[data-title] {
-      bottom: 104px;
+      /* the title stands on the button, however many lines that has */
+      bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + var(--first, 80px) + 10px);
       font-size: min(11vw, 24vh);
     }
 
@@ -462,6 +464,12 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
 
     html.stood .map .stop .ask {
       display: none;
+    }
+
+    /* the caution runs on beside itself, not down */
+    html.stood .map .aside .board {
+      gap: 0.3rem;
+      max-width: min(480px, 100vw - 40px);
     }
   }
 

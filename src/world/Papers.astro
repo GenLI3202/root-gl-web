@@ -143,10 +143,10 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
             </svg>
           </a>
         </header>
-        <h2 class="paper-title" id={`world-paper-${id}`}>{station.title}</h2>
+        <h2 class="paper-title" id={`world-paper-${id}`}><Phrased text={station.title} /></h2>
         {id === "longmen" && (
           <blockquote class="paper-verse">
-            <p>{copy.longmenVerse.join(locale === "zh" ? "" : " ")}</p>
+            <p><Phrased text={copy.longmenVerse.join(locale === "zh" ? "" : " ")} verse /></p>
             <footer class="hand">{copy.longmenVerseBy}</footer>
           </blockquote>
         )}
@@ -321,7 +321,7 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
         {id === "lake" && (
           <>
             <blockquote class="paper-verse">
-              <p>{copy.lakeVerse}</p>
+              <p><Phrased text={copy.lakeVerse} verse /></p>
               <footer class="hand">{copy.lakeVerseBy}</footer>
             </blockquote>
             {!playHref && <p class="paper-note">{copy.lakeSoon}</p>}
@@ -376,7 +376,7 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
                 ))}
               </ul>
             )}
-            <h3 class="paper-sub">{copy.creditsHow}</h3>
+            <h3 class="paper-sub"><Phrased text={copy.creditsHow} /></h3>
             <ul class="paper-made">
               {copy.made.map((line) => (
                 <li>{line}</li>

@@ -2,6 +2,7 @@
 import HandIcon from "@/components/HandIcon.astro";
 import { t, localizeUrl, type Locale } from "@/i18n";
 import { HOBBIES, ILLUSTRATIONS, type HobbyId } from "@/data/hobbies";
+import Phrased from "@/components/Phrased.astro";
 
 /**
  * Frame for one hobby sub-page: back link, switcher between hobbies, header with
@@ -57,8 +58,8 @@ const hobbyUrl = (id: HobbyId): string => localizeUrl(`/hobbies/${id}/`, locale)
   {lead && (
     <header class="hobby-header container-wide">
       <div class="hobby-header-text">
-        <p class="hobby-kicker hand">{kicker}</p>
-        <h1 class="hobby-title">{t(locale, `hobbies.${hobby}.label`)}</h1>
+        <p class="hobby-kicker hand"><Phrased text={kicker ?? ""} /></p>
+        <h1 class="hobby-title"><Phrased text={t(locale, `hobbies.${hobby}.label`)} /></h1>
         <p class="hobby-lead" set:html={lead} />
         <slot name="header-extra" />
       </div>
