@@ -12,7 +12,10 @@ import { FRESH, WHEEL_RADIUS, atEase, canSprint, stepLegs } from "./ride-power";
 import type { Legs } from "./ride-power";
 import { shiftPlace, shiftWay } from "./stage";
 import type { Road, Shift, Stage } from "./stage";
-import type { Step, WalkGrid } from "./walk";
+import { GOES_ON, climbAt, climbOver } from "./step-up";
+import type { Climb } from "./step-up";
+import { HIP, KNEE } from "./walk";
+import type { Ledge, Leg, Step, WalkGrid } from "./walk";
 
 /** What the visitor asks for: ahead and aside as the camera sees it, -1..1 */
 export interface Steering {
@@ -85,6 +88,12 @@ export interface Rover {
   y: number;
   rising: number | null;
   leap: Leap | null;
+  /** On the way up a step, down from it or over it */
+  climb: Climb | null;
+  /** Seconds for which one has pushed on against something that takes the hands to get up on */
+  press: number;
+  /** Seconds until it is worth looking for a step again, after there was none where one is */
+  sees: number;
   heading: number;
   speed: Step;
   /** 0 at a stroll, 1 at a run */
@@ -94,7 +103,7 @@ export interface Rover {
   /** 0..1, knees still giving under a landing */
   give: number;
   /** The way still to go, when the ground was clicked, and what to turn to in the end */
-  way: Step[];
+  way: Leg[];
   face: Vec3 | null;
   bike: Bike;
   /** 0 beside the bike, 1 in the saddle; between the two one is getting on or off */
@@ -119,6 +128,23 @@ const PULL = 12.5;
 export const CLEARS = 1.12;
 const CARRIES = 3.4;
 const HOP = 2.7;
+/** So long, in seconds, one goes on pushing before the hands go to an edge over the knee */
+const PRESSES = 0.22;
+/** Seconds between two looks for a step where there was none: they are the dearest part of all */
+const LOOKS_AGAIN = 0.15;
+/** What is no higher or lower than this is not worth going aside for */
+const EVEN_GROUND = 0.12;
+const STRAIGHT = 0.35;
+/** Radians aside in which a step is looked for that does not lie straight ahead */
+const ASIDES = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9] as const;
+/** So much of what was meant has to be made ahead, or one is held up */
+const HELD_UP = 0.5;
+/** Metres a second at which the body rises and sinks at most over a kerb or a low step */
+const SINKS = 2.2;
+/** So little higher than the feet a top may be for one to come down on it out of the air */
+const LANDS = 0.2;
+/** Room ahead, in metres, for going on without a halt after a step */
+const ROOM_ON = 0.5;
 
 const GRAVITY = 9.8;
 /** The grade felt from which on one stands up without being asked to */
@@ -218,7 +244,7 @@ export function parkedBike(grid: WalkGrid, at: Step, heading: number, y: number)
 
 export function roverAt(grid: WalkGrid, at: Step, heading: number, bike: Bike): Rover {
   return {
-    at, y: grid.heightAt(at.x, at.z), rising: null, leap: null, heading, speed: { x: 0, z: 0 }, run: 0,
+    at, y: grid.heightAt(at.x, at.z), rising: null, leap: null, climb: null, press: 0, sees: 0, heading, speed: { x: 0, z: 0 }, run: 0,
     phase: 0, give: 0, way: [], face: null, bike, seat: 0, riding: false, beside: 1,
   };
 }
@@ -231,23 +257,109 @@ export function atRest(r: Rover): boolean {
     return r.way.length === 0 && Math.abs(speed) < 0.02 && Math.abs(lean) < 0.004 && stood < 0.01 &&
       Math.abs(bend) < 0.004 && legs.cadence === 0 && r.rising === null;
   }
-  return r.way.length === 0 && r.face === null && r.rising === null && r.leap === null && r.give < 0.01 &&
+  return r.way.length === 0 && r.face === null && r.rising === null && r.leap === null && r.climb === null && r.give < 0.01 &&
     Math.hypot(r.speed.x, r.speed.z) < 0.02;
 }
 
 /** Off the ground: straight up, over whatever low thing lies ahead, or a hop on the bike */
 export function leapUp(r: Rover, grid: WalkGrid): Rover {
-  if (r.rising !== null || r.leap || (r.seat > 0 && r.seat < 1)) return r;
+  if (r.rising !== null || r.leap || r.climb || (r.seat > 0 && r.seat < 1)) return r;
   if (r.riding) return { ...r, rising: HOP };
   const pace = Math.hypot(r.speed.x, r.speed.z);
   const heading = pace > 0.6 ? Math.atan2(r.speed.x, -r.speed.z) : r.heading;
   const way = ahead(heading);
-  const to = grid.beyond(r.at, way.x, way.z, CLEARS, CARRIES);
+  // On to what is higher than the knee the hands help; at a run one leaps over it if one can
+  const up = findStep(grid, r, heading, HIP);
+  const to = grid.beyond(r.at, way.x, way.z, CLEARS, CARRIES, r.y);
+  if (up && up.y > r.y + KNEE && !(to && pace > STROLL * 1.3)) return stepOver(grid, r, up, pace, true, 0);
   if (!to) return { ...r, rising: SPRING, way: [], face: null };
   const seconds = Math.max(0.72, between(r.at, to) / 4.6);
   const leap = { from: r.at, to, t: 0, seconds, y0: r.y, y1: grid.heightAt(to.x, to.z) };
   return { ...r, leap, heading, way: [], face: null, speed: { x: 0, z: 0 } };
 }
+
+/** The step up, down or over something that lies ahead, or a little to either side of it */
+function findStep(grid: WalkGrid, r: Rover, heading: number, most: number): Ledge | null {
+  let best: Ledge | null = null;
+  for (const aside of ASIDES) {
+    const way = ahead(heading + aside);
+    const found = grid.ledge(r.at, r.y, way.x, way.z, most);
+    if (!found) continue;
+    // A step up a little to one side before a mere stride straight on over uneven ground; but
+    // nobody who is held up by something goes down or over anything far off their way
+    if (found.y > r.y + EVEN_GROUND) return found;
+    if (Math.abs(aside) > STRAIGHT) continue;
+    if (Math.max(r.y - found.y, found.lip - r.y) > EVEN_GROUND) return found;
+    best ??= found;
+  }
+  return best;
+}
+
+/**
+ * Which way to edge along what holds one up, as a unit vector, when a post stands just where one
+ * wants to step up and it goes on beside it; null where there is no such place
+ */
+function roundPost(grid: WalkGrid, r: Rover, heading: number): Step | null {
+  const way = ahead(heading);
+  for (const off of [0.3, 0.55]) {
+    for (const side of [1, -1]) {
+      const at = { x: r.at.x - way.z * off * side, z: r.at.z + way.x * off * side };
+      if (Number.isNaN(grid.floorAt(at.x, at.z, r.y))) continue;
+      const found = grid.ledge(at, r.y, way.x, way.z, KNEE);
+      if (found && found.y > r.y + EVEN_GROUND) return { x: -way.z * side, z: way.x * side };
+    }
+  }
+  return null;
+}
+
+/** Begin a step over an edge, `dt` seconds into it; `on` when one means to go on behind it */
+function stepOver(grid: WalkGrid, r: Rover, ledge: Ledge, pace: number, on: boolean, dt: number): Rover {
+  const way = ahead(headingTo(r.at, ledge.to));
+  const further = { x: ledge.to.x + way.x * ROOM_ON, z: ledge.to.z + way.z * ROOM_ON };
+  const goes = on && !Number.isNaN(grid.floorAt(further.x, further.z, ledge.y));
+  const climb = climbOver(r.at, r.y, ledge, r.phase, Math.min(pace, RUN), goes ? Math.max(STROLL * 0.8, pace * 0.7) : 0,
+    (x, z) => grid.soleAt(x, z, ledge.y, 0.45, 0.45));
+  return stepClimb({ ...r, press: 0, face: null }, climb, dt);
+}
+
+function stepClimb(r: Rover, climb: Climb, dt: number): Rover {
+  const t = Math.min(1, climb.t + dt / climb.seconds);
+  const { at, y } = climbAt(climb, t);
+  const { way, leave } = climb;
+  const heading = r.heading + turnBetween(r.heading, Math.atan2(way.x, -way.z)) * Math.min(1, dt * TURN * 1.4);
+  const on = { ...r, at, y, heading, run: r.run * Math.max(0, 1 - dt * 5) };
+  if (t < 1) return { ...on, climb: { ...climb, t } };
+  return {
+    ...on, climb: null, speed: { x: way.x * leave, z: way.z * leave },
+    // The second foot has just come down, and the next step goes on from there
+    phase: leave > 0 ? GOES_ON[climb.lead] : r.phase,
+    give: climb.hop && climb.y1 < climb.y0 ? 0.5 : 0,
+  };
+}
+
+/**
+ * One step over the ground and the tops of things, sliding along what is in the way: where it leads
+ * and how high the floor there is
+ */
+function goOn(grid: WalkGrid, r: Rover, dx: number, dz: number): { at: Step; floor: number } {
+  // In the air one comes over whatever is lower than the feet, and down on it
+  const flies = r.rising !== null;
+  const own = flies ? floorUnder(grid, r) : grid.floorAt(r.at.x, r.at.z, r.y);
+  let floor = Number.isNaN(own) ? r.y : own;
+  // Who has got into something all the same can get out of it any way
+  const within = grid.inThing(r.at.x, r.at.z, floor);
+  const at = grid.move(r.at, dx, dz, (x, z) => {
+    const next = flies ? grid.floorAt(x, z, r.y, LANDS, Infinity) : grid.floorAt(x, z, floor);
+    if (Number.isNaN(next) || (!flies && !within && grid.inThing(x, z, next))) return false;
+    floor = next;
+    return true;
+  });
+  return { at, floor };
+}
+
+/** What lies under somebody, however far down */
+const floorUnder = (grid: WalkGrid, { at, y, rising }: Rover): number =>
+  grid.floorAt(at.x, at.z, y, rising === null ? KNEE : LANDS, Infinity);
 
 /** How high over the straight line between its ends a leap goes */
 const LEAP_RISE = 0.92;
@@ -281,6 +393,7 @@ function followWay(r: Rover, dt: number): Pick<Rover, "at" | "way" | "speed" | "
   let go = pace * dt;
   while (way.length > 0 && go > 0) {
     const far = between(at, way[0]);
+    if (way[0].steps) break;
     if (far <= go) {
       at = way[0];
       way = way.slice(1);
@@ -302,9 +415,11 @@ function followWay(r: Rover, dt: number): Pick<Rover, "at" | "way" | "speed" | "
 export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view: number, dt: number): Rover {
   const { grid } = terrain;
   if (r.leap) return stepLeap(r, r.leap, dt);
+  if (r.climb) return stepClimb(r, r.climb, dt);
   const { forward, side, run } = steering;
   const byHand = forward !== 0 || side !== 0;
   let next: Rover = { ...r, give: Math.max(0, r.give - dt * 3.2) };
+  let floor: number | null = null;
   if (byHand) {
     const size = Math.min(1, Math.hypot(forward, side));
     const pace = (run ? RUN : STROLL) * size * (1 - 0.6 * r.give);
@@ -312,8 +427,25 @@ export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view:
     const dir = ahead(want);
     const take = Math.min(1, dt * (r.rising === null ? TAKE_UP : 2));
     const speed = { x: lerp(r.speed.x, dir.x * pace, take), z: lerp(r.speed.z, dir.z * pace, take) };
-    const at = grid.move(r.at, speed.x * dt, speed.z * dt);
+    const gone = goOn(grid, r, speed.x * dt, speed.z * dt);
+    let { at } = gone;
+    floor = gone.floor;
     const meant = Math.hypot(speed.x, speed.z) * dt;
+    const made = (at.x - r.at.x) * dir.x + (at.z - r.at.z) * dir.z;
+    const barred = between(at, { x: r.at.x + speed.x * dt, z: r.at.z + speed.z * dt }) > meant * 0.3;
+    if (r.rising === null && meant > 0.004 && barred && made < meant * HELD_UP) {
+      const looks = r.sees <= dt;
+      const step = looks ? findStep(grid, r, want, HIP) : null;
+      const high = step && Math.max(Math.abs(step.y - r.y), step.lip - Math.min(step.y, r.y)) > KNEE;
+      if (step && (!high || r.press + dt > PRESSES)) return stepOver(grid, r, step, Math.hypot(r.speed.x, r.speed.z), true, dt);
+      next.press = step ? r.press + dt : 0;
+      const beside = step || !looks ? null : roundPost(grid, r, want);
+      next.sees = !looks ? r.sees - dt : step || beside ? 0 : LOOKS_AGAIN;
+      if (beside) at = goOn(grid, r, beside.x * STROLL * 0.7 * dt, beside.z * STROLL * 0.7 * dt).at;
+    } else {
+      next.press = 0;
+      next.sees = 0;
+    }
     const held = meant > 0.004 && between(r.at, at) < meant * 0.2;
     next = {
       ...next, at, way: [], face: null,
@@ -321,14 +453,25 @@ export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view:
       heading: r.heading + turnBetween(r.heading, want) * Math.min(1, dt * TURN),
     };
   } else if (r.way.length > 0 && r.rising === null) {
-    next = { ...next, ...followWay(r, dt) };
+    const [{ x, z, steps }, ...rest] = r.way;
+    if (steps) {
+      const over = grid.ledge(r.at, r.y, x - r.at.x, z - r.at.z, HIP);
+      const near = between(r.at, { x, z }) + 0.3;
+      if (over && between(r.at, over.to) < near) {
+        return stepOver(grid, r, over, Math.hypot(r.speed.x, r.speed.z), rest.length > 0, dt);
+      }
+    }
+    // Over all the edges on the way there it is one like any other
+    next = { ...next, ...followWay(steps ? { ...r, way: [{ x, z }, ...rest] } : r, dt) };
   } else {
     const keep = Math.max(0, 1 - dt * (r.rising === null ? TAKE_UP : 0.6));
     const speed = { x: r.speed.x * keep, z: r.speed.z * keep };
     const still = Math.hypot(speed.x, speed.z) < 0.05;
+    const gone = still ? null : goOn(grid, r, speed.x * dt, speed.z * dt);
+    floor = gone && gone.floor;
     next = {
       ...next,
-      at: still ? r.at : grid.move(r.at, speed.x * dt, speed.z * dt),
+      at: gone ? gone.at : r.at,
       speed: still ? { x: 0, z: 0 } : speed,
     };
     if (r.face) {
@@ -337,16 +480,15 @@ export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view:
       if (Math.abs(off) < 0.015) next.face = null;
     }
   }
-  return settleFoot(grid, r, next, dt);
+  return settleFoot(r, next, floor ?? floorUnder(grid, { ...next, y: r.y, rising: r.rising }), dt);
 }
 
-/** Height, pace and the cycle of the steps after a move */
-function settleFoot(grid: WalkGrid, before: Rover, r: Rover, dt: number): Rover {
+/** Height, pace and the cycle of the steps after a move on to ground so high */
+function settleFoot(before: Rover, r: Rover, ground: number, dt: number): Rover {
   const moved = between(before.at, r.at);
   const pace = moved / Math.max(dt, 1e-4);
   const run = lerp(before.run, smoothstep(2.5, 4.2, pace), Math.min(1, dt * 7));
   const phase = (before.phase + moved / lerp(1.42, 2.55, run)) % 1;
-  const ground = grid.heightAt(r.at.x, r.at.z);
   const floor = Number.isNaN(ground) ? before.y : ground;
   if (before.rising !== null) {
     const rising = before.rising - PULL * dt;
@@ -355,7 +497,8 @@ function settleFoot(grid: WalkGrid, before: Rover, r: Rover, dt: number): Rover 
     return { ...r, run, phase, y: floor, rising: null, give: clamp(-rising / 6.5, 0.2, 0.8) };
   }
   // On from a cell to the next the ground is a step: the body takes it in its stride
-  const y = before.y + (floor - before.y) * Math.min(1, dt * 14);
+  const falls = Math.max(SINKS, pace * 1.3) * dt;
+  const y = before.y + clamp((floor - before.y) * Math.min(1, dt * 14), -falls, falls);
   return { ...r, run, phase, y };
 }
 
@@ -371,7 +514,7 @@ export function besideBike(grid: WalkGrid, bike: Bike): { at: Step; side: 1 | -1
 
 /** Swing a leg over; the bike has to be at hand */
 export function getOn(r: Rover): Rover {
-  if (r.riding || r.seat > 0 || r.rising !== null || r.leap) return r;
+  if (r.riding || r.seat > 0 || r.rising !== null || r.leap || r.climb) return r;
   const off = turnBetween(r.bike.heading, headingTo(r.bike.at, r.at));
   return { ...r, riding: true, way: [], face: null, speed: { x: 0, z: 0 }, beside: off < 0 ? 1 : -1 };
 }
@@ -882,6 +1025,7 @@ export function shiftRover(r: Rover, shift: Shift): Rover {
     way: [],
     face: null,
     leap: null,
+    climb: null,
     bike: {
       ...bike, at: shiftPlace(shift, bike.at), y: bike.y + move[1], heading: bike.heading + turn,
       got: shiftPlace(shift, bike.got), out: bike.out.map((step) => shiftPlace(shift, step)),

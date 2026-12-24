@@ -71,10 +71,10 @@ const DOWN: Vec3 = [0, -1, 0];
 const SIDES = [1, -1] as const;
 
 /** Up leaned forward by `lean` and over to the left by `over`, in radians */
-const leaned = (lean: number, over = 0): Vec3 =>
+export const leaned = (lean: number, over = 0): Vec3 =>
   unit([Math.sin(over), Math.cos(lean) * Math.cos(over), Math.sin(lean)]);
 /** The front that goes with an up, turned to the left by `turn` */
-const facing = (up: Vec3, turn = 0): Vec3 => {
+export const facing = (up: Vec3, turn = 0): Vec3 => {
   const f: Vec3 = [Math.sin(turn), 0, Math.cos(turn)];
   return unit(add(f, up, -dot(f, up)));
 };
@@ -116,12 +116,12 @@ export function wristOf(s: Stance, k: 0 | 1): Vec3 {
   return add(add(shoulderOf(s, k), s.upperArm[k], BODY.upperArm), s.forearm[k], BODY.forearm);
 }
 
-const pairOf = <T>(make: (k: 0 | 1, side: number) => T): Pair<T> => [make(0, 1), make(1, -1)];
+export const pairOf = <T>(make: (k: 0 | 1, side: number) => T): Pair<T> => [make(0, 1), make(1, -1)];
 
-/** Legs of a stance set so that the ankles come to `ankles`, knees toward `knee` */
-function withFeet(s: Stance, ankles: Pair<Vec3>, knee: Vec3 = FRONT): Stance {
+/** Legs of a stance set so that the ankles come to `ankles`, knees toward `knee` and `apart` */
+export function withFeet(s: Stance, ankles: Pair<Vec3>, knee: Vec3 = FRONT, apart = 0.12): Stance {
   const legs = pairOf((k, side) =>
-    reachTo(hipOf(s, k), ankles[k], BODY.thigh, BODY.shin, add(knee, [side * 0.12, 0, 0]))
+    reachTo(hipOf(s, k), ankles[k], BODY.thigh, BODY.shin, add(knee, [side * apart, 0, 0]))
   );
   return { ...s, thigh: [legs[0][0], legs[1][0]], shin: [legs[0][1], legs[1][1]] };
 }
@@ -143,9 +143,15 @@ export function withHands(s: Stance, grips: Pair<Vec3>, hands: Pair<Vec3>, elbow
 /** How far the ground under the left and the right foot lies above the ground under the body */
 export type Footing = Pair<number>;
 const LEVEL: Footing = [0, 0];
+/** How far an ankle can go ahead of the body and behind it, in metres */
+export interface Room {
+  ahead: number;
+  back: number;
+}
+export const OPEN: Room = { ahead: Infinity, back: Infinity };
 
-/** At ease: the weight on one leg, the other a little ahead, arms loose */
-export function standing(footing: Footing = LEVEL): Stance {
+/** At ease: the weight on one leg, the other a little ahead, arms loose; `tilt` as in `striding` */
+export function standing(footing: Footing = LEVEL, tilt: Pair<number> = LEVEL): Stance {
   const drop = Math.min(0, footing[0], footing[1]);
   const base: Stance = {
     pelvis: [0.012, BODY.standing - 0.004 + drop, 0],
@@ -155,13 +161,14 @@ export function standing(footing: Footing = LEVEL): Stance {
     chestFront: FRONT,
     headUp: leaned(0, 0.02),
     headFront: FRONT,
-    upperArm: pairOf((k, side) => hanging(k === 0 ? 0.06 : 0.02, side, 0.16)),
-    forearm: pairOf((k, side) => hanging(k === 0 ? 0.32 : 0.24, side, 0.05)),
-    hand: pairOf((k, side) => hanging(k === 0 ? 0.36 : 0.28, side, 0)),
+    // Off the thick clothes at the elbow, and in again to the hand: loose, and in nothing
+    upperArm: pairOf((k, side) => hanging(k === 0 ? 0.06 : 0.02, side, 0.3)),
+    forearm: pairOf((k, side) => hanging(k === 0 ? 0.32 : 0.24, side, 0)),
+    hand: pairOf((k, side) => hanging(k === 0 ? 0.36 : 0.28, side, -0.05)),
     thigh: [DOWN, DOWN],
     shin: [DOWN, DOWN],
-    foot: pairOf((_, side) => unit([side * 0.2, 0, 1])),
-    footUp: [UP, UP],
+    foot: pairOf((k, side) => unit([side * 0.2, Math.tan(tilt[k]), 1])),
+    footUp: pairOf((k) => unit([0, 1, -Math.tan(tilt[k])])),
   };
   return withFeet(base, pairOf((k, side) => [side * 0.1, BODY.ankle + footing[k], k === 0 ? 0.05 : -0.04]));
 }
@@ -219,14 +226,35 @@ export function footAt(phase: number, run: number, side: number): FootAt {
   };
 }
 
+/**
+ * Where along the ground one foot stands at `phase` of its cycle, and, on its way through the air,
+ * where it left the ground and comes down again: metres ahead of the body as it is now, and how far
+ * through the air it is, 0..1; `now` is where it is
+ */
+export function treadsAt(phase: number, run: number): { from: number; to: number; now: number; way: number } {
+  const p = phase - Math.floor(phase);
+  const down = lerp(0.6, 0.36, run);
+  const cycle = cycleLength(run);
+  const front = cycle * down * lerp(0.5, 0.4, run);
+  const from = front - cycle * p;
+  if (p < down) return { from, to: from, now: from, way: 0 };
+  const way = (p - down) / (1 - down);
+  return { from, to: front + cycle * (1 - p), now: lerp(front - cycle * down, front, smooth(way)), way };
+}
+
 /** Longest a leg gets while it carries */
-const LEG = (BODY.thigh + BODY.shin) * 0.994;
+export const LEG = (BODY.thigh + BODY.shin) * 0.994;
 
 /**
  * Walking (`run` 0) to running (1) at `phase` of the cycle, the left heel coming down at 0. `climb`
- * is the slope ahead, rise over run; `footing` how the ground lies under either foot.
+ * is the slope ahead, rise over run; `footing` how the ground lies under either foot; where there is
+ * no `room` the steps get shorter. `tilt` is how far the ground under either foot rises ahead, in
+ * radians: the sole lies on it.
  */
-export function striding(phase: number, run: number, climb = 0, footing: Footing = LEVEL): Stance {
+export function striding(
+  phase: number, run: number, climb = 0, footing: Footing = LEVEL, room: Room = OPEN,
+  tilt: Pair<number> = LEVEL
+): Stance {
   const feet = pairOf((k, side) => footAt(phase + (k === 0 ? 0 : 0.5), run, side));
   const turn = Math.PI * 2 * phase;
   const bounce = Math.cos(turn * 2 - lerp(0.5, 0.2, run));
@@ -235,8 +263,14 @@ export function striding(phase: number, run: number, climb = 0, footing: Footing
   const twist = lerp(0.12, 0.2, run) * swing;
   const ankles = pairOf((k): Vec3 => {
     const [x, y, z] = feet[k].ankle;
-    return [x, y + footing[k], z];
+    if (tilt[k] === 0) return [x, y + footing[k], clamp(z, -room.back, room.ahead)];
+    // Turned with the ground about the place the foot stands on; in the air that comes to nothing
+    const { from, way } = treadsAt(phase + (k === 0 ? 0 : 0.5), run);
+    const [s, c] = [Math.sin(tilt[k]), Math.cos(tilt[k])];
+    const on = (z - from) * (way === 0 ? 1 : Math.max(0, 1 - way * 3));
+    return [x, y * c + on * s + footing[k], clamp(z - on * (1 - c) - y * s, -room.back, room.ahead)];
   });
+  const pitch = pairOf((k) => feet[k].pitch + tilt[k]);
   let height = lerp(BODY.standing + 0.004, BODY.standing - 0.05, run) - lerp(0.008, 0.034, run) * bounce;
   // Over a leg that carries, the body goes no higher than the leg is long
   for (const k of [0, 1] as const) {
@@ -259,16 +293,16 @@ export function striding(phase: number, run: number, climb = 0, footing: Footing
     headUp: leaned(lean * 0.4),
     headFront: facing(leaned(lean * 0.4)),
     // Each arm goes with the other side's leg
-    upperArm: pairOf((_, side) => hanging(-side * swing * arm - run * 0.12, side, lerp(0.13, 0.2, run))),
+    upperArm: pairOf((_, side) => hanging(-side * swing * arm - run * 0.12, side, lerp(0.3, 0.4, run))),
     forearm: pairOf((_, side) => {
       const own = -side * swing;
-      return hanging(own * arm - run * 0.12 + bend + 0.22 * own, -side, lerp(-0.04, 0.22, run));
+      return hanging(own * arm - run * 0.12 + bend + 0.22 * own, -side, lerp(0, 0.06, run));
     }),
-    hand: pairOf((_, side) => hanging(-side * swing * arm + bend + 0.08, -side, lerp(-0.02, 0.2, run))),
+    hand: pairOf((_, side) => hanging(-side * swing * arm + bend + 0.08, -side, lerp(0.05, 0.06, run))),
     thigh: [DOWN, DOWN],
     shin: [DOWN, DOWN],
-    foot: pairOf((k) => [0, Math.sin(feet[k].pitch), Math.cos(feet[k].pitch)]),
-    footUp: pairOf((k) => [0, Math.cos(feet[k].pitch), -Math.sin(feet[k].pitch)]),
+    foot: pairOf((k) => [0, Math.sin(pitch[k]), Math.cos(pitch[k])]),
+    footUp: pairOf((k) => [0, Math.cos(pitch[k]), -Math.sin(pitch[k])]),
   };
   return withFeet(base, ankles);
 }
@@ -313,7 +347,7 @@ export function crouching(deep: number): Stance {
     hipsFront: facing(leaned(0.05 + 0.35 * deep)),
     chestUp,
     chestFront: facing(chestUp),
-    upperArm: pairOf((_, side) => hanging(-0.5 * deep, side, 0.25)),
+    upperArm: pairOf((_, side) => hanging(-0.5 * deep, side, 0.3 + 0.1 * deep)),
     forearm: pairOf((_, side) => hanging(0.3 + 0.4 * deep, side, 0.1)),
     hand: pairOf((_, side) => hanging(0.4 + 0.4 * deep, side, 0)),
   };
@@ -328,9 +362,10 @@ export function diving(): Stance {
     pelvis: [0, BODY.standing, 0],
     hipsUp: UP, hipsFront: FRONT, chestUp: UP, chestFront: FRONT,
     headUp: leaned(0.15), headFront: facing(leaned(0.15)),
-    upperArm: pairOf((_, side) => unit([-side * 0.1, 1, 0.1])),
-    forearm: pairOf((_, side) => unit([-side * 0.38, 1, 0.12])),
-    hand: pairOf((_, side) => unit([-side * 0.12, 1, 0.08])),
+    // Past the ears, and together over the head
+    upperArm: pairOf((_, side) => unit([side * 0.1, 1, 0.06])),
+    forearm: pairOf((_, side) => unit([-side * 0.5, 1, 0.12])),
+    hand: pairOf((_, side) => unit([-side * 0.22, 1, 0.08])),
     thigh: [DOWN, DOWN], shin: [DOWN, DOWN],
     foot: pairOf(() => unit([0, -1, 0.35])),
     footUp: pairOf(() => unit([0, 0.35, 1])),
@@ -381,7 +416,7 @@ export function riding(
   fit: Fit, crank: number, stood: number, steer: number, steerAxis: Vec3, rock = 0
 ): Stance {
   const saddle = fromBike(fit.saddle);
-  const seat: Vec3 = [0, saddle[1] + 0.075, saddle[2] + 0.015];
+  const seat: Vec3 = [0, saddle[1] + 0.103, saddle[2] + 0.036];
   const beat = Math.sin(crank);
   const over: Vec3 = [0.03 * beat, seat[1] + STOOD.up, seat[2] + STOOD.on];
   const pelvis: Vec3 = [lerp(seat[0], over[0], stood), lerp(seat[1], over[1], stood), lerp(seat[2], over[2], stood)];
@@ -413,7 +448,7 @@ export function riding(
     headUp: upright(headUp), headFront: upright(facing(headUp)),
     foot, footUp,
   };
-  return onBars(withFeet(base, ankles, [0, 0.4, 1]), fit, steer, steerAxis);
+  return onBars(withFeet(base, ankles, [0, 0.4, 1], 0.36), fit, steer, steerAxis);
 }
 
 /** A place or a way tipped over to the left about the line the wheels stand on */
@@ -425,11 +460,14 @@ const tippedLeft = ([x, y, z]: Vec3, by: number): Vec3 => {
 /** The bike's frame turned to the body's: its front ahead, its left where the body's left is */
 const fromBike = ([x, y, z]: Vec3): Vec3 => [-z, y, x];
 
+/** The middle of a hand over the hood it lies on */
+const HOLD = 0.036;
+
 /** Both hands on the hoods, wherever the bars point */
 function onBars(s: Stance, fit: Fit, steer: number, steerAxis: Vec3): Stance {
   const axis = fromBike(steerAxis);
   const grips = pairOf((_, side): Vec3 => {
-    const at = fromBike([fit.hood[0], fit.hood[1] + 0.03, -side * fit.hood[2]]);
+    const at = fromBike([fit.hood[0], fit.hood[1] + HOLD, -side * fit.hood[2]]);
     const [dx, dz] = [at[0] - axis[0], at[2] - axis[2]];
     const [s, c] = [Math.sin(steer), Math.cos(steer)];
     return [axis[0] + dx * c + dz * s, at[1], axis[2] - dx * s + dz * c];
@@ -442,7 +480,7 @@ export function astride(fit: Fit, crank: number, steer: number, steerAxis: Vec3)
   const seated = riding(fit, crank, 0, steer, steerAxis);
   const hipsUp = leaned(0.3, 0.1);
   const chestUp = leaned(0.62, 0.06);
-  const pelvis: Vec3 = [0.07, BODY.standing - 0.05, -0.04];
+  const pelvis: Vec3 = [0.018, BODY.standing - 0.035, 0.06];
   const base: Stance = {
     ...seated,
     pelvis, hipsUp, hipsFront: facing(hipsUp), chestUp, chestFront: facing(chestUp),
@@ -451,7 +489,8 @@ export function astride(fit: Fit, crank: number, steer: number, steerAxis: Vec3)
     footUp: [UP, seated.footUp[1]],
   };
   const pedal = add(add(hipOf(seated, 1), seated.thigh[1], BODY.thigh), seated.shin[1], BODY.shin);
-  return onBars(withFeet(base, [[0.27, BODY.ankle, 0.02], pedal], [0, 0.3, 1]), fit, steer, steerAxis);
+  // The leg on the pedal keeps off the crank
+  return onBars(withFeet(base, [[0.27, BODY.ankle, 0.02], pedal], [-0.3, 0.3, 1]), fit, steer, steerAxis);
 }
 
 const blend = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];

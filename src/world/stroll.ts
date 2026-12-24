@@ -31,26 +31,33 @@ import {
   turnBetween,
 } from "./rover";
 import type { RideReading, Rover, Steering } from "./rover";
+import type { Climb, Setting } from "./step-up";
 import { recover } from "./ride-power";
 import type { Door, Shift, Stage } from "./stage";
 import {
   BODY,
+  OPEN,
   airborne,
+  ankleOf,
   astride,
   blendStances,
   crouching,
   diving,
-  footAt,
+  treadsAt,
+  withFeet,
+  pairOf,
   reachingUp,
   riding,
   standing,
   striding,
 } from "./stance";
-import type { Footing, Stance } from "./stance";
+import type { Footing, Room, Stance } from "./stance";
 import type { StationId } from "./stations";
 import { CLIFF } from "./terrain";
 import { STATION_VIEWS } from "./views";
 import { roundsFor } from "./bystanders";
+import { climbing, setOut } from "./step-up";
+import { HIP, KNEE } from "./walk";
 import type { Round, Step } from "./walk";
 
 /**
@@ -117,6 +124,22 @@ const ROCK_LATE = 0.6;
 const DIVE_FAR = 4.4;
 const DIVE_ASIDE = 0.35;
 
+/**
+ * How far over and under the body's own ground a sole finds something to stand on; heel, ball and tip
+ * from the ankle, and what is too steep, or bends too much between them, to be one slope; how far ahead it is looked for
+ * room, and how near the toes, the heel and the ankle come to where there is none
+ */
+const SOLE = {
+  up: 0.38, stands: 0.3, down: 0.45, heel: 0.06, ball: 0.11, tip: 0.16, steep: 1.4, edge: 0.6, flat: 0.06,
+  stride: 0.75, toes: 0.18, over: 0.06,
+} as const;
+/** How the ground lies under both feet: over the body's own ground, and how it rises ahead */
+interface Lie {
+  high: Footing;
+  tilt: Footing;
+}
+const EVEN: Lie = { high: [0, 0], tilt: [0, 0] };
+
 /** Something that can be done here and now, with a key or a button */
 export type Offer = "ride" | "leap" | DoorId;
 
@@ -171,6 +194,10 @@ export class Stroll {
   private passing: { door: Door; t: number } | null = null;
   private plunging: { from: Vec3; splash: Vec3; heading: number; t: number } | null = null;
   private fresh = true;
+  /** How one was seen last on foot: from there a step up or down sets out */
+  private seen: { stance: Stance; at: Step; y: number; heading: number } | null = null;
+  /** The step one is on, by where it began, and how one stood there */
+  private setting: { from: Step; own: Setting } | null = null;
 
   constructor(
     private stage: Stage,
@@ -185,7 +212,10 @@ export class Stroll {
     private readonly narrow: () => boolean,
     /** Whether the visitor has ridden the bike before, and knows that one can */
     private ridden = false,
-    /** Whether the bike is rocked in a sprint; where motion is to be reduced one only stands up */
+    /**
+     * Whether the bike is rocked in a sprint and the eye turns with a step on to something; where
+     * motion is to be reduced one only stands up, and only steps
+     */
     private readonly rocks = true
   ) {
     const { grid } = stage;
@@ -291,8 +321,10 @@ export class Stroll {
     // The first fence one stands before: that it can be leapt over is told once
     if (rover.rising !== null || rover.leap) return null;
     const { x, z } = ahead(rover.heading);
-    const over = this.leapt ? null : this.stage.grid.beyond(rover.at, x, z, CLEARS, FENCE_AT_HAND);
-    if (over) return { what: "leap", at: [(rover.at.x + over.x) / 2, rover.y + 1.5, (rover.at.z + over.z) / 2] };
+    if (rover.climb) return null;
+    const over = this.leapt ? null : this.stage.grid.beyond(rover.at, x, z, CLEARS, FENCE_AT_HAND, rover.y);
+    // What one steps on to by going on needs no word
+    if (over && !this.stage.grid.ledge(rover.at, rover.y, x, z, KNEE)) return { what: "leap", at: [(rover.at.x + over.x) / 2, rover.y + 1.5, (rover.at.z + over.z) / 2] };
     return !this.ridden && away < BIKE_IN_SIGHT ? { ...ride, far: true } : null;
   }
 
@@ -621,8 +653,10 @@ export class Stroll {
     const regard = this.before ? this.regardOf(this.before.id) : this.doorRegard();
     const next = stepFollow(this.follow, this.stage.grid, {
       at: [rover.at.x, rover.y, rover.at.z],
-      heading: rover.heading,
-      pace: rover.riding ? Math.max(0, bike.speed) : rover.leap ? 3 : Math.hypot(rover.speed.x, rover.speed.z),
+      // Where motion is to be reduced the eye does not turn with a step on to something
+      heading: rover.climb && !this.rocks ? this.follow.yaw : rover.heading,
+      pace: rover.riding ? Math.max(0, bike.speed) : rover.leap ? 3
+        : rover.climb ? rover.climb.far / rover.climb.seconds : Math.hypot(rover.speed.x, rover.speed.z),
       riding: rover.riding,
       slope: rover.riding ? bike.slope : 0,
       glance: rover.riding ? this.stage.glance?.(rover.at.x, rover.at.z, rover.heading) : null,
@@ -701,29 +735,91 @@ export class Stroll {
 
   // ── What it looks like ──────────────────────────────────────────────────────────────
 
-  /** How the ground lies under two places given in the body's own frame */
-  private footing(left: Step, right: Step): Footing {
+  /**
+   * What lies under a sole that is `z` ahead of the body and `x` to its left: how far over it, and
+   * how steeply it rises ahead, in radians
+   */
+  private under(x: number, z: number, up: number = SOLE.up): [high: number, tilt: number] {
     const { at, y, heading } = this.rover;
     const [s, c] = [Math.sin(heading), Math.cos(heading)];
-    const under = ({ x, z }: Step): number => {
-      const ground = this.stage.grid.heightAt(at.x + s * z - c * x, at.z - c * z - s * x);
-      return Number.isNaN(ground) ? 0 : clamp(ground - y, -0.28, 0.28);
+    const look = (far: number): number =>
+      this.stage.grid.soleAt(at.x + s * far - c * x, at.z - c * far - s * x, y, up, SOLE.down);
+    const [heel, own, toes] = [look(z - SOLE.heel), look(z), look(z + SOLE.ball)];
+    const [before, behind] = [(toes - own) / SOLE.ball, (own - heel) / SOLE.heel];
+    if (Math.abs(before) < SOLE.steep && Math.abs(before - behind) < SOLE.edge) {
+      return [own - y, Math.atan((toes - heel) / (SOLE.ball + SOLE.heel))];
+    }
+    // Half over the edge of a step the foot stands on that step, never in it
+    const parts = [heel, own, toes, look(z + SOLE.tip)];
+    // Under one part of it alone there is no step, but the rim of a board that stands upright
+    const holds = parts.filter((there, n) =>
+      parts.some((other, k) => k !== n && Math.abs(other - there) < SOLE.flat) || (n === 1 && !Number.isNaN(there)));
+    return [holds.length === 0 ? 0 : Math.max(...holds) - y, 0];
+  }
+
+  /** The same for both feet of whoever stands */
+  private stood(): Lie {
+    const [a, b] = [this.under(0.1, 0.05, SOLE.stands), this.under(-0.1, -0.04, SOLE.stands)];
+    return { high: [a[0], b[0]], tilt: [a[1], b[1]] };
+  }
+
+  /** How far an ankle can go before the toes meet something high, or there is nothing under the foot */
+  private room(): Room {
+    const { at, y, heading } = this.rover;
+    const [s, c] = [Math.sin(heading), Math.cos(heading)];
+    const reach = (way: number): number => {
+      for (let far = 0.1; far < SOLE.stride; far += 0.03) {
+        const there = this.stage.grid.soleAt(at.x + s * far * way, at.z - c * far * way, y, HIP, SOLE.down);
+        if (there > y + SOLE.up) return Math.max(0, far - (way > 0 ? SOLE.toes : SOLE.heel * 2));
+        if (Number.isNaN(there)) return Math.max(0, far - SOLE.over);
+      }
+      return Infinity;
     };
-    return [under(left), under(right)];
+    return { ahead: reach(1), back: reach(-1) };
+  }
+
+  /** And in the cycle of steps: a foot in the air goes from what it left to what it comes down on */
+  private treads(phase: number, run: number, room: Room): Lie {
+    const own = (part: number, x: number): [number, number] => {
+      const { from, to, now, way } = treadsAt(part, run);
+      const look = (z: number): [number, number] => this.under(x, clamp(z, -room.back, room.ahead));
+      const left = look(from);
+      if (way === 0) return left;
+      const comes = look(to);
+      // Up at once and down at last, clear of the edge between
+      const share = comes[0] > left[0] ? smoothstep(0, 0.5, way) : smoothstep(0.45, 1, way);
+      const clear = Math.min(0.06, Math.abs(comes[0] - left[0]) * 0.4) * Math.sin(Math.PI * way);
+      // And over whatever swells between the two
+      return [Math.max(lerp(left[0], comes[0], share) + clear, look(now)[0]), lerp(left[1], comes[1], share)];
+    };
+    const wide = lerp(0.075, 0.05, run);
+    const [a, b] = [own(phase, wide), own(phase + 0.5, -wide)];
+    return { high: [a[0], b[0]], tilt: [a[1], b[1]] };
   }
 
   private onFoot(): Stance {
     const { rover } = this;
+    if (rover.climb) return this.stepping(rover.climb);
     const pace = rover.leap ? 0 : Math.hypot(rover.speed.x, rover.speed.z);
     const go = smoothstep(0.12, 1, pace);
-    const rest = standing(go < 1 ? this.footing({ x: 0.1, z: 0.05 }, { x: -0.1, z: -0.04 }) : [0, 0]);
+    const off = rover.leap !== null || rover.rising !== null;
+    const stood = go < 1 && !off ? this.stood() : EVEN;
+    const rest = standing(stood.high, stood.tilt);
     let stance = rest;
     if (go > 0) {
       const { phase, run } = rover;
-      const [l, r] = [footAt(phase, run, 1).ankle, footAt(phase + 0.5, run, -1).ankle];
-      const lie = this.footing({ x: l[0], z: l[2] }, { x: r[0], z: r[2] });
-      const climb = this.footing({ x: 0, z: 0.6 }, { x: 0, z: 0.6 })[0] / 0.6;
-      stance = blendStances(rest, striding(phase, run, climb, lie), go);
+      const room = off ? OPEN : this.room();
+      const lie = off ? EVEN : this.treads(phase, run, room);
+      const climb = off ? 0 : clamp(this.under(0, 0.6)[0], -0.28, 0.28) / 0.6;
+      const goes = striding(phase, run, climb, lie.high, room, lie.tilt);
+      stance = blendStances(rest, goes, go);
+      // Half way between standing and going the feet stay on what they stand on
+      if (!off && go < 1 && [...lie.high, ...stood.high].some((high) => Math.abs(high) > 0.01)) {
+        stance = withFeet(stance, pairOf((k): Vec3 => {
+          const [a, b] = [ankleOf(rest, k), ankleOf(goes, k)];
+          return [lerp(a[0], b[0], go), lerp(a[1], b[1], go), lerp(a[2], b[2], go)];
+        }));
+      }
     }
     if (rover.give > 0.01) stance = blendStances(stance, crouching(rover.give), Math.min(1, rover.give * 1.3) * 0.85);
     if (this.air > 0) {
@@ -732,6 +828,16 @@ export class Stroll {
     }
     if (this.passing?.door.up) stance = blendStances(stance, reachingUp(1), smoothstep(0.05, 1.1, this.passing.t));
     return stance;
+  }
+
+  /** On a step up, down or over something: from how one was seen when it began */
+  private stepping(climb: Climb): Stance {
+    const { seen } = this;
+    if (this.setting?.from !== climb.from) {
+      const { stance, at, y, heading } = seen ?? { stance: standing(), at: climb.from, y: climb.y0, heading: this.rover.heading };
+      this.setting = { from: climb.from, own: setOut(climb, stance, at, y, heading) };
+    }
+    return climbing(climb, this.setting.own, this.rover.heading);
   }
 
   private inSaddle(): Stance {
@@ -777,6 +883,7 @@ export class Stroll {
     if (seat < 1) {
       this.standAt(rover);
       stance = this.onFoot();
+      this.seen = { stance, at: rover.at, y: rover.y, heading: rover.heading };
     } else {
       stance = this.inSaddle();
     }

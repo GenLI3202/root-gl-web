@@ -5,6 +5,7 @@
  */
 import { InstancedMesh, Matrix4, Mesh, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
+import { CABIN_ANCHORS } from "./anchors";
 import type { Vec3 } from "./camera";
 import { DOORS } from "./doors";
 import { PLACE, toWorld } from "./layout";
@@ -13,8 +14,8 @@ import { SHORE_PATHS, offPath } from "./paths";
 import type { Beyond, Road, Stage } from "./stage";
 import { STATION_IDS } from "./stations";
 import { CLIFF, JETTY, PADS, nearestRoad, roadAt, roadPath, seenFrom, terrainHeight } from "./terrain";
-import { WalkGrid } from "./walk";
-import type { Closed, Costs, Step, Triangle, WalkBounds } from "./walk";
+import { WalkGrid, kindOf } from "./walk";
+import type { Closed, Costs, Kind, Passage, Step, Triangle, WalkBounds } from "./walk";
 
 /** The part of the valley that is open besides the paths round the lake: from the cabin to the cliff */
 export const OPEN_GROUND: WalkBounds = { minX: -48, maxX: 25, minZ: -74, maxZ: 7 };
@@ -29,6 +30,17 @@ const BLOCK_HALF = 6.8;
 const CLIFF_HALF = 22;
 const CLIFF_KEEP = 7;
 const CLIFF_LEDGE = 1.7;
+
+/**
+ * Through the cabin's door, from the porch's boards to well inside: as long as something shuts the
+ * opening it leads nowhere
+ */
+const CABIN_DOORWAY: Passage = (() => {
+  const [, , z] = CABIN_ANCHORS.door;
+  const [out, , outZ] = toWorld(PLACE.cabin, [5, 0, z]);
+  const [into, , intoZ] = toWorld(PLACE.cabin, [2.6, 0, z]);
+  return { from: { x: out, z: outZ }, to: { x: into, z: intoZ }, half: 0.24 };
+})();
 
 /** On the road before the cabin: from here everything else is reached */
 const START = { x: -20.6, z: -8.6 } as const;
@@ -92,6 +104,7 @@ const BOUGHS = 1.5;
 function* trianglesOf(
   geometry: BufferGeometry,
   matrix: Matrix4,
+  kind: Kind | undefined,
   most = Infinity,
   above = false
 ): Generator<Triangle> {
@@ -105,7 +118,7 @@ function* trianglesOf(
     b.fromBufferAttribute(place, corner(n + 1)).applyMatrix4(matrix);
     c.fromBufferAttribute(place, corner(n + 2)).applyMatrix4(matrix);
     if (Math.min(a.y, b.y, c.y) > most !== above) continue;
-    yield [at(a), at(b), at(c)];
+    yield [at(a), at(b), at(c), kind];
   }
 }
 
@@ -122,6 +135,7 @@ function* everyTriangle(
   for (const thing of solids) {
     if (!(thing instanceof Mesh)) continue;
     const geometry = thing.geometry as BufferGeometry;
+    const kind = kindOf(thing.name);
     if (boughs && !ROUGH.test(thing.name)) continue;
     if (thing instanceof InstancedMesh) {
       // What stands on the knolls is told as it stands there, laid or not
@@ -132,10 +146,10 @@ function* everyTriangle(
         else thing.getMatrixAt(n, one);
         const [x, z] = [one.elements[12], one.elements[14]];
         const most = ROUGH.test(thing.name) ? terrainHeight(x, z) + BOUGHS : Infinity;
-        if (near(x, z)) yield* trianglesOf(geometry, one, most, boughs);
+        if (near(x, z)) yield* trianglesOf(geometry, one, kind, most, boughs);
       }
     } else {
-      yield* trianglesOf(geometry, thing.matrix);
+      yield* trianglesOf(geometry, thing.matrix, kind);
     }
   }
 }
@@ -156,6 +170,7 @@ export async function readGround(solids: readonly Object3D[], pace: Pace): Promi
   for (const _ of grid.take(bodies, EVERYWHERE, wanted, boughs)) await pace();
   const y = terrainHeight(START.x, START.z);
   const porch: Vec3 = [PADS.cabin.x + 5, PADS.cabin.height + 0.5, PADS.cabin.z];
+  grid.leadThrough([CABIN_DOORWAY]);
   for (const _ of grid.flooding([[START.x, y, START.z], porch], shutTo)) await pace();
   WAYS.set(grid, { search: searchWays(grid), costs: null, awaited: false, hurry: null });
   return grid;

@@ -8,8 +8,8 @@
  */
 import { Vector3 } from "three";
 import { BIKE_ANCHORS } from "../anchors";
-import { Geo } from "../kit";
-import { addFigure } from "./figure";
+import type { Geo } from "../kit";
+import { figureOf } from "./figure";
 import type { Pose, Side } from "./figure";
 
 /** Drawings in one full walking cycle (two steps), and the ground one step covers */
@@ -40,7 +40,7 @@ function walkSide(phase: number, x: number, hipY: number): Side {
   };
 }
 
-function walkPose(phase: number): Pose {
+export function walkPose(phase: number): Pose {
   const hipY = 0.87 - 0.03 * Math.cos(phase * Math.PI * 4);
   return {
     hip: new Vector3(0, hipY, 0),
@@ -52,13 +52,9 @@ function walkPose(phase: number): Pose {
   };
 }
 
-export function buildWalker(frame: number): Geo {
-  const geo = new Geo();
-  addFigure(geo, walkPose((frame % WALK_FRAMES) / WALK_FRAMES));
-  return geo;
-}
+export const buildWalker = (frame: number): Geo => figureOf(walkPose((frame % WALK_FRAMES) / WALK_FRAMES));
 
-export function buildStander(): Geo {
+export function standerPose(): Pose {
   const hipY = 0.885;
   const side = (x: number): Side => ({
     ankle: new Vector3(x, ANKLE, 0),
@@ -68,18 +64,18 @@ export function buildStander(): Geo {
     handDir: new Vector3(0, -1, 0.08).normalize(),
     elbowHint: new Vector3(Math.sign(x) * 0.3, 0, -1),
   });
-  const geo = new Geo();
-  addFigure(geo, {
+  return {
     hip: new Vector3(0, hipY, 0),
     up: new Vector3(0, 1, 0),
     front: new Vector3(0, 0, 1),
     ...side(-HIP_HALF),
     other: side(HIP_HALF),
-  });
-  return geo;
+  };
 }
 
-export function buildCyclist(): Geo {
+export const buildStander = (): Geo => figureOf(standerPose());
+
+export function cyclistPose(): Pose {
   // Low over the bars, hands on the hoods, feet on the pedals as the cranks stand
   const up = new Vector3(0.84, 0.54, 0).normalize();
   const front = new Vector3(0.54, -0.84, 0).normalize();
@@ -91,14 +87,14 @@ export function buildCyclist(): Geo {
     kneeHint: new Vector3(1, 0.4, z * 0.1),
     toes: new Vector3(1, -0.2, 0).normalize(),
   });
-  const geo = new Geo();
-  addFigure(geo, {
+  return {
     hip: new Vector3(BIKE_ANCHORS.saddleTop[0] + 0.02, BIKE_ANCHORS.saddleTop[1] + 0.08, 0),
     up,
     front,
     // Leaning forward along +x, the figure's own first side lies toward +z: the bike's right
     ...side(1, BIKE_ANCHORS.pedalRight),
     other: side(-1, BIKE_ANCHORS.pedalLeft),
-  });
-  return geo;
+  };
 }
+
+export const buildCyclist = (): Geo => figureOf(cyclistPose());

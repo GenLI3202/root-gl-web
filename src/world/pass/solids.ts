@@ -2,6 +2,7 @@
 import { InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
 import type { Pace } from "../pace";
+import { kindOf } from "../walk";
 import type { Triangle } from "../walk";
 
 export interface Selection {
@@ -81,7 +82,7 @@ function* trianglesAbout(things: readonly Object3D[], chosen: Selection): Genera
           yield null;
           continue;
         }
-        yield [[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z]];
+        yield [[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z], kindOf(thing.name)];
       }
     }
   }

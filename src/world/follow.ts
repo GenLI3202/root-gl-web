@@ -287,13 +287,13 @@ export function stepFollow(
     const [x, y, z] = [px + wx * room, py + wy * room, pz + wz * room];
     const [dx, dy, dz] = [who.at[0] - x, high - y, who.at[2] - z];
     const long = Math.hypot(dx, dy, dz) || 1;
-    for (let far = LOOKS; far < long - ROOM; far += LOOKS) {
+    for (let far = LOOKS / 2; far < long - ROOM; far += LOOKS / 2) {
       const t = far / long;
       if (grid.solidAt(x + dx * t, y + dy * t, z + dz * t)) return false;
     }
     return true;
   };
-  const ways = { pitch, want, widest: narrow ? 0.5 : 0.75, behind, sees };
+  const ways = { pitch, want, widest: narrow ? 0.5 : 0.75, rests: who.pace <= 0.4, behind, sees };
   const plain = behind(0, 0);
   const short = plain.room < Math.min(SCANT, want * 0.7) ? f.short + dt : 0;
   const waits = f.move === 0 && !f.inside && who.pace > 0.4 && short > 0 && short < LETS_PASS;
@@ -391,6 +391,8 @@ interface Ways {
   want: number;
   /** No further aside than this, or the walker would be out of the picture */
   widest: number;
+  /** Whether the walker stands: what hides them then does not go by of itself */
+  rests: boolean;
   behind(lift: number, step: number): { room: number };
   sees(lift: number, step: number, room: number): boolean;
 }
@@ -403,7 +405,7 @@ interface Found {
 }
 
 /** Which move gives the camera room, and how much; the one it has made is kept while it will do */
-function moveFor(f: Follow, plain: number, { pitch, want, widest, behind, sees }: Ways): Found {
+function moveFor(f: Follow, plain: number, { pitch, want, widest, rests, behind, sees }: Ways): Found {
   const scant = Math.min(SCANT, want * 0.7);
   if (plain >= (f.move === 0 ? scant : Math.min(AMPLE, want * 0.7))) {
     return { move: 0, room: plain, looked: false };
@@ -414,7 +416,8 @@ function moveFor(f: Follow, plain: number, { pitch, want, widest, behind, sees }
   const move = allowed(MOVES[f.move]) ? f.move : 0;
   const room = move === 0 ? plain : behind(...MOVES[move]).room;
   const own: Found = { move, room, looked: false };
-  if (move !== 0 && own.room >= scant) return own;
+  const seen = move === 0 || !rests || sees(...MOVES[move], own.room);
+  if (move !== 0 && own.room >= scant && seen) return own;
   if (f.looked < LOOKS_ABOUT && f.short > 0) return own;
   let best = own;
   let worth = own.room + GAIN;
@@ -424,7 +427,7 @@ function moveFor(f: Follow, plain: number, { pitch, want, widest, behind, sees }
     if (!allowed(MOVES[next])) continue;
     const { room } = behind(...MOVES[next]);
     const all = Math.min(room, GOOD) - effort(MOVES[next]) * 0.3;
-    if (all <= worth && room < GOOD) continue;
+    if (seen && all <= worth && room < GOOD) continue;
     const found = { move: next, room, looked: true };
     if (!sees(...MOVES[next], room)) {
       if (room >= GOOD) hidden ??= found;
@@ -434,7 +437,7 @@ function moveFor(f: Follow, plain: number, { pitch, want, widest, behind, sees }
     worth = all;
     best = found;
   }
-  return { ...(best.room < scant && hidden ? hidden : best), looked: true };
+  return { ...(best.room < scant && hidden && seen ? hidden : best), looked: true };
 }
 
 function pivotOf(at: Vec3, high: number, yaw: number, off: number): Vec3 {

@@ -11,7 +11,7 @@ import { BOAT_ANCHORS } from "../anchors";
 import { Geo, MAT } from "../kit";
 import type { Vec3 } from "../kit";
 import { C, mix } from "../palette";
-import { HAND_REACH, addFigure, vec } from "./figure";
+import { HAND_REACH, figureOf, vec } from "./figure";
 import type { Pose } from "./figure";
 
 /** Oar pivot in the rower's frame (mirrored in x for the other side) */
@@ -51,28 +51,35 @@ function addOar(geo: Geo, side: number): void {
   slab(geo, pivot.clone().addScaledVector(d, 1.34), d, wide, [0.15, 0.02, 0.52]);
 }
 
-export function buildRower(): Geo {
+export function rowerPose(): Pose {
   const lean = 0.2;
-  const pose: Pose = {
+  return {
     hip: new Vector3(0, 0.075, 0.02),
     up: new Vector3(0, Math.cos(lean), Math.sin(lean)),
     front: new Vector3(0, Math.sin(lean), -Math.cos(lean)),
-    hand: new Vector3(...ROWLOCK).addScaledVector(oarDirection(1), -0.54),
+    // On the grip, not round it: these hands have no fingers
+    hand: new Vector3(...ROWLOCK).addScaledVector(oarDirection(1), -0.54).add(new Vector3(0, 0.03, 0.012)),
     handDir: new Vector3(0, -0.22, -1).normalize(),
     ankle: new Vector3(0.13, -0.14, -0.5),
     elbowHint: new Vector3(0.9, -0.6, 0.3),
     kneeHint: new Vector3(0.2, 1, -0.3),
     toes: new Vector3(0, -0.3, -1).normalize(),
   };
-  const geo = new Geo();
-  addFigure(geo, pose);
+}
+
+export function addOars(geo: Geo): void {
   addOar(geo, -1);
   addOar(geo, 1);
+}
+
+export function buildRower(): Geo {
+  const geo = figureOf(rowerPose());
+  addOars(geo);
   return geo;
 }
 
-export function buildDiver(): Geo {
-  const pose: Pose = {
+export function diverPose(): Pose {
+  return {
     hip: new Vector3(0, 0, 0),
     up: new Vector3(0, -1, 0),
     front: new Vector3(0, 0, 1),
@@ -83,7 +90,6 @@ export function buildDiver(): Geo {
     kneeHint: new Vector3(0, 0, 1),
     toes: new Vector3(0, 1, 0),
   };
-  const geo = new Geo();
-  addFigure(geo, pose);
-  return geo;
 }
+
+export const buildDiver = (): Geo => figureOf(diverPose());

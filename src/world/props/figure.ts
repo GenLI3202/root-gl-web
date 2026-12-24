@@ -86,45 +86,71 @@ function capsule(geo: Geo, from: Vector3, to: Vector3, radius: number, color: RG
   }
 }
 
-/** Both bones of a limb; returns the middle and end joints */
-function limb(geo: Geo, root: Vector3, target: Vector3, hint: Vector3,
-  bones: readonly [number, number], radii: readonly [number, number],
-  colors: readonly [RGB, RGB]
-): [Vector3, Vector3] {
-  const middle = midJoint(root, target, bones[0], bones[1], hint);
-  const end = middle.clone().addScaledVector(target.clone().sub(middle).normalize(), bones[1]);
-  capsule(geo, root, middle, radii[0], colors[0]);
-  capsule(geo, middle, end, radii[1], colors[1]);
-  return [middle, end];
+/** One round-ended piece of the body; the head is one without a length */
+export interface Limb {
+  name: "torso" | "hips" | "shoulders" | "head" | "upper arm" | "forearm" | "hand" | "thigh" | "shin" | "foot";
+  /** Which side of the pose it belongs to; 0 in the middle */
+  side: -1 | 0 | 1;
+  from: Vector3;
+  to: Vector3;
+  radius: number;
+  color: RGB;
 }
 
-export function addFigure(geo: Geo, pose: Pose): void {
+/** The whole body of a pose, piece by piece */
+export function limbsOf(pose: Pose): Limb[] {
   const { hip, up, front } = pose;
-  const side = new Vector3().crossVectors(front, up);
-  const at = (rise: number, across: number): Vector3 =>
-    hip.clone().addScaledVector(up, rise).addScaledVector(side, across);
-  capsule(geo, at(0, 0), at(SHOULDER_RISE, 0), R.torso, FIGURE.top);
-  capsule(geo, at(0, -HIP_HALF), at(0, HIP_HALF), R.hips, FIGURE.top);
-  capsule(geo, at(SHOULDER_RISE, -SHOULDER_HALF), at(SHOULDER_RISE, SHOULDER_HALF),
-    R.shoulders, FIGURE.top);
-  const head = at(HEAD_RISE, 0);
-  geo.add(new SphereGeometry(R.head, 18, 14).translate(head.x, head.y, head.z),
-    { color: FIGURE.skin, mat: MAT.skin });
-  for (const sign of [-1, 1]) {
+  const across = new Vector3().crossVectors(front, up);
+  const at = (rise: number, aside: number): Vector3 =>
+    hip.clone().addScaledVector(up, rise).addScaledVector(across, aside);
+  const limbs: Limb[] = [];
+  const add = (name: Limb["name"], side: Limb["side"], from: Vector3, to: Vector3, radius: number, color: RGB): void => {
+    limbs.push({ name, side, from, to, radius, color });
+  };
+  /** Both bones of an arm or a leg; returns where it ends */
+  const pair = (names: readonly [Limb["name"], Limb["name"]], side: -1 | 1, root: Vector3, target: Vector3,
+    hint: Vector3, bones: readonly [number, number], radii: readonly [number, number], colors: readonly [RGB, RGB]
+  ): Vector3 => {
+    const middle = midJoint(root, target, bones[0], bones[1], hint);
+    const end = middle.clone().addScaledVector(target.clone().sub(middle).normalize(), bones[1]);
+    add(names[0], side, root, middle, radii[0], colors[0]);
+    add(names[1], side, middle, end, radii[1], colors[1]);
+    return end;
+  };
+  add("torso", 0, at(0, 0), at(SHOULDER_RISE, 0), R.torso, FIGURE.top);
+  add("hips", 0, at(0, -HIP_HALF), at(0, HIP_HALF), R.hips, FIGURE.top);
+  add("shoulders", 0, at(SHOULDER_RISE, -SHOULDER_HALF), at(SHOULDER_RISE, SHOULDER_HALF), R.shoulders, FIGURE.top);
+  add("head", 0, at(HEAD_RISE, 0), at(HEAD_RISE, 0), R.head, FIGURE.skin);
+  for (const sign of [-1, 1] as const) {
     const own = sign === -1 ? pose.other : undefined;
     const part = (key: Exclude<keyof Side, "toes">): Vector3 =>
       own ? own[key] : mirror(pose[key], sign);
     const toes = own ? own.toes : pose.toes;
-    const shoulder = at(SHOULDER_RISE, sign * SHOULDER_HALF);
-    const handDir = part("handDir");
     const hand = part("hand");
-    const [, wrist] = limb(geo, shoulder, hand.clone().addScaledVector(handDir, -HAND_REACH),
-      part("elbowHint"), ARM, [R.upperArm, R.forearm], [FIGURE.top, FIGURE.skin]);
+    const wrist = pair(["upper arm", "forearm"], sign, at(SHOULDER_RISE, sign * SHOULDER_HALF),
+      hand.clone().addScaledVector(part("handDir"), -HAND_REACH), part("elbowHint"),
+      ARM, [R.upperArm, R.forearm], [FIGURE.top, FIGURE.skin]);
     // No hand of its own: the forearm runs on to where the hand holds
-    capsule(geo, wrist, hand, R.forearm, FIGURE.skin);
-
-    const [, ankle] = limb(geo, at(0, sign * HIP_HALF), part("ankle"),
-      part("kneeHint"), LEG, [R.thigh, R.shin], [FIGURE.leg, FIGURE.leg]);
-    capsule(geo, ankle, ankle.clone().addScaledVector(toes, FOOT_LENGTH), R.foot, FIGURE.ink);
+    add("hand", sign, wrist, hand, R.forearm, FIGURE.skin);
+    const ankle = pair(["thigh", "shin"], sign, at(0, sign * HIP_HALF), part("ankle"), part("kneeHint"),
+      LEG, [R.thigh, R.shin], [FIGURE.leg, FIGURE.leg]);
+    add("foot", sign, ankle, ankle.clone().addScaledVector(toes, FOOT_LENGTH), R.foot, FIGURE.ink);
   }
+  return limbs;
+}
+
+export function addFigure(geo: Geo, pose: Pose): void {
+  for (const { name, from, to, radius, color } of limbsOf(pose)) {
+    if (name !== "head") capsule(geo, from, to, radius, color);
+    else {
+      geo.add(new SphereGeometry(radius, 18, 14).translate(from.x, from.y, from.z), { color, mat: MAT.skin });
+    }
+  }
+}
+
+/** A figure on its own */
+export function figureOf(pose: Pose): Geo {
+  const geo = new Geo();
+  addFigure(geo, pose);
+  return geo;
 }
