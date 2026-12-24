@@ -1314,14 +1314,29 @@ const home = exitOf(locale, outside);
         }
       }
 
+      /* On a phone the open settings reach down to the pad: it steps aside for them */
+      @media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 480px) {
+        .zx-settings.is-open ~ .zx-pad .zx-pad-button {
+          visibility: hidden;
+          pointer-events: none;
+        }
+      }
+
       /* Upright, everything shares one narrow foot: the pots, the hint over them, then the pad */
       @media (pointer: coarse) and (max-width: 640px) and (min-height: 481px) {
         .zx-hint {
           bottom: calc(3.3rem + env(safe-area-inset-bottom));
         }
 
+        /* One above the other along the edge: beside them stand the player and the ball in the hand */
         .zx-pad {
+          right: max(0.75rem, env(safe-area-inset-right));
           bottom: calc(6.1rem + env(safe-area-inset-bottom));
+        }
+
+        .zx-pad-throws {
+          flex-direction: column;
+          align-items: flex-end;
         }
       }
 

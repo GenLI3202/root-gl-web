@@ -49,7 +49,7 @@ const level = LEVELS[session.level];
   <h2 class="name"><Bi text={session.name} /></h2>
   <ul class="tags" role="list">
     <li class="tag time">
-      <Bi text={{ zh: `${session.minutes} 分钟`, en: `${session.minutes} min`, de: `${session.minutes} min` }} />
+      <Bi text={{ zh: `含休息 ${session.minutes} 分钟`, en: `${session.minutes} min with rests`, de: `${session.minutes} min mit Pausen` }} />
     </li>
     <li class="tag level">
       <span class="dots" aria-hidden="true">

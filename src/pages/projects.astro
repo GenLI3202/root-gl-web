@@ -1,12 +1,12 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectsPage from "@/components/ProjectsPage.astro";
-import { DEFAULT_LOCALE } from "@/i18n";
+import { t, DEFAULT_LOCALE } from "@/i18n";
 ---
 
 <BaseLayout
-  title="Projects"
-  description="Gen Li's research: optimization across the energy storage value chain, plus side builds."
+  title={t(DEFAULT_LOCALE, "projects.title")}
+  description={t(DEFAULT_LOCALE, "projects.description")}
   locale={DEFAULT_LOCALE}
 >
   <ProjectsPage locale={DEFAULT_LOCALE} />

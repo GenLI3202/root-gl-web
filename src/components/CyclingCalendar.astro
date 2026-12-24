@@ -18,7 +18,8 @@ import {
 /**
  * One square per day, a row of weeks per year, coloured by that day's distance. Days before
  * the first recorded ride and after the latest one are left out, so a gap never reads as rest.
- * On a narrow screen the grid scrolls sideways while the years stay pinned at its left edge.
+ * On a narrow screen the grid scrolls sideways while the years stay pinned at its left edge, and
+ * as in the notes' figures the edge fades and a line says so while there is more to see.
  */
 interface Props {
   data: CyclingData;
@@ -27,6 +28,13 @@ interface Props {
 }
 
 const { data, locale, title } = Astro.props;
+
+/** Under a calendar that is wider than its card: it opens on the latest weeks */
+const EARLIER: Record<Locale, string> = {
+  en: "← Swipe sideways for the earlier months",
+  zh: "← 左右滑动，看之前的月份",
+  de: "← Zur Seite wischen für die früheren Monate",
+};
 
 const WIDTH = 840;
 const LEFT = 44;
@@ -120,10 +128,58 @@ const yearTop = (top: number): string => `${((top + MONTH_BAND + 3.5 * pitch) / 
     </svg>
   </div>
 </div>
+<p class="calendar-hint" aria-hidden="true">{EARLIER[locale]}</p>
+
+<script>
+  /** Marks a calendar that is wider than its card, and one with weeks out of sight on the left */
+  function watchCalendarScroll(): void {
+    for (const scroller of document.querySelectorAll<HTMLElement>(".cycling-charts .scroll")) {
+      if (scroller.dataset.watched) continue;
+      scroller.dataset.watched = "";
+      const update = (): void => {
+        scroller.toggleAttribute("data-overflows", scroller.scrollWidth > scroller.clientWidth + 2);
+        scroller.toggleAttribute("data-more", scroller.scrollLeft > 2);
+      };
+      scroller.addEventListener("scroll", update, { passive: true });
+      new ResizeObserver(update).observe(scroller);
+      update();
+    }
+  }
+
+  document.addEventListener("astro:page-load", watchCalendarScroll);
+</script>
 
 <style>
   .scroll {
     overflow-x: auto;
+  }
+
+  /* The weeks fade out behind the pinned years while earlier ones lie that way */
+  .scroll[data-more] {
+    -webkit-mask-image: linear-gradient(to right, #000 2.75rem, transparent 2.75rem, #000 5.25rem);
+    mask-image: linear-gradient(to right, #000 2.75rem, transparent 2.75rem, #000 5.25rem);
+  }
+
+  /* A mask clips what lies outside the box, the focus ring included */
+  .scroll:focus-visible {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .calendar-hint {
+    display: none;
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .scroll[data-overflows] + .calendar-hint {
+    display: block;
+    visibility: hidden;
+  }
+
+  .scroll[data-more] + .calendar-hint {
+    visibility: visible;
   }
 
   .calendar-row {

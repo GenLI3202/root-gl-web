@@ -985,6 +985,11 @@ for (let x = 10; x < 240; x += 40) TRANSOM.push(`M${x} 22 V40 M${x - 10} 31 H${x
     display: block;
   }
 
+  /* Its box is wider than its lines, and stands before the last bookcase: a click goes through */
+  .lantern-art {
+    pointer-events: none;
+  }
+
   .lantern-art {
     left: calc(var(--u) * -3);
     top: calc(var(--u) * -24);

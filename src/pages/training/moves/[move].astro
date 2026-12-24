@@ -3,6 +3,7 @@ import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import TrainingMuscleMap from "@/components/TrainingMuscleMap.astro";
 import TrainingLesson from "@/components/TrainingLesson.astro";
 import Bi from "@/components/Bi.astro";
+import TrainingBack from "@/components/TrainingBack.astro";
 import type { TrainingLang } from "@/data/training-sessions";
 import { EQUIPMENT, MOVE_REFS, TRAINING_MOVES, type TrainingMove } from "@/data/training-moves";
 import { lessonFor } from "@/data/training-lessons";
@@ -38,7 +39,7 @@ const muscleList = (lang: TrainingLang): string =>
     de: `${move.name.de} · Übungsbibliothek`,
   }}
 >
-  <a class="to-lib" href="/training/moves/">← <Bi text={{ zh: "动作库", en: "Move library", de: "Übungsbibliothek" }} /></a>
+  <TrainingBack href="/training/moves/" text={{ zh: "动作库", en: "Move library", de: "Übungsbibliothek" }} />
   <div class="player-host" data-train-move={move.id}>
     <Fragment set:html={moveApp} />
   </div>
@@ -159,31 +160,20 @@ const muscleList = (lang: TrainingLang): string =>
 </TrainingLayout>
 
 <style>
-  .to-lib {
-    display: inline-block;
-    margin: 12px 0 0 max(16px, env(safe-area-inset-left, 0px));
-    color: var(--train-ink);
-    font-family: var(--font-hand);
-    font-size: 1.35rem;
-    font-weight: 700;
-    text-decoration: none;
-  }
+  /* On a computer the player's title holds the move's name (written by the runtime), a size up from a session's, and the
+     name, cue and source line under the stage are in the title and the cards below; full screen keeps them. On a phone
+     the player has a session's one screen, with the words it needs (follow.css in the engine repo) */
+  @media (min-width: 951px), (min-width: 761px) and (min-height: 501px) {
+    .player-host :global(.top h1) {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 900;
+    }
 
-  .to-lib:hover {
-    text-decoration: underline wavy;
-  }
-
-  /* the player's title holds the move's name (written by the runtime), a size up from a session's */
-  .player-host :global(.top h1) {
-    font-size: clamp(1.5rem, 4vw, 2.1rem);
-    font-weight: 900;
-  }
-
-  /* the name, cue and source line under the stage are in the title and the cards below; full screen keeps them */
-  .player-host :global(.player:not(.fs) #name),
-  .player-host :global(.player:not(.fs) #cue),
-  .player-host :global(.player:not(.fs) #src) {
-    display: none;
+    .player-host :global(.player:not(.fs) #name),
+    .player-host :global(.player:not(.fs) #cue),
+    .player-host :global(.player:not(.fs) #src) {
+      display: none;
+    }
   }
 
   .player-host :global(#prog),

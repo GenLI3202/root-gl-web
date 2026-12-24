@@ -7,7 +7,7 @@ import Phrased from "@/components/Phrased.astro";
 
 /**
  * Reading numbers from WeChat Reading: headline counts, hours per year as a pen-drawn
- * curve, and reading time by hour of day as pen-drawn columns. Each chart has a hover and
+ * curve, and the shares of the reading by hour of day as pen-drawn columns. Each chart has a hover and
  * focus tooltip per year or hour, and a table with the same numbers. A chart is one tab stop;
  * arrow keys, Home and End move between its years or hours.
  */
@@ -32,6 +32,7 @@ interface StatsCopy {
   colYear: string;
   colHours: string;
   colTime: string;
+  colShare: string;
 }
 
 interface Tile {
@@ -59,6 +60,7 @@ const COPY: Record<Locale, StatsCopy> = {
     colYear: "Year",
     colHours: "Hours",
     colTime: "Time",
+    colShare: "Share",
   },
   zh: {
     heading: "阅读数据",
@@ -77,6 +79,7 @@ const COPY: Record<Locale, StatsCopy> = {
     colYear: "年份",
     colHours: "小时",
     colTime: "时段",
+    colShare: "占比",
   },
   de: {
     heading: "Lesen in Zahlen",
@@ -95,6 +98,7 @@ const COPY: Record<Locale, StatsCopy> = {
     colYear: "Jahr",
     colHours: "Stunden",
     colTime: "Uhrzeit",
+    colShare: "Anteil",
   },
 };
 
@@ -106,6 +110,14 @@ const copy = COPY[locale];
 const fmt = new Intl.NumberFormat(LOCALE_TAGS[locale]);
 const stats = READING_STATS;
 const hoursOf = (seconds: number): number => Math.round(seconds / 3600);
+/* The source knows the hour of day for a part of the reading only, so those numbers are told as
+   shares of that part: as hours they would not add up to the total above */
+const timedSeconds = stats.hours.reduce((sum, seconds) => sum + seconds, 0);
+const percent = new Intl.NumberFormat(LOCALE_TAGS[locale], { style: "percent" });
+const shareOf = (seconds: number): string => {
+  const share = seconds / Math.max(1, timedSeconds);
+  return share > 0 && share < 0.005 ? `<${percent.format(0.01)}` : percent.format(share);
+};
 
 const tiles: Tile[] = [
   { value: hoursOf(stats.totalSeconds), label: copy.hours },
@@ -179,7 +191,7 @@ const hourBars = stats.hours.length
       const h = Math.max(1.5, (seconds / hourMax) * hPlotH);
       const x = H_PAD.left + i * hStep + 2;
       const w = hStep - 4;
-      return { hour, x, w, y: hBase - h, h, hours: hoursOf(seconds), outline: sketchRect(x, hBase - h, w, h, hourRand, 0.7) };
+      return { hour, x, w, y: hBase - h, h, share: shareOf(seconds), outline: sketchRect(x, hBase - h, w, h, hourRand, 0.7) };
     })
   : [];
 const peakBar = hourBars.reduce((best, b) => (b.h > best.h ? b : best), hourBars[0]);
@@ -317,8 +329,8 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
               class="hit"
               tabindex={i === 0 ? "0" : "-1"}
               role="img"
-              aria-label={`${hourRange(b.hour)}: ${b.hours} h`}
-              data-tip={`${hourRange(b.hour)} · ${b.hours} h`}
+              aria-label={`${hourRange(b.hour)}: ${b.share}`}
+              data-tip={`${hourRange(b.hour)} · ${b.share}`}
             >
               <rect x={b.x - 2} y={H_PAD.top - 10} width={hStep} height={hPlotH + 10} />
               <path class="crosshair" d={`M${b.x + b.w / 2} ${H_PAD.top - 6} V${hBase}`} />
@@ -329,10 +341,10 @@ const hourRange = (hour: number): string => `${pad2(hour)}:00–${pad2((hour + 1
         <details class="chart-table">
           <summary>{copy.table}</summary>
           <table>
-            <thead><tr><th scope="col">{copy.colTime}</th><th scope="col">{copy.colHours}</th></tr></thead>
+            <thead><tr><th scope="col">{copy.colTime}</th><th scope="col">{copy.colShare}</th></tr></thead>
             <tbody>
               {hourBars.map((b) => (
-                <tr><td>{hourRange(b.hour)}</td><td>{fmt.format(b.hours)}</td></tr>
+                <tr><td>{hourRange(b.hour)}</td><td>{b.share}</td></tr>
               ))}
             </tbody>
           </table>

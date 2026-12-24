@@ -58,6 +58,9 @@ const { title, empty } = Astro.props;
     width: 12px;
     height: 12px;
     border-radius: 3px;
+    /* paper drops backgrounds unless asked, and this colour is what tells them apart */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .empty { background: var(--border); }

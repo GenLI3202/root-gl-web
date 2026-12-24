@@ -14,7 +14,7 @@ import type { Beyond, Road, Stage } from "./stage";
 import { STATION_IDS } from "./stations";
 import { CLIFF, JETTY, PADS, nearestRoad, roadAt, roadPath, seenFrom, terrainHeight } from "./terrain";
 import { WalkGrid } from "./walk";
-import type { Closed, Triangle, WalkBounds } from "./walk";
+import type { Closed, Costs, Step, Triangle, WalkBounds } from "./walk";
 
 /** The part of the valley that is open besides the paths round the lake: from the cabin to the cliff */
 export const OPEN_GROUND: WalkBounds = { minX: -48, maxX: 25, minZ: -74, maxZ: 7 };
@@ -143,7 +143,10 @@ function* everyTriangle(
 const EVERYWHERE: WalkBounds = { minX: -4000, maxX: 4000, minZ: -4000, maxZ: 4000 };
 const byTheRoad = (x: number, z: number, more: number): boolean => nearestRoad(x, z).distance < ROADSIDE + more;
 
-/** The ground among `solids`, in slices that give way to the page */
+/**
+ * The ground among `solids`, in slices that give way to the page. The ways to the road beside the
+ * cabin are not looked for yet: nobody waits for them to walk (`findWaysMeanwhile`, `findWays`)
+ */
 export async function readGround(solids: readonly Object3D[], pace: Pace): Promise<WalkGrid> {
   const grid = new WalkGrid();
   const near = (x: number, z: number): boolean => inValley(x, z, MARGIN) || onShores(x, z, MARGIN) || byTheRoad(x, z, MARGIN);
@@ -154,6 +157,7 @@ export async function readGround(solids: readonly Object3D[], pace: Pace): Promi
   const y = terrainHeight(START.x, START.z);
   const porch: Vec3 = [PADS.cabin.x + 5, PADS.cabin.height + 0.5, PADS.cabin.z];
   for (const _ of grid.flooding([[START.x, y, START.z], porch], shutTo)) await pace();
+  WAYS.set(grid, { search: searchWays(grid), costs: null, awaited: false, hurry: null });
   return grid;
 }
 
@@ -174,6 +178,172 @@ export async function layOn(
   for (const _ of grid.spreading(both)) await pace();
 }
 
+/** So far about the cabin the pedals alone bring a bike on to the road */
+const ABOUT_CABIN = 18;
+/**
+ * The stretch of road it is brought on to, in metres along it. Below `up` a metre up the road is
+ * `worth` so much of one beside it: the more, the more slantwise one comes on. Then so far on up it
+ */
+const BRINGS_TO = { from: 1.5, to: 60, up: 24, worth: 0.4, on: 7 } as const;
+/** How far, in metres, a way is looked for; and what a metre costs over kerbs, where the bike is
+ *  pushed, hard by something that is in the way, and near it */
+const WAY_REACH = 62;
+const TOLLS = { rough: 12, hardBy: 2.2, near: 1.3 } as const;
+
+/** The looking for what the way on to the road costs from everywhere about the cabin */
+interface Ways {
+  readonly search: Generator<void, Costs>;
+  /** Null until the search is through */
+  costs: Costs | null;
+  /** Whether somebody pedals beside the cabin meanwhile, and who to tell of the first time */
+  awaited: boolean;
+  hurry: (() => void) | null;
+}
+
+/** One for each ground read */
+const WAYS = new WeakMap<WalkGrid, Ways>();
+/** Finds those costs, in small steps; nothing is done before the first of them is asked for */
+function* searchWays(grid: WalkGrid): Generator<void, Costs> {
+  const rolls = (x: number, z: number): boolean => grid.canRoll(x, z) && letsBikesIn(x, z);
+  const roomy = (x: number, z: number, room: number): boolean => {
+    for (let k = 0; k < 8; k += 1) {
+      const turn = (k * Math.PI) / 4;
+      if (!rolls(x + Math.sin(turn) * room, z + Math.cos(turn) * room)) return false;
+    }
+    return true;
+  };
+  const toll = (x: number, z: number): number => {
+    if (!grid.canStand(x, z) || !letsBikesIn(x, z)) return Infinity;
+    if (!rolls(x, z)) return TOLLS.rough;
+    if (!roomy(x, z, 0.6)) return TOLLS.hardBy;
+    return roomy(x, z, 1) ? 1 : TOLLS.near;
+  };
+  const goals: [Step, number][] = [];
+  for (let s: number = BRINGS_TO.from; s <= BRINGS_TO.to; s += 0.3) {
+    goals.push([roadAt(s), Math.max(0, BRINGS_TO.up - s) * BRINGS_TO.worth]);
+  }
+  return yield* grid.costsTo(goals, toll, WAY_REACH);
+}
+
+/**
+ * Looks on for the ways, a step and then as many as `more` allows. True once there is nothing
+ * left to look for
+ */
+export function lookForWays(grid: WalkGrid, more: () => boolean = () => true): boolean {
+  const ways = WAYS.get(grid);
+  if (!ways) return true;
+  while (!ways.costs) {
+    const found = ways.search.next();
+    if (found.done) ways.costs = found.value;
+    else if (!more()) return false;
+  }
+  return true;
+}
+
+/** All of the ways, for who cannot do without them: tests, and scripts that ride */
+export async function findWays(grid: WalkGrid, pace: Pace): Promise<void> {
+  while (!lookForWays(grid, () => false)) await pace();
+}
+
+/** What the looking runs on; replaceable so that tests need no browser and no clock */
+export interface Spare {
+  requestIdleCallback?: (turn: (deadline: { timeRemaining(): number }) => void) => number;
+  cancelIdleCallback?: (handle: number) => void;
+  requestAnimationFrame(turn: (began: number) => void): number;
+  cancelAnimationFrame(handle: number): void;
+  setTimeout(turn: () => void, ms: number): unknown;
+  clearTimeout(handle: never): void;
+  performance: { now(): number };
+}
+
+/** No idle time is filled closer to its end than this, which one step may take on a slow machine */
+const IDLE_LEFT_MS = 2;
+/** So long is a turn that does not go by the idle time, and a step more */
+const TURN_MS = 2.5;
+/** A picture at sixty a second, for judging what time one has left over */
+const FRAME_MS = 16;
+
+/**
+ * Looks for the ways while one already walks, in the page's idle time and only while it is `calm`.
+ * A browser that tells of no idle time gets one short turn after each picture that leaves time for
+ * it. Once somebody waits for the ways on the bike the turns come one after another. Returns how to
+ * stop it
+ */
+export function findWaysMeanwhile(
+  grid: WalkGrid,
+  calm: () => boolean,
+  spare: Spare = window
+): () => void {
+  const ways = WAYS.get(grid);
+  let idle: number | null = null;
+  let frame: number | null = null;
+  let timer: unknown = null;
+  const drop = (): void => {
+    if (idle !== null) spare.cancelIdleCallback?.(idle);
+    if (frame !== null) spare.cancelAnimationFrame(frame);
+    if (timer !== null) spare.clearTimeout(timer as never);
+    idle = frame = timer = null;
+  };
+  const soon = (deadline = Infinity): void => {
+    timer = spare.setTimeout(() => inTurn(deadline), 0);
+  };
+  const afterPicture = (): void => {
+    frame = spare.requestAnimationFrame((began) => {
+      frame = null;
+      soon(ways?.awaited ? Infinity : began + FRAME_MS);
+    });
+  };
+  const next = (): void => {
+    if (ways?.awaited) soon();
+    else if (spare.requestIdleCallback) idle = spare.requestIdleCallback(inIdle);
+    else afterPicture();
+  };
+  const inIdle = (deadline: { timeRemaining(): number }): void => {
+    idle = null;
+    const left = (): boolean => deadline.timeRemaining() > IDLE_LEFT_MS;
+    if (!calm() || !left() || !lookForWays(grid, left)) next();
+  };
+  const inTurn = (deadline: number): void => {
+    timer = null;
+    if (!calm()) return afterPicture();
+    const now = spare.performance.now();
+    const until = Math.min(now + TURN_MS, deadline - IDLE_LEFT_MS);
+    if (until <= now || !lookForWays(grid, () => spare.performance.now() < until)) next();
+  };
+  if (ways && !ways.costs) {
+    ways.hurry = () => {
+      drop();
+      next();
+    };
+    next();
+  }
+  return () => {
+    drop();
+    if (ways) ways.hurry = null;
+  };
+}
+
+/**
+ * How the pedals bring a bike from a place about the cabin on to the road. An empty way while the
+ * ways are still being looked for, and from then on somebody is waiting for them
+ */
+function wayToRoad(grid: WalkGrid, at: Step): Step[] | null {
+  const ways = WAYS.get(grid);
+  if (!ways || Math.hypot(at.x - PLACE.cabin.x, at.z - PLACE.cabin.z) > ABOUT_CABIN) return null;
+  const { costs } = ways;
+  if (!costs) {
+    if (!ways.awaited) {
+      ways.awaited = true;
+      ways.hurry?.();
+    }
+    return [];
+  }
+  const way = grid.wayDown(at, costs);
+  const end = way?.[way.length - 1];
+  // And a little way up it, so that one does not come on to it only to ride back down
+  return way && end ? [...way, roadAt(nearestRoad(end.x, end.z).s + BRINGS_TO.on)] : null;
+}
+
 /** The road up to the pass, as the valley has it by itself */
 const VALLEY_ROAD: Road = {
   nearestRoad,
@@ -191,6 +361,7 @@ export function valleyStage(grid: WalkGrid, beyond?: Beyond): Stage {
     grid,
     heightOf: terrainHeight,
     rideable: letsBikesIn,
+    wayToRoad: (at) => wayToRoad(grid, at),
     ...(beyond?.road ?? VALLEY_ROAD),
     doors: Object.values(DOORS),
     stations: STATION_IDS,

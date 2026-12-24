@@ -181,6 +181,17 @@ const scale = art.scale ?? 1;
     color: var(--fg-muted);
   }
 
+  /* In the margin a label has only its width: it follows a larger text size a little, no more */
+  @media (min-width: 1200px) {
+    .place {
+      font-size: min(1.3rem, 21px);
+    }
+
+    .note {
+      font-size: min(1.1rem, 18px);
+    }
+  }
+
   /* No margin to draw in: a full-bleed band in the flow, the label underneath */
   @media (max-width: 1199px) {
     .raster {

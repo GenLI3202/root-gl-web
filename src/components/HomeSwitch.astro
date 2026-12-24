@@ -24,6 +24,7 @@ const { toFlat, toValley } = WORLD_COPY[locale];
 </div>
 
 <script>
+  import { keepFirstScreenClear } from "@/utils/first-screen";
   import { lowerCover, raiseCover } from "@/world/cover";
 
   const root = document.documentElement;
@@ -67,6 +68,7 @@ const { toFlat, toValley } = WORLD_COPY[locale];
     if (to === "flat" || to === "valley") choose(to);
   });
   document.addEventListener("astro:page-load", () => {
+    keepFirstScreenClear();
     const page = cover();
     if (page && root.classList.contains("in-valley")) void raiseCover(page, { onNone: lie });
   });

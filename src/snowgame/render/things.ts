@@ -25,6 +25,10 @@ in vec4 color;
 in vec4 _fx;
 in vec4 stand;
 in vec4 dress;
+#ifdef BENDS
+in vec3 lean;
+flat out float vSeen;
+#endif
 uniform mat4 viewMatrix, projectionMatrix;
 uniform float uTime;
 out vec3 vP;
@@ -34,6 +38,12 @@ out vec4 vC;
 flat out float vKind;
 flat out float vGlow;
 flat out float vPrize;
+#ifdef BENDS
+vec3 tipped(vec3 v, vec2 way, float by) {
+  float along = dot(v.xz, way), c = cos(by), s = sin(by);
+  return vec3(v.xz + way * (along * (c - 1.0) + v.y * s), v.y * c - along * s).xzy;
+}
+#endif
 void main() {
   // dress: tint, and size; a negative size turns round its own axis
   float turn = stand.w + (dress.w < 0.0 ? uTime * 2.2 : 0.0);
@@ -41,8 +51,19 @@ void main() {
   mat3 spin = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
   vPrize = step(dress.w, 0.0);
   vL = position;
-  vP = spin * position * abs(dress.w) + stand.xyz;
+  vP = spin * position * abs(dress.w);
   vN = spin * normal;
+#ifdef BENDS
+  // Tipped over round its foot: nothing at all as long as it stands upright
+  float far = length(lean.xy);
+  vSeen = lean.z;
+  if (far > 0.0) {
+    vec2 way = lean.xy / far;
+    vP = tipped(vP, way, far);
+    vN = tipped(vN, way, far);
+  }
+#endif
+  vP += stand.xyz;
   vKind = _fx.x;
   vGlow = _fx.w / 255.0;
   // Only accents take the tint: flags, boards, the cushions of a chair
@@ -61,6 +82,9 @@ in vec4 vC;
 flat in float vKind;
 flat in float vGlow;
 flat in float vPrize;
+#ifdef BENDS
+flat in float vSeen;
+#endif
 out vec4 colour;
 void main() {
 #ifdef DEPTH
@@ -69,9 +93,14 @@ void main() {
   // What one picks up fades before it could fill a corner of the picture
 #ifdef YIELDS
   // Nobody looks through a lattice from close by, or past a flag right before the eye
-  if (rubbed(vP, gl_FragCoord.xy, uClose, true)) discard;
+#ifdef BENDS
+  // One that has just been met is worth a look
+  if (rubbed(vP, gl_FragCoord.xy, uClose * (1.0 - 0.25 * vSeen), 1.0 - vSeen)) discard;
 #else
-  if (rubbed(vP, gl_FragCoord.xy, mix(1.5, 5.6, vPrize), false)) discard;
+  if (rubbed(vP, gl_FragCoord.xy, uClose, 1.0)) discard;
+#endif
+#else
+  if (rubbed(vP, gl_FragCoord.xy, mix(1.5, 5.6, vPrize), 0.0)) discard;
 #endif
   vec3 n = normalize(vN);
   float d = distance(uEye, vP);
@@ -103,15 +132,16 @@ void main() {
 }
 `;
 
-/** `as`: only for the shadows, or for what makes way for the eye when it is so near, metres */
-export function thingsMaterial(shared: Shared, as?: "depth" | number): RawShaderMaterial {
+/** `as`: only for the shadows, or for what makes way for the eye when it is so near, metres;
+ *  `bends`: each copy can lean over */
+export function thingsMaterial(shared: Shared, as?: "depth" | number, bends = false): RawShaderMaterial {
   const yields = typeof as === "number";
   return new RawShaderMaterial({
     glslVersion: GLSL3,
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     uniforms: yields ? { ...shared, uClose: { value: as } } : shared,
-    defines: as === "depth" ? { DEPTH: 1 } : yields ? { YIELDS: 1 } : {},
+    defines: { ...(as === "depth" && { DEPTH: 1 }), ...(yields && { YIELDS: 1 }), ...(bends && { BENDS: 1 }) },
     side: DoubleSide,
   });
 }
@@ -123,6 +153,8 @@ export class Stock {
   readonly mesh: Mesh<InstancedBufferGeometry, RawShaderMaterial>;
   private readonly stand: InstancedBufferAttribute;
   private readonly dress: InstancedBufferAttribute;
+  /** How far each copy leans over, for a model that can */
+  private readonly lean: InstancedBufferAttribute | null = null;
   private kept: { stand: Float32Array; dress: Float32Array; count: number } | null = null;
   count = 0;
 
@@ -138,6 +170,11 @@ export class Stock {
     this.dress.setUsage(DynamicDrawUsage);
     geometry.setAttribute("stand", this.stand);
     geometry.setAttribute("dress", this.dress);
+    if ("BENDS" in material.defines) {
+      this.lean = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
+      this.lean.setUsage(DynamicDrawUsage);
+      geometry.setAttribute("lean", this.lean);
+    }
     geometry.instanceCount = 0;
     this.mesh = new Mesh(geometry, material);
     this.mesh.frustumCulled = false;
@@ -154,6 +191,18 @@ export class Stock {
     this.stand.setXYZW(this.count, x, y, z, yaw);
     this.dress.setXYZW(this.count, ...channels(tint), spin ? -size : size);
     this.count += 1;
+  }
+
+  /** Leans one of them over, radians along x and z; `seen`: it is not rubbed out before the rider.
+   *  True if it leans otherwise than before */
+  bend(index: number, x: number, z: number, seen: number): boolean {
+    if (!this.lean) return false;
+    // As the graphics card keeps them
+    const [fx, fz] = [Math.fround(x), Math.fround(z)];
+    const moved = this.lean.getX(index) !== fx || this.lean.getY(index) !== fz;
+    this.lean.setXYZ(index, x, z, seen);
+    this.lean.needsUpdate = true;
+    return moved;
   }
 
   done(): void {

@@ -12,6 +12,10 @@ export async function getStaticPaths() {
 const { locale } = Astro.params as { locale: Locale };
 ---
 
-<BaseLayout title={t(locale, "projects.title")} locale={locale}>
+<BaseLayout
+  title={t(locale, "projects.title")}
+  description={t(locale, "projects.description")}
+  locale={locale}
+>
   <ProjectsPage locale={locale} />
 </BaseLayout>

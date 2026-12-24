@@ -14,7 +14,7 @@ import type { Settings } from "./hud";
 import type { Intent } from "./input";
 import { Readout, readOut } from "./readout";
 import { ShowFrame } from "./show-frame";
-import { PlayView } from "./view";
+import { drawnRadius, PlayView } from "./view";
 import { WayHome } from "./way-home";
 import { Crossings } from "./crossings";
 import { Hop } from "./hop";
@@ -771,7 +771,7 @@ export class Game {
 
   // ---------------------------------------------------------------- helpers
 
-  /** What the hooks for driving the game by hand may do; development only. */
+  /** What the hooks for driving the game by hand may do. */
   private debugHost(): DebugHost {
     return {
       world: this.p.world,
@@ -802,6 +802,13 @@ export class Game {
       hoop: () => this.p.stage.hoopPlacement,
       dipper: () => this.p.dipper.placement,
       dance: () => this.p.dance.placement,
+      inSight: () => ({
+        camera: this.p.rig.camera,
+        screen: this.p.screen,
+        figure: this.p.stage.figure.group,
+        ball: this.now.ballAt,
+        radius: drawnRadius(this.p.world.state.ball),
+      }),
     };
   }
 }

@@ -211,7 +211,8 @@ function getSwitchUrl(targetLocale: Locale): string {
     align-items: center;
     justify-content: space-between;
     height: 3.5rem;
-    gap: 1.5rem;
+    /* The spaces and buttons stop growing with a large text size, or a phone is too narrow */
+    gap: min(1.5rem, 24px);
   }
 
   /* Logo */
@@ -277,7 +278,7 @@ function getSwitchUrl(targetLocale: Locale): string {
   .nav-controls {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: min(0.5rem, 8px);
     flex-shrink: 0;
   }
 
@@ -328,7 +329,7 @@ function getSwitchUrl(targetLocale: Locale): string {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
+    width: min(2rem, 40px);
     height: 2rem;
     background: none;
     border: none;

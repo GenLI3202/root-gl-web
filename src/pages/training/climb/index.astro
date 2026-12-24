@@ -5,7 +5,7 @@ import ClimbPage from "@/components/climb/ClimbPage.astro";
 import ClimbStand from "@/components/climb/ClimbStand.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
 import { CLIMB_LESSONS, lessonHref } from "@/data/climb/course";
-import { CLIMB_CARE, CLIMB_VALLEY } from "@/data/climb/route";
+import { CLIMB_CARE, CLIMB_LEAD, CLIMB_VALLEY } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
 
 /**
@@ -26,13 +26,7 @@ import { t } from "@/data/climb/text";
       <h1 data-title><ClimbText text={t("攀岩\u200b入门", "Climbing from zero", "Klettern von null an")} /></h1>
       <div class="start" data-first>
         <p class="lead">
-          <ClimbText
-            text={t(
-              "从没上过墙也能学。站在墙脚抬头，沿着橙色的线，一个点一个点往上。",
-              "Never been on a wall? Start at its foot, look up and follow the orange route, hold by hold.",
-              "Noch nie an der Wand? Fang unten an, schau hoch und folge der orangen Route, Griff für Griff.",
-            )}
-          />
+          <ClimbText text={CLIMB_LEAD} />
         </p>
         <a class="go" href={lessonHref(CLIMB_LESSONS[0].id)} data-go>
           <span class="go-to">

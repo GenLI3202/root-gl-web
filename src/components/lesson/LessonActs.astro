@@ -218,6 +218,9 @@ const words = {
       const main = document.currentScript.closest("[data-acts]");
       const player = main.querySelector(`[data-${main.dataset.acts}]`);
       main.classList.add("live");
+      /* a door the address names is open before the browser goes to it */
+      const door = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (door && door.matches("[data-door]")) door.open = true;
       if (!player) return;
       const at = ["how", "try"].find((id) => location.hash === `#${id}`) || "why";
       const away = (el, off) => (off ? el.setAttribute("hidden", "until-found") : el.removeAttribute("hidden"));
@@ -227,7 +230,16 @@ const words = {
       main.querySelectorAll("[data-see], [data-tools-open]").forEach((el) => (el.hidden = false));
       main.querySelector(`[data-tabs] [data-to="${at}"]`).setAttribute("aria-current", "step");
       player.dataset.tools = "";
-      player.dataset.start = at === "why" ? main.dataset.open : at === "try" ? main.dataset.works : `{"walk":0}`;
+      let start = at === "why" ? main.dataset.open : at === "try" ? main.dataset.works : `{"walk":0}`;
+      /* with an act in the address the page stands as after the act's button: the browser does not put it
+         back where it was left but lands at the top (the scroll margin below), and in a window too low
+         for the picture there, the player brings it up */
+      if (["#why", "#how", "#try"].includes(location.hash)) {
+        history.scrollRestoration = "manual";
+        if (player.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(player).minHeight) > innerHeight)
+          start = JSON.stringify({ ...JSON.parse(start), near: true });
+      }
+      player.dataset.start = start;
     })();
   </script>
 </main>
@@ -784,6 +796,11 @@ const words = {
     text-align: center;
   }
 
+  /* an address with the name of an act leads to the top, not past the picture to the act's words */
+  .live:not(.plain) [data-act] {
+    scroll-margin-top: 300vh;
+  }
+
   @media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
     .live[data-watching] [data-act] {
       display: none;
@@ -1029,11 +1046,6 @@ const words = {
 
     .live:not(.plain) .act {
       padding-top: 0;
-    }
-
-    /* an address with the name of an act leads to the top, where its caption is */
-    .live:not(.plain) [data-act] {
-      scroll-margin-top: 100svh;
     }
 
     .live:not(.plain) .big {

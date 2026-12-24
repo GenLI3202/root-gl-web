@@ -2,9 +2,9 @@ import type { Locale } from "@/i18n";
 
 /**
  * Rides worth remembering, in the order they appear on the cycling page. Each entry covers a
- * span of dates; the rides on those days (at least `minKm` each, which leaves out short rides
- * around town) are drawn as a route sketch and picked out on the map. Edit the words
- * freely: they are Gen's one-liners.
+ * span of dates; the rides on those days are drawn as a route sketch, counted and picked out on
+ * the map. `minKm` leaves out short rides around town; without it every ride of the days belongs
+ * to the trip. Edit the words freely: they are Gen's one-liners.
  */
 export interface Highlight {
   id: string;
@@ -102,7 +102,6 @@ export const HIGHLIGHTS: Highlight[] = [
     id: "dach-2026",
     from: "2026-09-13",
     to: "2026-09-19",
-    minKm: 20,
     title: {
       en: "Across D-A-CH",
       zh: "穿越 D-A-CH",

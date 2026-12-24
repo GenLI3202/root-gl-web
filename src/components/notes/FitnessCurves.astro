@@ -491,6 +491,9 @@ const lastWeek = Math.max(weeks.length - 1, 0);
     margin-right: 0.35rem;
     vertical-align: middle;
     border-radius: 2px;
+    /* paper drops backgrounds unless asked, and this colour is what tells them apart */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .key.load::before {

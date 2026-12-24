@@ -86,7 +86,13 @@ import { bankOf, lakeSdf } from "./terrain";
 import type { RideReading, Steering } from "./rover";
 import type { WalkGrid } from "./walk";
 import type { Stage } from "./stage";
-import { BIKE_AT, BIKE_HEADING, readGround, valleyStage } from "./walk-ground";
+import {
+  BIKE_AT,
+  BIKE_HEADING,
+  findWaysMeanwhile,
+  readGround,
+  valleyStage,
+} from "./walk-ground";
 import { FAIR, blendLooks, weatherLook } from "./weather";
 import type { Weather, WeatherLook } from "./weather";
 import {
@@ -538,6 +544,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   /** The walk the visitor is on, and the ground for it, read the first time it is needed */
   let stroll: Stroll | null = null;
   let ground: Promise<WalkGrid> | null = null;
+  /** Stops the looking for the ways beside the cabin, once it has begun */
+  let stopWays: (() => void) | null = null;
   /** Counts what the visitor asked for: a place picked while the ground is read wins */
   let asked = 0;
   let byCliff = false;
@@ -1285,6 +1293,10 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     play = { kind: "dive", t: 0, berth, target: splash, from: rigPose(rig), splashed: false, own: true };
   };
 
+  /** Whether nothing that is watched needs the processor: no first pictures, no flight */
+  const calm = (): boolean =>
+    !paused && !weighing && warm === 0 && play.kind === "none" && !isFlying(rig);
+
   const frame = (now: number): void => {
     if (disposed) return;
     raf = requestAnimationFrame(frame);
@@ -1532,6 +1544,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       pipeline.goWith([stroll.position.x, stroll.pose().target[1], stroll.position.z]);
       rig = flyTo(rig, stroll.pose(), !motion || door !== undefined);
       dirty = true;
+      // One walks already; what only the bike beside the cabin needs is found meanwhile
+      stopWays ??= findWaysMeanwhile(read, calm);
     },
     jump(): void {
       if (play.kind === "none") stroll?.jump();
@@ -1798,6 +1812,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     dispose(): void {
       disposed = true;
       cancelAnimationFrame(raf);
+      stopWays?.();
       release();
     },
   };

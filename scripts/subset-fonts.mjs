@@ -76,6 +76,15 @@ function wenkaiText() {
       parts.push(shortStrings(stripComments(read(file)), MAX_LABEL).join("\n"));
     }
   }
+  // Lines written by hand and headings held as { en, zh } pairs, of any length: everything here
+  const written = [
+    "src/data/cycling-highlights.ts",
+    "src/data/characters.ts",
+    "src/data/projects.ts",
+    "src/data/skills.ts",
+    "src/world/i18n.ts",
+  ];
+  for (const file of written) parts.push(stripComments(read(path.join(ROOT, file))));
   // Book and project names are headings; their descriptions are body text and are left out
   const named = /"?(?:title|name|label|seal|category)"?\s*:\s*"([^"]*)"/g;
   for (const file of walk(path.join(ROOT, "src/data"), (n) => /\.(ts|json)$/.test(n))) {

@@ -2,6 +2,7 @@
 import BaseLayout from "./BaseLayout.astro";
 import type { CollectionEntry } from "astro:content";
 import katexCss from "katex/dist/katex.min.css?inline";
+import { wholeSentences } from "@/utils/og-clip";
 import {
   formatPostDate,
   getPostLabels,
@@ -30,6 +31,8 @@ interface Props {
 const { post, readingTime, translationLinks = {}, seriesPosts = [], ogImage } = Astro.props;
 const { title, description, pubDate, updatedDate, tags, series, references, interactive, draft } =
   post.data;
+/** A search result shows about this much: a longer subtitle gives its whole first sentences */
+const SEARCH_RESULT = 160;
 const locale = getPostLocale(post);
 const labels = getPostLabels(locale);
 const otherVersions = SUPPORTED_LOCALES.filter((l) => l !== locale && translationLinks[l]).map(
@@ -46,7 +49,7 @@ const kicker = series
 
 <BaseLayout
   title={title}
-  description={description}
+  description={description && wholeSentences(description, SEARCH_RESULT)}
   locale={locale}
   translationLinks={translationLinks}
   ogImage={ogImage}
@@ -651,6 +654,32 @@ const kicker = series
 
     :global(.prose.note-prose h3) {
       font-size: var(--text-lg);
+    }
+  }
+
+  /* On paper the note alone: no contents list, no ways to other pages */
+  @media print {
+    .note {
+      padding: 0;
+    }
+
+    .note-layout {
+      display: block;
+    }
+
+    .note-sidebar,
+    .note-interactive,
+    .note-series,
+    .note-footer,
+    .note-meta div:has(.meta-language),
+    .note-main > :global(.comments) {
+      display: none;
+    }
+
+    /* The head stays on the sheet its text begins on */
+    .note-head {
+      break-inside: avoid;
+      break-after: avoid;
     }
   }
 </style>

@@ -1,8 +1,8 @@
 /**
  * Hooks for driving the game by hand from the browser's console and from the walk scripts:
- * `window.__zx`. Development only; the production build never installs them.
+ * `window.__zx`. Only in development and with `?probe` in the address, for the browser tests.
  */
-import { Vector3 } from "three";
+import { Mesh, type Object3D, type PerspectiveCamera, type Vector2, Vector3 } from "three";
 import { bodyPosition, DT } from "../sim/system";
 import { RING_BODY, RING_COURT } from "../sim/ringcourt";
 import type { World } from "../sim/world";
@@ -27,6 +27,22 @@ interface Placement {
   normal: Point;
 }
 
+/** What stands in the picture for as long as one plays: the player's figure, and the ball. */
+export interface InSight {
+  camera: PerspectiveCamera;
+  /** CSS pixels across and down. */
+  screen: Vector2;
+  figure: Object3D;
+  ball: Vector3;
+  radius: number;
+}
+
+/** The same in CSS pixels: the ball as a circle, the figure as the corners of its surface. */
+export interface Seen {
+  ball: { x: number; y: number; r: number };
+  figure: [number, number][];
+}
+
 /** What the game lets the hooks do. */
 export interface DebugHost {
   readonly world: World;
@@ -48,9 +64,12 @@ export interface DebugHost {
   hoop(): Placement;
   dipper(): Placement;
   dance(): Placement;
+  inSight(): InSight;
 }
 
 export interface DebugApi {
+  /** Where the ball and the player's figure are in the picture. */
+  seen(): Seen;
   pluck(body: number): void;
   /** Holds the close picture of a pluck at this second; null lets it run. */
   holdPluck(at: number | null): void;
@@ -78,6 +97,28 @@ function placed({ center, normal }: Placement): Placed {
   return { x: center.x, y: center.y, z: center.z, nx: normal.x, ny: normal.y, nz: normal.z };
 }
 
+function seenOf({ camera, screen, figure, ball, radius }: InSight): Seen {
+  const at = new Vector3();
+  const toScreen = (): [number, number] => {
+    at.project(camera);
+    return [(at.x * 0.5 + 0.5) * screen.x, (0.5 - at.y * 0.5) * screen.y];
+  };
+  const far = at.copy(ball).distanceTo(camera.position);
+  const r = ((radius / far) * screen.y) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  const [x, y] = (at.copy(ball), toScreen());
+  const corners: [number, number][] = [];
+  figure.updateMatrixWorld(true);
+  figure.traverseVisible((part) => {
+    if (!(part instanceof Mesh)) return;
+    const position = part.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+      at.fromBufferAttribute(position, i).applyMatrix4(part.matrixWorld);
+      corners.push(toScreen());
+    }
+  });
+  return { ball: { x, y, r }, figure: corners };
+}
+
 /** Puts the hooks on `window.__zx`. */
 export function installDebug(host: DebugHost): void {
   const world = host.world;
@@ -87,6 +128,7 @@ export function installDebug(host: DebugHost): void {
     host.face(toward.set(x - p.x, y - p.y, z - p.z).normalize());
   };
   const api: DebugApi = {
+    seen: () => seenOf(host.inSight()),
     pluck: (body) => host.pluck(body),
     holdPluck: (at) => host.holdPluck(at),
     made: (body) => host.made(body),

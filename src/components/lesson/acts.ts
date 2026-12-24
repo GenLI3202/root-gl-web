@@ -52,6 +52,11 @@ export function startActs(main: HTMLElement): void {
       else a.removeAttribute("aria-current");
     });
   };
+  /* An address that names an act leads to the picture, also when one comes back to it: the browser is
+     not to put the page back where it was left. Without the name it may */
+  const restore = (): void => {
+    if (player) history.scrollRestoration = isAct(location.hash.slice(1)) ? "manual" : "auto";
+  };
   const leaveWatch = (): void => {
     delete main.dataset.watching;
     if (watch) watch.hidden = true;
@@ -64,7 +69,10 @@ export function startActs(main: HTMLElement): void {
     if (!back) step = { walk: 0 };
     paint();
     picture(near);
-    if (address) history.replaceState(history.state, "", `${location.pathname}${location.search}${to === "why" ? "" : `#${to}`}`);
+    if (address) {
+      history.replaceState(history.state, "", `${location.pathname}${location.search}${to === "why" ? "" : `#${to}`}`);
+      restore();
+    }
     if (focus) document.getElementById(to)?.focus({ preventScroll: true });
   }
 
@@ -124,7 +132,14 @@ export function startActs(main: HTMLElement): void {
       door.scrollIntoView({ block: "start" });
     } else if (isAct(id) && id !== act) go(id);
   };
-  window.addEventListener("hashchange", arrive);
+  window.addEventListener("hashchange", () => {
+    restore();
+    arrive();
+  });
+  /* the browser may keep the whole page to bring it back as it is: then it is left at its picture */
+  window.addEventListener("pagehide", (e) => {
+    if (e.persisted && player && isAct(location.hash.slice(1))) window.scrollTo({ top: 0, behavior: "instant" });
+  });
 
   /* the tick at the end, kept as before */
   const { readProgress, writeProgress } = course === "snow" ? snow : climb;

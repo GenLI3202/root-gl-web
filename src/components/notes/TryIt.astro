@@ -77,6 +77,23 @@ const label = getPostLabels(locale).tryIt;
     line-height: 1.55;
   }
 
+  /* Paper cannot be tried: the model stays as a figure, without the words about using it */
+  @media print {
+    .try-label,
+    .try-hint {
+      display: none;
+    }
+
+    /* A model that fits a sheet stays on one, with the heading before it */
+    .try-it {
+      break-inside: avoid;
+    }
+
+    .try-sheet {
+      box-shadow: none;
+    }
+  }
+
   @media (max-width: 560px) {
     .try-sheet {
       padding: 1rem 0.75rem 0.85rem;

@@ -19,7 +19,7 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
 <TrainingLayout title={{ zh: "肌肉图谱 · 训练室", en: "Muscle atlas · Training room", de: "Muskelatlas · Trainingsraum" }}>
   <main class="atlas">
     <div class="top-row">
-      <a class="back" href="/training/">← <Bi text={{ zh: "回到训练室", en: "Back to the room", de: "Zurück zum Trainingsraum" }} /></a>
+      <a class="back" href="/training/">← <Bi text={{ zh: "回到训练室", en: "Back to the room", de: "Zum Trainingsraum" }} /></a>
       <TrainingLangSwitch />
     </div>
     <header class="head">
@@ -47,11 +47,13 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
                 <span class="group-name">
                   <Bi text={group} />
                 </span>
-                {regions.map((r) => (
-                  <a class="region-link" href={`#m-${r.id}`} data-region={r.id}>
-                    <Bi text={r} />
-                  </a>
-                ))}
+                <span class="regions">
+                  {regions.map((r) => (
+                    <a class="region-link" href={`#m-${r.id}`} data-region={r.id}>
+                      <Bi text={r} />
+                    </a>
+                  ))}
+                </span>
               </div>
             ))
           }
@@ -60,7 +62,8 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
 
       <div class="panels" data-panels>
         <p class="pick" data-pick hidden>
-          <Bi text={{ zh: "← 先点一块肌肉", en: "← Pick a muscle first", de: "← Tippe zuerst auf einen Muskel" }} />
+          <span class="to-body" aria-hidden="true"></span>
+          <Bi text={{ zh: "先点一块肌肉", en: "Pick a muscle first", de: "Tippe zuerst auf einen Muskel" }} />
         </p>
         {
           PANELS.map(({ region, main, also }) => (
@@ -154,8 +157,12 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
       const region = a.getAttribute("data-region");
       history.replaceState(null, "", `#m-${region}`);
       show(region);
-      if (window.matchMedia("(max-width: 760px)").matches) {
-        document.querySelector("[data-panels]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      /* its name and its first moves come into sight: below the body on a phone, beside it on wider screens */
+      const top = panels.find((p) => !p.hidden)?.getBoundingClientRect().top ?? 0;
+      if (top < 0 || top > window.innerHeight * 0.55) {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const below = window.matchMedia("(max-width: 760px)").matches;
+        document.querySelector(below ? "[data-panels]" : ".layout")?.scrollIntoView({ behavior: still ? "instant" : "smooth", block: "start" });
       }
     }),
   );
@@ -227,21 +234,28 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
 
   .groups {
     display: grid;
-    gap: 0.45rem;
+    grid-template-columns: fit-content(8.5em) minmax(0, 1fr);
+    gap: 0.45rem 0.8rem;
     margin-top: 0.8rem;
     font-size: 0.85rem;
   }
 
+  /* the groups' names in one column, their muscles in the other, however many lines these take */
   .group {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: baseline;
-    gap: 0.3rem 0.55rem;
   }
 
   .group-name {
-    min-width: 5.5em;
     font-weight: 900;
+  }
+
+  .regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.55rem;
   }
 
   .region-link {
@@ -260,7 +274,11 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
   /* Under a finger each name is as tall as its tip; the line stays with the word */
   @media (pointer: coarse) {
     .groups {
-      gap: 0;
+      row-gap: 0;
+    }
+
+    .regions {
+      row-gap: 0;
     }
 
     .region-link {
@@ -295,6 +313,11 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
     font-family: var(--font-hand);
     font-size: 1.8rem;
     font-weight: 700;
+  }
+
+  /* it points at the body: beside the words, or over them on a phone */
+  .to-body::before {
+    content: "←";
   }
 
   .panel {
@@ -376,6 +399,10 @@ const chip = (m: TrainingMove): string => `/training/moves/${m.slug}/`;
 
     .panels {
       position: static;
+    }
+
+    .to-body::before {
+      content: "↑";
     }
   }
 </style>

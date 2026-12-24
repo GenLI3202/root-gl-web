@@ -113,6 +113,7 @@ export const MEET = {
   yours: t("轮到你了", "Your turn", "Jetzt du"),
   alone: t("再来一次，这回不提示", "Once more, without a word", "Noch einmal, ohne Hilfe"),
   lost: t("这样不行，重来一次", "That leads nowhere. Once more", "So geht es nicht. Noch einmal"),
+  met: t("撞上了，不要紧。再来一次", "Bump! No harm done. Once more", "Rums! Nichts passiert. Noch einmal"),
   hold: t("按住", "Hold", "Halten"),
   tap: t("按", "Press", "Drücken"),
   often: t("连按", "Tap again and again", "Mehrmals drücken"),

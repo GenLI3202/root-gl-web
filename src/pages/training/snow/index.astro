@@ -7,7 +7,7 @@ import SnowStand from "@/components/snow/SnowStand.astro";
 import SnowPage from "@/components/snow/SnowPage.astro";
 import SnowText from "@/components/snow/SnowText.astro";
 import { SNOW_LESSONS } from "@/data/snow/course";
-import { SNOW_VALLEY } from "@/data/snow/doors";
+import { SNOW_LEAD, SNOW_VALLEY } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 
 /**
@@ -29,13 +29,7 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
       <h1 id="door" data-plaque data-pin><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
       <div class="start" data-first>
         <p class="lead">
-          <SnowText
-            text={t(
-              "从没滑过单板，也能照着一站一站学。从山顶出发，沿雪道往下走。",
-              "Never stood on a snowboard? Learn stop by stop, from the top of the run down to the valley.",
-              "Noch nie auf dem Snowboard gestanden? Lerne Station für Station, vom Gipfel die Piste hinunter.",
-            )}
-          />
+          <SnowText text={SNOW_LEAD} />
         </p>
         <a class="go" href="/training/snow/gear/" data-go hidden>
           <span class="go-to">

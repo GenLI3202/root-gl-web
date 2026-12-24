@@ -1,13 +1,13 @@
 ---
 title: "Mit einem Modell trainieren: Fitness, Ermüdung und Form"
-description: "Das Fitness-Ermüdungs-Modell von 1975 hinter den Kurven in Trainings-Apps, auf 2,5 Jahre Radfahren angewandt, und eine Anpassung, die nützlich scheitert."
+description: "Das Fitness-Ermüdungs-Modell von 1975 hinter den Kurven in Trainings-Apps, auf 2,5 Jahre Radfahren angewandt, und eine Anpassung, deren Scheitern lehrreich ist."
 pubDate: 2026-12-09
 locale: "de"
 canonicalSlug: "fitness-fatigue-form"
 translationKey: "fitness-fatigue-form"
 tags: ["Radfahren", "Modelle", "Sportwissenschaft"]
 series: { id: "small-models", order: 2 }
-interactive: "Ändere die beiden Zeitkonstanten und den Höhenmeterzuschlag und lies jede Woche seit Februar 2024 ab."
+interactive: "Ändere die beiden Zeitkonstanten und den Höhenmeterzuschlag und lies jede Woche seit März 2024 ab."
 references:
   - id: banister1975
     text: "Banister, E. W., Calvert, T. W., Savage, M. V. & Bach, T. (1975). A systems model of training for athletic performance. Australian Journal of Sports Medicine 7, 57–61."
@@ -24,7 +24,7 @@ import FitnessCurves from "@/components/notes/FitnessCurves.astro";
 import Margin from "@/components/notes/Margin.astro";
 import TryIt from "@/components/notes/TryIt.astro";
 
-Trainings-Apps zeigen gern drei Kurven: Fitness, Ermüdung und Form. Sie sehen aus wie Messwerte, sind aber das Ergebnis eines Modells von 1975 mit zwei Zeitkonstanten, und das Modell weiß nur, womit es gefüttert wird. Diese Notiz rechnet das Modell mit den Fahrten, die auf der Radseite dieser Website erfasst sind, wochenweise summiert seit Februar 2024, und fragt dann, ob die Kurven irgendetwas vorhersagen.
+Trainings-Apps zeigen gern drei Kurven: Fitness, Ermüdung und Form. Sie sehen aus wie Messwerte, sind aber das Ergebnis eines Modells von 1975 mit zwei Zeitkonstanten, und das Modell weiß nur, womit es gefüttert wird. Diese Notiz rechnet das Modell mit den Fahrten, die auf der Radseite dieser Website erfasst sind, wochenweise summiert seit März 2024, und fragt dann, ob die Kurven irgendetwas vorhersagen.
 
 <Margin>Auf diese Seite gelangen nur Wochensummen: Stunden, Kilometer und Höhenmeter pro Woche. Keine einzelnen Fahrten, Routen oder Orte.</Margin>
 
@@ -79,7 +79,7 @@ $$
 
 Liegt für jede Woche eine Leistungsmessung vor, ergeben sich $p_0$, $k_1$ und $k_2$ aus der gewöhnlichen Methode der kleinsten Quadrate. Die einzige leistungsähnliche Zahl im Fahrtenbuch ist die durchschnittliche Fahrgeschwindigkeit, also passt das interaktive Modell diese an, und zwar für jede Woche mit mindestens einer Stunde Fahrzeit außer der ersten, die keine Vorwoche hat: 102 Wochen im Dezember 2026.
 
-Die Anpassung erklärt etwa 1 % der Varianz (R² ≈ 0,01). Bei den Standardeinstellungen hat der Ermüdungskoeffizient sogar das falsche Vorzeichen, und im gesamten Bereich der Regler bleibt R² unter 0,04. Die Durchschnittsgeschwindigkeit hängt von Gelände, Wind und Verkehr ab und davon, ob man allein oder in der Gruppe fährt; über die angepassten Wochen streut sie um etwa 3 km/h (eine Standardabweichung), aus Gründen, die das Modell nicht sieht.
+Die Anpassung erklärt etwa 1 % der Varianz (R² ≈ 0,01). Bei den Standardeinstellungen hat der Ermüdungskoeffizient sogar das falsche Vorzeichen, und im gesamten Bereich der Regler bleibt R² unter 0,04. Die Durchschnittsgeschwindigkeit hängt von Gelände, Wind und Verkehr ab und davon, ob man allein oder in der Gruppe fährt; über die angepassten Wochen streut sie um etwa 3 km/h (eine Standardabweichung), aus Gründen, die das Modell nicht sieht.
 
 Die Anpassung scheitert also, und sie scheitert aus einem nützlichen Grund. Das Modell lässt sich nur an eine Messung anpassen, die jedes Mal auf dieselbe Weise entsteht. Studien, die es an Athleten mit regelmäßigen Tests angepasst haben, fanden seine Parameter schwer bestimmbar, mit stark korrelierten Fitness- und Ermüdungstermen <Cite id="hellard2006">(Hellard et al. 2006)</Cite>, und stellten fest, dass die Ermüdung, die eine bestimmte Belastung auslöst, mit dem vorangegangenen Training wächst <Cite id="busso2003">(Busso 2003)</Cite>.
 

@@ -24,10 +24,13 @@ export interface EdgeSpot {
 /** In a window this low, in CSS pixels, the pad lies down in two rows, as in the page's styles. */
 const LOW = 480;
 
+/** In a window this narrow and not low, it is one column, as in the page's styles. */
+const NARROW = 640;
+
 /** The frame for a picture of this size: under the buttons at the top, over the hint at the foot. */
 export function edgeFrame(width: number, height: number, touch: boolean): EdgeFrame {
   const side = Math.max(34, width * 0.05);
-  const [across, up] = height <= LOW ? [238, 192] : [182, 332];
+  const [across, up] = height <= LOW ? [238, 192] : width <= NARROW ? [162, 402] : [182, 332];
   return {
     left: side,
     top: 126,

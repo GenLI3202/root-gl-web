@@ -7,9 +7,10 @@ import {
   Mesh,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from "three";
-import type { Object3D, RawShaderMaterial, Vector3 } from "three";
+import type { Object3D, RawShaderMaterial } from "three";
 import { loadPack } from "@/models/load";
 import type { Model, ModelPack } from "@/models/load";
 import { createHatchTexture, createNoiseTexture } from "@/world/render/textures";
@@ -36,6 +37,7 @@ import type { Tones } from "../render/tones";
 import { TrackMesh } from "../render/tracks";
 import { LIFT } from "../sim/map";
 import type { Item } from "../sim/course";
+import type { Bend } from "../sim/poles";
 import type { Rope } from "../sim/lift";
 import type { Mountain } from "../sim/mountain";
 import type { Prints } from "../sim/prints";
@@ -238,6 +240,17 @@ export class Mountainside {
   shadows(): void {
     this.shade.draw(this.renderer, this.casters, this.shared);
   }
+
+  /** The flags lean as they are met, and their shadows with them */
+  bend(bent: ReadonlyMap<number, Bend>): void {
+    for (const i of this.props.bend(bent)) {
+      const { x, y, z } = this.props.poles[i];
+      this.foot.set(x, y + 0.9, z);
+      this.shade.patch(this.renderer, this.foot, (part) => [this.forest.casting(part), ...this.casters.slice(1)]);
+    }
+  }
+
+  private readonly foot = new Vector3();
 
   /** The shadows have to be drawn again when the graphics card has forgotten everything */
   restore(): void {

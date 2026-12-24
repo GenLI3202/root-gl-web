@@ -13,6 +13,7 @@ import type { Item } from "../sim/course";
 import { DAY, Day, HARD, HOURS } from "../sim/day";
 import type { End } from "../sim/day";
 import { Rope } from "../sim/lift";
+import { Poles } from "../sim/poles";
 import { Mountain } from "../sim/mountain";
 import { People } from "../sim/people";
 import { Prints, RUNS } from "../sim/prints";
@@ -43,7 +44,7 @@ import { Roller } from "./roller";
 import { Mountainside } from "./scene";
 import { Shadow } from "./shadow";
 import { Stag } from "./stag";
-import { Encounter } from "./encounter";
+import { Encounter, runsInto } from "./encounter";
 import type { Meeting } from "./encounter";
 import type { GameOptions, Phase, State } from "./types";
 import type { Word } from "./words";
@@ -82,6 +83,8 @@ export class SnowGame {
   readonly prints = new Prints();
   readonly stag: Stag;
   readonly roller: Roller;
+  /** The flags beside the pistes: they give way */
+  readonly poles: Poles;
   readonly ears = new Ears();
   /** Oneself, the day before */
   readonly shadow: Shadow;
@@ -177,6 +180,7 @@ export class SnowGame {
     this.stag = new Stag(view, mountain, options.calm);
     this.shadow = new Shadow(view, mountain, options.ghost);
     this.roller = new Roller(view, mountain, wood.near);
+    this.poles = new Poles(view.props.poles, options.calm);
     this.chase = new ChaseCamera(view.camera, mountain, options.calm);
     const top = Math.min(window.devicePixelRatio || 1, coarse() ? 1.25 : 1.5);
     this.pace = new Pace({ top, floor: 0.8, frame: coarse() ? 1 / 27 : 1 / 50 });
@@ -326,6 +330,7 @@ export class SnowGame {
   private settle(): void {
     this.owed = 0;
     this.sprung.length = 0;
+    this.poles.rest();
     this.held = 0;
     this.chase.cut();
     this.keep();
@@ -472,7 +477,7 @@ export class SnowGame {
       }
       onMeet(news, met);
     };
-    this.trainer = new Encounter(mountain, skill, goofy, rope, tell, () => this.jump());
+    this.trainer = new Encounter(mountain, skill, goofy, rope, this.wood.near, tell, () => this.jump());
     this.ride = this.trainer.ride;
     this.view.lay([]);
     this.caving?.rest();
@@ -660,11 +665,14 @@ export class SnowGame {
       if (this.trainer) {
         this.trainer.step(this.hands);
         this.controls = this.trainer.stage.controls;
+        for (const event of this.trainer.stage.events) if (runsInto(event)) this.bump();
+        this.tip();
         continue;
       }
       this.controls = this.hands.read(this.time, STEP);
       ride.leafing = this.hands.held.has("leaf") && has(this.book, "leaf");
       ride.step(this.controls);
+      this.tip();
       this.shadow.step(ride);
       caving?.pull(ride);
       this.prints.follow(ride);
@@ -684,6 +692,8 @@ export class SnowGame {
     this.pardons = ride.pardons;
     if (this.day.pass(dt)) this.call();
     if (caving?.enters(ride) && this.figure) {
+      this.poles.rest();
+      this.view.bend(this.poles.bent);
       caving.fallIn(ride, this.figure, this.day, this.prints, this.course);
       this.enter("cave");
       return;
@@ -700,6 +710,18 @@ export class SnowGame {
     if (ride.crouch > 0.6) this.once("brake");
     this.hints.step(dt, moment(this.ride, this.mountain, this.people, this.book, this.hints.time), this.book);
     if (this.phase === "riding" && ride.z < LODGE && ride.mode === "ride") this.arrive();
+  }
+
+  /** Flags beside the rider give way with a soft knock, and that is all */
+  private tip(): void {
+    if (this.poles.step(this.ride) > 0) this.ears.play("bump", 0.35);
+  }
+
+  /** Into something that stands on a training ground: it is seen and heard, and costs nothing */
+  private bump(): void {
+    this.ears.play("bump");
+    this.view.spray.burst(this.ride, 14);
+    this.chase.bump(0.7);
   }
 
   /** Well done: in words the first time, later with a sparkle beside the rider */
@@ -896,6 +918,8 @@ export class SnowGame {
     if (!chair.hold && day.pass(dt)) this.options.onWord("last", "plain");
     const before = chair.t;
     const event = chair.step(dt);
+    // A flag met on the last metres comes to rest while one waits for the chair
+    if (this.poles.bent.size) for (let t = 0; t < dt; t += STEP) this.poles.step(null);
     const skill = nextSkill(this.book, this.offered);
     if (before < CHAIR.lesson && chair.t >= CHAIR.lesson && skill) {
       this.offered.push(skill);
@@ -955,7 +979,9 @@ export class SnowGame {
         this.chase.update(ride, x, y, z, moving);
       }
     }
-    view.place(figure, x, y, z, ride.spin);    const { trainer } = this;
+    view.place(figure, x, y, z, ride.spin);
+    view.bend(this.poles.bent);
+    const { trainer } = this;
     const people = trainer ? { all: trainer.stage.people } : phase === "lift" ? null : this.people;
     if (people) this.crowd.show(people, view, Math.max(moving, 1e-4));
     view.ice(trainer?.ice ?? null);
@@ -1014,6 +1040,8 @@ export class SnowGame {
     }));
     this.shadow.keep();
     this.view.sketch(null);
+    this.poles.rest();
+    this.view.bend(this.poles.bent);
     this.enter("above");
     this.caving?.rest();
     this.stag.rest();

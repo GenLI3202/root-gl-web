@@ -1,10 +1,12 @@
 /** Where the things beside the pistes stand: flags, signs, nets, the lift, the huts. */
 import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, RawShaderMaterial } from "three";
 import type { ModelPack } from "@/models/load";
-import { HUTS, LIFT, PISTES } from "../sim/map";
+import { HUTS, LIFT } from "../sim/map";
 import type { Item } from "../sim/course";
 import type { Rope } from "../sim/lift";
 import type { Mountain } from "../sim/mountain";
+import { polesOf } from "../sim/poles";
+import type { Bend, Pole } from "../sim/poles";
 import { panels, signs } from "../sim/solids";
 import { helmet, mug } from "./gadgets";
 import { STROKES } from "./strokes";
@@ -12,8 +14,7 @@ import type { Shared } from "./strokes";
 import { Stock, thingsMaterial } from "./things";
 import { WOOD, glsl } from "./tones";
 
-/** Metres between two flags on one side of a piste, and between two chairs */
-const FLAGS = 26;
+/** Metres between two chairs */
 const CHAIRS = 17;
 const NAMES = {
   flag: 90,
@@ -30,6 +31,8 @@ const NAMES = {
   helmet: 1,
 } as const;
 type Name = keyof typeof NAMES;
+const NONE: number[] = [];
+const UPRIGHT: Bend = { x: 0, z: 0, seen: 0 };
 
 export class Props {
   readonly stocks: Record<Name, Stock>;
@@ -39,6 +42,10 @@ export class Props {
   readonly huts = HUTS;
   /** Both ropes of the lift */
   readonly rope: Mesh;
+  /** The flags, in the order they are planted in */
+  readonly poles: readonly Pole[];
+  /** Those that something happened to in the last picture */
+  private leaning = new Set<number>();
   private readonly bar: Stock;
 
   constructor(
@@ -51,7 +58,7 @@ export class Props {
     const depth = thingsMaterial(shared, "depth");
     const yields: Partial<Record<Name, RawShaderMaterial>> = {
       net: thingsMaterial(shared, 9),
-      flag: thingsMaterial(shared, 3.4),
+      flag: thingsMaterial(shared, 3.4, true),
     };
     const geometry = (name: string, part?: string): BufferGeometry => {
       const model = pack.get(name);
@@ -66,33 +73,21 @@ export class Props {
       (Object.keys(NAMES) as Name[]).map((name) => [name, stock(name)]),
     ) as Record<Name, Stock>;
     this.bar = new Stock(geometry("lift-chair", "bar"), material, NAMES["lift-chair"]);
+    this.poles = polesOf(mountain);
     this.plant(rope);
     const all = [...Object.values(this.stocks), this.bar];
     for (const one of all) one.done();
     this.rope = ropes(shared, rope);
     this.meshes = [...all.map((s) => s.mesh), this.rope];
     this.shadows = (["flag", "arrow", "net", "lift-tower", "lift-station", "hut"] as const).map(
-      (name) => this.stocks[name].twin(depth),
+      (name) => this.stocks[name].twin(name === "flag" ? thingsMaterial(shared, "depth", true) : depth),
     );
   }
 
   private plant(rope: Rope): void {
     const { mountain: m, stocks } = this;
-    let count = 0;
-    for (const spec of PISTES) {
-      const line = m.lines.find((l) => l.spec === spec);
-      if (!line || spec.snow === "fresh") continue;
-      for (let s = FLAGS / 2; s < line.length; s += FLAGS) {
-        for (const side of [-1, 1]) {
-          const half = line.half[Math.round((s / line.length) * (line.n - 1))];
-          const p = m.place(spec.id, s, side * (half + 0.6));
-          // None in the middle of the snow where two pistes part or meet
-          if (m.past(p.x, p.z) < 0.1) continue;
-          const yaw = side > 0 ? -p.yaw : Math.PI - p.yaw;
-          const tint = count++ % 2 ? WOOD.flagAlt : WOOD.flag;
-          stocks.flag.put(p.x, m.height(p.x, p.z) - 0.1, p.z, yaw, 1, tint);
-        }
-      }
+    for (const { x, y, z, yaw, other } of this.poles) {
+      stocks.flag.put(x, y, z, yaw, 1, other ? WOOD.flagAlt : WOOD.flag);
     }
     for (const { x, z, yaw, left } of signs(m)) {
       const tint = left ? WOOD.arrow : WOOD.arrowAlt;
@@ -106,6 +101,17 @@ export class Props {
     stocks["lift-station"].put(bx, m.height(bx, bz), bz + 6.4);
     for (const [x, z, , w] of HUTS) stocks.hut.put(x, m.height(x, z) - 0.2, z, 0, w / 12);
     stocks.chapel.put(88, m.height(88, -684) - 0.5, -684, 0.4, 1.15);
+  }
+
+  /** The flags as they lean now; says which of them lean otherwise than in the last picture */
+  bend(bent: ReadonlyMap<number, Bend>): number[] {
+    if (bent.size === 0 && this.leaning.size === 0) return NONE;
+    const moved = [...new Set([...this.leaning, ...bent.keys()])].filter((i) => {
+      const { x, z, seen } = bent.get(i) ?? UPRIGHT;
+      return this.stocks.flag.bend(i, x, z, seen);
+    });
+    this.leaning = new Set(bent.keys());
+    return moved;
   }
 
   /** Coins, packs and other things that nobody has taken yet */

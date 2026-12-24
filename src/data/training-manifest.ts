@@ -6,6 +6,7 @@ import raw from "../training/manifest.json";
  * (`docs/app/follow/build.py --site`): the shared runtime, every session with its week-1 dose, the
  * exercise names and muscles (and the planner's four-week venue plans, which the room does not
  * show). The session cards stay hand-written (training-sessions.ts) and a unit test keeps them in step.
+ * `minutes` is the time the plan gives a session; what a visitor reads is worked out from the sets and rests as well.
  */
 export interface ManifestItem {
   ex: string;

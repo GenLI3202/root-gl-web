@@ -137,7 +137,7 @@ const summary = series
       <li>
         <span class:list={["line-key", s.current ? "cur" : "past"]} style={`opacity:${s.opacity}`}></span>
         <span class="yr">{s.year}</span>
-        <span class="tot">{formatNumber(locale, s.total)} km</span>
+        <span class="tot">{formatNumber(locale, s.total)}{"\u00a0"}km</span>
       </li>
     ))}
   </ul>
@@ -225,6 +225,9 @@ const summary = series
     width: 16px;
     height: 2px;
     border-radius: 1px;
+    /* paper drops backgrounds unless asked, and this colour is what tells them apart */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .line-key.cur { background: var(--accent); }

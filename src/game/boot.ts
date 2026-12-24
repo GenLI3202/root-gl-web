@@ -99,7 +99,7 @@ export function boot(root: HTMLElement): GameHandle {
       fromLake: params.get("from") === "lake" || door !== null,
       leave: door ? () => door.leave() : undefined,
       exit: exitOf(locale, outside),
-      debug: import.meta.env.DEV,
+      debug: import.meta.env.DEV || params.has("probe"),
       // `?fall=0.4` holds the fall at that second, for looking at one frame of it
       holdFall: import.meta.env.DEV && params.has("fall") ? Number(params.get("fall")) : null,
     });

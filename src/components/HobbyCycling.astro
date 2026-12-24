@@ -64,7 +64,7 @@ const COPY: Record<Locale, CyclingCopy> = {
     clubName: "Across Cycling Club",
     empty: "The rides appear after the first Strava sync.",
     odometer: (since, km, percent, everests) =>
-      `Since ${since} I've ridden about <span class="marker">${km} km</span>. That is ${percent}% of the way around the Earth. The climbing adds up to about ${everests} times the height of Everest.`,
+      `Since ${since} I've ridden about <span class="marker">${km}\u00a0km</span>. That is ${percent}% of the way around the Earth. The climbing adds up to about ${everests} times the height of Everest.`,
     noTargets: "No targets, no streaks.",
     mapTitle: "Where I've ridden",
     mapAll: "All years",
@@ -99,7 +99,7 @@ const COPY: Record<Locale, CyclingCopy> = {
     clubName: "Across 骑行俱乐部",
     empty: "首次同步 Strava 之后，这里会出现骑行记录。",
     odometer: (since, km, percent, everests) =>
-      `从 ${since}到现在，我骑了约 <span class="marker">${km} 公里</span>，相当于地球周长的 ${percent}%。爬升加起来，约有 ${everests} 座珠峰那么高。`,
+      `从 ${since}到现在，我骑了约 <span class="marker">${km}\u00a0公里</span>，相当于地球周长的 ${percent}%。爬升加起来，约有 ${everests} 座珠峰那么高。`,
     noTargets: "不定目标，也不打卡。",
     mapTitle: "我骑过的路线",
     mapAll: "全部年份",
@@ -134,7 +134,7 @@ const COPY: Record<Locale, CyclingCopy> = {
     clubName: "Across Cycling Club",
     empty: "Die Fahrten erscheinen nach dem ersten Strava-Sync.",
     odometer: (since, km, percent, everests) =>
-      `Seit ${since} bin ich rund <span class="marker">${km} km</span> gefahren. Das sind ${percent} % des Erdumfangs. Die Höhenmeter ergeben zusammen etwa ${everests}-mal den Mount Everest.`,
+      `Seit ${since} bin ich rund <span class="marker">${km}\u00a0km</span> gefahren. Das sind ${percent}\u00a0% des Erdumfangs. Die Höhenmeter ergeben zusammen etwa <span style="white-space: nowrap">${everests}-mal</span> den Mount Everest.`,
     noTargets: "Keine Ziele, keine Serien.",
     mapTitle: "Wo ich gefahren bin",
     mapAll: "Alle Jahre",
@@ -271,7 +271,7 @@ const tableRows = data
         </div>
 
         <div class="table-scroll" tabindex="0" role="region" aria-label={copy.nerdSummary}>
-          <table>
+          <table class="years-down">
             <thead>
               <tr>
                 {copy.columns.map((c, i) => <th scope="col" class:list={{ num: i > 0 }}>{c}</th>)}
@@ -283,6 +283,23 @@ const tableRows = data
                   {row.map((cell, i) =>
                     i === 0 ? <th scope="row">{cell}</th> : <td class="num">{cell}</td>
                   )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {/* The same numbers turned round for a narrow window: a column per year fits a phone */}
+          <table class="years-across">
+            <thead>
+              <tr>
+                <th scope="col">{copy.columns[0]}</th>
+                {tableRows.map((row) => <th scope="col" class="num">{row[0]}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {copy.columns.slice(1).map((measure, i) => (
+                <tr>
+                  <th scope="row">{measure}</th>
+                  {tableRows.map((row) => <td class="num">{row[i + 1]}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -483,11 +500,35 @@ const tableRows = data
     font-variant-numeric: tabular-nums;
   }
 
+  /* One of the two is shown, and read out: the other is not there for anybody */
+  .years-across {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .years-down {
+      display: none;
+    }
+
+    .years-across {
+      display: table;
+    }
+
+    .years-across :is(th, td) {
+      padding-inline: 0.5rem 0;
+    }
+
+    .years-across tr > :first-child {
+      padding-left: 0;
+      color: var(--fg-muted);
+    }
+  }
+
   /* ── Links ── */
   .links {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: 1rem;
   }
 

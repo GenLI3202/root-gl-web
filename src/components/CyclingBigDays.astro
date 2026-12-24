@@ -52,7 +52,7 @@ const cards = [...HIGHLIGHTS].sort((a, b) => b.from.localeCompare(a.from)).map((
     title: h.title[locale],
     note: h.note[locale],
     when: h.from === h.to ? dates.format(utc(h.from)) : dates.formatRange(utc(h.from), utc(h.to)),
-    facts: `${formatNumber(locale, inRange.reduce((sum, r) => sum + r.km, 0))} km · ${days(span)}`,
+    facts: `${formatNumber(locale, inRange.reduce((sum, r) => sum + r.km, 0))}\u00a0km · ${days(span)}`,
     paths: sketchPaths(routesBetween(routes, h.from, h.to, h.minKm), WIDTH, HEIGHT),
   };
 });
@@ -96,7 +96,7 @@ const cards = [...HIGHLIGHTS].sort((a, b) => b.from.localeCompare(a.from)).map((
   .postcards {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
     gap: 1.25rem;
   }
 

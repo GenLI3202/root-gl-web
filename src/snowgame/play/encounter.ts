@@ -11,7 +11,7 @@ import { part } from "../sim/people";
 import type { Person } from "../sim/people";
 import { Prints } from "../sim/prints";
 import { Ride } from "../sim/ride";
-import type { Controls, RideEvent, RideOptions, Side } from "../sim/ride";
+import type { Controls, RideEvent, RideOptions, Side, Tree, Why } from "../sim/ride";
 import type { Rope } from "../sim/lift";
 import type { Skill } from "../sim/skills";
 import { STEP } from "../sim/tuning";
@@ -71,7 +71,8 @@ export type Bystander = Pick<Person, "ride" | "look" | "awake"> & { hands?: Part
 export type Meeting =
   | { kind: "beat"; beat: Beat; skill: Skill }
   | { kind: "good" }
-  | { kind: "fix"; text: Text }
+  /** `met`: by running into something that stands there, not by a mistake with the move */
+  | { kind: "fix"; text: Text; met?: boolean }
   | { kind: "passed"; skill: Skill };
 
 /** Keys for the page, not for the ride */
@@ -87,13 +88,22 @@ const TIME = {
   thinks: 14,
   /** Seconds after which a try that leads nowhere is over */
   most: 25,
+  /** So many metres beyond the edge of the run nothing can be practised any more */
+  lost: 6,
   /** Seconds a mistake is looked at, and a success enjoyed */
   fix: 2.8,
   good: 1.1,
+  /** Seconds one sits before what one has run into, and how fast time goes meanwhile */
+  met: 2.2,
+  sits: 0.5,
   drifts: 1.5,
   /** Whoever has to be told again after so many tries is shown it again */
   tries: 2,
 } as const;
+
+/** What one can run into there; one's own falls have other names */
+const STANDS: readonly Why[] = ["tree", "tower", "hut"];
+export const runsInto = (e: RideEvent): boolean => e.kind === "net" || (e.kind === "fall" && STANDS.includes(e.why));
 
 /** What a situation sees of the ride, and what it may do with it */
 export class Stage {
@@ -196,7 +206,7 @@ export class Encounter {
   private next = 0;
   /** Seconds as the clock on the wall counts them: since the cue came, since the try was decided */
   private said = 0;
-  private decided: { good: boolean; left: number } | null = null;
+  private decided: { good: boolean; left: number; met: boolean } | null = null;
   private misses = 0;
   private readonly taps = new Set<Move>();
 
@@ -205,12 +215,14 @@ export class Encounter {
     readonly skill: Skill,
     goofy: boolean,
     rope: Rope,
+    /** What stands near a place, as out on the mountain */
+    trees: (x: number, z: number) => readonly Tree[],
     private readonly told: (news: Meeting, met: Encounter) => void,
     /** The picture jumps to another place */
     private readonly cut: () => void,
   ) {
     this.what = SITUATIONS[skill];
-    this.ride = new Ride(mountain, { goofy });
+    this.ride = new Ride(mountain, { goofy, trees });
     if (skill === "lift") this.chair = new ChairRide(mountain, rope, goofy, mountain.place("top", 6));
     this.stage = new Stage(mountain, this.ride, this.what, this.chair);
     this.start("see");
@@ -230,7 +242,7 @@ export class Encounter {
     const { ride, what, mountain } = this;
     const able = { save: true, rise: true, slipToe: true, leafToe: true, traverse: true, ice: true, carve: true, switch: true };
     ride.learn({ ...able, ...what.ride, ...(this.beat === "see" && { save: false }) });
-    Object.assign(ride, { switched: false, spin: 0, carving: 0, charge: 0, boost: 0, toes: false, crouch: 0, tall: 0, shake: 0, safe: 0 });
+    Object.assign(ride, { switched: false, spin: 0, carving: 0, charge: 0, boost: 0, toes: false, crouch: 0, tall: 0, shake: 0, safe: 0, drift: 0, swings: 0 });
     ride.saving = 0;
     ride.leafing = what.leaf !== undefined;
     this.stage = new Stage(mountain, ride, what, this.chair);
@@ -313,7 +325,7 @@ export class Encounter {
   private after(good: boolean): void {
     if (this.beat === "see") this.start("do");
     else if (!good) {
-      this.misses += 1;
+      if (!this.decided?.met) this.misses += 1;
       if (this.beat === "again" && this.misses >= TIME.tries) {
         this.misses = 0;
         this.start("do");
@@ -327,12 +339,12 @@ export class Encounter {
     }
   }
 
-  private decide(how: "good" | Text): void {
+  private decide(how: "good" | Text, met = false): void {
     const good = how === "good";
-    this.decided = { good, left: good ? TIME.good : TIME.fix };
-    this.pace = good ? 1 : 0.12;
+    this.decided = { good, met, left: good ? TIME.good : met ? TIME.met : TIME.fix };
+    this.pace = good ? 1 : met ? TIME.sits : 0.12;
     [this.cue, this.due] = [null, null];
-    this.tell(good ? { kind: "good" } : { kind: "fix", text: how });
+    this.tell(good ? { kind: "good" } : { kind: "fix", text: how, met });
   }
 
   /** One step of the ride with the player's hands */
@@ -341,6 +353,7 @@ export class Encounter {
     const played = hands.read(ride.time, STEP);
     if (this.passed) {
       ride.step({ steer: 0, crouch: 1, tall: 0 });
+      stage.events = ride.events.splice(0);
       return;
     }
     stage.t += STEP;
@@ -374,9 +387,15 @@ export class Encounter {
       if (stage.t >= what.seconds) this.start("do");
       return;
     }
+    // It stops one, and that is all it does: no mistake is counted, and the same try begins anew
+    if (stage.events.some(runsInto)) {
+      this.decide(MEET.met, true);
+      return;
+    }
     this.cues(played);
     if (!stage.own) return;
-    const how = what.judge(stage) ?? (stage.since > TIME.most ? MEET.lost : null);
+    const lost = stage.since > TIME.most || stage.past > TIME.lost;
+    const how = what.judge(stage) ?? (lost ? MEET.lost : null);
     if (how) this.decide(how);
   }
 

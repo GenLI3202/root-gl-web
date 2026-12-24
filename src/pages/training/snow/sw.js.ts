@@ -12,8 +12,13 @@ import SNOW from "@/training/snow.json";
  * there is one, files with a hash in their name from the store, and so does the voice, which is
  * then asked for again behind. Its cache is named after the course's content, so a new version
  * replaces the old one; removing it deletes both.
+ *
+ * A page that was not saved answers with a small saved one that says so. The worker only hears of
+ * pages inside the course, so the course's pages get a few lines from it that ask, before they lead
+ * out of the course, whether there is a line at all.
  */
-const PAGES = ["/training/snow/", WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
+const NO_SIGNAL = "/training/snow/no-signal/";
+const PAGES = ["/training/snow/", NO_SIGNAL, WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
 /* the front door, which stands there before the hill is drawn */
 const DOORS = ["wide", "wide-night", "tall", "tall-night"].map((k) => `/models/route-snow-door-${k}.webp`);
 /* the player's sound effects sit beside its script, which names them itself */
@@ -23,6 +28,8 @@ const worker = (version: string): string => `/* snow school, offline copy ${vers
 const NAME = "snow-${version}";
 const PAGES = ${JSON.stringify(PAGES)};
 const FILES = ${JSON.stringify(FILES)};
+const SCOPE = "/training/snow/";
+const NO_SIGNAL = ${JSON.stringify(NO_SIGNAL)};
 /* one file is one file, whoever asks for it: a server's Vary header must not hide a stored script from the page */
 const STORED = { cacheName: NAME, ignoreVary: true };
 const ours = (key) => key.startsWith("snow-");
@@ -108,6 +115,24 @@ async function voice(event, path) {
   return saved[VOICE.indexOf(path)];
 }
 
+/* runs in a page of the course, which it is written into */
+const leaving = (inside, sorry) =>
+  document.addEventListener("click", async (event) => {
+    const link = event.target instanceof Element && event.target.closest("a[href]");
+    if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.origin !== location.origin || link.pathname.startsWith(inside) || (link.target && link.target !== "_self")) return;
+    event.preventDefault();
+    const late = new Promise((_, no) => setTimeout(no, 4000));
+    const there = await Promise.race([fetch(link.href, { method: "HEAD", cache: "no-store" }), late]).then(() => true, () => false);
+    location.href = there ? link.href : sorry;
+  });
+async function withWayOut(res) {
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("text/html")) return res;
+  const page = (await res.text()).replace("</body>", () => "<script>(" + leaving + ")(" + JSON.stringify(SCOPE) + "," + JSON.stringify(NO_SIGNAL) + ")</scr" + "ipt></body>");
+  return new Response(page, { status: res.status, headers: { "Content-Type": type } });
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -118,15 +143,19 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.method !== "GET" || url.origin !== location.origin) return;
   if (request.mode === "navigate") {
-    if (!url.pathname.startsWith("/training/snow/")) return;
+    if (!url.pathname.startsWith(SCOPE)) return;
     event.respondWith(
       (async () => {
         const stored = caches.match(url.pathname, STORED);
         const wait = new Promise((_, no) => setTimeout(() => no(new Error("slow")), 4000));
+        const line = fetch(request).then(withWayOut);
         try {
-          return await Promise.race([fetch(request), wait]);
+          return await Promise.race([line, wait]);
         } catch {
-          return (await stored) || fetch(request);
+          const kept = await stored;
+          if (kept) return withWayOut(kept);
+          /* not saved: a slow line may still bring it */
+          return line.catch(async () => (await caches.match(NO_SIGNAL, STORED)) || Response.error());
         }
       })(),
     );

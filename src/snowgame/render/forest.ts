@@ -63,7 +63,7 @@ void main() {
 #ifdef DEPTH
   colour = vec4(1.0);
 #else
-  if (rubbed(vP, gl_FragCoord.xy, 4.2, true)) discard;
+  if (rubbed(vP, gl_FragCoord.xy, 4.2, 1.0)) discard;
   vec3 n = normalize(vN);
   float d = distance(uEye, vP);
   float foot = uPix * d;
@@ -151,6 +151,22 @@ export class Forest {
     trees.forEach((tree, i) => Forest.put(this.all, i, tree, MID));
     this.all.mesh.geometry.instanceCount = trees.length;
     this.group.add(...this.crowds.map((c) => c.mesh));
+  }
+
+  /** Only the trees that reach into a small part of the shadows */
+  private few: Crowd | null = null;
+
+  casting(part: Frustum): Mesh {
+    this.few ??= this.crowd(this.all.mesh.geometry, this.all.mesh.material);
+    let count = 0;
+    for (const tree of this.trees) {
+      this.ball.center.set(tree.x, tree.y + 5 * tree.size, tree.z);
+      this.ball.radius = 6 * tree.size;
+      if (part.intersectsSphere(this.ball)) Forest.put(this.few, count++, tree, MID);
+    }
+    this.few.mesh.geometry.instanceCount = count;
+    this.touch(this.few, count);
+    return this.few.mesh;
   }
 
   /** Every tree at once, for the shadows */

@@ -50,7 +50,7 @@ export interface GameOptions {
   exit: string;
   /** What leaving does instead, when this page stands inside another one. */
   leave?: () => void;
-  /** Exposes `window.__zx` for driving the game by hand. Development only. */
+  /** Exposes `window.__zx` for driving the game by hand: in development, or with `?probe`. */
   debug: boolean;
   /** Holds the fall at this second instead of playing it. Development only. */
   holdFall?: number | null;

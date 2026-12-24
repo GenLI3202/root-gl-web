@@ -137,13 +137,13 @@ float hatchAt(vec2 p, float foot, float level, float angle) {
   return mix(A, B, f);
 }
 
-// Rubbed out dot by dot: what comes right before the eye, and with \`between\` also what stands
-// between the eye and the rider
-bool rubbed(vec3 p, vec2 at, float close, bool between) {
+// Rubbed out dot by dot: what comes right before the eye, and by \`between\`, 0 … 1, also what
+// stands between the eye and the rider
+bool rubbed(vec3 p, vec2 at, float close, float between) {
   vec3 q = p - uEye;
   float far = length(q);
   float gone = 1.0 - smoothstep(close * 0.6, close, far);
-  if (between) {
+  if (between > 0.0) {
     // Off the line to the middle of the body, and before it as the ground plan shows it: a bough
     // before the knees counts as well as one before the head
     vec3 way = uWho - uEye;
@@ -151,7 +151,7 @@ bool rubbed(vec3 p, vec2 at, float close, bool between) {
     float off = length(cross(q, way)) / length(way);
     float along = dot(q.xz, way.xz) / reach;
     float before = step(0.0, along) * (1.0 - smoothstep(reach - ${SEEN.ends[0].toFixed(2)}, reach - ${SEEN.ends[1].toFixed(2)}, along));
-    gone = max(gone, (1.0 - smoothstep(${SEEN.off[0].toFixed(2)}, ${SEEN.off[1].toFixed(2)}, off)) * before);
+    gone = max(gone, (1.0 - smoothstep(${SEEN.off[0].toFixed(2)}, ${SEEN.off[1].toFixed(2)}, off)) * before * between);
   }
   return gone > fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715)))) * 0.98 + 0.01;
 }

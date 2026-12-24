@@ -1,7 +1,7 @@
 {
  "runtime": {
-  "js": "/training/runtime/follow-66b056ab56.js",
-  "css": "/training/runtime/follow-744506865c.css"
+  "js": "/training/runtime/follow-d6ff9f4700.js",
+  "css": "/training/runtime/follow-24f10ae527.css"
  },
  "sessions": [
   {
@@ -51,7 +51,8 @@
      "ex": "single_leg_touchdown",
      "sets": 2,
      "reps": 8,
-     "tempo": "3/2/1"
+     "tempo": "3/2/1",
+     "rest": 60
     }
    ]
   },
@@ -73,7 +74,8 @@
     {
      "ex": "multiplanar_hop",
      "sets": 2,
-     "reps": 10
+     "reps": 10,
+     "rest": 60
     },
     {
      "ex": "wood_chop",
@@ -106,13 +108,15 @@
      "ex": "single_leg_touchdown",
      "sets": 2,
      "reps": 10,
-     "tempo": "3/2/1"
+     "tempo": "3/2/1",
+     "rest": 60
     },
     {
      "ex": "hamstring_curl",
      "sets": 2,
      "reps": 10,
-     "tempo": "3/2/1"
+     "tempo": "3/2/1",
+     "rest": 60
     }
    ]
   },
@@ -166,7 +170,8 @@
      "ex": "step_up",
      "sets": 2,
      "reps": 8,
-     "tempo": "2/0/2"
+     "tempo": "2/0/2",
+     "rest": 60
     }
    ]
   },
@@ -190,6 +195,7 @@
      "sets": 3,
      "reps": 12,
      "tempo": "2/0/2",
+     "rest": 75,
      "fallback": "徒手深蹲（蹲到椅子）"
     },
     {
@@ -197,13 +203,15 @@
      "sets": 3,
      "reps": 12,
      "tempo": "2/0/2",
+     "rest": 75,
      "fallback": "单腿蹲触地"
     },
     {
      "ex": "step_up",
      "sets": 3,
      "reps": 10,
-     "tempo": "2/0/2"
+     "tempo": "2/0/2",
+     "rest": 75
     },
     {
      "ex": "db_row",
@@ -216,7 +224,8 @@
      "ex": "hamstring_curl",
      "sets": 2,
      "reps": 12,
-     "tempo": "3/2/1"
+     "tempo": "3/2/1",
+     "rest": 60
     },
     {
      "ex": "plank",
@@ -269,7 +278,8 @@
      "ex": "step_up",
      "sets": 2,
      "reps": 8,
-     "tempo": "2/0/2"
+     "tempo": "2/0/2",
+     "rest": 60
     }
    ]
   },
@@ -292,26 +302,30 @@
      "ex": "rear_foot_split_squat",
      "sets": 3,
      "reps": 10,
-     "tempo": "3/0/1"
+     "tempo": "3/0/1",
+     "rest": 90
     },
     {
      "ex": "rdl",
      "sets": 3,
      "reps": 10,
      "tempo": "3/0/1",
+     "rest": 90,
      "fallback": "单腿蹲触地"
     },
     {
      "ex": "step_up",
      "sets": 3,
      "reps": 8,
-     "tempo": "3/0/1"
+     "tempo": "3/0/1",
+     "rest": 90
     },
     {
      "ex": "single_leg_touchdown",
      "sets": 2,
      "reps": 10,
-     "tempo": "3/2/1"
+     "tempo": "3/2/1",
+     "rest": 60
     },
     {
      "ex": "db_row",
@@ -349,32 +363,37 @@
      "sets": 2,
      "reps": 12,
      "tempo": "2/2/1",
+     "rest": 30,
      "fallback": "徒手深蹲（蹲到椅子）"
     },
     {
      "ex": "pushup",
      "sets": 2,
      "reps": 12,
-     "tempo": "2/2/1"
+     "tempo": "2/2/1",
+     "rest": 30
     },
     {
      "ex": "step_up",
      "sets": 2,
      "reps": 12,
-     "tempo": "2/2/1"
+     "tempo": "2/2/1",
+     "rest": 30
     },
     {
      "ex": "db_row",
      "sets": 2,
      "reps": 12,
      "tempo": "2/2/1",
+     "rest": 30,
      "fallback": "俯卧眼镜蛇"
     },
     {
      "ex": "calf_raise",
      "sets": 2,
      "reps": 12,
-     "tempo": "2/2/1"
+     "tempo": "2/2/1",
+     "rest": 30
     },
     {
      "ex": "plank",
@@ -402,25 +421,29 @@
      "ex": "squat_jump",
      "sets": 3,
      "reps": 8,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 75
     },
     {
      "ex": "split_jump",
      "sets": 2,
      "reps": 10,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 75
     },
     {
      "ex": "rear_foot_split_squat",
      "sets": 3,
      "reps": 6,
-     "tempo": "3/0/1"
+     "tempo": "3/0/1",
+     "rest": 90
     },
     {
      "ex": "rdl",
      "sets": 3,
      "reps": 6,
      "tempo": "3/0/1",
+     "rest": 90,
      "fallback": "单腿蹲触地"
     },
     {
@@ -858,22 +881,26 @@
     {
      "ex": "negative_pullup",
      "sets": 3,
-     "reps": 3
+     "reps": 3,
+     "rest": 90
     },
     {
      "ex": "pullup",
      "sets": 2,
-     "reps": 5
+     "reps": 5,
+     "rest": 120
     },
     {
      "ex": "lock_off",
      "sets": 2,
-     "reps": 2
+     "reps": 2,
+     "rest": 90
     },
     {
      "ex": "archer_pullup",
      "sets": 2,
-     "reps": 3
+     "reps": 3,
+     "rest": 120
     },
     {
      "ex": "db_row",
@@ -908,6 +935,7 @@
      "ex": "half_crimp_hang",
      "sets": 3,
      "hold": 10,
+     "rest": 180,
      "fallback": "不悬挂提拉",
      "need": "hangboard"
     },
@@ -915,6 +943,7 @@
      "ex": "repeaters",
      "sets": 2,
      "reps": 6,
+     "rest": 180,
      "fallback": "不悬挂提拉",
      "need": "hangboard"
     },
@@ -953,7 +982,8 @@
     {
      "ex": "tuck_front_lever",
      "sets": 3,
-     "hold": 10
+     "hold": 10,
+     "rest": 90
     },
     {
      "ex": "l_sit",
@@ -1076,36 +1106,42 @@
      "ex": "cmj",
      "sets": 3,
      "reps": 4,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "box_jump",
      "sets": 3,
      "reps": 4,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "penultimate_step",
      "sets": 2,
-     "reps": 3
+     "reps": 3,
+     "rest": 60
     },
     {
      "ex": "single_leg_bound",
      "sets": 2,
      "reps": 4,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "depth_jump",
      "sets": 2,
      "reps": 4,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 90
     },
     {
      "ex": "tuck_jump",
      "sets": 2,
      "reps": 4,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     }
    ]
   },
@@ -1139,7 +1175,8 @@
      "ex": "nordic_curl",
      "sets": 2,
      "reps": 4,
-     "tempo": "4/1/2"
+     "tempo": "4/1/2",
+     "rest": 90
     },
     {
      "ex": "wall_sit",
@@ -1179,12 +1216,14 @@
      "ex": "skater_hop",
      "sets": 2,
      "reps": 6,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "decel_lunge",
      "sets": 2,
-     "reps": 5
+     "reps": 5,
+     "rest": 60
     },
     {
      "ex": "defensive_slide",
@@ -1194,12 +1233,14 @@
     {
      "ex": "crossover_start",
      "sets": 2,
-     "reps": 4
+     "reps": 4,
+     "rest": 60
     },
     {
      "ex": "half_kneel_start",
      "sets": 2,
-     "reps": 4
+     "reps": 4,
+     "rest": 60
     }
    ]
   },
@@ -1227,7 +1268,8 @@
     {
      "ex": "med_ball_rotational_throw",
      "sets": 2,
-     "reps": 6
+     "reps": 6,
+     "rest": 60
     },
     {
      "ex": "suitcase_carry",
@@ -1268,6 +1310,7 @@
      "sets": 3,
      "reps": 8,
      "tempo": "2/1/1",
+     "rest": 120,
      "fallback": "单臂地板卧推",
      "need": "barbell"
     },
@@ -1276,6 +1319,7 @@
      "sets": 3,
      "reps": 10,
      "tempo": "2/0/1",
+     "rest": 90,
      "fallback": "单臂地板卧推",
      "need": "bench"
     },
@@ -1284,6 +1328,7 @@
      "sets": 2,
      "reps": 8,
      "tempo": "2/0/1",
+     "rest": 90,
      "fallback": "俯卧撑",
      "need": "dip"
     },
@@ -1292,6 +1337,7 @@
      "sets": 2,
      "reps": 12,
      "tempo": "2/1/1",
+     "rest": 60,
      "fallback": "俯卧撑",
      "need": "cable"
     }
@@ -1317,6 +1363,7 @@
      "sets": 3,
      "reps": 8,
      "tempo": "1/1/2",
+     "rest": 120,
      "fallback": "单臂哑铃划船",
      "need": "barbell"
     },
@@ -1325,6 +1372,7 @@
      "sets": 3,
      "reps": 10,
      "tempo": "1/1/2",
+     "rest": 90,
      "fallback": "单臂哑铃划船",
      "need": "cable"
     },
@@ -1333,6 +1381,7 @@
      "sets": 2,
      "reps": 12,
      "tempo": "1/1/2",
+     "rest": 90,
      "fallback": "单臂哑铃划船",
      "need": "cable"
     },
@@ -1341,6 +1390,7 @@
      "sets": 2,
      "reps": 15,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "俯卧 T 字举",
      "need": "cable"
     }
@@ -1366,6 +1416,7 @@
      "sets": 3,
      "reps": 8,
      "tempo": "2/0/1",
+     "rest": 120,
      "fallback": "哑铃推举",
      "need": "barbell"
     },
@@ -1373,20 +1424,23 @@
      "ex": "lateral_raise",
      "sets": 3,
      "reps": 15,
-     "tempo": "1/1/2"
+     "tempo": "1/1/2",
+     "rest": 60
     },
     {
      "ex": "rear_delt_fly",
      "sets": 2,
      "reps": 15,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "俯卧 T 字举"
     },
     {
      "ex": "prone_y_raise",
      "sets": 2,
      "reps": 10,
-     "tempo": "1/2/2"
+     "tempo": "1/2/2",
+     "rest": 45
     }
    ]
   },
@@ -1410,6 +1464,7 @@
      "sets": 3,
      "reps": 10,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "哑铃弯举",
      "need": "barbell"
     },
@@ -1418,6 +1473,7 @@
      "sets": 3,
      "reps": 12,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "哑铃过头臂屈伸",
      "need": "cable"
     },
@@ -1425,13 +1481,15 @@
      "ex": "hammer_curl",
      "sets": 2,
      "reps": 12,
-     "tempo": "1/1/2"
+     "tempo": "1/1/2",
+     "rest": 60
     },
     {
      "ex": "overhead_triceps_ext",
      "sets": 2,
      "reps": 12,
-     "tempo": "2/1/1"
+     "tempo": "2/1/1",
+     "rest": 60
     }
    ]
   },
@@ -1455,6 +1513,7 @@
      "sets": 3,
      "reps": 6,
      "tempo": "3/0/1",
+     "rest": 150,
      "fallback": "高脚杯深蹲",
      "need": "barbell"
     },
@@ -1463,6 +1522,7 @@
      "sets": 3,
      "reps": 10,
      "tempo": "1/2/2",
+     "rest": 90,
      "fallback": "单腿臀桥",
      "need": "barbell"
     },
@@ -1470,13 +1530,15 @@
      "ex": "walking_lunge",
      "sets": 2,
      "reps": 8,
-     "tempo": "2/0/1"
+     "tempo": "2/0/1",
+     "rest": 90
     },
     {
      "ex": "goblet_squat",
      "sets": 2,
      "reps": 12,
      "tempo": "3/1/1",
+     "rest": 60,
      "fallback": "徒手深蹲（蹲到椅子）"
     }
    ]
@@ -1501,6 +1563,7 @@
      "sets": 3,
      "reps": 5,
      "tempo": "2/0/1",
+     "rest": 150,
      "fallback": "罗马尼亚硬拉",
      "need": "barbell"
     },
@@ -1509,6 +1572,7 @@
      "sets": 2,
      "reps": 8,
      "tempo": "3/0/1",
+     "rest": 120,
      "fallback": "罗马尼亚硬拉",
      "need": "barbell"
     },
@@ -1517,6 +1581,7 @@
      "sets": 2,
      "reps": 12,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "俯卧眼镜蛇",
      "need": "roman"
     },
@@ -1525,6 +1590,7 @@
      "sets": 2,
      "reps": 12,
      "tempo": "1/2/2",
+     "rest": 60,
      "fallback": "臀桥",
      "need": "cable"
     }
@@ -1550,6 +1616,7 @@
      "sets": 3,
      "reps": 8,
      "tempo": "3/1/1",
+     "rest": 60,
      "fallback": "死虫式",
      "need": "abwheel"
     },
@@ -1558,6 +1625,7 @@
      "sets": 3,
      "reps": 12,
      "tempo": "1/1/2",
+     "rest": 60,
      "fallback": "改良卷腹",
      "need": "cable"
     },
@@ -1566,6 +1634,7 @@
      "sets": 2,
      "reps": 10,
      "tempo": "1/1/2",
+     "rest": 45,
      "fallback": "斜向劈砍",
      "need": "cable"
     },
@@ -1573,7 +1642,8 @@
      "ex": "pallof_press",
      "sets": 2,
      "reps": 10,
-     "tempo": "1/2/1"
+     "tempo": "1/2/1",
+     "rest": 45
     }
    ]
   },
@@ -1597,6 +1667,7 @@
      "sets": 3,
      "reps": 12,
      "tempo": "2/1/2",
+     "rest": 60,
      "fallback": "单腿提踵",
      "need": "barbell"
     },
@@ -1605,19 +1676,22 @@
      "sets": 3,
      "reps": 15,
      "tempo": "2/1/2",
+     "rest": 45,
      "fallback": "屈膝提踵",
      "need": "bench"
     },
     {
      "ex": "farmer_carry",
      "sets": 2,
-     "hold": 40
+     "hold": 40,
+     "rest": 90
     },
     {
      "ex": "reverse_curl",
      "sets": 2,
      "reps": 12,
      "tempo": "1/1/2",
+     "rest": 45,
      "fallback": "锤式弯举",
      "need": "barbell"
     },
@@ -1625,7 +1699,8 @@
      "ex": "wrist_curl",
      "sets": 2,
      "reps": 15,
-     "tempo": "1/1/2"
+     "tempo": "1/1/2",
+     "rest": 45
     }
    ]
   },
@@ -1762,6 +1837,7 @@
      "sets": 3,
      "reps": 10,
      "tempo": "2/0/2",
+     "rest": 75,
      "fallback": "单腿蹲触地"
     },
     {
@@ -1879,13 +1955,15 @@
      "ex": "skater_hop",
      "sets": 2,
      "reps": 8,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "squat_jump",
      "sets": 2,
      "reps": 6,
-     "tempo": "explosive"
+     "tempo": "explosive",
+     "rest": 60
     },
     {
      "ex": "side_plank",
@@ -1935,7 +2013,8 @@
     {
      "ex": "multiplanar_hop",
      "sets": 2,
-     "reps": 8
+     "reps": 8,
+     "rest": 60
     },
     {
      "ex": "side_hip_abduction",

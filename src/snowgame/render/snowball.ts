@@ -54,7 +54,7 @@ void main() {
 #ifdef SHADOW
   colour = vec4(mix(uShade, uPen, 0.12 + 0.42 * hatchAt(vP.xz, foot, 0.62, 0.9)), 0.86 * sunAt(vP, vec3(0.0, 1.0, 0.0)));
 #else
-  if (rubbed(vP, gl_FragCoord.xy, 3.2, true)) discard;
+  if (rubbed(vP, gl_FragCoord.xy, 3.2, 1.0)) discard;
   vec3 n = normalize(vN);
   float dents = texture(tNoise, vL.xy * 0.7 + vL.z * 0.31).r - 0.5;
   float l = smoothstep(-0.25, 0.6, dot(n, uSun) + dents * 0.5) * (0.55 + 0.45 * sunAt(vP, n));

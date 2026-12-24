@@ -616,7 +616,7 @@ const TOPPER_H: Record<CaseTopper, number> = { bonsai: 7, vase: 6.5, incense: 5 
     justify-content: center;
     gap: 0.35em;
     padding-inline: 5%;
-    font-size: calc(var(--plate-px) * var(--depth-k, 1));
+    font-size: calc(min(var(--plate-px), var(--plate-fit, 99px)) * var(--depth-k, 1));
     line-height: 1.15;
     color: var(--wood-label);
   }
@@ -648,7 +648,7 @@ const TOPPER_H: Record<CaseTopper, number> = { bonsai: 7, vase: 6.5, incense: 5 
 
   /* A label longer than the case is wide gets a smaller hand */
   .case-plate.is-long {
-    font-size: calc(var(--plate-px) * var(--depth-k, 1) * 0.8);
+    font-size: calc(min(var(--plate-px), var(--plate-fit, 99px)) * var(--depth-k, 1) * 0.8);
   }
 
   .plate-count {
@@ -657,8 +657,26 @@ const TOPPER_H: Record<CaseTopper, number> = { bonsai: 7, vase: 6.5, incense: 5 
     letter-spacing: 0.06em;
   }
 
+  /* The wide layout of a room on a small screen: its doors narrow with it, so the words stand
+     alone and in the middle, and below some 690px grow smaller too */
+  @container room (min-width: 561px) and (max-width: 899px) {
+    .case-plate {
+      --plate-fit: 1.75cqw;
+      padding-inline: 2%;
+    }
+
+    .plate-icon {
+      display: none;
+    }
+
+    .plate-text {
+      align-items: center;
+      text-align: center;
+    }
+  }
+
   /* In the smallest room a narrow door has space for the words only, without the icon */
-  @container room (max-width: 320px) {
+  @container room (max-width: 330px) {
     .case-plate.is-tight {
       padding-inline: 2%;
       font-size: calc(var(--plate-px) * var(--depth-k, 1) * 0.8);

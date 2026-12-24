@@ -1,0 +1,67 @@
+---
+import SnowPage from "@/components/snow/SnowPage.astro";
+import SnowText from "@/components/snow/SnowText.astro";
+import { TO_THE_RUN } from "@/data/snow/body";
+import { t } from "@/data/snow/text";
+
+/** What a saved course answers with, without a signal, when a page is asked for that was not saved (sw.js.ts) */
+---
+
+<SnowPage title={t("没有信号 · 滑雪课", "No signal · Snow school", "Kein Netz · Snowboardkurs")} back={TO_THE_RUN}>
+  <main>
+    <h1>
+      <SnowText
+        text={t(
+          "这一页没有存进手机，有信号才能打开。",
+          "This page was not saved and needs a signal.",
+          "Diese Seite ist nicht gespeichert und braucht Netz.",
+        )}
+      />
+    </h1>
+    <a href={TO_THE_RUN.href}>← <SnowText text={t("回到滑雪课", "Back to the course", "Zurück zum Kurs")} /></a>
+  </main>
+</SnowPage>
+
+<style>
+  /* nothing to choose here */
+  :global(.snow-top .stance) {
+    display: none;
+  }
+
+  main {
+    display: grid;
+    justify-items: start;
+    gap: 1.4rem;
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 14vh 20px 3rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 900;
+    line-height: 1.35;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+
+  a {
+    padding: 0.8rem 1.3rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 18px;
+    background: var(--snow-warm);
+    color: #13264a;
+    font-weight: 900;
+    text-decoration: none;
+  }
+
+  a:active {
+    transform: translateY(2px);
+  }
+
+  a:focus-visible {
+    outline: 3px dashed var(--snow-line);
+    outline-offset: 3px;
+  }
+</style>

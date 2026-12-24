@@ -351,7 +351,7 @@ export class Hud {
       input.setButton("slow", down),
     );
     this.touchButton(pad, "zx-pad-side zx-pad-rewind", text.touchRewind, (down) => input.setButton("rewind", down));
-    // The game's own throw beside the player's, low enough to be clear of the ball in the hand
+    // The game's own throw beside the player's, or on a narrow screen over it
     const row = el("div", "zx-pad-row zx-pad-throws", pad);
     this.solveButton = this.touchButton(row, "zx-pad-side zx-pad-solve", text.touchSolve, (down) =>
       input.setButton("solver", down),

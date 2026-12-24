@@ -94,6 +94,12 @@ export interface Stage extends Road {
   heightOf(x: number, z: number): number;
   /** Whether bikes are let in at a place at all */
   rideable(x: number, z: number): boolean;
+  /**
+   * The way by which a bike that sets off here is brought on to the road, where somebody would else
+   * have to find it first: beside the cabin. Null elsewhere, and where there is none; empty while
+   * the ways there are still being looked for
+   */
+  wayToRoad?(at: Step): Step[] | null;
   /** How much of a slope the legs feel, up and down; all of it when left out */
   uphill?: number;
   /** Where the camera of whoever rides here looks aside, and stands higher to look over the wall */

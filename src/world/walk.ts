@@ -42,6 +42,9 @@ const KERB = 0.17;
 /** So many layers right below a road are its bed, and no floor */
 const BEDDED = 6;
 
+/** So many cells are costed in one step of `costsTo`: about a millisecond on a slow machine */
+const COSTED_A_STEP = 16;
+
 /** A round place on the ground that somebody takes up, with room for whoever stands beside them */
 export interface Round extends Step {
   r: number;
@@ -49,6 +52,13 @@ export interface Round extends Step {
 
 /** Whether a place stays shut, whatever stands there */
 export type Closed = (x: number, z: number, y: number) => boolean;
+
+/** What it costs to go on from each cell to the best of some goals, and to cross a metre of it */
+export interface Costs {
+  readonly left: ReadonlyMap<number, number>;
+  readonly goals: ReadonlySet<number>;
+  readonly toll: (cell: number) => number;
+}
 
 /** Neighbours of a cell: along the axes first, then across */
 const AROUND = [
@@ -98,6 +108,7 @@ const columnOf = (key: number): number => (key % (REACH * 2)) - REACH;
 const rowOf = (key: number): number => Math.floor(key / (REACH * 2)) - REACH;
 const lattice = (v: number): number => Math.floor(v / CELL);
 const middleOf = (i: number): number => (i + 0.5) * CELL;
+const middle = (cell: number): Step => ({ x: middleOf(columnOf(cell)), z: middleOf(rowOf(cell)) });
 
 export class WalkGrid {
   private readonly blocks = new Map<number, Block>();
@@ -582,6 +593,144 @@ export class WalkGrid {
       }
     }
     return best < 0 ? null : wayBack(before, start, best);
+  }
+
+  /**
+   * What the way costs from every place about to the best of `goals`, each with a cost of its own.
+   * A metre costs what `toll` says for its place, Infinity where nobody goes. Who takes up a place
+   * for the moment is not counted. Done in steps, so that the page can draw meanwhile
+   */
+  *costsTo(
+    goals: Iterable<readonly [Step, number]>,
+    toll: (x: number, z: number) => number,
+    reach: number
+  ): Generator<void, Costs> {
+    const known = new Map<number, number>();
+    const tolls = (cell: number): number => {
+      let answer = known.get(cell);
+      if (answer !== undefined) return answer;
+      const { rounds } = this;
+      this.rounds = [];
+      answer = toll(middleOf(columnOf(cell)), middleOf(rowOf(cell)));
+      this.rounds = rounds;
+      known.set(cell, answer);
+      return answer;
+    };
+    const left = new Map<number, number>();
+    const own = new Map<number, number>();
+    const done = new Set<number>();
+    const heap = new Heap();
+    let asked = 0;
+    for (const [{ x, z }, cost] of goals) {
+      // Every goal's place is asked about for the first time: that takes as long as cells do
+      asked += 1;
+      if (asked % COSTED_A_STEP === 0) yield;
+      const cell = keyOf(lattice(x), lattice(z));
+      if (tolls(cell) === Infinity || cost >= (own.get(cell) ?? Infinity)) continue;
+      own.set(cell, cost);
+      left.set(cell, cost);
+      heap.push(cost, cell);
+    }
+    for (let cell = heap.pop(); cell !== undefined; cell = heap.pop()) {
+      if (done.has(cell)) continue;
+      done.add(cell);
+      if (done.size % COSTED_A_STEP === 0) yield;
+      const so = left.get(cell) ?? 0;
+      if (so > reach) break;
+      for (const [next, metres] of this.beside(cell, tolls)) {
+        const all = so + (metres * (tolls(cell) + tolls(next))) / 2;
+        if (all >= (left.get(next) ?? Infinity)) continue;
+        left.set(next, all);
+        heap.push(all, next);
+      }
+    }
+    const ends = [...own].filter(([cell, cost]) => left.get(cell) === cost).map(([cell]) => cell);
+    return { left, goals: new Set(ends), toll: tolls };
+  }
+
+  /** The cells next to one that are not shut, and how far off each is; not across a shut corner */
+  private *beside(cell: number, toll: (cell: number) => number): Generator<[number, number]> {
+    const [i, j] = [columnOf(cell), rowOf(cell)];
+    for (const [di, dj, length] of AROUND) {
+      const next = keyOf(i + di, j + dj);
+      if (toll(next) === Infinity) continue;
+      if (di !== 0 && dj !== 0) {
+        if (toll(keyOf(i + di, j)) === Infinity || toll(keyOf(i, j + dj)) === Infinity) continue;
+      }
+      yield [next, length * CELL];
+    }
+  }
+
+  /**
+   * The way from a place down to the goal those costs were found for, round whoever stands in it at
+   * the moment, as few straight stretches; null if there is none
+   */
+  wayDown(from: Step, costs: Costs, most = 6000): Step[] | null {
+    const { left, goals, toll } = costs;
+    const [fi, fj] = [lattice(from.x), lattice(from.z)];
+    let start = keyOf(fi, fj);
+    if (!left.has(start)) {
+      // At the very edge of where one goes, whose cell has its middle beyond: from the next one
+      const beside = AROUND.map(([di, dj]) => keyOf(fi + di, fj + dj)).filter((cell) => left.has(cell));
+      if (beside.length === 0) return null;
+      start = beside.reduce((a, b) => ((left.get(b) ?? 0) < (left.get(a) ?? 0) ? b : a));
+    }
+    const cost = new Map<number, number>([[start, 0]]);
+    const before = new Map<number, number>();
+    const done = new Set<number>();
+    const heap = new Heap();
+    heap.push(0, start);
+    for (let cell = heap.pop(); cell !== undefined && done.size < most; cell = heap.pop()) {
+      if (done.has(cell)) continue;
+      done.add(cell);
+      if (goals.has(cell)) return this.straighten(from, [middle(start), ...wayBack(before, start, cell)], costs);
+      const so = cost.get(cell) ?? 0;
+      for (const [next, metres] of this.beside(cell, toll)) {
+        const on = left.get(next);
+        if (on === undefined) continue;
+        const all = so + (metres * (toll(cell) + toll(next))) / 2;
+        if (all >= (cost.get(next) ?? Infinity)) continue;
+        if (this.taken(middleOf(columnOf(next)), middleOf(rowOf(next)))) continue;
+        cost.set(next, all);
+        before.set(next, cell);
+        heap.push(all + on, next);
+      }
+    }
+    return null;
+  }
+
+  /** From each corner straight on to the farthest place to which that costs no more than the way */
+  private straighten(from: Step, way: readonly Step[], { toll }: Costs): Step[] {
+    const cellAt = ({ x, z }: Step): number => keyOf(lattice(x), lattice(z));
+    const price = (a: Step, b: Step): number => {
+      const far = Math.hypot(b.x - a.x, b.z - a.z);
+      const steps = Math.max(1, Math.ceil(far / (CELL * 0.2)));
+      let sum = 0;
+      for (let n = 1; n <= steps; n += 1) {
+        const [x, z] = [lerp(a.x, b.x, n / steps), lerp(a.z, b.z, n / steps)];
+        if (this.taken(x, z)) return Infinity;
+        sum += toll(cellAt({ x, z }));
+      }
+      return (sum / steps) * far;
+    };
+    // What the way itself costs up to each cell, as it was found: from middle to middle
+    const so = [0];
+    way.forEach((step, n) => {
+      const last = n === 0 ? from : way[n - 1];
+      const own = toll(cellAt(step));
+      const mean = n === 0 ? own : (own + toll(cellAt(last))) / 2;
+      so.push(so[n] + mean * Math.hypot(step.x - last.x, step.z - last.z));
+    });
+    const out: Step[] = [];
+    let here = from;
+    for (let at = 0; at < way.length; ) {
+      let far = way.length - 1;
+      while (far > at && price(here, way[far]) > (so[far + 1] - so[at]) * 1.02) far -= 1;
+      here = way[far];
+      out.push(here);
+      at = far + 1;
+    }
+    return out;
   }
 
   /** Pull the string tight: from each corner straight on to the farthest place in plain reach */

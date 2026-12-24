@@ -26,7 +26,7 @@ export interface Steering {
 export const STANDING: Steering = { forward: 0, side: 0, turn: 0, run: false };
 
 /** What a rover needs to know of the stage it is on */
-export type Terrain = Road & Pick<Stage, "grid" | "rideable" | "uphill">;
+export type Terrain = Road & Pick<Stage, "grid" | "rideable" | "uphill" | "wayToRoad">;
 
 export interface Leap {
   from: Step;
@@ -71,6 +71,12 @@ export interface Bike {
   held: number;
   /** The way the rider walks it out of a place it cannot ride out of */
   out: readonly Step[];
+  /** The way by which the pedals alone bring it on to the road from beside the cabin, as corners */
+  home: readonly Step[];
+  /** Whether it pedals there while that way is still being looked for, and until it is taken up */
+  waits: boolean;
+  /** Seconds of going round things for which it still goes where the hand has aimed it */
+  aimed: number;
 }
 
 export interface Rover {
@@ -158,6 +164,28 @@ const AT_ONES_BACK = 1.25;
 const LIFTED_TO = 0.4;
 /** Metres a second while the road brings in a bike that points across it */
 const BROUGHT_IN = 2.8;
+/**
+ * Whoever sets off beside the cabin with nothing but the pedals is brought on to the road. A thumb
+ * that pushes the stick ahead a little askew does not steer yet; one that does has the bike to
+ * itself, until it stands again or has rubbed along something for so many seconds
+ */
+const HOME = {
+  askew: 0.22,
+  rubs: 1.5,
+  /** Metres from the road's middle within which one is on it, and from its end that are hard by it */
+  onRoad: 2.4,
+  fromEnd: 9,
+  /** Radians off the way up the road that still count as going up it */
+  up: 1.1,
+  /** Metres a second up to which one is only setting off; straight on, and round a sharp corner */
+  setsOff: 1.2,
+  brisk: 6.5,
+  bends: 1.7,
+} as const;
+/** Radians off the nose from which on it is turned on the spot first, and until when */
+const HOME_TURNS = { from: 0.95, to: 0.25 } as const;
+/** Metres between two looks whether that way is free: it leads close by the corners of things */
+const CLOSELY = 0.07;
 /** How far right of the middle one rides */
 const LANE = 0.6;
 /** From the bottom bracket to the hubs, and to where the front tyre meets something */
@@ -184,7 +212,7 @@ export function parkedBike(grid: WalkGrid, at: Step, heading: number, y: number)
   return {
     at, heading, y: Number.isNaN(own) ? y : own, slope: 0, speed: 0, bend: 0, lean: 0, rolled: 0,
     crank: 0.6, stood: 0, pushing: false, legs: FRESH, allows: ALLOWS_MORE, dodge: 0, round: 0, hand: 0,
-    lifted: false, got: at, held: 0, out: [],
+    lifted: false, got: at, held: 0, out: [], home: [], waits: false, aimed: 0,
   };
 }
 
@@ -357,7 +385,7 @@ export function getOff(r: Rover, grid: WalkGrid): Rover {
     y: grid.heightAt(spot.at.x, spot.at.z), speed: { x: 0, z: 0 }, run: 0,
     bike: {
       ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false, legs: atEase(r.bike.legs),
-      lifted: false, held: 0, out: [],
+      lifted: false, held: 0, out: [], home: [], waits: false, aimed: 0,
     },
   };
 }
@@ -440,15 +468,19 @@ function rolls(terrain: Terrain, at: Step, heading: number, back = false): boole
 const rollsAt = (terrain: Terrain, x: number, z: number): boolean =>
   terrain.grid.canRoll(x, z) && terrain.rideable(x, z);
 
+/** The same for one that is pushed, over a kerb or steps */
+const pushesAt = (terrain: Terrain, x: number, z: number): boolean =>
+  terrain.grid.canStand(x, z) && terrain.rideable(x, z);
+
 /** Out of a place no bike should be in, over any ground one can stand on */
 const getsOut = (terrain: Terrain, from: Step, to: Step): boolean =>
   !rollsAt(terrain, from.x, from.z) && terrain.grid.canStand(to.x, to.z);
 
 /** Whether nothing lies between a bike and a place a few metres off: a fence, say */
-function openTo(terrain: Terrain, from: Step, to: Step): boolean {
-  const steps = Math.ceil(between(from, to) / 0.3);
+function openTo(terrain: Terrain, from: Step, to: Step, goes = rollsAt, every = 0.3): boolean {
+  const steps = Math.ceil(between(from, to) / every);
   for (let n = 1; n <= steps; n += 1) {
-    if (!rollsAt(terrain, lerp(from.x, to.x, n / steps), lerp(from.z, to.z, n / steps))) return false;
+    if (!goes(terrain, lerp(from.x, to.x, n / steps), lerp(from.z, to.z, n / steps))) return false;
   }
   return true;
 }
@@ -496,6 +528,81 @@ function wayOut(terrain: Terrain, at: Step): Step[] {
   return terrain.grid.wayTo(at, price, terrain.rideable, HELD.reach) ?? [];
 }
 
+/**
+ * Whether the road leads the bike from here on by itself. Who comes on to it is brought round to go
+ * up it, and not back down to the cabin; so is who sets off across it, or down it hard by its end.
+ * Who rides down it, or sets off down it from farther up, goes the way they point
+ */
+function roadHasIt(terrain: Terrain, bike: Bike, course: Course): boolean {
+  const { distance, s } = terrain.nearestRoad(bike.at.x, bike.at.z);
+  const { dirX, dirZ } = terrain.roadAt(s);
+  const off = Math.abs(turnBetween(Math.atan2(dirX, -dirZ), bike.heading));
+  if (bike.home.length === 0 && distance < HOME.onRoad) {
+    if (bike.speed > HOME.setsOff) return true;
+    if (off > Math.PI - HOME.up) return course.firm > 0.5 && s > HOME.fromEnd;
+  }
+  return course.firm > 0.9 && Math.abs(course.turn) < HOME_TURNS.from && off < HOME.up;
+}
+
+interface Lead {
+  bend: number;
+  most: number;
+  turn: number;
+  /** The place it is led to for now, with nothing between */
+  goal: Step;
+  /** Over a kerb it is pushed: there is no even way out of where it is */
+  pushed: boolean;
+  home: readonly Step[];
+}
+
+const toward = (from: Step, to: Step, share: number): Step => ({
+  x: lerp(from.x, to.x, share),
+  z: lerp(from.z, to.z, share),
+});
+
+/** Whether somebody has just been by the first corner of a way, and goes to the second */
+const passed = (at: Step, first: Step, second: Step): boolean =>
+  between(at, first) < 0.8 || (between(at, first) < 2.5 &&
+  (at.x - first.x) * (second.x - first.x) + (at.z - first.z) * (second.z - first.z) > 0);
+
+/** Along the way to the road: toward a place a little way on, slowly round the corners */
+function homeCourse(terrain: Terrain, bike: Bike, way: readonly Step[]): Lead | null {
+  let home = way;
+  // Round a tight corner one goes to its very tip, until what comes next lies open
+  const onward = (to: Step): boolean => {
+    const step = toward(bike.at, to, Math.min(1, 1.4 / between(bike.at, to)));
+    return openTo(terrain, bike.at, step, pushesAt, CLOSELY);
+  };
+  while (home.length > 1 && passed(bike.at, home[0], home[1]) &&
+    (between(bike.at, home[0]) < 0.12 || onward(home[1]))) home = home.slice(1);
+  const look = clamp(bike.speed * 0.7, 1.4, 4.5);
+  const near = between(bike.at, home[0]);
+  let goal = near > look ? toward(bike.at, home[0], look / near) : home[0];
+  if (near < look && home.length > 1) {
+    const on = Math.min(1, (look - near) / between(home[0], home[1]));
+    const past = toward(home[0], home[1], on);
+    if (openTo(terrain, bike.at, past, rollsAt, CLOSELY)) goal = past;
+  }
+  const pushed = !openTo(terrain, bike.at, goal, rollsAt, CLOSELY);
+  if (pushed && !openTo(terrain, bike.at, goal, pushesAt, CLOSELY)) return null;
+  const turn = turnBetween(bike.heading, headingTo(bike.at, goal));
+  const corner = home.length > 1
+    ? Math.abs(turnBetween(headingTo(bike.at, home[0]), headingTo(home[0], home[1])))
+    : 0;
+  const round = lerp(HOME.brisk, HOME.bends, smoothstep(0.25, 1.3, corner));
+  return {
+    bend: (2 * Math.sin(clamp(turn, -1.4, 1.4))) / Math.max(1, Math.min(between(bike.at, goal), look)),
+    most: Math.min(
+      Math.sqrt(round * round + 5 * Math.max(0, near - 1)),
+      lerp(HOME.brisk, HOME.bends, smoothstep(0.2, 1, Math.abs(turn)))
+    ),
+    turn,
+    goal,
+    pushed,
+    home,
+  };
+}
+
 /** In the saddle, `dt` seconds on */
 export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: number): Rover {
   const { grid } = terrain;
@@ -504,14 +611,34 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   let way = byHand ? [] : r.way;
   while (way.length > 0 && between(bike.at, way[0]) < (way.length > 1 ? 1.4 : 0.7)) way = way.slice(1);
   const course = roadCourse(terrain, bike, steering.side);
+  const steers = Math.abs(steering.side) > HOME.askew;
+  const still = steering.forward <= 0 && Math.abs(bike.speed) < 0.05;
+  let aimed = steers ? HOME.rubs : still ? 0 : Math.max(0, bike.aimed - (bike.dodge > 0 ? dt : 0));
+  let lead: Lead | null = null;
+  // Kept over a moment in which nothing leads there, or the road would take it back where it stands
+  let home: readonly Step[] = [];
+  let waits = false;
+  // Help that was waited for finds the bike at speed: it slows down before it is led
+  let brakes = false;
+  if (steering.forward > 0 && aimed === 0 && way.length === 0 && terrain.wayToRoad &&
+    !roadHasIt(terrain, bike, course)) {
+    home = bike.home;
+    lead = home.length > 0 && bike.out.length === 0 ? homeCourse(terrain, bike, home) : null;
+    const found = lead || bike.out.length > 0 ? null : terrain.wayToRoad(bike.at);
+    brakes = bike.waits && bike.speed > HOME.setsOff + 0.3 && !!found?.length;
+    waits = brakes || found?.length === 0;
+    if (found && found.length > 0 && !brakes) lead = homeCourse(terrain, bike, found);
+  }
   // Once the way to the road is free again and lies before the nose, the road has it back at once
   // (against the hand it goes round for a shorter time, all of which counts as having touched)
   const touched = steering.side * bike.round < 0 ? 0 : DODGE_SECONDS - TOUCHED;
-  const dodging = bike.dodge > 0 &&
+  const dodging = !lead && bike.dodge > 0 &&
     (course.firm < 0.3 || (Math.abs(course.turn) > CLEAR_AHEAD && bike.dodge > touched));
   // With the road at one's back one slows down and lifts the bike round on the spot: a bend that
   // wide would lead into whatever stands beside the road
-  const about = !dodging && way.length === 0 && steering.forward > 0 && course.firm > 0.3 &&
+  const about = lead
+    ? Math.abs(lead.turn) > (bike.lifted ? HOME_TURNS.to : HOME_TURNS.from)
+    : !dodging && way.length === 0 && steering.forward > 0 && course.firm > 0.3 &&
     Math.abs(course.turn) > (bike.lifted ? LIFTED_TO : AT_ONES_BACK) && steering.side * course.turn >= 0;
   const v = bike.speed;
   const tight = Math.min(1 / TIGHTEST, GRIP / Math.max(0.1, v * v));
@@ -528,12 +655,16 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     const far = Math.max(1.5, between(bike.at, way[0]));
     bend = (2 * Math.sin(clamp(turn, -1.5, 1.5))) / Math.min(far, 5);
     most = Math.max(1.4, Math.min(wayLeft(bike.at, way) * 1.1, 8)) * clamp(1.4 - Math.abs(turn), 0.3, 1);
+  } else if (lead) {
+    bend = lead.bend;
+    most = lead.most;
   } else {
     const led = dodging ? 0 : course.firm;
     const firm = led * (1 - Math.min(1, Math.abs(steering.side) * 1.3) * smoothstep(0.15, 0.9, hand));
     bend = lerp(bend, course.bend, firm);
     most = firm > 0.5 ? allows : Infinity;
   }
+  if (brakes) most = Math.min(most, HOME.setsOff);
   bend = clamp(bend, -tight, tight);
   // Neither the hand nor the road turns it back into what it is going round
   const round = dodging ? bike.round : 0;
@@ -564,17 +695,20 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   if (!pushing && speed > 0 && speed < 0.5 && bike.slope > -0.05) speed = Math.max(0, speed - dt * 1.5);
 
   let heading = bike.heading + bend * speed * dt;
-  if (about && speed < 0.9) heading += clamp(course.turn, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
+  const turnTo = lead ? lead.turn : course.turn;
+  if (about && speed < 0.9) heading += clamp(turnTo, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
   // As good as standing, one lifts the bike round
-  if (!about && speed >= 0 && speed < 0.9 && steering.side !== 0 && !against(steering.side)) {
+  if (!about && !lead && speed >= 0 && speed < 0.9 && steering.side !== 0 && !against(steering.side)) {
     heading += steering.side * 1.7 * dt * (1 - speed / 0.9) * smoothstep(0, 0.7, hand);
   }
   // Held for good otherwise: one walks it out, as long as one goes on pushing
   const got = between(bike.at, bike.got) > HELD.within || !pushing || steering.forward < 0;
-  let held = got ? 0 : bike.held + (Math.abs(v) < HELD.still ? 2 : 1) * dt;
+  // On the way to the road going to and fro is no being held yet: it is turning round
+  let held = got ? 0 : bike.held + (Math.abs(v) < HELD.still ? 2 : lead ? 0.5 : 1) * dt;
   let walked = steering.forward > 0 ? bike.out : [];
   if (walked.length === 0 && held > HELD.seconds && steering.forward > 0) {
     walked = wayOut(terrain, bike.at);
+    aimed = 0;
     held = 0;
   }
   if (walked.length > 0) {
@@ -585,7 +719,7 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   let at = along(bike.at, heading, speed * dt);
   let dodge = Math.max(0, bike.dodge - dt);
   let by: Bike["round"] = dodge > 0 ? bike.round : 0;
-  let lifted = about && bike.lifted;
+  let lifted = about && (bike.lifted || lead !== null);
   const out = getsOut(terrain, bike.at, at);
   if (walked.length > 0) {
     // The nose follows the way a little ahead: its corners are those of the grid
@@ -604,6 +738,19 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   } else if (!out && speed < 0 && !rolls(terrain, at, heading, true)) {
     at = bike.at;
     speed = 0;
+  } else if (!out && lead && !about && !rolls(terrain, at, heading)) {
+    // Something before the nose: it is turned to where the way is clear, and pushed on past that
+    speed = Math.min(speed, ON_FOOT);
+    heading += clamp(turnTo, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
+    // Straight to where nothing lies between: the nose may still point a little beside it
+    const left = Math.max(0.01, between(bike.at, lead.goal));
+    const go = Math.abs(turnTo) < 0.3 ? Math.min(1, (speed * dt) / left) : 0;
+    const on = toward(bike.at, lead.goal, go);
+    const goes = lead.pushed ? pushesAt : rollsAt;
+    at = grid.move(bike.at, on.x - bike.at.x, on.z - bike.at.z, (x, z) => goes(terrain, x, z));
+    // Past the tip of a corner that is thinner than a look: the way beyond it was found clear
+    if (go > 0 && between(bike.at, at) < 1e-4) at = on;
+    lifted = true;
   } else if (!out && about && !rolls(terrain, at, heading)) {
     // Something before the nose while it is lifted round to the road, which is in plain reach: it
     // is lifted on where it stands. Going round that thing would turn it back as fast
@@ -658,6 +805,9 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     got: got ? bike.at : bike.got,
     held,
     out: walked,
+    home: lead?.home ?? home,
+    waits,
+    aimed,
   };
   let { rising } = r;
   let lift = Math.max(0, r.y - bike.y);
@@ -735,6 +885,7 @@ export function shiftRover(r: Rover, shift: Shift): Rover {
     bike: {
       ...bike, at: shiftPlace(shift, bike.at), y: bike.y + move[1], heading: bike.heading + turn,
       got: shiftPlace(shift, bike.got), out: bike.out.map((step) => shiftPlace(shift, step)),
+      home: [], waits: false,
     },
   };
 }

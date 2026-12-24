@@ -412,7 +412,8 @@ export const CASE_STUDIES: CaseStudy[] = [
     links: [
       {
         label: { en: "Into the valley →", zh: "进山谷 →", de: "Ins Tal →" },
-        href: { en: "/", zh: "/zh/", de: "/de/" },
+        // `view=valley`: the link keeps its word also for whoever has chosen the plain page
+        href: { en: "/?view=valley", zh: "/zh/?view=valley", de: "/de/?view=valley" },
       },
     ],
   },

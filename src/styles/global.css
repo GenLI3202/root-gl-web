@@ -37,6 +37,17 @@
   unicode-range: U+3000-303F, U+3400-9FFF, U+FF00-FFEF;
 }
 
+/* The Latin file under a name of its own, for text that takes its Chinese from elsewhere */
+@font-face {
+  font-family: "Ark Pixel Latin";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/ark-pixel/ark-pixel-10px-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026,
+    U+2190-2193, U+2212;
+}
+
 /* Metric-matched stand-ins drawn until Inter and Playfair Display arrive, so titles and nav
    keep their line breaks when the web font swaps in. size-adjust is the ratio of average Latin
    character widths (Inter over Arial, Playfair over Georgia); the overrides are each web font's
@@ -332,7 +343,7 @@
   --container-width:  720px;  /* Content max-width */
   --nav-width:        960px;  /* Nav max-width */
   --wide-width:       960px;  /* Hobby sub-pages and other wide layouts */
-  --container-pad:    1.5rem; /* Side padding */
+  --container-pad:    min(1.5rem, max(24px, 3vw)); /* Side padding */
   --scroll-offset:    4.5rem; /* Clearance under the sticky header when scrolling to a section */
 
   /* Border radii */
@@ -356,6 +367,8 @@
 /* ----------------------------------------
    Design Tokens — Dark Mode
    ---------------------------------------- */
+/* On screen only: paper that comes out of a printer is white, also at night */
+@media screen {
 /* 夜山 · night mountain: indigo paper written on in chalk, the same night as the game */
 .theme-dark {
   --world-summit: #a78b7e;
@@ -519,6 +532,7 @@
 
   color-scheme: dark;
 }
+}
 
 /* ----------------------------------------
    CSS Reset & Base
@@ -534,6 +548,12 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* The reading pages follow the size the reader has set in the browser, up to half as large again.
+   The valley, the games and the training pages are laid out for 16 px */
+html.reads:not(.in-valley) {
+  font-size: clamp(16px, 1rem, 24px);
 }
 
 body {
@@ -571,6 +591,17 @@ html:lang(zh) {
   --font-heading: var(--font-cjk-heading);
   --font-body: var(--font-cjk);
   --font-hand: "Caveat Variable", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", cursive;
+}
+
+/* Ark Pixel 10 px has only some of the Chinese characters (速度, not 均), and a label drawn half
+   in pixels and half in the system face looks broken. The Chinese reading pages keep the pixels
+   for figures and Latin; the valley in the home page is left as it is */
+html.reads:lang(zh) {
+  --font-pixel: "Ark Pixel Latin", var(--font-cjk);
+}
+
+html.reads:lang(zh) .world {
+  --font-pixel: "Ark Pixel", ui-monospace, monospace;
 }
 
 html:lang(zh) body {
@@ -1008,4 +1039,75 @@ html:lang(zh) .margin-note {
 ::selection {
   background: var(--accent-soft);
   color: var(--fg);
+}
+
+/* ----------------------------------------
+   Print: the text alone, dark ink on white, no controls
+   ---------------------------------------- */
+@media print {
+  :root {
+    --bg:      #FFFFFF;
+    --surface: #FFFFFF;
+    --fg-muted: #4F4B45;
+  }
+
+  body {
+    transition: none;
+  }
+
+  body::before,
+  .skip-link,
+  .site-header,
+  .site-footer,
+  main :is(button, input, select) {
+    display: none !important;
+  }
+
+  /* A clipped box does not always break over sheets */
+  main {
+    overflow: visible;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* No heading alone at the foot of a sheet, no drawing cut in two */
+  h1, h2, h3, h4 {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  figure,
+  svg,
+  img,
+  pre,
+  tr,
+  .katex-display {
+    break-inside: avoid;
+  }
+
+  /* over whatever a list or a label says about its links on screen */
+  main a {
+    text-decoration: underline !important;
+  }
+
+  /* The dark slate of the code blocks would not be printed, and its pale letters would */
+  .prose pre {
+    color: var(--fg);
+    background: none;
+    border: 1px solid var(--border-dark);
+    white-space: pre-wrap;
+  }
+
+  .prose pre span {
+    color: inherit !important;
+  }
+
+  .pencil-rule::after {
+    animation: none;
+    clip-path: none;
+  }
 }

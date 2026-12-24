@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import { clipText } from "../../utils/og-clip";
 
 /**
  * Share images (1200 × 630 PNG) drawn at build time: warm paper, the title in the site's
@@ -65,14 +66,15 @@ interface Slice {
   ranges: [number, number][];
 }
 
-let wenkaiSlices: Slice[] | undefined;
+const wenkaiSlices = new Map<string, Slice[]>();
 
-/** The unicode-range slices of LXGW WenKai, read from the package's CSS */
-function readWenkaiSlices(): Slice[] {
-  if (wenkaiSlices) return wenkaiSlices;
-  const css = readFileSync(WENKAI_CSS, "utf8");
+/** The unicode-range slices of LXGW WenKai in one weight, read from the package's CSS */
+function readWenkaiSlices(sheet: string = WENKAI_CSS): Slice[] {
+  const cached = wenkaiSlices.get(sheet);
+  if (cached) return cached;
+  const css = readFileSync(sheet, "utf8");
   const faces = css.split("@font-face").slice(1);
-  wenkaiSlices = faces.map((face) => {
+  const slices = faces.map((face) => {
     const url = face.match(/url\('\.\/([^']+)'\)/)?.[1] ?? "";
     const rangeText = face.match(/unicode-range:\s*([^;}]+)/)?.[1] ?? "";
     const ranges = rangeText.split(",").map((part): [number, number] => {
@@ -80,9 +82,10 @@ function readWenkaiSlices(): Slice[] {
       const start = parseInt(from, 16);
       return [start, to ? parseInt(to, 16) : start];
     });
-    return { file: path.join(path.dirname(WENKAI_CSS), url), ranges };
+    return { file: path.join(path.dirname(sheet), url), ranges };
   });
-  return wenkaiSlices;
+  wenkaiSlices.set(sheet, slices);
+  return slices;
 }
 
 /** Only the WenKai slices that hold the characters of this card */
@@ -167,6 +170,24 @@ function el(type: string, style: Record<string, unknown>, children?: unknown): S
   return { type, props: { style, children } };
 }
 
+/** The description's box: its width, type and the lines it may take */
+const DESCRIPTION = { maxWidth: 940, fontSize: 30, lineHeight: 1.45 };
+const DESCRIPTION_LINES = 3;
+
+/** The description as far as three lines hold it, measured by the engine that draws it */
+function clipDescription(card: ShareCard, { fonts, cjk }: CardFonts): Promise<string> {
+  const room = DESCRIPTION_LINES * DESCRIPTION.fontSize * DESCRIPTION.lineHeight + 1;
+  const fontFamily = ["Inter", ...cjk].join(", ");
+  return clipText(card.description ?? "", card.locale, async (candidate) => {
+    const block = el("div", { ...DESCRIPTION, display: "flex", fontFamily }, candidate);
+    const svg = await satori(block as unknown as Parameters<typeof satori>[0], {
+      width: DESCRIPTION.maxWidth,
+      fonts,
+    });
+    return Number(svg.match(/height="([\d.]+)"/)?.[1]) <= room;
+  });
+}
+
 function layout(card: ShareCard, cjk: string[]): SatoriNode {
   const zh = card.locale === "zh";
   const withCjk = (latin: string): string => [latin, ...cjk].join(", ");
@@ -203,15 +224,8 @@ function layout(card: ShareCard, cjk: string[]): SatoriNode {
         card.description
           ? el(
               "div",
-              {
-                marginTop: 26,
-                fontFamily: withCjk("Inter"),
-                fontSize: 30,
-                lineHeight: 1.45,
-                color: MUTED,
-                maxWidth: 940,
-              },
-              card.description.length > 150 ? `${card.description.slice(0, 147)}…` : card.description,
+              { marginTop: 26, fontFamily: withCjk("Inter"), color: MUTED, ...DESCRIPTION },
+              card.description,
             )
           : el("div", {}, ""),
       ]),
@@ -223,8 +237,11 @@ function layout(card: ShareCard, cjk: string[]): SatoriNode {
 
 /** Renders one share card to PNG bytes */
 export async function renderShareCard(card: ShareCard): Promise<Uint8Array> {
-  const { fonts, cjk } = await fontsFor(card);
-  const text = await satori(layout(card, cjk) as unknown as Parameters<typeof satori>[0], {
+  const loaded = await fontsFor(card);
+  const { fonts, cjk } = loaded;
+  const description = card.description && (await clipDescription(card, loaded));
+  const drawn = layout({ ...card, description }, cjk);
+  const text = await satori(drawn as unknown as Parameters<typeof satori>[0], {
     width: 1200,
     height: 630,
     fonts,
@@ -234,4 +251,5 @@ export async function renderShareCard(card: ShareCard): Promise<Uint8Array> {
   return new Resvg(svg, { fitTo: { mode: "width", value: 1200 } }).render().asPng();
 }
 
-export type { ShareCard };
+export { loadWoff2, MODULES, readWenkaiSlices, ROOT };
+export type { SatoriFont, SatoriNode, ShareCard };

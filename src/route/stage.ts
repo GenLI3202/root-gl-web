@@ -259,6 +259,39 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
     measure();
   }
 
+  interface Stand {
+    x: number;
+    y: number;
+    raw: number;
+    scale: number;
+    kept: Box | null;
+  }
+  /**
+   * How far a card is moved so that it does not lie on its own number. That one stands on its post and grows with it (--s),
+   * while the card stops growing and is pushed to keep inside the picture. The card goes on past the number as far as it
+   * must; where there is no room for that, above it, below it or to its other side, whichever is nearest. A card that
+   * has its number on a corner by design keeps it there. Null: there is no room for it at all.
+   */
+  function offMark(mark: Box, card: Box, [dx, dy]: [number, number], { x, y, raw, scale, kept }: Stand): [number, number] | null {
+    const [l, t, r, b] = card;
+    const [ml, mt, mr, mb] = mark.map((v) => v * raw);
+    /* how deep a card lies on its number: by design at the size both are drawn for, and now, once it is moved */
+    const [across, down] = [Math.min(r, mark[2] * scale) - Math.max(l, mark[0] * scale), Math.min(b, mark[3] * scale) - Math.max(t, mark[1] * scale)];
+    const deep = Math.max(0, Math.min(across, down));
+    const free = (px: number, py: number): boolean => Math.min(r + px, mr) - Math.max(l + px, ml) <= deep + 0.5 || Math.min(b + py, mb) - Math.max(t + py, mt) <= deep + 0.5;
+    if (free(dx, dy)) return [dx, dy];
+    const inside = (px: number, py: number): boolean =>
+      x + l + px >= EDGE - 0.5 && x + r + px <= frame.width - EDGE + 0.5 && y + t + py >= Math.max(head, EDGE) - 0.5 && y + b + py <= frame.height - EDGE + 0.5 &&
+      !(kept && x + r + px > kept[0] - GAP + 1 && x + l + px < kept[2] + GAP - 1 && y + b + py > kept[1] - GAP + 1 && y + t + py < kept[3] + GAP - 1);
+    /* it goes on to the side it is on by design */
+    const [rightOf, under] = [l + r > ml + mr, t + b > mt + mb];
+    const past: [number, number] = across > down ? [dx, under ? mb - deep - t : mt + deep - b] : [rightOf ? mr - deep - l : ml + deep - r, dy];
+    if (inside(...past)) return past;
+    const ways: [number, number][] = [[dx, mt - GAP / 2 - b], [dx, mb + GAP / 2 - t], [ml - GAP / 2 - r, dy], [mr + GAP / 2 - l, dy]];
+    const from = (way: [number, number]): number => Math.hypot(way[0] - dx, way[1] - dy);
+    return ways.filter((way) => inside(...way)).sort((p, q) => from(p) - from(q))[0] ?? null;
+  }
+
   const point = new Vector3();
   function pinAll(): void {
     /* what is spoken for in the picture: a nearer sign's card, a cloth with words on it */
@@ -306,10 +339,12 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
       else if (pin.card) {
         /* the card of the stop one stands at keeps inside the picture; its number stays on its post */
         const close = Math.abs(pin.at - at) < 0.8;
-        const dx = close ? Math.max(0, EDGE - (x + l)) - Math.max(0, x + r - (frame.width - EDGE)) : 0;
+        let dx = close ? Math.max(0, EDGE - (x + l)) - Math.max(0, x + r - (frame.width - EDGE)) : 0;
         const down = close ? Math.max(0, head - (y + t)) : 0;
         const over = close && kept && x + r + dx > kept[0] - GAP && x + l + dx < kept[2] + GAP && y + t + down < kept[3] && y + b + down > kept[1] - GAP;
-        const dy = over ? kept[1] - GAP - (y + b) : down;
+        let dy = over ? kept[1] - GAP - (y + b) : down;
+        const place = pin.mark ? offMark(pin.mark, [l, t, r, b], [dx, dy], { x, y, raw, scale, kept }) : [dx, dy];
+        if (place) [dx, dy] = place;
         const push = dx || dy ? `${(dx / scale).toFixed(1)}px ${(dy / scale).toFixed(1)}px` : "";
         pin.card.style.translate = push;
         const box: Box = [x + l + dx, y + t + dy, x + r + dx, y + b + dy];
@@ -325,7 +360,7 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
         }
         /* a card without its post in the picture says nothing, unless one stands right at it */
         const lone = !now && (x < 0 || x > frame.width);
-        const quiet = box[1] < head || !free || lone || (!now && !walls.every((w) => clear(w.box))) || Math.abs(pin.at - at) > AHEAD || box[0] < 0 || box[2] > frame.width;
+        const quiet = !place || box[1] < head || !free || lone || (!now && !walls.every((w) => clear(w.box))) || Math.abs(pin.at - at) > AHEAD || box[0] < 0 || box[2] > frame.width;
         /* a page whose numbers belong to their cards moves them along with this; without its card a number stays at its post */
         if (push && !quiet) pin.el.style.setProperty("--push", push);
         else pin.el.style.removeProperty("--push");

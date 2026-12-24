@@ -1,32 +1,32 @@
 {
  "runtime": {
-  "js": "/training/runtime/climb-5d1a3b139d.js",
-  "css": "/training/runtime/climb-8ec79bb9a4.css"
+  "js": "/training/runtime/climb-57fa6ff9f4.js",
+  "css": "/training/runtime/climb-5a2504fcdd.css"
  },
  "pictures": {
-  "hips": "/training/runtime/climb-hips-ba45fde0d0.svg",
+  "hips": "/training/runtime/climb-hips-9f65aec74b.svg",
   "toes": "/training/runtime/climb-toes-f65ff1b2c6.svg",
-  "arms": "/training/runtime/climb-arms-2de0ff4653.svg",
+  "arms": "/training/runtime/climb-arms-080fc1da75.svg",
   "stand": "/training/runtime/climb-stand-371e3af59b.svg",
   "edges": "/training/runtime/climb-edges-80e3123879.svg",
   "slopers": "/training/runtime/climb-slopers-21cdc68797.svg",
   "direction": "/training/runtime/climb-direction-877e532b1b.svg",
-  "route": "/training/runtime/climb-route-2f2aef20b7.svg",
+  "route": "/training/runtime/climb-route-b90baa35e7.svg",
   "shake": "/training/runtime/climb-shake-5af51a5a17.svg",
   "door": "/training/runtime/climb-door-79b6be920a.svg",
   "turnin": "/training/runtime/climb-turnin-22007b7eb4.svg",
   "high": "/training/runtime/climb-high-640ecb6cf1.svg",
   "steep": "/training/runtime/climb-steep-eafca89afa.svg",
   "hooks": "/training/runtime/climb-hooks-ec970fa754.svg",
-  "lock": "/training/runtime/climb-lock-e2eb166785.svg",
+  "lock": "/training/runtime/climb-lock-d8de0de16f.svg",
   "deadpoint": "/training/runtime/climb-deadpoint-1d95867e7e.svg",
   "mantle": "/training/runtime/climb-mantle-12428bec5f.svg",
   "down": "/training/runtime/climb-down-9125304dad.svg",
   "fall": "/training/runtime/climb-fall-353cc70f3e.svg",
-  "map": "/training/runtime/climb-map-1d7ec2f87a.svg",
+  "map": "/training/runtime/climb-map-ae767daa1c.svg",
   "warmup": "/training/runtime/climb-warmup-598da83656.svg",
   "gear": "/training/runtime/climb-gear-66abfce264.svg",
-  "recovery": "/training/runtime/climb-recovery-e69c0e4036.svg",
+  "recovery": "/training/runtime/climb-recovery-6186db8d07.svg",
   "board": "/training/runtime/climb-board-21e116cd32.svg",
   "dyno": "/training/runtime/climb-dyno-a25b688286.svg"
  }

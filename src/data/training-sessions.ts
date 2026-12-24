@@ -1,6 +1,6 @@
 /**
  * Strength sessions for the training room. They mirror the templates in the scientific-training
- * planner (strength/strength.toml): minutes and exercise lists come from there, the English names
+ * planner (strength/strength.toml): the exercise lists come from there, the English names
  * follow the follow-along app's dictionary (docs/app/follow/src/en.json), a little shorter on the
  * cards. `href` points at the session's follow-along page (src/pages/training/[session].astro).
  *
@@ -28,6 +28,7 @@ export interface TrainingSession {
   name: TrainingText;
   /** Planner label: phase and day type */
   plan: TrainingText;
+  /** how long it takes with full rests; its page says the same number (tests/unit/training/sessions.test.ts) */
   minutes: number;
   /** 1 easy … 4 hard */
   level: 1 | 2 | 3 | 4;
@@ -358,7 +359,7 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
     id: "CORE",
     name: { zh: "核心快闪", en: "Core flash", de: "Rumpf-Blitz" },
     plan: { zh: "核心循环", en: "Core circuit", de: "Rumpf-Zirkel" },
-    minutes: 12,
+    minutes: 16,
     level: 1,
     focus: [{ zh: "核心耐力", en: "Core endurance", de: "Rumpfausdauer" }],
     gear: BODYWEIGHT,
@@ -375,7 +376,7 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
       en: "Anatomical adaptation · full body",
       de: "Anatomische Anpassung · Ganzkörper",
     },
-    minutes: 28,
+    minutes: 29,
     level: 2,
     focus: [
       { zh: "全身", en: "Full body", de: "Ganzkörper" },
@@ -441,7 +442,7 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
     id: "MT_heavy",
     name: { zh: "腿部加载", en: "Leg loading", de: "Beinbelastung" },
     plan: { zh: "过渡 · 腿部", en: "Transition · legs", de: "Übergang · Beine" },
-    minutes: 30,
+    minutes: 31,
     level: 3,
     focus: [
       { zh: "股四头肌", en: "Quads", de: "Quadrizeps" },
@@ -477,7 +478,7 @@ export const TRAINING_SESSIONS: TrainingSession[] = [
     id: "MS_heavy",
     name: { zh: "重腿日", en: "Heavy leg day", de: "Schwerer Beintag" },
     plan: { zh: "力量 · 重腿日", en: "Strength · heavy leg day", de: "Kraft · schwerer Beintag" },
-    minutes: 35,
+    minutes: 37,
     level: 4,
     focus: [
       { zh: "最大力量", en: "Max strength", de: "Maximalkraft" },
@@ -542,7 +543,7 @@ export const FOCUS_SESSIONS: TrainingSession[] = [
     id: "FOCUS_BACK",
     name: { zh: "挺背回正", en: "Back to upright", de: "Rücken wieder aufrichten" },
     plan: { zh: "专项 · 背部", en: "Focus · back", de: "Schwerpunkt · Rücken" },
-    minutes: 18,
+    minutes: 22,
     level: 2,
     focus: [
       { zh: "对冲骑姿", en: "Counter the riding hunch", de: "Gegen die Radhaltung" },
@@ -581,7 +582,7 @@ export const SPORT_SESSIONS: TrainingSession[] = [
     id: "HOOP_LAND",
     name: { zh: "落地刹车", en: "Stick the landing", de: "Landung abbremsen" },
     plan: { zh: "专项 · 篮球", en: "Focus · basketball", de: "Schwerpunkt · Basketball" },
-    minutes: 18,
+    minutes: 21,
     level: 2,
     focus: [
       { zh: "护膝护踝", en: "Knees and ankles", de: "Knie und Knöchel" },
@@ -597,7 +598,7 @@ export const SPORT_SESSIONS: TrainingSession[] = [
     id: "HOOP_CUT",
     name: { zh: "横移变向", en: "Slide and cut", de: "Seitschritt und Richtungswechsel" },
     plan: { zh: "专项 · 篮球", en: "Focus · basketball", de: "Schwerpunkt · Basketball" },
-    minutes: 16,
+    minutes: 18,
     level: 2,
     focus: [
       { zh: "侧向力量", en: "Side-to-side strength", de: "Seitwärtskraft" },
@@ -990,7 +991,7 @@ export const IRON_SESSIONS: TrainingSession[] = [
     id: "IRON_CORE",
     name: { zh: "核心", en: "Core", de: "Rumpf" },
     plan: { zh: "铁馆 · 核心", en: "Iron gym · core", de: "Kraftraum · Rumpf" },
-    minutes: 18,
+    minutes: 19,
     level: 3,
     focus: [
       { zh: "抗伸展", en: "Anti-extension", de: "Anti-Extension" },
@@ -1010,7 +1011,7 @@ export const IRON_SESSIONS: TrainingSession[] = [
       en: "Iron gym · calves, forearms",
       de: "Kraftraum · Waden, Unterarme",
     },
-    minutes: 20,
+    minutes: 23,
     level: 2,
     focus: [
       { zh: "小腿", en: "Calves", de: "Waden" },

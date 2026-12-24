@@ -312,8 +312,10 @@ export class SnowSound {
         this.breath([1500, 700], 0.3 * hard, 0.4, at + 0.05, { swell: 0.03 });
         return;
       case "bump":
-        this.knock(WOOD, 0.42, at);
-        this.breath([1400, 900], 0.3, 0.16, at + 0.02);
+        this.knock(WOOD, 0.42 * hard, at);
+        this.breath([1400, 900], 0.3 * hard, 0.16, at + 0.02);
+        // A thin pole has no branches
+        if (hard < 0.5) return;
         // The snow comes down off the branches
         this.breath([1500, 520], 0.42, 1.1, at + 0.16, { swell: 0.2 });
         return;

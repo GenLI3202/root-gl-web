@@ -53,6 +53,13 @@ export const CLIMB_CARE: ClimbText = t(
   "Dieser Kurs ersetzt nicht die Sicherheitseinweisung der Halle; mach sie beim ersten Besuch. Dein Fortschritt bleibt in diesem Browser.",
 );
 
+/** Who the course is for, on its front page and on a shared link */
+export const CLIMB_LEAD: ClimbText = t(
+  "从没上过墙也能学。站在墙脚抬头，沿着橙色的线，一个点一个点往上。",
+  "Never been on a wall? Start at its foot, look up and follow the orange route, hold by hold.",
+  "Noch nie an der Wand? Fang unten an, schau hoch und folge der orangen Route, Griff für Griff.",
+);
+
 /** Before every climb, and after it */
 export const CLIMB_WARMUP = session("ROCK_PREP");
 export const CLIMB_AFTER = session("STRETCH");

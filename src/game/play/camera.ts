@@ -20,10 +20,13 @@ const SHOULDER: Seat = { distance: 3.8, height: 1.05, right: 2.1, fov: 55 };
 /** Back and wide, so the player and the orbit line the ball is bounced on are both in the frame. */
 const DRIBBLE: Seat = { distance: 13, height: 2.6, right: 0, fov: 58 };
 const SEATS: Record<CameraMode, Seat> = { chase: CHASE, shoulder: SHOULDER, dribble: DRIBBLE };
-/** The same on an upright phone: the figure low in the middle, what it aims at above it. */
+/**
+ * The same on an upright phone: the figure low in the middle, what it aims at above it. With the
+ * ball it stands left enough for the largest one to be clear of the buttons under the right thumb.
+ */
 const UPRIGHT: Record<CameraMode, Seat> = {
   chase: { distance: 5, height: 2.3, right: 0.55, fov: 74 },
-  shoulder: { distance: 5, height: 2.6, right: 0.75, fov: 70 },
+  shoulder: { distance: 5, height: 2.6, right: 0.95, fov: 70 },
   dribble: { distance: 17, height: 3, right: 0, fov: 70 },
 };
 /**
