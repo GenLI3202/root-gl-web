@@ -137,10 +137,12 @@ export function withGates(
 function sticks(): { post: BufferGeometry; rail: BufferGeometry } {
   const wood = { mat: MAT.wood, flat: true } as const;
   const [, top] = FENCE_ANCHORS.head;
+  // Deep enough for the hollows a small device's wide squares cut across
+  const root = 0.5;
   return {
     post: new Geo()
-      .cyl(0.07, 0.075, top + 0.3, {
-        ...wood, at: [0, (top - 0.3) / 2, 0], seg: 5, color: mix(C.woodDark, C.rockDark, 0.32),
+      .cyl(0.07, 0.075, top + root, {
+        ...wood, at: [0, (top - root) / 2, 0], seg: 5, color: mix(C.woodDark, C.rockDark, 0.32),
       })
       .build(),
     rail: new Geo()

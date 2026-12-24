@@ -8,6 +8,7 @@ import type { BufferGeometry, InstancedMesh, Material, Object3D } from "three";
 import { loadPack } from "../../models/load";
 import type { ModelPack } from "../../models/load";
 import { Geo, MAT, composeMatrix } from "../kit";
+import type { Vec3 } from "../kit";
 import { many, shapeOf, stone } from "../models";
 import { fbm, rng } from "../noise";
 import type { Pace } from "../pace";
@@ -19,7 +20,7 @@ import { buildMeadow } from "../props/meadow";
 import type { MeadowStrip } from "../props/meadow";
 import { buildPaths } from "../props/paths";
 import type { GBufferMaterials } from "../render/gbuffer";
-import { APPLE, BENCH, EAST, LANTERN, SOUTH, SOUTH_STONES, TABLE, brookStones, hillTrees, onGround,
+import { APPLE, BENCH, EAST, LANTERN, SOUTH, SOUTH_STONES, TABLE, brookStones, hillTrees,
   southWood, wallPieces } from "./spots";
 import type { Spot } from "./spots";
 import { buildBench, buildLantern, buildTable } from "./things";
@@ -81,7 +82,15 @@ const ROUGH: Readonly<Record<string, readonly [string, number]>> = {
   "spruce-2": ["spruce-far", 1],
 };
 
-function planted(spots: readonly Spot[], models: ModelPack, material: Material, small: boolean): InstancedMesh[] {
+type Seat = (x: number, z: number, sink?: number) => Vec3;
+
+function planted(
+  spots: readonly Spot[],
+  models: ModelPack,
+  material: Material,
+  small: boolean,
+  onGround: Seat
+): InstancedMesh[] {
   const sets = new Map<string, Matrix4[]>();
   for (const { model, x, z, scale, yaw, sink = 0.1 } of spots) {
     const [name, fit] = (small && ROUGH[model]) || [model, 1];
@@ -118,6 +127,7 @@ export async function buildShores({ models, materials, small, height, pace }: Sh
     console.warn("The apple tree and its wall did not come.", error);
     return null;
   });
+  const onGround: Seat = (x, z, sink = 0) => [x, height(x, z) - sink, z];
   const solids: Object3D[] = [];
   const soft: Object3D[] = [];
   const geometries: BufferGeometry[] = [...(own?.values() ?? [])].map(({ geometry }) => geometry);
@@ -140,9 +150,11 @@ export async function buildShores({ models, materials, small, height, pace }: Sh
   single(buildLantern().build(), "lantern", standing(LANTERN));
   single(buildBench().build(), "bench", standing(BENCH));
   await pace();
-  for (const group of EAST) solids.push(...planted(group, models, materials.crowd, small));
+  const plant = (spots: readonly Spot[], rough: boolean): InstancedMesh[] =>
+    planted(spots, models, materials.crowd, rough, onGround);
+  for (const group of EAST) solids.push(...plant(group, small));
   // Seen from over the lake they stand against the light: held up to the drawn wood behind them
-  solids.push(...planted(SOUTH, models, materials.crowd, small).map((mesh) => lighter(mesh, AGAINST_LIGHT)));
+  solids.push(...plant(SOUTH, small).map((mesh) => lighter(mesh, AGAINST_LIGHT)));
   await pace();
   if (own) {
     single(shapeOf(own, "apple"), "apple", standing(APPLE, 0.05));
@@ -161,13 +173,13 @@ export async function buildShores({ models, materials, small, height, pace }: Sh
   }
   await pace();
   const hills = hillTrees().filter((_, n) => !small || n % 2 === 0);
-  soft.push(...planted(hills, models, materials.crowd, true).map((mesh) => Object.assign(mesh, { name: `hill-${mesh.name}` })));
-  soft.push(...conifers(models, materials.crowd, southWood((x, z) => fbm(x, z, 3), small)));
+  soft.push(...plant(hills, true).map((mesh) => Object.assign(mesh, { name: `hill-${mesh.name}` })));
+  soft.push(...conifers(models, materials.crowd, southWood((x, z) => fbm(x, z, 3), small), height));
   await pace();
   const grass: GrassStrip[] = [];
   for (const [n, strip] of [...EAST_GRASS, ...SOUTH_GRASS].entries()) {
     const [minX, maxX, minZ, maxZ] = strip;
-    const meshes = await buildMeadow(materials.crowd, small, pace, [strip], 611 + 53 * n);
+    const meshes = await buildMeadow(materials.crowd, small, pace, height, [strip], 611 + 53 * n);
     grass.push({ meshes, box: [minX, maxX, minZ, maxZ] });
   }
   return { solids, soft, grass, geometries };

@@ -599,6 +599,23 @@ h1 { font-size: var(--text-3xl); }
 h2 { font-size: var(--text-2xl); }
 h3 { font-size: var(--text-xl); }
 
+/* Chinese titles break between words only: `Phrased.astro` marks the places. A word that is
+   wider than its column still breaks */
+.phrased {
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Titles of notes, in lists and on their own pages, and the name on the home page: lines of
+   about one length, so that no word is left alone on the last */
+.note-title,
+.post-title,
+.note-prose :is(h2, h3),
+.hero-name {
+  text-wrap: balance;
+}
+
 p {
   line-height: 1.7;
   color: var(--fg);

@@ -1,0 +1,22 @@
+---
+/**
+ * A title: a Chinese one breaks between its words only (`src/utils/phrases.ts`). Any other is the
+ * plain text, with nothing around it.
+ */
+import { phrases } from "@/utils/phrases";
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+const parts = phrases(text);
+---
+
+{
+  parts.length === 1 ? (
+    text
+  ) : (
+    <span class="phrased">{parts.map((part, i) => [i > 0 && <wbr />, part])}</span>
+  )
+}

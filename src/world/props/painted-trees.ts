@@ -8,6 +8,7 @@ import { composeMatrix } from "../kit";
 import type { Vec3 } from "../kit";
 import { many, shapeOf } from "../models";
 import { terrainHeight } from "../terrain";
+import type { Height } from "./planting";
 
 interface Stand {
   model: string;
@@ -56,6 +57,7 @@ const roughly = (model: string): string => `${model.replace(/-\d$/, "")}-far`;
 export function paintedTrees(
   models: ModelPack,
   material: Material,
+  height: Height,
   { rough = false } = {}
 ): InstancedMesh[] {
   const sets = new Map<string, Matrix4[]>();
@@ -67,7 +69,7 @@ export function paintedTrees(
     const name = rough ? roughly(model) : model;
     // The stand-in is another tree of its kind: make it as tall
     const fit = rough ? HEIGHTS[model] / HEIGHTS[name] : 1;
-    plant(name, [x, terrainHeight(x, z) - sink, z], yaw, scale * fit);
+    plant(name, [x, height(x, z) - sink, z], yaw, scale * fit);
   }
   return [...sets].map(([model, matrices]) =>
     many(model, shapeOf(models, model), material, matrices)

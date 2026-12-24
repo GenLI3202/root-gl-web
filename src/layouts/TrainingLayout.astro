@@ -126,6 +126,11 @@ const { title, look } = Astro.props;
     display: none !important;
   }
 
+  /* The player's tempo chips wrap their words: a long one is wider than a small phone */
+  body.training-room .tempo span {
+    white-space: normal;
+  }
+
   /* Under a finger, ways on that are only words and small pills are as tall as its tip */
   @media (pointer: coarse) {
     body.training-room :is(.back, .to-room, .to-lib, .to-atlas, .to-moves, .shelf a):not([hidden]) {

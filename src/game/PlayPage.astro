@@ -1263,13 +1263,31 @@ const home = exitOf(locale, outside);
       }
 
       /* Upright, everything shares one narrow foot: the pots, the hint over them, then the pad */
-      @media (pointer: coarse) and (max-width: 640px) {
+      @media (pointer: coarse) and (max-width: 640px) and (min-height: 481px) {
         .zx-hint {
           bottom: calc(3.3rem + env(safe-area-inset-bottom));
         }
 
         .zx-pad {
           bottom: calc(6.1rem + env(safe-area-inset-bottom));
+        }
+      }
+
+      /* A low window: the pad lies down in two rows, under the way to the page */
+      @media (pointer: coarse) and (max-height: 480px) {
+        .zx-pad {
+          display: grid;
+          grid-template-columns: auto auto;
+          justify-items: end;
+          bottom: calc(0.75rem + env(safe-area-inset-bottom));
+        }
+
+        .zx-pad-throws {
+          grid-column: 1 / -1;
+        }
+
+        .zx-hint {
+          max-width: calc(100% - 22rem);
         }
       }
 
@@ -1321,10 +1339,15 @@ const home = exitOf(locale, outside);
 
       /* The book: the page of the round and the pages before it, over the game */
       .zx-book {
+        --zx-page-least: 0px;
         position: absolute;
         inset: 0;
         display: grid;
-        grid-template-rows: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(var(--zx-page-least), 1fr) auto auto auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y pinch-zoom;
         justify-items: center;
         gap: 0.6rem;
         padding: max(0.9rem, env(safe-area-inset-top)) 1rem max(0.9rem, env(safe-area-inset-bottom));
@@ -1337,10 +1360,23 @@ const home = exitOf(locale, outside);
         display: none;
       }
 
+      /* On a phone the page is never drawn lower than this: what has no room is scrolled to */
+      @media (max-width: 640px) {
+        .zx-book {
+          --zx-page-least: min(56svh, (100vw - 2rem) * 1754 / 1240);
+        }
+      }
+
+      /* Nothing printed yet: the few words need no room of their own */
+      .zx-book:has(.zx-book-page[hidden]) {
+        --zx-page-least: 0px;
+      }
+
       .zx-book-sheet {
         min-height: 0;
         max-width: 100%;
         display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
         place-items: center;
       }
 
@@ -1468,6 +1504,34 @@ const home = exitOf(locale, outside);
 
       .zx-book-card-how {
         line-height: 1.3;
+      }
+
+      /* A low window, as a phone on its side: the page stands beside what is done with it */
+      @media (orientation: landscape) and (max-height: 480px) {
+        .zx-book {
+          grid-template-columns: auto minmax(0, 1fr);
+          grid-template-rows: none;
+          align-content: safe center;
+          align-items: center;
+        }
+
+        .zx-book-sheet {
+          position: sticky;
+          top: 0;
+          align-self: start;
+          grid-row: 1 / span 3;
+          grid-template: auto / auto;
+          max-width: 45vw;
+        }
+
+        .zx-book-page {
+          max-width: 45vw;
+          max-height: calc(100svh - 2rem);
+        }
+
+        .zx-book-cards {
+          width: min(36rem, 100%);
+        }
       }
 
       @media (pointer: coarse) {

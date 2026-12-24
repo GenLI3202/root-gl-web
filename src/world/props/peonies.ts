@@ -6,7 +6,8 @@
 import { BufferAttribute, BufferGeometry } from "three";
 import { MAT, Paint, SURFACE } from "../kit";
 import table from "../render/drawn.json";
-import { VIEWPOINT, terrainHeight } from "../terrain";
+import { VIEWPOINT } from "../terrain";
+import type { Height } from "./planting";
 
 /** Where the clump stands, and how far about it nothing else grows */
 export const PEONIES = { x: -13.55, z: 25.75, clear: 0.95 } as const;
@@ -41,7 +42,7 @@ const STEMS: readonly Stem[] = [
 const ROWS = 3;
 
 /** The whole clump as one shape, in world coordinates */
-export function buildPeonies(): BufferGeometry {
+export function buildPeonies(height: Height): BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const uv: number[] = [];
@@ -54,7 +55,7 @@ export function buildPeonies(): BufferGeometry {
     const [left, top, rightmost, bottom] = place;
     const x = PEONIES.x + right * toZ + near * toX;
     const z = PEONIES.z - right * toX + near * toZ;
-    const ground = terrainHeight(x, z) - 0.03;
+    const ground = height(x, z) - 0.03;
     const [faceX, faceZ] = [Math.sin(away + turn), Math.cos(away + turn)];
     const half = tall / aspect / 2;
     const base = position.length / 3;

@@ -64,6 +64,13 @@ export interface Bike {
   round: 1 | -1 | 0;
   /** 0..1, how long the bars have been held over: beside the road a tap is a nudge, no farewell */
   hand: number;
+  /** Whether it is being lifted round to the road beside something that stands in its way */
+  lifted: boolean;
+  /** Where it was when it last got anywhere, and the seconds the rider has pushed on since then */
+  got: Step;
+  held: number;
+  /** The way the rider walks it out of a place it cannot ride out of */
+  out: readonly Step[];
 }
 
 export interface Rover {
@@ -123,6 +130,12 @@ const DODGE_SECONDS = 0.7;
 /** The same against the visitor's own hand, which gets the bike back sooner */
 const DODGE_BY_HAND = 0.3;
 const TURN_ON_SPOT = 3;
+/**
+ * Who has pushed for so many seconds without getting further than so many metres walks the bike to
+ * the next place with room to turn in: so far away at most, and with so much room about it, or
+ * `scant` if need be. A second at a standstill counts for two of going to and fro
+ */
+const HELD = { seconds: 3.2, within: 1.7, still: 0.3, reach: 18, room: 2.1, scant: 0.9 } as const;
 /** Sideways pull one still leans into, in m/s², and the tightest circle, in metres */
 const GRIP = 5.6;
 const TIGHTEST = 2.3;
@@ -141,6 +154,8 @@ const CLEAR_AHEAD = 0.9;
 const TOUCHED = 0.3;
 /** Radians off the nose from which on the road lies at one's back */
 const AT_ONES_BACK = 1.25;
+/** The same for a bike that is lifted round already: beside a wall there is no room for a wide bend */
+const LIFTED_TO = 0.4;
 /** Metres a second while the road brings in a bike that points across it */
 const BROUGHT_IN = 2.8;
 /** How far right of the middle one rides */
@@ -169,6 +184,7 @@ export function parkedBike(grid: WalkGrid, at: Step, heading: number, y: number)
   return {
     at, heading, y: Number.isNaN(own) ? y : own, slope: 0, speed: 0, bend: 0, lean: 0, rolled: 0,
     crank: 0.6, stood: 0, pushing: false, legs: FRESH, allows: ALLOWS_MORE, dodge: 0, round: 0, hand: 0,
+    lifted: false, got: at, held: 0, out: [],
   };
 }
 
@@ -339,7 +355,10 @@ export function getOff(r: Rover, grid: WalkGrid): Rover {
   return {
     ...r, riding: false, way: [], beside: spot.side, at: spot.at, heading: r.bike.heading,
     y: grid.heightAt(spot.at.x, spot.at.z), speed: { x: 0, z: 0 }, run: 0,
-    bike: { ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false, legs: atEase(r.bike.legs) },
+    bike: {
+      ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false, legs: atEase(r.bike.legs),
+      lifted: false, held: 0, out: [],
+    },
   };
 }
 
@@ -452,6 +471,31 @@ function wayRound(terrain: Terrain, at: Step, heading: number, begun: Bike["roun
   return begun === 0 ? null : wayRound(terrain, at, heading, 0);
 }
 
+/** Whether a bike has so much room here, in metres, to nearly every side */
+function hasRoom(terrain: Terrain, at: Step, room: number): boolean {
+  let open = 0;
+  for (let k = 0; k < 8; k += 1) {
+    if (openTo(terrain, at, along(at, (k * Math.PI) / 4, room))) open += 1;
+  }
+  return open >= 7;
+}
+
+/**
+ * The way on foot out of a place where the bike is held: to where it can be ridden again, the
+ * nearer the better, and the nearer to the road if there is one about. Over steps and rough ground
+ * one can walk it, but not where no bike is let in. Empty where there is no such way
+ */
+function wayOut(terrain: Terrain, at: Step): Step[] {
+  const price = (place: Step): number => {
+    if (between(at, place) < HELD.within || !rollsAt(terrain, place.x, place.z)) return Infinity;
+    if (!hasRoom(terrain, place, HELD.scant)) return Infinity;
+    const road = Math.min(HELD.reach, terrain.nearestRoad(place.x, place.z).distance);
+    // Where there is only just room, only if there is nothing better near
+    return road + (hasRoom(terrain, place, HELD.room) ? 0 : HELD.reach);
+  };
+  return terrain.grid.wayTo(at, price, terrain.rideable, HELD.reach) ?? [];
+}
+
 /** In the saddle, `dt` seconds on */
 export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: number): Rover {
   const { grid } = terrain;
@@ -461,12 +505,14 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   while (way.length > 0 && between(bike.at, way[0]) < (way.length > 1 ? 1.4 : 0.7)) way = way.slice(1);
   const course = roadCourse(terrain, bike, steering.side);
   // Once the way to the road is free again and lies before the nose, the road has it back at once
+  // (against the hand it goes round for a shorter time, all of which counts as having touched)
+  const touched = steering.side * bike.round < 0 ? 0 : DODGE_SECONDS - TOUCHED;
   const dodging = bike.dodge > 0 &&
-    (course.firm < 0.3 || (Math.abs(course.turn) > CLEAR_AHEAD && bike.dodge > DODGE_SECONDS - TOUCHED));
+    (course.firm < 0.3 || (Math.abs(course.turn) > CLEAR_AHEAD && bike.dodge > touched));
   // With the road at one's back one slows down and lifts the bike round on the spot: a bend that
   // wide would lead into whatever stands beside the road
   const about = !dodging && way.length === 0 && steering.forward > 0 && course.firm > 0.3 &&
-    Math.abs(course.turn) > AT_ONES_BACK && steering.side * course.turn >= 0;
+    Math.abs(course.turn) > (bike.lifted ? LIFTED_TO : AT_ONES_BACK) && steering.side * course.turn >= 0;
   const v = bike.speed;
   const tight = Math.min(1 / TIGHTEST, GRIP / Math.max(0.1, v * v));
 
@@ -523,13 +569,47 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   if (!about && speed >= 0 && speed < 0.9 && steering.side !== 0 && !against(steering.side)) {
     heading += steering.side * 1.7 * dt * (1 - speed / 0.9) * smoothstep(0, 0.7, hand);
   }
+  // Held for good otherwise: one walks it out, as long as one goes on pushing
+  const got = between(bike.at, bike.got) > HELD.within || !pushing || steering.forward < 0;
+  let held = got ? 0 : bike.held + (Math.abs(v) < HELD.still ? 2 : 1) * dt;
+  let walked = steering.forward > 0 ? bike.out : [];
+  if (walked.length === 0 && held > HELD.seconds && steering.forward > 0) {
+    walked = wayOut(terrain, bike.at);
+    held = 0;
+  }
+  if (walked.length > 0) {
+    held = 0;
+    heading = bike.heading;
+    speed = Math.min(ON_FOOT, Math.max(0, v) + 2.5 * dt);
+  }
   let at = along(bike.at, heading, speed * dt);
   let dodge = Math.max(0, bike.dodge - dt);
   let by: Bike["round"] = dodge > 0 ? bike.round : 0;
+  let lifted = about && bike.lifted;
   const out = getsOut(terrain, bike.at, at);
-  if (!out && speed < 0 && !rolls(terrain, at, heading, true)) {
+  if (walked.length > 0) {
+    // The nose follows the way a little ahead: its corners are those of the grid
+    const turn = turnBetween(heading, headingTo(bike.at, walked[Math.min(2, walked.length - 1)]));
+    heading += clamp(turn, -dt * TURN_ON_SPOT, dt * TURN_ON_SPOT);
+    // It is turned first and then pushed, and set down exactly where the way was found clear
+    const left = between(bike.at, walked[0]);
+    if (Math.abs(turn) > 0.5) speed = 0;
+    const go = Math.min(left, speed * dt);
+    at = left > 0 ? {
+      x: lerp(bike.at.x, walked[0].x, go / left), z: lerp(bike.at.z, walked[0].z, go / left),
+    } : bike.at;
+    if (left - go < 0.01) walked = walked.slice(1);
+    dodge = 0;
+    by = 0;
+  } else if (!out && speed < 0 && !rolls(terrain, at, heading, true)) {
     at = bike.at;
     speed = 0;
+  } else if (!out && about && !rolls(terrain, at, heading)) {
+    // Something before the nose while it is lifted round to the road, which is in plain reach: it
+    // is lifted on where it stands. Going round that thing would turn it back as fast
+    at = bike.at;
+    speed = Math.min(speed, 0.6);
+    lifted = true;
   } else if (!out && speed > 0 && !rolls(terrain, at, heading)) {
     // Along what is in the way, to the side where there is less of it
     const turn = wayRound(terrain, bike.at, heading, by);
@@ -574,6 +654,10 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     dodge,
     round: by,
     hand,
+    lifted,
+    got: got ? bike.at : bike.got,
+    held,
+    out: walked,
   };
   let { rising } = r;
   let lift = Math.max(0, r.y - bike.y);
@@ -648,6 +732,9 @@ export function shiftRover(r: Rover, shift: Shift): Rover {
     way: [],
     face: null,
     leap: null,
-    bike: { ...bike, at: shiftPlace(shift, bike.at), y: bike.y + move[1], heading: bike.heading + turn },
+    bike: {
+      ...bike, at: shiftPlace(shift, bike.at), y: bike.y + move[1], heading: bike.heading + turn,
+      got: shiftPlace(shift, bike.got), out: bike.out.map((step) => shiftPlace(shift, step)),
+    },
   };
 }

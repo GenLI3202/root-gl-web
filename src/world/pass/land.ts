@@ -9,6 +9,7 @@
 import { clamp, lerp, smoothstep } from "../noise";
 import { crests, swell, worn } from "./relief";
 import {
+  FRONT,
   HUT,
   MOUTH_HEIGHT,
   OPEN_ROAD,
@@ -16,6 +17,7 @@ import {
   SUMMIT_HEIGHT,
   TUNNEL_LENGTH,
   UNDER_HILL,
+  behindFront,
   fromFrame,
   inHairpin,
   toDoor,
@@ -284,6 +286,8 @@ const PAD = { radius: 11, skirt: 11, narrow: 1.5, height: SUMMIT_HEIGHT + 0.01 }
 const CUT = {
   /** The bed lies so far under the road's surface */
   deep: 0.4,
+  /** And only so far before the hut, where road and trodden snow are one level place */
+  shallow: 0.16,
   /** On the side that falls away the ground is gone from here on: a wall stands there */
   edge: 1.7,
   foot: 3.1,
@@ -330,7 +334,7 @@ export function groundOf(u: number, v: number): Ground {
     // At the mouth it falls off quickly, down behind the wing walls
     const skirt = SPUR.skirt * (0.3 + 0.7 * smoothstep(0, 9, u));
     const t = 1 - smoothstep(SPUR.wide, SPUR.wide + skirt, UNDER_HILL.nearest(x, z).distance);
-    h = lerp(h, Math.max(h, crown), t);
+    h = behindFront(v, u, MOUTH_HEIGHT, lerp(h, Math.max(h, crown), t));
   }
   const fromHut = Math.hypot(u - hutAt.u, v - hutAt.v);
   // To the north the place is narrow: there one looks down on the lake
@@ -344,19 +348,23 @@ export function groundOf(u: number, v: number): Ground {
   // And a few metres beyond it, before it falls away
   const shelf = near.y + 0.01 - 0.55 * Math.max(0, offRoad - 5.6);
   h = lerp(h, Math.max(h, shelf), trodden);
+  // The bank along the road ends where the hill over the tunnel begins
+  const inHill = smoothstep(FRONT.before, FRONT.behind, u) * smoothstep(14, 8, Math.hypot(u, v));
+  const alongRoad = offRoad + 3 * inHill;
   if (offRoad < CUT.top) {
-    const bed = near.y - CUT.deep;
+    const bed = near.y - lerp(CUT.deep, CUT.shallow, trodden);
     const falls = smoothstep(0.1, 0.9, near.y - h) * (1 - trodden);
     const low = lerp(bed, Math.min(h, near.y - 0.2), smoothstep(CUT.edge, CUT.foot, offRoad));
-    const high = lerp(bed, Math.max(h, bed), smoothstep(bank, top, offRoad));
+    const high = lerp(bed, Math.max(h, bed), smoothstep(bank, top, alongRoad));
     h = lerp(high, low, falls);
   }
   return { height: h, offRoad, roadHeight: near.y, s: near.s + TUNNEL_LENGTH };
 }
 
-/** Whether the tunnel's mouth opens in the land between two places on either side of its face */
+/** Whether the tunnel's mouth opens in the land between two places, inside its front's stone */
 export const atMouth = (u0: number, u1: number, v0: number, v1: number): boolean =>
-  u0 < 1.5 && u1 > -0.4 && Math.min(Math.abs(v0), Math.abs(v1)) < 3.9;
+  u0 < FRONT.behind - 0.01 && u1 > FRONT.before + 0.01 &&
+  (v0 * v1 < 0 || Math.min(Math.abs(v0), Math.abs(v1)) < 2.4);
 
 /** The land's height at a place of the world, for the camera and for what is set on it */
 export function landHeight(x: number, z: number): number {

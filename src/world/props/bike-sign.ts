@@ -14,7 +14,7 @@ const POINT = 0.16;
 const THICK = 0.05;
 /** Height of its middle over the ground */
 const MIDDLE = 1.2;
-const POST = { half: 0.048, top: 1.52, root: 0.3 } as const;
+const POST = { half: 0.048, top: 1.52, root: 0.5 } as const;
 
 /** Hubs, frame and bars of the bicycle, which rides toward +x; its middle is the origin */
 const REAR: Vec3 = [-0.13, -0.045, 0];

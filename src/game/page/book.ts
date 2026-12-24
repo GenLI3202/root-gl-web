@@ -96,6 +96,10 @@ export class Book {
     this.newer.addEventListener("click", () => this.turn(1));
     this.fresh.addEventListener("click", () => this.handlers.finish());
     this.back.addEventListener("click", () => this.handlers.close());
+    // Where the book scrolls, the list opens below the edge of the screen: bring it up
+    this.cards.addEventListener("toggle", () => {
+      if (this.cards.open) this.cards.scrollIntoView({ block: "nearest" });
+    });
   }
 
   /** Shows `pages`, oldest first, opened at the newest. */
@@ -122,7 +126,9 @@ export class Book {
       window.addEventListener("keydown", this.onKey, true);
     }
     this.draw();
-    this.back.focus();
+    // From the top, where the page is: on a small screen the way back lies below it
+    this.root.scrollTop = 0;
+    this.back.focus({ preventScroll: true });
   }
 
   hide(): void {

@@ -10,16 +10,14 @@ import { lerp, smoothstep } from "../noise";
 import { C, mix, rgb, scale } from "../palette";
 import type { RGB } from "../palette";
 import { ROAD_HALF_WIDTH } from "../terrain";
-import { LIFT } from "./bore";
+import { EDGE_PALES, GRAVEL, LIFT, asphaltAt, dashesBetween } from "./bore";
 import { groundOf } from "./land";
 import { swell } from "./relief";
 import { sheetOf, together } from "./sheet";
 import type { Corner } from "./sheet";
 import { CLIMB_WAY, HAIRPINS_AT, MOUTH_HEIGHT, TUNNEL_LENGTH, toFrame } from "./way";
 
-const ASPHALT = rgb("#a8a2ab");
 const WET = rgb("#7e7c8c");
-const GRAVEL = rgb("#c9b48e");
 /** Where the plough has cut the snow, and the paint in the figures on the milestones */
 const SNOW_CUT = rgb("#dfe6f4");
 const CUT = rgb("#5a4a4e");
@@ -74,9 +72,9 @@ export function buildRoadway(small: boolean): BufferGeometry {
     // Before the hut it opens out, and runs level into the trodden snow
     const wide = 1 + 0.55 * smoothstep(END - 17, END - 7, s);
     const level = smoothstep(END - 17, END - 9, s);
-    const middle = mix(mix(ASPHALT, scale(ASPHALT, 0.93), tone), WET, wet * (0.55 + 0.35 * tone));
+    const middle = mix(asphaltAt(s), WET, wet * (0.55 + 0.35 * tone));
     const snowy = smoothstep(0.35, 0.7, wet);
-    const edge = mix(mix(middle, GRAVEL, 0.4 * (1 - snowy)), C.snow, 0.3 * snowy);
+    const edge = mix(mix(middle, GRAVEL, EDGE_PALES * (1 - snowy)), C.snow, 0.3 * snowy);
     rows.push(
       (
         [
@@ -107,12 +105,13 @@ export function buildRoadway(small: boolean): BufferGeometry {
     );
   }
   const dashes: BufferGeometry[] = [];
-  for (let s = TUNNEL_LENGTH + 4; s < END - 60; s += 6) {
-    const mark = Array.from({ length: 5 }, (_, i) => {
-      const spot = spotAt(s + i * 0.75);
+  for (const [a, b] of dashesBetween(TUNNEL_LENGTH, END - 57)) {
+    const pieces = Math.max(1, Math.round((b - a) / 0.75));
+    const mark = Array.from({ length: pieces + 1 }, (_, i) => {
+      const spot = spotAt(lerp(a, b, i / pieces));
       return [-0.055, 0.055].map((right): Corner => ({
         at: beside(spot, right, LIFT + 0.052),
-        color: mix(C.roadLine, ASPHALT, 0.5 * wetAt(spot.y)),
+        color: mix(C.roadLine, asphaltAt(spot.s), 0.5 * wetAt(spot.y)),
         mat: MAT.road,
         surface: SURFACE.asphalt,
       }));
@@ -245,7 +244,7 @@ export function buildStakes(): Geo {
     n += 1;
     const spot = spotAt(s);
     const right = spot.y - heightBeside(spot, 5) > spot.y - heightBeside(spot, -5) ? 1 : -1;
-    const out = right * (ROAD_HALF_WIDTH + (walled(spot.y) > 0.4 ? 0.75 : 0.26));
+    const out = right * (ROAD_HALF_WIDTH + (walled(spot.y) > 0.4 ? 0.75 : 0.32));
     const [u, y, v] = beside(spot, out, 0);
     const lean: Vec3 = [0.03 * Math.sin(n * 2.4), 0, 0.03 * Math.cos(n * 1.7)];
     const tall = 2.35;

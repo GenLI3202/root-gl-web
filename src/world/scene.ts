@@ -18,6 +18,9 @@ import { unpaced } from "./pace";
 import { createPass } from "./pass/scene";
 import type { Pass } from "./pass/scene";
 import type { Pace } from "./pace";
+import {
+  CLIMBER, READER, SHOOTER, SHOT_RANGE, SITTER, haveCome, neighbourAt, settledAt, waitsFor,
+} from "./bystanders";
 import { C, COSMOS } from "./palette";
 import { PATHS } from "./paths";
 import { buildDrifting } from "./props/drifting";
@@ -41,7 +44,9 @@ import { STRIDE, WALK_FRAMES, buildCyclist, buildStander, buildWalker } from "./
 import { buildBikeSign } from "./props/bike-sign";
 import { CREDITS_LANTERN, buildCreditsCorner } from "./props/credits-corner";
 import { buildFences, withGates } from "./props/fence";
+import { buildPavilionFoot } from "./props/pavilion-foot";
 import { buildPeonies } from "./props/peonies";
+import { reseat } from "./props/reseat";
 import { buildRoad, guardRails } from "./props/road";
 import { buildDiver, buildRower } from "./props/rower";
 import { buildWire } from "./props/wires";
@@ -60,6 +65,7 @@ import type { ShotPoints } from "./residents";
 import type { Pastime } from "./residents";
 import type { LakeStar } from "./shots";
 import type { Beyond } from "./stage";
+import type { Round, Step } from "./walk";
 import { roadAt, seenFrom, terrainHeight } from "./terrain";
 
 /** The things the app moves about itself */
@@ -111,6 +117,10 @@ export interface Valley {
   setAtCliff(near: boolean): void;
   /** What the neighbour is doing: indoors, walking, riding, climbing, shooting, reading */
   setNeighbour(pastime: Pastime): void;
+  /** Where whoever walks or rides through the valley is, null while nobody does */
+  meet(visitor: Step | null): void;
+  /** The people they go round, where they are now */
+  bystanders(): readonly Round[];
   /**
    * The stars plucked in the game, hung in the sky under the lake; the last `hidden` of them
    * stay out of sight until `showLakeStar` brings them in one by one.
@@ -153,8 +163,7 @@ const parkedAt = ([x, y, z]: Vec3): Vec3 => {
   const { at, scale } = BIKE_PARKED;
   return toWorld(PLACE.cabin, [at[0] + x * scale, at[1] + y * scale, at[2] + z * scale]);
 };
-/** How far before the rim the shooter stands, and where the ball comes down, clear of the bike */
-const SHOT_RANGE = 3.2;
+/** Where the ball comes down, clear of the bike, in metres before the rim */
 const SHOT_BOUNCE = 1.5;
 export const BIKE_HUBS: readonly [Vec3, Vec3] = [
   parkedAt(BIKE_ANCHORS.frontAxle),
@@ -423,7 +432,10 @@ export async function buildValley(
     return meshes;
   };
 
-  const ground = standing(await buildGround(small ? "coarse" : "fine", pace), "ground");
+  const detail = small ? "coarse" : "fine";
+  const ground = standing(await buildGround(detail, pace), "ground");
+  // Whatever is set down stands on the ground as it is drawn
+  const height = drawnGround(detail);
   solid([ground]);
   add(buildWater(small), "water").layers.set(LAYER_MAIN_ONLY);
   await pace();
@@ -439,6 +451,7 @@ export async function buildValley(
     });
   const buildings = single(full, BUILDINGS, !small);
   solid(buildings);
+  solid([standing(buildPavilionFoot(height).build(), "pavilion-foot")]);
   // The still lake shows them as clearly as the picture does: what lies large in it has to be
   // the thing itself, not its rough stand-in
   const mirrored = small
@@ -480,12 +493,14 @@ export async function buildValley(
     meshes.forEach(crowd);
     return meshes;
   };
-  const rocks = planted(placeRocks(small ? rough : full, materials.crowd, { rough: small }));
-  const painted = planted(paintedTrees(full, materials.crowd, { rough: small }));
+  const rocks = planted(
+    placeRocks(small ? rough : full, materials.crowd, height, { rough: small })
+  );
+  const painted = planted(paintedTrees(full, materials.crowd, height, { rough: small }));
   onlySeen(small ? rocks : [...rocks, ...painted]);
   if (!small) {
-    onlyMirrored(planted(placeRocks(rough, materials.crowd, { rough: true })));
-    onlyMirrored(planted(paintedTrees(full, materials.crowd, { rough: true })));
+    onlyMirrored(planted(placeRocks(rough, materials.crowd, height, { rough: true })));
+    onlyMirrored(planted(paintedTrees(full, materials.crowd, height, { rough: true })));
   }
   solid([...rocks, ...painted]);
   await pace();
@@ -494,7 +509,7 @@ export async function buildValley(
   const ford = standing(steppingStones().build(), "stepping-stones");
   solid([ford]);
   onlySeen([ford]);
-  const paths = standing(buildPaths(drawnGround(small ? "coarse" : "fine"), [PATHS.toRoad]).build(), "paths");
+  const paths = standing(buildPaths(height, [PATHS.toRoad]).build(), "paths");
   solid([paths]);
   onlySeen([paths]);
   const sign = standing(buildBikeSign().build(), "bike-sign");
@@ -523,7 +538,7 @@ export async function buildValley(
   );
   await pace();
 
-  const conifers = await buildConifers(full, materials.crowd, small, pace);
+  const conifers = await buildConifers(full, materials.crowd, small, pace, height);
   solid([...conifers.seen, ...conifers.both]);
   onlySeen(planted(conifers.seen));
   onlyMirrored(planted(conifers.mirrored));
@@ -533,13 +548,13 @@ export async function buildValley(
   }
   planted(conifers.both);
   // Grass is too fine for the reflection, and too low to throw much of a shadow
-  for (const mesh of await buildMeadow(materials.crowd, small, pace)) {
+  for (const mesh of await buildMeadow(materials.crowd, small, pace, height)) {
     crowd(mesh);
     mesh.layers.set(LAYER_MAIN_ONLY);
   }
 
   const bloom = new Color();
-  const peonies = many("peonies", buildPeonies(), materials.crowd, [new Matrix4()]);
+  const peonies = many("peonies", buildPeonies(height), materials.crowd, [new Matrix4()]);
   crowd(peonies);
   onlySeen([peonies]);
 
@@ -636,6 +651,12 @@ export async function buildValley(
   for (const mover of [boat, rower, diver, bikeStand]) mover.layers.enable(LAYER_CAST_MOVING);
   let neighbour: Pastime = "home";
   let atCliff = false;
+  let visitor: Step | null = null;
+  /** Who is in their place now, of those that keep to one */
+  let settled: readonly Round[] = [];
+  /** Seconds the neighbour has stood waiting on their round until somebody was out of the way */
+  let waited = 0;
+  let before = 0;
 
   // Stars plucked in the game: a swish is a yellow star, a dunk a larger orange one in a ring
   let plucked: Mesh | null = null;
@@ -677,14 +698,16 @@ export async function buildValley(
   let shoreGrass: readonly GrassStrip[] = [];
   let shoreStones: readonly Mesh[] = [];
   let knolls: Mesh | null = null;
-  const detail = small ? "coarse" : "fine";
+  /** Sets what stands on the knolls on them, or back on the wide squares */
+  let seatOnKnolls: (on: boolean) => void = () => undefined;
   const layShores = async (): Promise<void> => {
     // Their rocks are the valley's own, seen from near
     await valley.bringNear();
     const { buildShores } = await import("./shores/build");
+    const laid = knollGround(detail);
     const made = await buildShores({
       models: small ? together([rough, full]) : full,
-      materials, small, pace, height: knollGround(detail),
+      materials, small, pace, height: laid,
     });
     const fine = await buildKnolls(detail, pace);
     // Those who walk do so on these and not on the wide squares they lie in place of
@@ -692,6 +715,10 @@ export async function buildValley(
     knolls = standing(fine, "knolls");
     onlySeen(solid([knolls]));
     knolls.visible = false;
+    // Petals drift, and in the water the wide squares are seen, whoever looks
+    const seated = crowds.filter((mesh) =>
+      !drifting.meshes.includes(mesh) && !mesh.layers.isEnabled(LAYER_MIRROR_ONLY));
+    seatOnKnolls = reseat(seated, KNOLLS, height, laid);
     shoreGrass = made.grass;
     shoreStones = (made.solids as Mesh[]).filter(({ name }) => /rock|stone|apple/.test(name));
     const grown = made.grass.flatMap(({ meshes }) => meshes);
@@ -702,7 +729,8 @@ export async function buildValley(
       scene.add(mesh);
       if (mesh instanceof InstancedMesh) crowds.push(mesh);
     }
-    solids.push(...made.solids);
+    // Nobody walks through the trees of the south wood, and no camera stands in them
+    solids.push(...made.solids, ...made.soft.filter(({ name }) => name.startsWith("wood-")));
     geometries.push(...made.geometries);
     // Their shadows are due
     scene.userData.standing = Number(scene.userData.standing ?? 0) + 1;
@@ -714,6 +742,7 @@ export async function buildValley(
     const near = away < (knolls.visible ? KNOLLS_WITHIN.out : KNOLLS_WITHIN.in);
     if (knolls.visible === near) return;
     knolls.visible = near;
+    seatOnKnolls(near);
     ground.geometry.setDrawRange(0, near ? Number(ground.geometry.userData.beforeKnolls) : Infinity);
     scene.userData.standing = Number(scene.userData.standing ?? 0) + 1;
   };
@@ -744,9 +773,10 @@ export async function buildValley(
     bike.updateMatrixWorld();
     bikeStand.updateMatrixWorld();
 
-    reader.visible = neighbour === "read";
-    sitter.visible = atCliff;
-    const shooting = neighbour === "shoot";
+    settled = haveCome(settled, settledAt(neighbour, atCliff), visitor);
+    reader.visible = settled.includes(READER);
+    sitter.visible = settled.includes(SITTER);
+    const shooting = settled.includes(SHOOTER);
     const throwing = shotAt(time, shot);
     shooters.forEach((figure, index) => {
       figure.visible = shooting && index === throwing.drawing;
@@ -757,12 +787,18 @@ export async function buildValley(
       ball.updateMatrixWorld();
     }
     const hanging = climbDrawing(time);
+    const climbing = settled.includes(CLIMBER);
     climbers.forEach((figure, index) => {
-      figure.visible = (atCliff || neighbour === "climb") && index === hanging;
+      figure.visible = climbing && index === hanging;
     });
 
     const walking = neighbour === "walk";
-    const walk = walkAt(time);
+    const step = time - before;
+    before = time;
+    const waits = walking && visitor !== null && waitsFor(time - step - waited, visitor);
+    if (waits) waited += Math.max(0, step);
+    const walk = walkAt(time - waited);
+    if (waits) walk.moving = false;
     const drawing = Math.floor((walk.walked / (STRIDE * 2)) * WALK_FRAMES) % WALK_FRAMES;
     stander.visible = walking && !walk.moving;
     walkers.forEach((figure, index) => {
@@ -770,7 +806,7 @@ export async function buildValley(
     });
     if (walking) {
       const figure = walk.moving ? walkers[drawing] : stander;
-      figure.position.set(walk.x, terrainHeight(walk.x, walk.z), walk.z);
+      figure.position.set(walk.x, height(walk.x, walk.z), walk.z);
       figure.rotation.y = walk.yaw;
       figure.updateMatrix();
       figure.updateMatrixWorld();
@@ -778,10 +814,11 @@ export async function buildValley(
 
     const pose = [
       neighbour,
-      atCliff,
+      reader.visible,
+      sitter.visible,
       riding && bike.matrix.elements.map((e) => e.toFixed(4)).join(),
       shooting && [throwing.drawing, ...throwing.ball.map((v) => v.toFixed(3))].join(),
-      (atCliff || neighbour === "climb") && hanging,
+      climbing && hanging,
       walking && [walk.x.toFixed(3), walk.z.toFixed(3), walk.yaw.toFixed(3), drawing].join(),
     ].join("|");
     if (pose !== posed) moved = true;
@@ -920,6 +957,10 @@ export async function buildValley(
     setNeighbour(pastime: Pastime): void {
       neighbour = pastime;
     },
+    meet(next: Step | null): void {
+      visitor = next;
+    },
+    bystanders: () => (neighbour === "walk" ? [...settled, neighbourAt(before - waited)] : settled),
     setLakeStars(stars: readonly LakeStar[], hidden = 0): void {
       if (plucked) {
         scene.remove(plucked);

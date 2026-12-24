@@ -13,7 +13,7 @@ import { VIEWPOINT, lakeSdf, roadPath, terrainHeight, terrainNormal } from "../t
 import { clumpShape } from "./meadow";
 import type { Clump } from "./meadow";
 import { clearOfThings, crowd } from "./planting";
-import type { Spot } from "./planting";
+import type { Height, Spot } from "./planting";
 
 export type TreeKind = "larch" | "spruce";
 
@@ -144,7 +144,8 @@ const SHAPES: Readonly<Record<TreeKind, readonly string[]>> = {
 export function conifers(
   models: ModelPack,
   material: Material,
-  trees: readonly (TreeSpot & { whole: boolean })[]
+  trees: readonly (TreeSpot & { whole: boolean })[],
+  height: Height
 ): InstancedMesh[] {
   return (["larch", "spruce"] as const).flatMap((kind) => [true, false].flatMap((whole) => {
     const own = trees.filter((tree) => tree.kind === kind && tree.whole === whole);
@@ -153,7 +154,9 @@ export function conifers(
     shape.computeBoundingBox();
     const fit = HEIGHTS[kind] / (shape.boundingBox?.max.y ?? HEIGHTS[kind]);
     const sized = own.map((spot) => ({ ...spot, scale: spot.scale * fit }));
-    return [crowd(`wood-${kind}${whole ? "" : "-drawn"}`, shape, material, sized, toneOf(kind, whole ? 1.45 : DRAWN_DIM), 0.12)];
+    const name = `wood-${kind}${whole ? "" : "-drawn"}`;
+    const tone = toneOf(kind, whole ? 1.45 : DRAWN_DIM);
+    return [crowd(name, shape, material, sized, height, tone, 0.12)];
   }));
 }
 
@@ -168,7 +171,8 @@ export async function buildConifers(
   models: ModelPack,
   material: Material,
   small: boolean,
-  pace: Pace
+  pace: Pace,
+  height: Height
 ): Promise<Conifers> {
   const spots = await treeSpots(small, pace);
   const reach = small ? REACH_SMALL : REACH;
@@ -193,7 +197,7 @@ export async function buildConifers(
       shape.computeBoundingBox();
       const fit = HEIGHTS[kind] / (shape.boundingBox?.max.y ?? HEIGHTS[kind]);
       const sized = list.map((spot) => ({ ...spot, scale: spot.scale * fit }));
-      return [crowd(name, shape, material, sized, toneOf(kind, dim), 0.12)];
+      return [crowd(name, shape, material, sized, height, toneOf(kind, dim), 0.12)];
     };
     const simple = shapeOf(models, `${kind}-far`);
     const shapes = SHAPES[kind];

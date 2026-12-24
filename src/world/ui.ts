@@ -315,6 +315,25 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     world?.setLift(Math.min(covered, 0.8) / 2);
   };
 
+  /** The plain page is due, the scene being hopeless here, and waits until nothing is read */
+  let owed = false;
+  /** A sheet or the list of all places is open, or the camera is on its way to a sheet */
+  const isReading = (): boolean =>
+    place !== "overview" || reading !== null || list?.hidden === false;
+  /** The sheet or the list has been closed: now the page that waited may come */
+  const settleUp = (): void => {
+    if (!owed || disposed) return;
+    // Whoever has set out on foot meanwhile stays, and the scene draws again
+    if (stroll.walking()) {
+      owed = false;
+      pause();
+    } else if (!isReading()) onNone?.();
+  };
+  /** Something is asked of the picture that stands still: it moves again */
+  const drawAgain = (): void => {
+    if (owed) world?.setPaused(false);
+  };
+
   const openPaper = (id: StationId | null): void => {
     for (const [key, paper] of papers) paper.classList.toggle("is-open", key === id);
     for (const [key, marker] of markers) {
@@ -325,6 +344,8 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     if (id && byKeyboard) papers.get(id)?.focus({ preventScroll: true });
     reading = id;
     liftPicture(id);
+    // Looked at again once the click or key that closed it has been dealt with in full
+    if (id === null && owed) queueMicrotask(settleUp);
   };
 
   /**
@@ -422,7 +443,8 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
       openPaper(null);
       if (byKeyboard && before !== "overview") markers.get(before)?.focus({ preventScroll: true });
     }
-    if (!world) {
+    // No camera to wait for: there is no scene, or it stands still behind what is read
+    if (!world || owed) {
       if (next !== "overview") openPaper(next);
       return;
     }
@@ -491,6 +513,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     list.hidden = !on;
     flag("data-listing", on);
     if (on) list.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    else if (owed) queueMicrotask(settleUp);
   };
   const summitMark = root.querySelector<HTMLElement>("[data-world-summit]");
   const placeSummit = (at?: SummitMark): void => {
@@ -581,7 +604,8 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
   /**
    * Frames stay slow. The scene makes its own picture easier, and that is all that happens to
    * somebody who walks through it; only when it cannot be drawn here at all (`hopeless`) and
-   * nobody is about, the still picture takes its place. The style is never changed
+   * nobody is about, the still picture or the plain page takes its place. Whoever is reading
+   * reads on first. The style is never changed
    */
   const slowDown = (hopeless = false): void => {
     // A tier asked for in the address (tests, comparisons) stays as asked
@@ -589,6 +613,15 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     const lower = hopeless ? "still" : lowerTier(tier);
     // The scene has already made its picture easier: slow is no reason to take it away
     if (!lower || (lower === "still" && !hopeless)) return;
+    if (lower === "still" && whole && onNone && isReading()) {
+      owed = true;
+      window.clearTimeout(arriveTimer);
+      paperHeld = false;
+      // The picture stands from now on: a sheet the camera was still on its way to opens at once
+      if (place !== "overview" && reading !== place) openPaper(place);
+      pause();
+      return;
+    }
     tier = lower;
     root.dataset.tier = tier;
     if (lower === "still" && whole && onNone) {
@@ -1148,6 +1181,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
       return;
     }
     if (target.closest("[data-world-star]")) {
+      drawAgain();
       world?.pickStar();
       return;
     }
@@ -1222,6 +1256,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     event.preventDefault();
     if (event.repeat || keyHeld) return;
     keyHeld = world?.holdStart() ?? false;
+    if (keyHeld) drawAgain();
   });
   const keyRelease = (): void => {
     if (!keyHeld) return;
@@ -1288,6 +1323,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     // On foot the water is only pressed from the jetty, where its sheet says so
     const water = entered && (!stroll.walking() || reading === "lake");
     const lake = (!orb && water && world?.holdStart(event.clientX, event.clientY)) || false;
+    if (lake) drawAgain();
     const [x, y] = [event.clientX, event.clientY];
     press = { x, y, lastX: x, lastY: y, id: event.pointerId, dragged: false, lake, orb, first: quiet && event.pointerType !== "mouse" };
     if (stroll.walking() && !orb && !lake) stroll.press(event);
@@ -1414,7 +1450,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
   cleanups.push(() => themeWatch.disconnect());
 
   const pause = (): void => {
-    world?.setPaused(!inView || document.hidden);
+    world?.setPaused(owed || !inView || document.hidden);
     applySound();
   };
   const viewWatch = new IntersectionObserver((entries) => {

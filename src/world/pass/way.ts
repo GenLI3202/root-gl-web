@@ -44,7 +44,7 @@ const TURN_RADIUS = 14;
 const MOUTH = 1.5;
 export const TUNNEL_LENGTH = 46;
 /** Metres of open road between the end of the valley's road and the tunnel's mouth */
-const FORECOURT = 2;
+export const FORECOURT = 2;
 
 const roadEnd = roadPath()[roadPath().length - 1];
 const roadBefore = roadPath()[roadPath().length - 2];
@@ -72,6 +72,28 @@ export function fromMouth(x: number, z: number): { aside: number; depth: number 
   const into = NEAR_MOUTH.heading + Math.PI;
   const [s, c] = [Math.sin(into), Math.cos(into)];
   return { aside: dx * c + dz * s, depth: dx * s - dz * c };
+}
+
+/**
+ * The stone front of either mouth is a wall from its face on to this far in. The ground before it
+ * ends inside the stone, and the hill behind it begins there
+ */
+export const FRONT = { before: 0.1, behind: 0.55 } as const;
+
+/**
+ * How high over the road the hill lies right behind the front, so far to one side of the middle: a
+ * little lower than the steps the front goes down in, and further out than the wing walls
+ */
+export const browAt = (aside: number): number => 5.7 - 1.35 * Math.max(0, Math.abs(aside) - 2.2);
+
+/**
+ * The hill's height `depth` metres past the face of a mouth, where it would be `hill` without it:
+ * it comes down to the front's back, and to either side it meets the slope as that is
+ */
+export function behindFront(aside: number, depth: number, floor: number, hill: number): number {
+  const brow = floor + browAt(aside);
+  const low = lerp(brow, Math.max(brow, hill), smoothstep(4.4, 7.5, Math.abs(aside)));
+  return lerp(low, hill, smoothstep(FRONT.behind, 6.5, depth));
 }
 
 const arcStart = {

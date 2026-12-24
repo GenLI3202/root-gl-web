@@ -4,6 +4,7 @@
  * it, and its limits.
  */
 import { type Locale } from "@/i18n";
+import Phrased from "@/components/Phrased.astro";
 import { CASE_STUDIES } from "@/data/projects";
 
 interface Props {
@@ -34,7 +35,7 @@ const isExternal = (href: string): boolean => /^https?:\/\//.test(href);
           <summary>
             <span class="case-num pixel" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
             <span class="case-head">
-              <h3 class="case-title">{c.title[locale]}</h3>
+              <h3 class="case-title"><Phrased text={c.title[locale]} /></h3>
               <span class="case-question">{c.question[locale]}</span>
             </span>
             <span class="case-status">{c.status[locale]}</span>

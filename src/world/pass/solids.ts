@@ -9,8 +9,6 @@ export interface Selection {
   wanted(x: number, z: number, more: number): boolean;
   /** Middle and radius of the box they all lie in: what does not reach it is passed over */
   about: Sphere;
-  /** Whether a triangle of this thing is left out all the same */
-  leaveOut?(name: string, corners: readonly Vector3[]): boolean;
   /** Another height for a corner of this thing than the one it has now, or null */
   heightOf?(thing: Mesh, corner: number): number | null;
   /** Another place for one of many than the one it has now, or null */
@@ -43,7 +41,7 @@ export async function gatherAbout(
 
 /** Each triangle that is wanted, and null for each that is not */
 function* trianglesAbout(things: readonly Object3D[], chosen: Selection): Generator<Triangle | null> {
-  const { wanted, about, leaveOut, heightOf, placeOf } = chosen;
+  const { wanted, about, heightOf, placeOf } = chosen;
   const one = new Matrix4();
   const far = (x: number, z: number): boolean =>
     Math.hypot(x - about.center.x, z - about.center.z) > about.radius + 2;
@@ -83,7 +81,6 @@ function* trianglesAbout(things: readonly Object3D[], chosen: Selection): Genera
           yield null;
           continue;
         }
-        if (leaveOut?.(thing.name, corners)) continue;
         yield [[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z]];
       }
     }

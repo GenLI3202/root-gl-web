@@ -165,7 +165,8 @@ float rainLayer(vec2 at, vec2 size, float speed, float seed, float share) {
 }
 
 // Outlines. x: where a thing ends before what lies behind it, on the thing's own side only, so
-// that the line is one stroke and not two; y: where the form turns hard; z: where two stuffs meet
+// that the line is one stroke and not two; y: where the form turns hard; z: where two stuffs meet.
+// (One piece of road goes on from the next without a line)
 vec3 linesAt(vec2 uv, float radius, float kind0, float self0, float d0) {
   vec2 o = radius / uRes;
   float lap = 0.0;
@@ -180,7 +181,8 @@ vec3 linesAt(vec2 uv, float radius, float kind0, float self0, float d0) {
     vec4 nm = texture(tNormal, uv - off);
     turn = max(turn, 1.0 - dot(np.xyz * 2.0 - 1.0, nm.xyz * 2.0 - 1.0));
     float self = texture(tExtra, uv + off).a;
-    if (abs(np.a - kind0) > 0.02 || abs(self - self0) > 0.004) change = 1.0;
+    bool road = int(floor(kind0 * 16.0)) == M_ROAD;
+    if (abs(np.a - kind0) > 0.02 || (!road && abs(self - self0) > 0.004)) change = 1.0;
   }
   return vec3(smoothstep(0.012, 0.05, lap), smoothstep(0.35, 0.9, turn), change);
 }

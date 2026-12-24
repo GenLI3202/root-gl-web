@@ -15,6 +15,7 @@ import {
 } from "@/utils/posts";
 import { SUPPORTED_LOCALES } from "@/i18n";
 import Comments from "@/components/notes/Comments.astro";
+import Phrased from "@/components/Phrased.astro";
 import { COMMENTS, commentsReady } from "@/data/comments";
 
 interface Props {
@@ -57,7 +58,7 @@ const kicker = series
         <span class="kicker-label">{kicker}</span>
         {draft && <span class="stamp">{labels.draft}</span>}
       </div>
-      <h1 class="note-title pencil-rule">{title}</h1>
+      <h1 class="note-title pencil-rule"><Phrased text={title} /></h1>
       {description && <p class="note-deck">{description}</p>}
 
       <dl class="note-meta">
@@ -169,9 +170,9 @@ const kicker = series
                 {seriesPosts.map((p, i) => (
                   <li class:list={{ current: i === seriesIndex }}>
                     {i === seriesIndex ? (
-                      <span aria-current="page">{p.data.title}</span>
+                      <span aria-current="page"><Phrased text={p.data.title} /></span>
                     ) : (
-                      <a href={getPostUrl(p)}>{p.data.title}</a>
+                      <a href={getPostUrl(p)}><Phrased text={p.data.title} /></a>
                     )}
                     {p.data.draft && <span class="stamp stamp-small">{labels.draft}</span>}
                   </li>
@@ -269,7 +270,8 @@ const kicker = series
 
   .note-title {
     font-family: var(--font-heading);
-    font-size: clamp(2.1rem, 5.4vw, 3.9rem);
+    /* Smaller on a phone, where a long German compound has to fit one line */
+    font-size: clamp(min(2.1rem, 8vw), 5.4vw, 3.9rem);
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.01em;
@@ -282,12 +284,13 @@ const kicker = series
     overflow-wrap: break-word;
   }
 
-  /* Long German compounds get hyphens where the dictionary allows; short words stay whole */
+  /* A German compound too long for a phone's column gets a hyphen where the dictionary allows;
+     the others stay whole, and move to the next line */
   :global(html:lang(de)) .note-title,
   :global(html:lang(de) .note-prose :is(h2, h3)) {
     -webkit-hyphens: auto;
     hyphens: auto;
-    hyphenate-limit-chars: 12 5 5;
+    hyphenate-limit-chars: 23 8 8;
   }
 
   .note-deck {
@@ -637,6 +640,17 @@ const kicker = series
 
     .sidebar-section {
       padding-bottom: 0.75rem;
+    }
+  }
+
+  /* Both classes, to come before the sizes all prose has */
+  @media (max-width: 560px) {
+    :global(.prose.note-prose h2) {
+      font-size: var(--text-xl);
+    }
+
+    :global(.prose.note-prose h3) {
+      font-size: var(--text-lg);
     }
   }
 </style>

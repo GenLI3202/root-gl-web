@@ -13,10 +13,12 @@ import type { RGB } from "../palette";
 import { roots } from "./painted-trees";
 import {
   BOUNDS,
+  ROAD_HALF_WIDTH,
   SHORE_BAND,
   WATER_LEVEL,
   eastness, falling,
   lakeSdf,
+  roadPath,
   terrainHeight,
 } from "../terrain";
 
@@ -137,29 +139,204 @@ const gridOf = (detail: keyof typeof SQUARES): [Float64Array, Float64Array] => {
   ];
 };
 
+/** Which of the stretches between the lines a value falls into */
+function stretchOf(lines: Float64Array, v: number): number {
+  let [low, high] = [0, lines.length - 2];
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (lines[middle] <= v) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * How the ground lies under the asphalt, in metres from the road's bed: at most `above` it, or it
+ * would come through, and at most `below`, or the asphalt's edge would stand in the air. It is seen
+ * to at `across` places on either side of the middle, and `near` is near enough; squares are cut as
+ * far out as `beside` its edge, where the guard rail stands
+ */
+const BED = { above: 0.02, below: 0.1, near: 0.01, across: 4, beside: 0.6, rounds: 12 } as const;
+
+/** Three corners of a triangle by their numbers, and the share each has in a place on it */
+interface Rest {
+  corners: readonly [number, number, number];
+  shares: readonly [number, number, number];
+}
+
+/** The corners the ground is laid on, the squares along the road among them cut across */
+interface Grid {
+  xs: Float64Array;
+  zs: Float64Array;
+  /** Corners on the edges of cut squares, numbered on from those where the lines cross: [x, z] */
+  extra: readonly (readonly [number, number])[];
+  height: (corner: number) => number;
+  /** The triangle a place lies on */
+  restOn: (x: number, z: number) => Rest;
+  /** The triangles of the square after line `i` and line `j` */
+  trianglesOf: (i: number, j: number) => number[];
+}
+
+/** Calls `visit` with places along the road, `out` metres from its middle, and the bed's height */
+function overRoad(
+  outs: readonly number[],
+  visit: (x: number, z: number, bed: number) => void
+): void {
+  const path = roadPath();
+  for (let n = 0; n < path.length - 1; n += 1) {
+    const [a, b] = [path[n], path[n + 1]];
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    const [nx, nz] = [-(b.z - a.z) / long, (b.x - a.x) / long];
+    for (const out of outs) visit(a.x + nx * out, a.z + nz * out, a.y);
+  }
+}
+
+function layGrid(detail: keyof typeof SQUARES): Grid {
+  const [xs, zs] = gridOf(detail);
+  const stride = xs.length;
+  // The reflection on a small device never shows the road from near: its squares stay as they are
+  const seen = detail !== "bare";
+
+  // Deep squares under the road are cut into pieces, as deep as the finest ones out there
+  const piecesOf = (j: number): number => Math.round((zs[j + 1] - zs[j]) / COARSE);
+  const cut = new Set<number>();
+  if (seen) {
+    const edge = ROAD_HALF_WIDTH + BED.beside;
+    overRoad([-edge, -edge / 2, 0, edge / 2, edge], (x, z) => {
+      const j = stretchOf(zs, z);
+      if (piecesOf(j) > 1) cut.add(j * stride + stretchOf(xs, x));
+    });
+  }
+  const extra: [number, number][] = [];
+  /** By the upper corner of a square's side: the number of the first corner on it */
+  const onSide = new Map<number, number>();
+  for (const square of cut) {
+    const j = Math.floor(square / stride);
+    const pieces = piecesOf(j);
+    for (const upper of [square, square + 1]) {
+      if (onSide.has(upper)) continue;
+      onSide.set(upper, stride * zs.length + extra.length);
+      for (let k = 1; k < pieces; k += 1) {
+        extra.push([xs[upper % stride], lerp(zs[j], zs[j + 1], k / pieces)]);
+      }
+    }
+  }
+  const pieces = (upper: number): number =>
+    onSide.has(upper) ? piecesOf(Math.floor(upper / stride)) : 1;
+  /** The `k`th corner down a side */
+  const down = (upper: number, k: number): number => {
+    if (k === 0) return upper;
+    return k === pieces(upper) ? upper + stride : (onSide.get(upper) ?? 0) + k - 1;
+  };
+
+  const restOn = (x: number, z: number): Rest => {
+    const [i, j] = [stretchOf(xs, x), stretchOf(zs, z)];
+    const a = j * stride + i;
+    const u = (x - xs[i]) / (xs[i + 1] - xs[i]);
+    let v = (z - zs[j]) / (zs[j + 1] - zs[j]);
+    if (cut.has(a)) {
+      const count = pieces(a);
+      const k = Math.min(count - 1, Math.floor(v * count));
+      v = v * count - k;
+      const [b, c] = [down(a + 1, k), down(a, k + 1)];
+      return u + v <= 1
+        ? { corners: [down(a, k), b, c], shares: [1 - u - v, u, v] }
+        : { corners: [down(a + 1, k + 1), b, c], shares: [u + v - 1, 1 - v, 1 - u] };
+    }
+    // Beside a cut square, a triangle is a fan from its far corner to the pieces of that side
+    const [side, tip, share, along] = u + v <= 1
+      ? [a, a + 1, 1 - u, u < 1 ? v / (1 - u) : 0]
+      : [a + 1, a + stride, u, (u + v - 1) / u];
+    const count = pieces(side);
+    const k = Math.min(count - 1, Math.floor(along * count));
+    const on = along * count - k;
+    return {
+      corners: [down(side, k), down(side, k + 1), tip],
+      shares: [share * (1 - on), share * on, 1 - share],
+    };
+  };
+
+  const trianglesOf = (i: number, j: number): number[] => {
+    const a = j * stride + i;
+    const out: number[] = [];
+    if (cut.has(a)) {
+      for (let k = 0; k < pieces(a); k += 1) {
+        const [b, c] = [down(a + 1, k), down(a, k + 1)];
+        out.push(down(a, k), c, b, b, c, down(a + 1, k + 1));
+      }
+      return out;
+    }
+    for (let k = 0; k < pieces(a); k += 1) out.push(down(a, k), down(a, k + 1), a + 1);
+    for (let k = 0; k < pieces(a + 1); k += 1) {
+      out.push(down(a + 1, k), a + stride, down(a + 1, k + 1));
+    }
+    return out;
+  };
+
+  // Each is worked out once, when it is first asked for
+  const heights = new Float32Array(stride * zs.length + extra.length).fill(Number.NaN);
+  const height = (corner: number): number => {
+    if (Number.isNaN(heights[corner])) {
+      const [x, z] = corner < stride * zs.length
+        ? [xs[corner % stride], zs[Math.floor(corner / stride)]]
+        : extra[corner - stride * zs.length];
+      heights[corner] = terrainHeight(x, z);
+    }
+    return heights[corner];
+  };
+  if (seen) settle(restOn, height, heights);
+  return { xs, zs, extra, height, restOn, trianglesOf };
+}
+
+/**
+ * Sets the corners about the road so that the ground lies under the asphalt. A square is wider than
+ * the bed is level: with one corner up the slope it would cut across the road. Each corner moves as
+ * little as it takes
+ */
+function settle(
+  restOn: Grid["restOn"],
+  height: Grid["height"],
+  heights: Float32Array
+): void {
+  const rests: (Rest & { bed: number; whole: number })[] = [];
+  const outs = Array.from({ length: 2 * BED.across + 1 }, (_, k) =>
+    (ROAD_HALF_WIDTH * (k - BED.across)) / BED.across);
+  overRoad(outs, (x, z, bed) => {
+    const rest = restOn(x, z);
+    const whole = rest.shares.reduce((sum, share) => sum + share * share, 0);
+    rests.push({ ...rest, bed, whole });
+  });
+  for (let round = 0, settled = false; round < BED.rounds && !settled; round += 1) {
+    settled = true;
+    for (const { corners, shares, bed, whole } of rests) {
+      const over = corners.reduce((sum, corner, k) => sum + height(corner) * shares[k], -bed);
+      const by = clamp(over, -BED.below, BED.above) - over;
+      if (Math.abs(by) < BED.near) continue;
+      settled = false;
+      corners.forEach((corner, k) => {
+        heights[corner] = height(corner) + (by * shares[k]) / whole;
+      });
+    }
+  }
+}
+
+const grids = new Map<keyof typeof SQUARES, Grid>();
+
+function gridWith(detail: keyof typeof SQUARES): Grid {
+  const grid = grids.get(detail) ?? layGrid(detail);
+  grids.set(detail, grid);
+  return grid;
+}
+
 /**
  * Height of the ground as it is drawn: on the triangles of `buildGround`, which cut across the
  * hollows and humps of `terrainHeight`. For what has to lie flat on it
  */
 export function drawnGround(detail: keyof typeof SQUARES): (x: number, z: number) => number {
-  const [xs, zs] = gridOf(detail);
-  const cell = (lines: Float64Array, v: number): number => {
-    let [low, high] = [0, lines.length - 2];
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if (lines[middle] <= v) low = middle;
-      else high = middle - 1;
-    }
-    return low;
-  };
+  const { height, restOn } = gridWith(detail);
   return (x, z) => {
-    const [i, j] = [cell(xs, x), cell(zs, z)];
-    const u = (x - xs[i]) / (xs[i + 1] - xs[i]);
-    const v = (z - zs[j]) / (zs[j + 1] - zs[j]);
-    const at = (di: number, dj: number): number => terrainHeight(xs[i + di], zs[j + dj]);
-    return u + v <= 1
-      ? at(0, 0) * (1 - u - v) + at(1, 0) * u + at(0, 1) * v
-      : at(1, 1) * (u + v - 1) + at(0, 1) * (1 - u) + at(1, 0) * (1 - v);
+    const { corners, shares } = restOn(x, z);
+    return corners.reduce((sum, corner, k) => sum + height(corner) * shares[k], 0);
   };
 }
 
@@ -172,52 +349,66 @@ export async function buildGround(
   detail: keyof typeof SQUARES = "fine",
   pace: Pace = unpaced
 ): Promise<BufferGeometry> {
-  const [xs, zs] = gridOf(detail);
+  const { xs, zs, extra, height: heightOf, trianglesOf } = gridWith(detail);
   const stride = xs.length;
-  const count = stride * zs.length;
+  const crossings = stride * zs.length;
+  const count = crossings + extra.length;
   const position = new Float32Array(count * 3);
   for (let j = 0; j < zs.length; j += 1) {
     for (let i = 0; i < stride; i += 1) {
       const at = (j * stride + i) * 3;
       position[at] = xs[i];
-      position[at + 1] = terrainHeight(xs[i], zs[j]);
+      position[at + 1] = heightOf(j * stride + i);
       position[at + 2] = zs[j];
     }
     await pace();
   }
+  extra.forEach(([x, z], n) => position.set([x, heightOf(crossings + n), z], (crossings + n) * 3));
   const height = (i: number, j: number): number => position[(j * stride + i) * 3 + 1];
 
   const normal = new Float32Array(count * 3);
   const paint = new Paint(count);
+  /** Paints a corner by the ground about it: the heights west, east, north and south of it */
+  const finish = (n: number, about: readonly number[], wide: number, deep: number): void => {
+    const [west, east, north, south] = about;
+    const [x, y, z] = position.subarray(n * 3, n * 3 + 3);
+    const nx = -(east - west) / wide;
+    const nz = -(south - north) / deep;
+    const length = Math.hypot(nx, 1, nz);
+    normal.set([nx / length, 1 / length, nz / length], n * 3);
+    const sample = groundSample(x, z, y, 1 - 1 / length);
+    // Hollows are a little darker, ridges a little lighter
+    const bend = clamp((y - (west + east + north + south) / 4) / wide, -0.5, 0.5);
+    paint.set(n, sample.color, sample.mat, {
+      surface: sample.surface,
+      open: clamp(0.92 + bend * 1.6, 0.6, 1),
+      ridge: bend,
+    });
+  };
   for (let j = 0; j < zs.length; j += 1) {
     const back = Math.max(0, j - 1);
     const ahead = Math.min(zs.length - 1, j + 1);
     for (let i = 0; i < stride; i += 1) {
       const left = Math.max(0, i - 1);
       const right = Math.min(stride - 1, i + 1);
-      const nx = -(height(right, j) - height(left, j)) / (xs[right] - xs[left]);
-      const nz = -(height(i, ahead) - height(i, back)) / (zs[ahead] - zs[back]);
-      const length = Math.hypot(nx, 1, nz);
-      const index = j * stride + i;
-      normal[index * 3] = nx / length;
-      normal[index * 3 + 1] = 1 / length;
-      normal[index * 3 + 2] = nz / length;
-      const y = height(i, j);
-      const sample = groundSample(xs[i], zs[j], y, 1 - 1 / length);
-      // Hollows are a little darker, ridges a little lighter
-      const around = (height(left, j) + height(right, j) + height(i, back) + height(i, ahead)) / 4;
-      const bend = clamp((y - around) / (xs[right] - xs[left]), -0.5, 0.5);
-      paint.set(index, sample.color, sample.mat, {
-        surface: sample.surface,
-        open: clamp(0.92 + bend * 1.6, 0.6, 1),
-        ridge: bend,
-      });
+      finish(
+        j * stride + i,
+        [height(left, j), height(right, j), height(i, back), height(i, ahead)],
+        xs[right] - xs[left],
+        zs[ahead] - zs[back]
+      );
     }
     await pace();
   }
+  const drawn = drawnGround(detail);
+  extra.forEach(([x, z], n) => {
+    const [wide, deep] = [FINE * SQUARES[detail], COARSE];
+    const about = [drawn(x - wide, z), drawn(x + wide, z), drawn(x, z - deep), drawn(x, z + deep)];
+    finish(crossings + n, about, wide * 2, deep * 2);
+  });
 
-  const cells = (stride - 1) * (zs.length - 1);
-  const index = new Uint32Array(cells * 6);
+  // Every corner on a square's side makes one triangle more on either side of it
+  const index = new Uint32Array(((stride - 1) * (zs.length - 1) + extra.length) * 6);
   let at = 0;
   // The knolls' squares come last, so that they can be left out where finer ones lie
   const [[left, right], [low, high]] = [within(xs, KNOLLS.minX, KNOLLS.maxX), within(zs, KNOLLS.minZ, KNOLLS.maxZ)];
@@ -226,9 +417,9 @@ export async function buildGround(
     for (let j = 0; j < zs.length - 1; j += 1) {
       for (let i = 0; i < stride - 1; i += 1) {
         if ((i >= left && i < right && j >= low && j < high) !== last) continue;
-        const a = j * stride + i;
-        index.set([a, a + stride, a + 1, a + 1, a + stride, a + stride + 1], at);
-        at += 6;
+        const corners = trianglesOf(i, j);
+        index.set(corners, at);
+        at += corners.length;
       }
     }
     if (!last) before = at;

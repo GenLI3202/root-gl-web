@@ -12,8 +12,8 @@ import type { Pace } from "../pace";
 import table from "../render/drawn.json";
 import { PATHS, offPath } from "../paths";
 import { eastness, lakeSdf, terrainHeight } from "../terrain";
-import { clearOfThings, crowd } from "./planting";
-import type { Spot } from "./planting";
+import { byRoadEdge, clearOfThings, crowd } from "./planting";
+import type { Height, Spot } from "./planting";
 import { PEONIES } from "./peonies";
 
 interface CutOut {
@@ -150,12 +150,14 @@ export async function tuftSpots(
       if (!clearOfThings(x, z, -1.4) || terrainHeight(x, z) > 40) continue;
       if (Math.hypot(x - PEONIES.x, z - PEONIES.z) < PEONIES.clear) continue;
       if (offPath(x, z, 1, [PATHS.toRoad]) < 0.12 * big) continue;
-      // On the paths round the lake nothing grows; before the wide view's feet it is only made
-      // nothing of, so that every other blade there stays where it was
-      const trodden = offPath(x, z) < 0.12 * big;
+      // On the paths round the lake and by the road's edge nothing grows; in the wide view it is
+      // only made nothing of, so that every other blade there stays where it was
+      const trodden = offPath(x, z) < 0.12 * big || byRoadEdge(x, z);
       if (trodden && strips !== MEADOWS) continue;
       const add = (kind: ClumpKind, size = 1): void => {
-        spots.push({ kind, x, z, scale: trodden ? 0 : scale * size });
+        // A shrub is broad, about as far to every side as it is tall
+        const broad = (kind === "red" || kind === "bush") && byRoadEdge(x, z, scale * size * 0.8);
+        spots.push({ kind, x, z, scale: trodden || broad ? 0 : scale * size });
       };
       if (eastness(x, z) > 0.5) {
         // Where one walks: reeds by the brook, flowers in drifts, short grass, hardly a shrub. On
@@ -197,6 +199,7 @@ export async function buildMeadow(
   material: Material,
   thin: boolean,
   pace: Pace,
+  height: Height,
   strips: readonly MeadowStrip[] = MEADOWS,
   seed?: number
 ): Promise<InstancedMesh[]> {
@@ -207,7 +210,7 @@ export async function buildMeadow(
     if (own.length === 0) continue;
     const shape = clumpShape(CLUMPS[kind], 11 + index * 7);
     meshes.push(
-      crowd(kind, shape, material, own, (i) => {
+      crowd(kind, shape, material, own, height, (i) => {
         const k = 1.02 + ((i * 0.618) % 1) * 0.22;
         // Shrubs are drawn in full colour: hold them back to sit with the autumn meadow
         if (kind === "red") return [k * 0.82, k * 0.8, k * 0.8];

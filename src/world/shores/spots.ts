@@ -153,6 +153,3 @@ export function southWood(noise: (x: number, z: number) => number, thin: boolean
   }
   return trees;
 }
-
-/** A place on the ground as three numbers */
-export const onGround = (x: number, z: number, sink = 0): Vec3 => [x, terrainHeight(x, z) - sink, z];

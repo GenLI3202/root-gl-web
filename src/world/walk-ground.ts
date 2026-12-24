@@ -88,8 +88,13 @@ const at = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 const ROUGH = /-far$/;
 const BOUGHS = 1.5;
 
-/** A shape's triangles as they stand in the world; what lies wholly above `most` is left out */
-function* trianglesOf(geometry: BufferGeometry, matrix: Matrix4, most = Infinity): Generator<Triangle> {
+/** A shape's triangles as they stand in the world, without what lies above `most`, or only that */
+function* trianglesOf(
+  geometry: BufferGeometry,
+  matrix: Matrix4,
+  most = Infinity,
+  above = false
+): Generator<Triangle> {
   const place = geometry.getAttribute("position");
   const { index } = geometry;
   // Of the valley's ground, what finer squares lie in place of is left out
@@ -99,26 +104,35 @@ function* trianglesOf(geometry: BufferGeometry, matrix: Matrix4, most = Infinity
     a.fromBufferAttribute(place, corner(n)).applyMatrix4(matrix);
     b.fromBufferAttribute(place, corner(n + 1)).applyMatrix4(matrix);
     c.fromBufferAttribute(place, corner(n + 2)).applyMatrix4(matrix);
-    if (Math.min(a.y, b.y, c.y) > most) continue;
+    if (Math.min(a.y, b.y, c.y) > most !== above) continue;
     yield [at(a), at(b), at(c)];
   }
 }
 
-/** The triangles of everything in `solids`, leaving out instances for which `near` says no */
+/**
+ * The triangles of everything in `solids`, leaving out instances for which `near` says no, and the
+ * boughs over one's head; with `boughs` it is those alone
+ */
 function* everyTriangle(
   solids: readonly Object3D[],
-  near: (x: number, z: number) => boolean
+  near: (x: number, z: number) => boolean,
+  boughs = false
 ): Generator<Triangle> {
   const one = new Matrix4();
   for (const thing of solids) {
     if (!(thing instanceof Mesh)) continue;
     const geometry = thing.geometry as BufferGeometry;
+    if (boughs && !ROUGH.test(thing.name)) continue;
     if (thing instanceof InstancedMesh) {
+      // What stands on the knolls is told as it stands there, laid or not
+      const walkedAt = thing.userData.walkedAt as ReadonlyMap<number, Matrix4> | undefined;
       for (let n = 0; n < thing.count; n += 1) {
-        thing.getMatrixAt(n, one);
+        const there = walkedAt?.get(n);
+        if (there) one.copy(there);
+        else thing.getMatrixAt(n, one);
         const [x, z] = [one.elements[12], one.elements[14]];
         const most = ROUGH.test(thing.name) ? terrainHeight(x, z) + BOUGHS : Infinity;
-        if (near(x, z)) yield* trianglesOf(geometry, one, most);
+        if (near(x, z)) yield* trianglesOf(geometry, one, most, boughs);
       }
     } else {
       yield* trianglesOf(geometry, thing.matrix);
@@ -135,7 +149,8 @@ export async function readGround(solids: readonly Object3D[], pace: Pace): Promi
   const near = (x: number, z: number): boolean => inValley(x, z, MARGIN) || onShores(x, z, MARGIN) || byTheRoad(x, z, MARGIN);
   const wanted = (x: number, z: number): boolean =>
     inValley(x, z, BLOCK_HALF) || onShores(x, z, BLOCK_HALF) || byTheRoad(x, z, BLOCK_HALF);
-  for (const _ of grid.take(() => everyTriangle(solids, near), EVERYWHERE, wanted)) await pace();
+  const [bodies, boughs] = [false, true].map((only) => () => everyTriangle(solids, near, only));
+  for (const _ of grid.take(bodies, EVERYWHERE, wanted, boughs)) await pace();
   const y = terrainHeight(START.x, START.z);
   const porch: Vec3 = [PADS.cabin.x + 5, PADS.cabin.height + 0.5, PADS.cabin.z];
   for (const _ of grid.flooding([[START.x, y, START.z], porch], shutTo)) await pace();

@@ -783,6 +783,11 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       const framed = overview();
       if (rig.to !== framed) rig = flyTo(rig, framed, !motion);
     }
+    // A new size wipes the canvas: a scene that stands still draws its picture once more
+    if (paused) {
+      pipeline.render(valley.scene, camera, valleyTime);
+      reportMarkers();
+    }
   };
   resize();
   if (current !== "overview") void bringNear();
@@ -1222,6 +1227,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   const stepStroll = (delta: number): boolean => {
     if (!stroll) return false;
     const now = performance.now();
+    valley.meet(stroll.position);
+    stroll.goRound(stroll.inValley ? valley.bystanders() : []);
     const moved = stroll.step(delta);
     if (moved) strolledAt = now;
     const swift = now - strolledAt < SETTLED_MS;
@@ -1256,6 +1263,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     pipeline.setSwift(false);
     pipeline.goWith(null);
     valley.setOut(false);
+    valley.meet(null);
     showOffer();
     delete canvas.dataset.walker;
     delete canvas.dataset.riding;
@@ -1501,6 +1509,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       current = "overview";
       arrived = true;
       valley.setOut(true);
+      read.occupy(valley.bystanders());
       stroll = new Stroll(
         landing?.stage ?? stage,
         body,

@@ -1,5 +1,6 @@
 ---
 import type { Locale } from "@/i18n";
+import Phrased from "@/components/Phrased.astro";
 import {
   collectTags,
   formatPostDate,
@@ -93,7 +94,7 @@ const hasFilter = tags.length > 0 || seriesIds.length > 0;
                   <span class="note-date pixel">{formatPostDate(post.data.pubDate, locale)}</span>
                   <span class="note-body">
                     <span class="note-title" lang={noteLang}>
-                      {post.data.title}
+                      <Phrased text={post.data.title} />
                       {post.data.draft && <span class="stamp">{labels.draft}</span>}
                     </span>
                     {post.data.description && (

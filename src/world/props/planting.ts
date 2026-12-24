@@ -3,7 +3,10 @@ import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 import type { BufferGeometry, Material } from "three";
 import { rng } from "../noise";
 import type { RGB } from "../palette";
-import { PADS, ROAD_HALF_WIDTH, nearestRoad, terrainHeight } from "../terrain";
+import { PADS, ROAD_HALF_WIDTH, nearestRoad } from "../terrain";
+
+/** Height of the ground at a place; for what stands on it, as it is drawn there */
+export type Height = (x: number, z: number) => number;
 
 export interface Spot {
   x: number;
@@ -22,6 +25,14 @@ export function clearOfThings(x: number, z: number, margin: number): boolean {
   return true;
 }
 
+/** Metres beside the road's edge that stay free of whatever stands or grows */
+export const ROAD_MARGIN = 0.3;
+
+/** Whether something rooted here would stand in the road, or its boughs, `reach` metres, over it */
+export function byRoadEdge(x: number, z: number, reach = 0): boolean {
+  return nearestRoad(x, z).distance < ROAD_HALF_WIDTH + Math.max(ROAD_MARGIN, reach);
+}
+
 const UP = new Vector3(0, 1, 0);
 
 /** One draw call for many of the same thing */
@@ -30,6 +41,7 @@ export function crowd(
   geometry: BufferGeometry,
   material: Material,
   spots: readonly Spot[],
+  height: Height,
   tint: (index: number) => RGB,
   sink = 0.02
 ): InstancedMesh {
@@ -44,7 +56,7 @@ export function crowd(
   const random = rng(name.length * 97 + spots.length);
   spots.forEach((spot, index) => {
     turn.setFromAxisAngle(UP, random() * Math.PI * 2);
-    at.set(spot.x, terrainHeight(spot.x, spot.z) - sink * spot.scale, spot.z);
+    at.set(spot.x, height(spot.x, spot.z) - sink * spot.scale, spot.z);
     size.set(spot.scale, spot.scale * (0.92 + random() * 0.18), spot.scale);
     mesh.setMatrixAt(index, matrix.compose(at, turn, size));
     const [r, g, b] = tint(index);

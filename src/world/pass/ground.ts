@@ -12,6 +12,7 @@ import type { RGB } from "../palette";
 import { SHORE_BAND } from "../terrain";
 import { CLIMB_MIDDLE, LAKE, MOUTH_HEIGHT, atMouth, forestAt, groundOf, runSnow, shoreAt, snowAt, toValley } from "./land";
 import { swell } from "./relief";
+import { FRONT } from "./way";
 
 /** What the mountain is made of, beside the valley's own colours */
 const LAND = {
@@ -63,6 +64,12 @@ const evenly = (from: number, to: number, step: number): number[] => {
   return Array.from({ length: count + 1 }, (_, i) => lerp(from, to, i / count));
 };
 
+/** The lines, with one on either side of where the front of the tunnel's mouth stands */
+function aboutFront(us: number[]): number[] {
+  const nearest = us.reduce((best, u, i) => (Math.abs(u) < Math.abs(us[best]) ? i : best), 0);
+  return [...us.slice(0, nearest), FRONT.before, FRONT.behind, ...us.slice(nearest + 1)];
+}
+
 function lines(small: boolean): { us: number[]; vs: number[] } {
   const fine = fineStep(small);
   const middle = small ? 11 : 6.2;
@@ -70,7 +77,7 @@ function lines(small: boolean): { us: number[]; vs: number[] } {
   const us = [
     NEAR.minU,
     ...growing(FINE.minU, NEAR.minU, fine, share, middle),
-    ...evenly(FINE.minU, FINE.maxU, fine),
+    ...aboutFront(evenly(FINE.minU, FINE.maxU, fine)),
     ...growing(FINE.maxU, VALLEY.minU, fine, share, middle),
     ...evenly(VALLEY.minU, VALLEY.maxU, middle).slice(1),
     ...growing(VALLEY.maxU, NEAR.maxU, middle, 1, middle),
@@ -205,7 +212,8 @@ async function sheet(
       const n = j * wide + i;
       const ground = groundOf(us[i], vs[j]);
       position.set([us[i], ground.height - letDown(i, j, wide, deep), vs[j]], n * 3);
-      offRoad[n] = ground.offRoad;
+      // The hill over the tunnel is coloured as what lies about its mouth
+      offRoad[n] = Math.min(ground.offRoad, Math.max(5, Math.hypot(us[i], vs[j])));
     }
     await pace();
   }
@@ -249,100 +257,243 @@ async function sheet(
   return geometry;
 }
 
+/** Which of the stretches between the lines a value falls into */
+function stretchOf(lines: readonly number[], at: number): number {
+  let [low, high] = [0, lines.length - 2];
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (lines[middle] <= at) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
 /**
  * The height of the near ground as its triangles have it, about the road. On a bank they cut the
  * corners of the land itself, and whatever is laid on that would stand off them like a sheet of card
  */
 function drawnHeights(small: boolean): (u: number, v: number) => number {
-  const step = fineStep(small);
-  const [wide, deep] = [
-    Math.round((FINE.maxU - FINE.minU) / step),
-    Math.round((FINE.maxV - FINE.minV) / step),
-  ];
-  const [du, dv] = [(FINE.maxU - FINE.minU) / wide, (FINE.maxV - FINE.minV) / deep];
-  const known = new Float32Array((wide + 1) * (deep + 1)).fill(Number.NaN);
+  const { us, vs } = lines(small);
+  const wide = us.length;
+  const known = new Float32Array(wide * vs.length).fill(Number.NaN);
   const corner = (i: number, j: number): number => {
-    const n = j * (wide + 1) + i;
-    if (Number.isNaN(known[n])) known[n] = groundOf(FINE.minU + i * du, FINE.minV + j * dv).height;
+    const n = j * wide + i;
+    if (Number.isNaN(known[n])) known[n] = groundOf(us[i], vs[j]).height;
     return known[n];
   };
   return (u, v) => {
-    const [x, y] = [(u - FINE.minU) / du, (v - FINE.minV) / dv];
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    if (i < 0 || j < 0 || i >= wide || j >= deep) return groundOf(u, v).height;
-    const [fx, fy] = [x - i, y - j];
+    const [i, j] = [stretchOf(us, u), stretchOf(vs, v)];
+    const [fx, fy] = [(u - us[i]) / (us[i + 1] - us[i]), (v - vs[j]) / (vs[j + 1] - vs[j])];
     const [b, c] = [corner(i + 1, j), corner(i, j + 1)];
     if (fx + fy <= 1) return corner(i, j) * (1 - fx - fy) + b * fx + c * fy;
     return corner(i + 1, j + 1) * (fx + fy - 1) + c * (1 - fx) + b * (1 - fy);
   };
 }
 
-/** How thick the patches lie, and how high the snow is on the ground itself */
+/** How thick the patches lie */
 const THICK = 0.26;
+/** Where they may lie, in the mountain's frame */
+const SNOWED = { minU: FINE.minU + 2, maxU: FINE.maxU + 6, minV: 6, maxV: FINE.maxV } as const;
+
+/**
+ * What the patches are cut out of. A computer has squares of its own for them, small enough for a
+ * round edge. A phone takes the ground's own squares, so that snow and ground never cut through
+ * each other; there the edge goes round within each, and patches of only a few are left out
+ */
+interface SnowGrid {
+  us: readonly number[];
+  vs: readonly number[];
+  /** Points the edge has inside each triangle it runs through */
+  bends: number;
+  /** How high its rim lies over the ground */
+  rim: number;
+  /** Metres it gets thicker by for each metre in from there, at most */
+  rises: number;
+  /** Corners a patch has at least */
+  least: number;
+}
+
+function snowGrid(small: boolean): SnowGrid {
+  const { minU, maxU, minV, maxV } = SNOWED;
+  if (small) {
+    const { us, vs } = lines(true);
+    return {
+      us: us.filter((u) => u > minU && u < maxU),
+      vs: vs.filter((v) => v > minV && v < maxV),
+      bends: 2,
+      rim: 0.03,
+      rises: 0.25,
+      least: 4,
+    };
+  }
+  const step = 0.8;
+  const run = (from: number, to: number): number[] =>
+    Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
+  const [us, vs] = [run(minU, maxU), run(minV, maxV)];
+  return { us, vs, bends: 0, rim: -0.06, rises: Infinity, least: 1 };
+}
+
+/** What decides at a place whether snow lies there: height, slope and the road's distance */
+type Lie = readonly [height: number, steep: number, offRoad: number];
+
+/** How much more snow there is than it takes to lie: below 0 the ground is bare */
+const snowDepth = (u: number, v: number, [height, steep, offRoad]: Lie): number =>
+  (snowAt(u, v, height, steep) * smoothstep(2.2, 3.1, offRoad) - 0.5) *
+  smoothstep(PATCHED.top, PATCHED.whole, height - MOUTH_HEIGHT);
+
+/** Each value of a grid taken together with those about it, twice over */
+function evenOut(values: Float32Array, wide: number): void {
+  for (let round = 0; round < 2; round += 1) {
+    const before = values.slice();
+    for (let n = 0; n < values.length; n += 1) {
+      const [i, j] = [n % wide, Math.floor(n / wide)];
+      const about = [i > 0 ? n - 1 : n, i < wide - 1 ? n + 1 : n, j > 0 ? n - wide : n, n + wide];
+      values[n] = about.reduce((sum, k) => sum + (before[k] ?? before[n]), before[n] * 2) / 6;
+    }
+  }
+}
+
+/** Corners of patches with fewer than `least` of them, by going from each to those beside it */
+function crumbs(depth: Float32Array, wide: number, least: number): Set<number> {
+  const out = new Set<number>();
+  const seen = new Uint8Array(depth.length);
+  for (let first = 0; first < depth.length; first += 1) {
+    if (seen[first] || depth[first] <= 0) continue;
+    const patch = [first];
+    seen[first] = 1;
+    for (let head = 0; head < patch.length; head += 1) {
+      const n = patch[head];
+      for (const by of [1, -1, wide, -wide, wide - 1, 1 - wide]) {
+        const next = n + by;
+        if (next < 0 || next >= depth.length || Math.abs((next % wide) - (n % wide)) > 1) continue;
+        if (seen[next] || depth[next] <= 0) continue;
+        seen[next] = 1;
+        patch.push(next);
+      }
+    }
+    if (patch.length < least) patch.forEach((n) => out.add(n));
+  }
+  return out;
+}
 
 /**
  * The snow that lies in patches among the grass and the stones, each with a rounded rim: the
  * places where there is enough of it, cut out of a grid along their edge
  */
 export async function buildSnowPatches({ small, pace }: GroundOptions): Promise<BufferGeometry> {
-  const step = small ? 1.9 : 0.8;
-  const [minU, minV] = [FINE.minU + 2, 6];
-  const [wide, deep] = [Math.ceil((FINE.maxU + 6 - minU) / step), Math.ceil((FINE.maxV - minV) / step)];
+  const { us, vs, bends, rim, rises, least } = snowGrid(small);
+  const [wide, deep] = [us.length, vs.length];
   const depth = new Float32Array(wide * deep);
   const height = new Float32Array(wide * deep);
+  const steeps = new Float32Array(wide * deep);
+  const lies: Lie[] = [];
   const drawnAt = drawnHeights(small);
   for (let j = 0; j < deep; j += 1) {
     for (let i = 0; i < wide; i += 1) {
-      const [u, v] = [minU + i * step, minV + j * step];
+      const [u, v] = [us[i], vs[j]];
       const ground = groundOf(u, v);
       const n = j * wide + i;
       const rising = Math.abs(groundOf(u + 0.7, v).height - ground.height) +
         Math.abs(groundOf(u, v + 0.7).height - ground.height);
-      const steep = 1 - 1 / Math.hypot(1, rising);
+      steeps[n] = 1 - 1 / Math.hypot(1, rising);
       // Rounded as the land is where that is gentle, close to its triangles on a bank
       height[n] = lerp(ground.height, drawnAt(u, v), smoothstep(0.1, 0.24, 1 - 1 / Math.hypot(1, rising / 0.7)));
-      const free = smoothstep(2.2, 3.1, ground.offRoad);
-      depth[n] = (snowAt(u, v, ground.height, steep) * free - 0.5) *
-        smoothstep(PATCHED.top, PATCHED.whole, ground.height - MOUTH_HEIGHT);
-      if (depth[n] === 0) depth[n] = -1e-4;
+      lies[n] = [ground.height, steeps[n], ground.offRoad];
     }
     await pace();
   }
+  // Between wide squares the slope leaps from one corner to the next, and the edge would with it
+  if (small) evenOut(steeps, wide);
+  lies.forEach(([high, , offRoad], n) => {
+    lies[n] = [high, steeps[n], offRoad];
+    depth[n] = snowDepth(us[n % wide], vs[Math.floor(n / wide)], lies[n]) || -1e-4;
+  });
+  const left = crumbs(depth, wide, least);
   const position: number[] = [];
   const index: number[] = [];
   const known = new Map<number, number>();
-  /** A corner on the grid, or where the edge crosses between two of them */
-  const corner = (a: number, b: number): number => {
-    const key = Math.min(a, b) * wide * deep + Math.max(a, b);
-    const had = known.get(key);
-    if (had !== undefined) return had;
-    const t = a === b ? 0 : depth[a] / (depth[a] - depth[b]);
-    const [ua, va, ub, vb] = [a % wide, Math.floor(a / wide), b % wide, Math.floor(b / wide)];
-    const y = lerp(height[a], height[b], t);
-    // Full a little way in, and at the rim down into the grass
-    const lift = a === b ? THICK * Math.sqrt(clamp(depth[a] * 2.4, 0, 1)) + 0.05 : -0.06;
-    const n = position.length / 3;
-    position.push(minU + lerp(ua, ub, t) * step, y + lift, minV + lerp(va, vb, t) * step);
-    known.set(key, n);
-    return n;
+  const uOf = (n: number): number => us[n % wide];
+  const vOf = (n: number): number => vs[Math.floor(n / wide)];
+  const put = (u: number, y: number, v: number): number => position.push(u, y, v) / 3 - 1;
+  /** A corner of the grid that snow lies on: full a little way in */
+  const corner = (n: number): number => {
+    const own = known.get(n) ??
+      put(uOf(n), height[n] + THICK * Math.sqrt(clamp(depth[n] * 2.4, 0, 1)) + 0.05, vOf(n));
+    known.set(n, own);
+    return own;
+  };
+  /** How far off the edge is from each corner beside it */
+  const off = new Map<number, number>();
+  /** Where the edge crosses the straight line from a corner to a place between two others */
+  const crossing = (from: number, a: number, b: number, share: number): number => {
+    const at = (of: (n: number) => number, t: number): number =>
+      lerp(of(from), lerp(of(a), of(b), share), t);
+    const depthAt = (t: number): number => {
+      const lie = ([0, 1, 2] as const).map((k) => at((n) => lies[n][k], t));
+      return snowDepth(at(uOf, t), at(vOf, t), [lie[0], lie[1], lie[2]]);
+    };
+    const snowy = depth[from] > 0;
+    let [low, high] = [0, 1];
+    // At the far end it is the other way round, but between two corners that need not be so
+    if (share > 0 && share < 1 && depthAt(1) > 0 === snowy) low = 0.86;
+    else {
+      for (let n = 0; n < 6; n += 1) {
+        const middle = (low + high) / 2;
+        if (depthAt(middle) > 0 === snowy) low = middle;
+        else high = middle;
+      }
+    }
+    const t = clamp(low, 0.06, 0.94);
+    const [u, v] = [at(uOf, t), at(vOf, t)];
+    for (const n of new Set([from, a, b])) {
+      off.set(n, Math.min(off.get(n) ?? Infinity, Math.hypot(uOf(n) - u, vOf(n) - v)));
+    }
+    return put(u, at((n) => height[n], t) + rim, v);
+  };
+  /** The same on a side of the grid, which two triangles share */
+  const onSide = (from: number, to: number): number => {
+    const [a, b] = from < to ? [from, to] : [to, from];
+    const key = (a + 1) * wide * deep + b;
+    const own = known.get(key) ?? crossing(a, b, b, 0);
+    known.set(key, own);
+    return own;
+  };
+  /** A triangle, its corners in turn: whole, or the part of it on the snow's side of the edge */
+  const lay = (ring: readonly [number, number, number]): void => {
+    if (ring.some((n) => left.has(n))) return;
+    const snowy = ring.filter((n) => depth[n] > 0).length;
+    if (snowy === 0) return;
+    if (snowy === 3) {
+      index.push(...ring.map(corner));
+      return;
+    }
+    // The corner that is alone on its side, and the two others after it
+    const alone = ring.findIndex((n) => depth[n] > 0 === (snowy === 1));
+    const [x, y, z] = [0, 1, 2].map((k) => ring[(alone + k) % 3]);
+    const edge = [
+      onSide(x, y),
+      ...Array.from({ length: bends }, (_, k) => crossing(x, y, z, (k + 1) / (bends + 1))),
+      onSide(x, z),
+    ];
+    const half = edge.length >> 1;
+    for (let k = 0; k + 1 < edge.length; k += 1) {
+      if (snowy === 1) index.push(corner(x), edge[k], edge[k + 1]);
+      else index.push(corner(k < half ? y : z), edge[k + 1], edge[k]);
+    }
+    if (snowy === 2) index.push(corner(y), corner(z), edge[half]);
   };
   for (let j = 0; j < deep - 1; j += 1) {
     for (let i = 0; i < wide - 1; i += 1) {
       const a = j * wide + i;
-      const ring = [a, a + wide, a + wide + 1, a + 1];
-      const inside = ring.map((n) => depth[n] > 0);
-      if (!inside.includes(true)) continue;
-      const outline: number[] = [];
-      ring.forEach((n, k) => {
-        const next = (k + 1) % 4;
-        if (inside[k]) outline.push(corner(n, n));
-        if (inside[k] !== inside[next]) {
-          outline.push(inside[k] ? corner(n, ring[next]) : corner(ring[next], n));
-        }
-      });
-      for (let k = 1; k < outline.length - 1; k += 1) index.push(outline[0], outline[k], outline[k + 1]);
+      lay([a, a + wide, a + 1]);
+      lay([a + 1, a + wide, a + wide + 1]);
     }
     if (j % 8 === 0) await pace();
+  }
+  for (const [n, away] of off) {
+    const own = known.get(n);
+    if (own === undefined) continue;
+    position[own * 3 + 1] = Math.min(position[own * 3 + 1], height[n] + rim + rises * away);
   }
   const count = position.length / 3;
   const geometry = new BufferGeometry();

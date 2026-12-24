@@ -11,6 +11,7 @@ import { READING_STATS, toHours } from "@/data/library";
 import cycling from "@/data/cycling.json";
 import credits from "../../public/world/CREDITS.json";
 import { formatPostDate, getPostUrl, getPostsForLocale, isPublished } from "@/utils/posts";
+import Phrased from "@/components/Phrased.astro";
 import { WORLD_COPY } from "./i18n";
 import { STATION_IDS, keyForStation, type StationId } from "./stations";
 import { STATION_VIEWS } from "./views";
@@ -183,7 +184,7 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
             {posts.map((post) => (
               <li>
                 <a href={getPostUrl(post)}>
-                  <span class="list-main">{post.data.title}</span>
+                  <span class="list-main"><Phrased text={post.data.title} /></span>
                   <span class="list-side">{formatPostDate(post.data.pubDate, locale)}</span>
                 </a>
               </li>
@@ -219,10 +220,10 @@ const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"];
                         target={isExternal(href[locale]) ? "_blank" : undefined}
                         rel={isExternal(href[locale]) ? "noopener noreferrer" : undefined}
                       >
-                        {title[locale]}
+                        <Phrased text={title[locale]} />
                       </a>
                     ) : (
-                      <span>{title[locale]}</span>
+                      <span><Phrased text={title[locale]} /></span>
                     )
                   )}
                 </span>

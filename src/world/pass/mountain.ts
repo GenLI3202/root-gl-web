@@ -40,9 +40,8 @@ export function shutOnMountain(x: number, z: number, y: number): boolean {
   return !wanted(x, z, 0);
 }
 
-/** The bed under the road is no floor: the asphalt over it is */
-const underRoad = (name: string, triangle: readonly Vector3[]): boolean =>
-  name === "pass-land" && triangle.every(({ x, z }) => OPEN_ROAD.nearest(x, z).distance < 2.75);
+/** The road with its gravel edges: what lies under it is its bed, and no floor */
+const ROAD = "pass-road";
 
 function bounds(): WalkBounds {
   const xs = CLIMB_WAY.points.map(({ x }) => x);
@@ -63,9 +62,11 @@ export async function readMountain(solids: readonly Object3D[], pace: Pace): Pro
   const box = bounds();
   const middle = new Vector3((box.minX + box.maxX) / 2, HUT.at[1], (box.minZ + box.maxZ) / 2);
   const about = new Sphere(middle, Math.hypot(box.maxX - box.minX, box.maxZ - box.minZ));
-  const chosen = { wanted, about, leaveOut: underRoad };
+  const chosen = { wanted, about };
   const triangles = await gatherAbout(solids, chosen, pace);
   for (const _ of grid.take(triangles, box, near)) await pace();
+  const road = await gatherAbout(solids.filter(({ name }) => name === ROAD), chosen, pace);
+  for (const _ of grid.pave(road, box)) await pace();
   const { x, y, z } = CLIMB_WAY.at(TUNNEL_LENGTH / 2);
   const step = atHut([0, 0.05, 2.4]);
   for (const _ of grid.flooding([[x, y, z], step], shutOnMountain)) await pace();

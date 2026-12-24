@@ -50,7 +50,8 @@ import type { Footing, Stance } from "./stance";
 import type { StationId } from "./stations";
 import { CLIFF } from "./terrain";
 import { STATION_VIEWS } from "./views";
-import type { Step } from "./walk";
+import { roundsFor } from "./bystanders";
+import type { Round, Step } from "./walk";
 
 /**
  * Where one sets out when the camera is too far from the shore: above the jetty, looking up the
@@ -239,8 +240,12 @@ export class Stroll {
     return followPose(this.follow, [at.x, y, at.z]);
   }
 
+  get inValley(): boolean {
+    return this.stage.name === "valley";
+  }
+
   byTheCliff(): boolean {
-    return this.stage.name === "valley" &&
+    return this.inValley &&
       Math.hypot(this.rover.at.x - CLIFF.x, this.rover.at.z - CLIFF.z) < BY_THE_CLIFF;
   }
 
@@ -402,6 +407,15 @@ export class Stroll {
     return true;
   }
 
+  /** The people about on this stage: one goes round them, also on a way that was clear before */
+  goRound(people: readonly Round[]): void {
+    const { grid } = this.stage;
+    const { rover, errand } = this;
+    grid.occupy(roundsFor(people, rover.at));
+    if (rover.riding || rover.way.length === 0 || grid.clearOfPeople(rover.at, rover.way[0])) return;
+    if (!errand || !this.send(errand)) this.rover = { ...rover, way: [] };
+  }
+
   /** Go where a look meets the ground; false when it meets none that can be reached */
   toward(origin: Vec3, direction: Vec3): boolean {
     const goal = this.stage.grid.lookedAt(origin, direction, this.stage.heightOf);
@@ -499,7 +513,10 @@ export class Stroll {
   /** Walker, bike and camera told by a shift, all in the motion they are in */
   private shiftAll(shift: Shift): void {
     this.rover = shiftRover(this.rover, shift);
-    this.follow = { ...this.follow, yaw: this.follow.yaw + shift.turn, high: this.follow.high + shift.move[1] };
+    const { yaw, seen, high } = this.follow;
+    this.follow = {
+      ...this.follow, yaw: yaw + shift.turn, seen: seen + shift.turn, high: high + shift.move[1],
+    };
     this.fresh = true;
   }
 

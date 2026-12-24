@@ -15,6 +15,7 @@ import type { Placement } from "./layout";
 import { rng } from "./noise";
 import { C } from "./palette";
 import { offPath } from "./paths";
+import type { Height } from "./props/planting";
 import { EAST_FEET, ROAD_HALF_WIDTH, nearestRoad, terrainHeight } from "./terrain";
 
 const WHITE = new Color(1, 1, 1);
@@ -319,6 +320,7 @@ export function placeSingles(
 export function placeRocks(
   models: ModelPack,
   material: Material,
+  height: Height,
   { rough = false } = {}
 ): InstancedMesh[] {
   const kinds = ["ink-rock-1", "ink-rock-2", "ink-rock-3"] as const;
@@ -328,7 +330,7 @@ export function placeRocks(
     // The upright rock is the rare one
     const kind = kinds[index % 5 === 2 ? 0 : 1 + (index % 2)];
     sets.get(kind)?.push(
-      composeMatrix({ at: [x, terrainHeight(x, z) - sink, z], rot: [0, yaw, 0], scale })
+      composeMatrix({ at: [x, height(x, z) - sink, z], rot: [0, yaw, 0], scale })
     );
   });
   const rocks = [...sets].map(([kind, matrices]) =>
@@ -342,7 +344,7 @@ export function placeRocks(
       material,
       strewn.filter((_, index) => index % 3 === kind).map(([x, z, half]) =>
         composeMatrix({
-          at: [x, terrainHeight(x, z) + half * 0.02, z],
+          at: [x, height(x, z) + half * 0.02, z],
           rot: [0, random() * 6.28, 0],
           scale: half,
         })

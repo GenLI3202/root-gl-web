@@ -11,6 +11,7 @@ import WorldCover from "@/components/WorldCover.astro";
 import { t, localizeUrl, type Locale } from "@/i18n";
 import { NOW_ITEMS, NOW_UPDATED } from "@/data/now";
 import { PROJECTS } from "@/data/projects";
+import Phrased from "@/components/Phrased.astro";
 import {
   formatPostDate,
   getPostLabels,
@@ -241,7 +242,7 @@ function isExternal(href: string): boolean {
             <a href={getPostUrl(post)} class="post-link">
               <span class="post-date">{formatPostDate(post.data.pubDate, locale)}</span>
               <span class="post-body">
-                <span class="post-title" lang={noteLang}>{post.data.title}</span>
+                <span class="post-title" lang={noteLang}><Phrased text={post.data.title} /></span>
               </span>
             </a>
           </li>
@@ -266,7 +267,7 @@ function isExternal(href: string): boolean {
         <li class="project-card">
           <a href={project.href[locale]} class="project-link" target="_blank" rel="noopener noreferrer">
             <div class="project-content">
-              <h3 class="project-title">{project.title[locale]}</h3>
+              <h3 class="project-title"><Phrased text={project.title[locale]} /></h3>
               <p class="project-desc">{project.summary[locale]}</p>
             </div>
             <span class="project-arrow" aria-hidden="true">↗</span>
@@ -383,8 +384,10 @@ function isExternal(href: string): boolean {
     padding-block: 2.75rem;
   }
 
+  /* In a narrow window the link goes under a long heading, and the heading stays whole */
   .section-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     margin-bottom: 1.25rem;
@@ -398,6 +401,7 @@ function isExternal(href: string): boolean {
   }
 
   .section-link {
+    margin-left: auto;
     font-size: var(--text-sm);
     color: var(--fg-muted);
     text-decoration: none;

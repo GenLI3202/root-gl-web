@@ -15,10 +15,10 @@ export const LANDING: readonly Vec3[] = [
   [-3.2, -0.08, -19.3],
 ];
 
-/** Another pair keeps to the water's edge between the bridge and the pavilion: [place, yaw] */
+/** Another pair keeps to the water's edge before the pavilion's rock: [place, yaw] */
 export const STANDING: readonly (readonly [Vec3, number])[] = [
-  [[5.05, -0.1, -17.5], -0.7],
-  [[4.35, -0.12, -19.6], 0.9],
+  [[5, -0.1, -12.9], -0.7],
+  [[3.8, -0.12, -13.4], 0.9],
 ];
 
 const COMING: readonly Vec3[] = [

@@ -39,6 +39,13 @@ const CROWN = 1.8;
 const DRY = 0.16;
 /** More than this from one cell to the next is a step, which no bike goes up */
 const KERB = 0.17;
+/** So many layers right below a road are its bed, and no floor */
+const BEDDED = 6;
+
+/** A round place on the ground that somebody takes up, with room for whoever stands beside them */
+export interface Round extends Step {
+  r: number;
+}
 
 /** Whether a place stays shut, whatever stands there */
 export type Closed = (x: number, z: number, y: number) => boolean;
@@ -55,12 +62,20 @@ const AROUND = [
   [-1, -1, Math.SQRT2],
 ] as const;
 
+/**
+ * What samples are for: a cell's lowest thing, what lies over that, what hangs over everybody's
+ * head, and what lies under a road
+ */
+type Pass = "lowest" | "above" | "overhead" | "bed";
+
 interface Block {
   /** Lowest thing seen in each cell: its layers are counted from there */
   base: Float32Array;
   /** Layers of each cell in which something is, and in which one could stand */
   solid: Uint32Array;
   floor: Uint32Array;
+  /** Layers with something in them that is in nobody's way but the camera's; null where none is */
+  overhead: Uint32Array | null;
   /** How high in its layer each floor lies, in 255ths */
   levels: Uint8Array;
   /** Height of the ground one walks on, NaN where nobody gets to */
@@ -72,6 +87,7 @@ const newBlock = (): Block => ({
   base: new Float32Array(AREA).fill(Infinity),
   solid: new Uint32Array(AREA * WORDS),
   floor: new Uint32Array(AREA * WORDS),
+  overhead: null,
   levels: new Uint8Array(AREA * LAYERS),
   ground: new Float32Array(AREA).fill(Number.NaN),
 });
@@ -92,6 +108,7 @@ export class WalkGrid {
   /** Everything reached so far, for laying on further ground */
   private reached: number[] = [];
   private wanted: ((x: number, z: number) => boolean) | undefined;
+  private rounds: readonly Round[] = [];
   /** Blocks already asked about while ground is taken in */
   private readonly asked = new Map<number, boolean>();
 
@@ -125,18 +142,20 @@ export class WalkGrid {
   /**
    * Take in the triangles that lie within `bounds`. They are gone through twice: first for the
    * lowest thing in every cell, then for what lies above it. `wanted` says of the middle of a
-   * block whether its ground is needed at all. Call `flood` or `spread` afterwards.
+   * block whether its ground is needed at all. What is `overhead` nobody walks into, but it is in
+   * the camera's way. Call `flood` or `spread` afterwards.
    */
   *take(
     triangles: () => Iterable<Triangle>,
     bounds: WalkBounds,
-    wanted?: (x: number, z: number) => boolean
+    wanted?: (x: number, z: number) => boolean,
+    overhead: () => Iterable<Triangle> = () => []
   ): Generator<void> {
     this.wanted = wanted;
     this.asked.clear();
-    for (const pass of [0, 1] as const) {
+    for (const pass of ["lowest", "above", "overhead"] as const) {
       let since = 0;
-      for (const [a, b, c] of triangles()) {
+      for (const [a, b, c] of pass === "overhead" ? overhead() : triangles()) {
         this.sample(a, b, c, bounds, pass);
         since += 1;
         if (since % 80 === 0) yield;
@@ -149,8 +168,21 @@ export class WalkGrid {
     for (const _ of this.take(() => triangles, bounds)) void _;
   }
 
+  /**
+   * Say of triangles that were taken in that they are a road: in every cell they reach into, what
+   * lies close below them is no floor any more. Call it before `flood`
+   */
+  *pave(triangles: () => Iterable<Triangle>, bounds: WalkBounds): Generator<void> {
+    let since = 0;
+    for (const [a, b, c] of triangles()) {
+      this.sample(a, b, c, bounds, "bed");
+      since += 1;
+      if (since % 80 === 0) yield;
+    }
+  }
+
   /** One triangle, sampled finely enough to leave no gap between cells */
-  private sample(a: Vec3, b: Vec3, c: Vec3, bounds: WalkBounds, pass: 0 | 1): void {
+  private sample(a: Vec3, b: Vec3, c: Vec3, bounds: WalkBounds, pass: Pass): void {
     const { minX, maxX, minZ, maxZ } = bounds;
     if (Math.max(a[0], b[0], c[0]) < minX || Math.min(a[0], b[0], c[0]) > maxX) return;
     if (Math.max(a[2], b[2], c[2]) < minZ || Math.min(a[2], b[2], c[2]) > maxZ) return;
@@ -175,12 +207,12 @@ export class WalkGrid {
     }
   }
 
-  private mark(x: number, y: number, z: number, level: boolean, pass: 0 | 1): void {
+  private mark(x: number, y: number, z: number, level: boolean, pass: Pass): void {
     if (!this.needed(lattice(x), lattice(z))) return;
     const block = this.block(lattice(x), lattice(z), true);
     if (!block) return;
     const { spot } = this;
-    if (pass === 0) {
+    if (pass === "lowest") {
       if (y < block.base[spot]) {
         // Once layers are counted from a base it stays: later ground meets it at the seam only
         const counted = block.solid[spot * WORDS] !== 0 || block.solid[spot * WORDS + 1] !== 0;
@@ -190,8 +222,20 @@ export class WalkGrid {
     }
     const layer = Math.floor((y - block.base[spot]) / LAYER + 1e-4);
     if (layer < 0 || layer >= LAYERS) return;
+    if (pass === "bed") {
+      if (!level) return;
+      for (let under = Math.max(0, layer - BEDDED); under < layer; under += 1) {
+        block.floor[spot * WORDS + (under >> 5)] &= ~(1 << (under & 31));
+      }
+      return;
+    }
     const word = spot * WORDS + (layer >> 5);
     const bit = 1 << (layer & 31);
+    if (pass === "overhead") {
+      block.overhead ??= new Uint32Array(AREA * WORDS);
+      block.overhead[word] |= bit;
+      return;
+    }
     block.solid[word] |= bit;
     if (!level) return;
     const at = spot * LAYERS + layer;
@@ -301,8 +345,39 @@ export class WalkGrid {
     queue.push(keyOf(i, j));
   }
 
+  /**
+   * Places that people take up at the moment: nobody else can stand there, and one goes round them.
+   * The ground read off the scene stays as it is
+   */
+  occupy(rounds: readonly Round[]): void {
+    this.rounds = rounds;
+  }
+
+  /** Whether somebody stands in the way at a place */
+  taken(x: number, z: number): boolean {
+    for (const round of this.rounds) {
+      if ((x - round.x) ** 2 + (z - round.z) ** 2 < round.r * round.r) return true;
+    }
+    return false;
+  }
+
+  /** Whether nobody stands in the straight way between two places */
+  clearOfPeople(from: Step, to: Step): boolean {
+    const [dx, dz] = [to.x - from.x, to.z - from.z];
+    const long = dx * dx + dz * dz || 1;
+    return this.rounds.every(({ x, z, r }) => {
+      const t = Math.min(1, Math.max(0, ((x - from.x) * dx + (z - from.z) * dz) / long));
+      return (from.x + dx * t - x) ** 2 + (from.z + dz * t - z) ** 2 >= r * r;
+    });
+  }
+
   canStand(x: number, z: number): boolean {
-    return !Number.isNaN(this.groundOf(lattice(x), lattice(z)));
+    return !Number.isNaN(this.groundOf(lattice(x), lattice(z))) && !this.taken(x, z);
+  }
+
+  /** The same for a whole cell, by its middle */
+  private open(i: number, j: number): boolean {
+    return !Number.isNaN(this.groundOf(i, j)) && !this.taken(middleOf(i), middleOf(j));
   }
 
   /** Whether a bike can roll here: one can stand, and there is no step to the cells beside it */
@@ -310,7 +385,7 @@ export class WalkGrid {
     const i = lattice(x);
     const j = lattice(z);
     const y = this.groundOf(i, j);
-    if (Number.isNaN(y)) return false;
+    if (Number.isNaN(y) || this.taken(x, z)) return false;
     for (let k = 0; k < 4; k += 1) {
       const beside = this.groundOf(i + AROUND[k][0], j + AROUND[k][1]);
       if (!Number.isNaN(beside) && Math.abs(beside - y) > KERB) return false;
@@ -318,14 +393,19 @@ export class WalkGrid {
     return true;
   }
 
-  /** Whether something solid is at this very place; the ground itself counts */
+  /**
+   * Whether something is at this very place that a camera should not be in; the ground itself counts,
+   * and so does what hangs too high for anybody to walk into
+   */
   solidAt(x: number, y: number, z: number): boolean {
     const block = this.block(lattice(x), lattice(z));
     if (!block) return false;
     const { spot } = this;
     const layer = Math.floor((y - block.base[spot]) / LAYER);
     if (layer < 0 || layer >= LAYERS) return false;
-    return (block.solid[spot * WORDS + (layer >> 5)] & (1 << (layer & 31))) !== 0;
+    const word = spot * WORDS + (layer >> 5);
+    const filled = block.solid[word] | (block.overhead ? block.overhead[word] : 0);
+    return (filled & (1 << (layer & 31))) !== 0;
   }
 
   /** Height of the ground at a place one can stand, smooth from cell to cell; NaN elsewhere */
@@ -353,7 +433,7 @@ export class WalkGrid {
     let bestAway = reach * reach;
     for (let j = cj - span; j <= cj + span; j += 1) {
       for (let i = ci - span; i <= ci + span; i += 1) {
-        if (Number.isNaN(this.groundOf(i, j))) continue;
+        if (!this.open(i, j)) continue;
         const away = (middleOf(i) - x) ** 2 + (middleOf(j) - z) ** 2;
         if (away >= bestAway) continue;
         bestAway = away;
@@ -411,6 +491,8 @@ export class WalkGrid {
         if (met) return Math.abs(this.heightAt(x, z) - ground) < over ? { x, z } : null;
         continue;
       }
+      // Nobody leaps over somebody
+      if (this.taken(x, z)) return null;
       met = true;
       if (this.filled(lattice(x), lattice(z), ground + over, ground + over + CROWN)) return null;
     }
@@ -438,10 +520,10 @@ export class WalkGrid {
       const j = rowOf(cell);
       const so = cost.get(cell) ?? 0;
       for (const [di, dj, length] of AROUND) {
-        if (Number.isNaN(this.groundOf(i + di, j + dj))) continue;
+        if (!this.open(i + di, j + dj)) continue;
         // Not across the corner of something
         if (di !== 0 && dj !== 0) {
-          if (Number.isNaN(this.groundOf(i + di, j)) || Number.isNaN(this.groundOf(i, j + dj))) continue;
+          if (!this.open(i + di, j) || !this.open(i, j + dj)) continue;
         }
         const next = keyOf(i + di, j + dj);
         if (so + length >= (cost.get(next) ?? Infinity)) continue;
@@ -451,11 +533,55 @@ export class WalkGrid {
       }
     }
     if (!before.has(goal)) return null;
-    const way: Step[] = [to];
-    for (let cell = before.get(goal); cell !== undefined && cell !== start; cell = before.get(cell)) {
-      way.push({ x: middleOf(columnOf(cell)), z: middleOf(rowOf(cell)) });
+    return this.tighten(from, [...wayBack(before, start, before.get(goal)), to]);
+  }
+
+  /**
+   * The way on foot to the best of all places within `reach` metres' walk: that for which the walk
+   * and what `price` asks for the place, in metres, come to least; Infinity is no such place. Only
+   * over ground that is `open`, or toward it from ground that is not. Null if there is none
+   */
+  wayTo(
+    from: Step,
+    price: (place: Step) => number,
+    open: (x: number, z: number) => boolean,
+    reach: number
+  ): Step[] | null {
+    if (!this.canStand(from.x, from.z)) return null;
+    const start = keyOf(lattice(from.x), lattice(from.z));
+    const cost = new Map<number, number>([[start, 0]]);
+    const before = new Map<number, number>();
+    const done = new Set<number>();
+    const heap = new Heap();
+    let [best, least] = [-1, Infinity];
+    heap.push(0, start);
+    for (let cell = heap.pop(); cell !== undefined; cell = heap.pop()) {
+      if (done.has(cell)) continue;
+      done.add(cell);
+      const [i, j] = [columnOf(cell), rowOf(cell)];
+      const [x, z] = [middleOf(i), middleOf(j)];
+      const so = cost.get(cell) ?? 0;
+      if (so * CELL > Math.min(reach, least)) break;
+      // Every other place either way is near enough to any
+      if (cell !== start && (i & 1) === 0 && (j & 1) === 0) {
+        const all = so * CELL + price({ x, z });
+        if (all < least) [best, least] = [cell, all];
+      }
+      const own = open(x, z);
+      for (const [di, dj, length] of AROUND) {
+        if (!this.open(i + di, j + dj)) continue;
+        if (di !== 0 && dj !== 0) {
+          if (!this.open(i + di, j) || !this.open(i, j + dj)) continue;
+        }
+        const next = keyOf(i + di, j + dj);
+        if (so + length >= (cost.get(next) ?? Infinity)) continue;
+        if (own && !open(middleOf(i + di), middleOf(j + dj))) continue;
+        cost.set(next, so + length);
+        before.set(next, cell);
+        heap.push(so + length, next);
+      }
     }
-    return this.tighten(from, way.reverse());
+    return best < 0 ? null : wayBack(before, start, best);
   }
 
   /** Pull the string tight: from each corner straight on to the farthest place in plain reach */
@@ -492,6 +618,15 @@ export class WalkGrid {
     }
     return null;
   }
+}
+
+/** The middles of the cells from the one after `start` to `last`, by which came `before` which */
+function wayBack(before: ReadonlyMap<number, number>, start: number, last?: number): Step[] {
+  const way: Step[] = [];
+  for (let cell = last; cell !== undefined && cell !== start; cell = before.get(cell)) {
+    way.push({ x: middleOf(columnOf(cell)), z: middleOf(rowOf(cell)) });
+  }
+  return way.reverse();
 }
 
 const EVERYWHERE: WalkBounds = { minX: -Infinity, maxX: Infinity, minZ: -Infinity, maxZ: Infinity };

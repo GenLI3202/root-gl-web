@@ -137,6 +137,9 @@ vec3 lampHalo(vec3 eye, vec3 dir, float dist) {
     float along = dot(to, dir);
     if (along < 0.0 || along > dist + 1.5) continue;
     float off = length(to - dir * along) / (uLampAt[i].w * 0.62);
+    // Right beside the eye it fades toward what lies behind: cut off there it would end in a line
+    // across the whole picture
+    halo *= smoothstep(0.0, uLampAt[i].w * 0.3, along);
     sum += uLampCol[i].rgb * halo * (0.62 * exp(-off * off * 4.5) + 0.38 * exp(-off * off * 1.2));
   }
   return sum * uLampOn;

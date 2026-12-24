@@ -4,14 +4,14 @@
  */
 import { BufferAttribute, BufferGeometry } from "three";
 import { Geo, MAT, SURFACE } from "../kit";
+import type { Vec3 } from "../kit";
 import { fbm, rng } from "../noise";
 import { C, mix } from "../palette";
 import type { RGB } from "../palette";
 import { alongPath } from "../paths";
 import type { Path } from "../paths";
 import { lakeSdf } from "../terrain";
-
-type Height = (x: number, z: number) => number;
+import type { Height } from "./planting";
 
 /** Over the ground, so that the two never fight for depth */
 const LIFT = 0.03;
@@ -43,6 +43,18 @@ function ribbon(path: Path, height: Height): BufferGeometry {
   return geometry;
 }
 
+/** Metres to either side over which a flat stone takes the slope it lies on */
+const LIES_OVER = 0.38;
+
+/** A place on the ground, tilted as the ground is there */
+function lyingAt(height: Height, x: number, z: number): { at: Vec3; rot: Vec3 } {
+  const [west, east] = [height(x - LIES_OVER, z), height(x + LIES_OVER, z)];
+  const [north, south] = [height(x, z - LIES_OVER), height(x, z + LIES_OVER)];
+  const pitch = Math.atan((south - north) / (2 * LIES_OVER));
+  const roll = Math.atan(((east - west) / (2 * LIES_OVER)) * Math.cos(pitch));
+  return { at: [x, (west + east + north + south) / 4, z], rot: [-pitch, 0, roll] };
+}
+
 /** Worn stone, light enough to be seen in the grass from afar */
 const PALE: RGB = mix(C.rockWarm, C.snow, 0.42);
 
@@ -51,7 +63,7 @@ const TONES: Readonly<Record<"trodden" | "gravel", RGB>> = {
   gravel: mix(mix(C.shore, C.rockWarm, 0.72), C.snow, 0.12),
 };
 
-/** Stones a stride apart, no two alike, their tops just over the grass */
+/** Stones a stride apart, no two alike, lying as the ground does, their tops just over the grass */
 function slabs(geo: Geo, path: Path, height: Height): void {
   const random = rng(Math.round(path.line[0][0] * 31));
   let next = 0;
@@ -62,13 +74,14 @@ function slabs(geo: Geo, path: Path, height: Height): void {
     const wide = path.half * (0.82 + random() * 0.3);
     const aside = (random() - 0.5) * path.half * 0.3;
     const [px, pz] = [x - dirZ * aside, z + dirX * aside];
-    geo.cyl(1, 1.04, 0.16, {
-      at: [px, height(px, pz) - 0.01, pz],
-      rot: [0, Math.atan2(dirX, dirZ) + (random() - 0.5) * 0.3, 0],
+    const turn = Math.atan2(dirX, dirZ) + (random() - 0.5) * 0.3;
+    geo.group(lyingAt(height, px, pz), () => geo.cyl(1, 1.04, 0.16, {
+      at: [0, -0.01, 0],
+      rot: [0, turn, 0],
       scale: [wide, 1, long],
       color: mix(PALE, C.moss, 0.04 + random() * 0.14),
       mat: MAT.rock, surface: SURFACE.granite, seg: 7, flat: true, jitter: 0.1, jitterFreq: 1.7,
-    });
+    }));
   }
 }
 

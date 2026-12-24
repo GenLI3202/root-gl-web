@@ -3,6 +3,7 @@ import HandIcon from "@/components/HandIcon.astro";
 import Fold from "@/components/Fold.astro";
 import AgentSkills from "@/components/AgentSkills.astro";
 import CaseStudies from "@/components/CaseStudies.astro";
+import Phrased from "@/components/Phrased.astro";
 import type { Locale } from "@/i18n";
 import { PROJECTS, STAGES, type Project } from "@/data/projects";
 
@@ -113,7 +114,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
             {items.length > 0 && (
               <ul class="step-projects" role="list">
                 {items.map((p) => (
-                  <li><a href={`#project-${p.id}`}>{p.title[locale]} ↓</a></li>
+                  <li><a href={`#project-${p.id}`}><Phrased text={p.title[locale]} /> ↓</a></li>
                 ))}
               </ul>
             )}
@@ -159,7 +160,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
                 )}
                 <span class="chip chip--status">{p.status[locale]}</span>
               </div>
-              <h3 class="card-title">{p.title[locale]}</h3>
+              <h3 class="card-title"><Phrased text={p.title[locale]} /></h3>
               <p class="card-desc">{p.summary[locale]}</p>
               <div class="card-more">
                 <Fold label={copy.more}>
@@ -217,7 +218,7 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
               <div class="card-chips">
                 <span class="chip chip--status">{p.status[locale]}</span>
               </div>
-              <h3 class="card-title">{p.title[locale]}</h3>
+              <h3 class="card-title"><Phrased text={p.title[locale]} /></h3>
               <p class="card-desc">{p.summary[locale]}</p>
               <div class="card-more">
                 <Fold label={copy.more}>
@@ -292,8 +293,13 @@ const isExternal = (href: string): boolean => !href.startsWith("/");
     text-wrap: pretty;
   }
 
+  /* A card's title breaks inside a word rather than running out of the card */
+  .card-title {
+    overflow-wrap: break-word;
+  }
+
   /* Long German compounds get hyphens where the dictionary allows; short words stay whole */
-  :global(html:lang(de)) .hero-title {
+  :global(html:lang(de)) :is(.hero-title, .card-title) {
     -webkit-hyphens: auto;
     hyphens: auto;
     hyphenate-limit-chars: 12 5 5;

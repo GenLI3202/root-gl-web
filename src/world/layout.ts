@@ -86,10 +86,13 @@ export const BRIDGE = {
   east: [PADS.bridgeEast.x - 1.2, PADS.bridgeEast.height, PADS.bridgeEast.z] as Vec3,
 };
 
-/** Power poles from the cabin out of the valley, along the road toward the pass */
+/**
+ * Power poles from the cabin out of the valley, beside the road toward the pass. The second stands
+ * behind the guard rail, as deep in the ground as keeps its top where the wide view has it
+ */
 export const POLES: readonly Placement[] = [
   { ...onGround(-19.6, -12.6, -0.1), scale: 0.72 },
-  { ...onGround(-15.4, -62, 0.2), scale: 0.72 },
+  { ...onGround(-15.36, -64.72, 0.2, 0.2), scale: 0.74 },
 ];
 
 /** A point given in a prop's own frame, as a point of the world */
