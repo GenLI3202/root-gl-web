@@ -175,6 +175,14 @@ export const DRIFTS: readonly { piste: PisteId; s: number; d: number; long: numb
   { piste: "kickers", s: 30, d: -8.5, long: 14, wide: 3.8 },
 ];
 
+/** Sheets of ice across the hard piste, with groomed snow between them to brake on: metres down it,
+ *  how long, half as wide */
+export const SHEETS = [
+  { piste: "ice", s: 46, long: 9, wide: 9 },
+  { piste: "ice", s: 104, long: 9, wide: 9 },
+  { piste: "ice", s: 160, long: 9, wide: 9 },
+] as const satisfies readonly { piste: PisteId; s: number; long: number; wide: number }[];
+
 /** The uphill ends of the two islands between the pistes, where the nets hang: x, z */
 export const NOSES: readonly (readonly [number, number])[] = [
   [-3, -92],

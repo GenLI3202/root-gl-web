@@ -11,7 +11,8 @@ export const PLOP = { flies: 0.8, high: 1.5, back: 1.4, sits: 1.05, up: 0.7 } as
 const PACE = 2.7;
 /** How far to a side the keys lead away from the straight way, radians */
 const ASIDE = 0.6;
-const REACHED = 0.85;
+/** So near before the board both hands can take hold of it */
+export const REACHED = 0.7;
 /** Seconds the board takes to come out of the snow */
 export const PULL = 0.95;
 
@@ -89,4 +90,36 @@ export class Walk {
     this.z -= Math.cos(this.yaw) * by;
     this.stride += (this.pace * dt) / 1.25;
   }
+}
+
+/** How the board leans in the snow, how deep its middle stands over it, and from there to its tail */
+export const LEANS = Math.PI / 2 - 0.24;
+export const MIDDLE = 0.62;
+const TAIL = 0.73;
+/** How high one jumps for the board to slide under one */
+export const HOP = 0.34;
+
+const smooth = (t: number): number => {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+};
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/**
+ * The board in the hands of the one who pulls: how far before them its middle is, how high over
+ * the snow, and how steeply it stands. `share` 0 … 1 of the pulling, then `hop` 0 … 1
+ */
+export function held(share: number, hop: number): { on: number; up: number; angle: number } {
+  const out = smooth((share - 0.6) / 0.3);
+  // It comes to the one who pulls, who leans back with both hands on it
+  const at = { on: REACHED - 0.24 * out, up: MIDDLE + 0.55 * out, angle: LEANS };
+  if (hop <= 0) return at;
+  // Its tail comes down first, then it lies flat and slides under the feet
+  const tail = [at.on - TAIL * Math.cos(at.angle), at.up - TAIL * Math.sin(at.angle)];
+  const angle = mix(at.angle, 0, smooth(hop / 0.6));
+  return {
+    on: mix(tail[0], -TAIL, smooth((hop - 0.15) / 0.75)) + TAIL * Math.cos(angle),
+    up: mix(tail[1], 0.02, smooth(hop / 0.45)) + TAIL * Math.sin(angle),
+    angle,
+  };
 }

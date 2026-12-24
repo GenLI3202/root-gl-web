@@ -2,7 +2,8 @@
 import SnowText from "@/components/snow/SnowText.astro";
 import { WORDS } from "@/snowgame/play/words";
 
-/** Where a move is practised: which of the three tries it is, what the teacher says, the key for it */
+/** Where a move is practised: which of the three tries it is, what it teaches, its steps in a row and
+ *  how it stands with them, what the teacher says, the key for it */
 const BEATS = [
   ["see", "meets"],
   ["do", "yourTurn"],
@@ -21,8 +22,13 @@ const BEATS = [
       <span class="said"><SnowText text={WORDS.skip} /></span>
     </button>
   </header>
+  <p class="about" data-meet-about></p>
   <p class="line" data-meet-say aria-live="polite"></p>
-  <p class="key" data-meet-key hidden></p>
+  <div class="press">
+    <p class="key" data-meet-key hidden></p>
+    <span class="left" data-meet-left hidden></span>
+  </div>
+  <ol class="steps" data-meet-steps></ol>
 </section>
 
 <style>
@@ -61,7 +67,7 @@ const BEATS = [
     font-size: 0.85rem;
   }
 
-  ol {
+  header ol {
     display: flex;
     gap: 0.4rem;
     margin-inline: auto;
@@ -69,7 +75,7 @@ const BEATS = [
     color: var(--sg-ink-soft);
   }
 
-  li {
+  header li {
     white-space: nowrap;
     padding: 0.1rem 0.6rem;
     border-radius: 99px;
@@ -79,6 +85,102 @@ const BEATS = [
   :global(.stage[data-beat="do"]) li[data-of="do"],
   :global(.stage[data-beat="again"]) li[data-of="again"] {
     background: var(--sg-ink);
+    color: var(--sg-paper);
+  }
+
+  /* What this is about: read first, while the film shows how it goes wrong */
+  .about {
+    padding-right: 0.7rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+
+  .about[hidden] {
+    display: none;
+  }
+
+  .about:not([hidden]) + .line {
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .press {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.8rem;
+  }
+
+  .left {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .left[hidden] {
+    display: none;
+  }
+
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 1.1rem;
+    padding: 0.3rem 0.7rem 0 0;
+    list-style: none;
+    font-size: 0.9rem;
+    color: var(--sg-ink-soft);
+  }
+
+  .steps :global(li) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+
+  .steps :global(i) {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 1.5px solid var(--sg-line);
+    border-radius: 50%;
+    font-style: normal;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .steps :global(li[data-mark="now"]) {
+    color: var(--sg-ink);
+    font-weight: 700;
+  }
+
+  .steps :global(li[data-mark="now"] i) {
+    border-color: var(--sg-gold);
+    background: var(--sg-gold-soft);
+  }
+
+  .steps :global(li[data-mark="right"]) {
+    color: var(--sg-leaf);
+  }
+
+  .steps :global(li[data-mark="right"] i) {
+    border-color: var(--sg-leaf);
+    background: var(--sg-leaf);
+    color: var(--sg-paper);
+  }
+
+  .steps :global(li[data-mark="wrong"]) {
+    color: var(--sg-coral);
+    font-weight: 700;
+  }
+
+  .steps :global(li[data-mark="wrong"] i) {
+    border-color: var(--sg-coral);
+    background: var(--sg-coral);
     color: var(--sg-paper);
   }
 
@@ -115,6 +217,19 @@ const BEATS = [
   .key.lit {
     border-color: var(--sg-gold);
     background: var(--sg-gold-soft);
+  }
+
+  /* What the body does for it on a real slope */
+  .key :global(small) {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--sg-ink-soft);
+  }
+
+  /* Down, as it should be, and to be kept so */
+  .key:global(.kept) {
+    border-color: var(--sg-leaf);
+    color: var(--sg-leaf);
   }
 
   .key :global(kbd) {
@@ -174,14 +289,30 @@ const BEATS = [
       font-size: 0.8rem;
     }
 
-    ol {
+    header ol {
       gap: 0;
       margin-inline: auto 0;
     }
 
     /* Only the one it is: three do not fit beside the name */
-    li {
+    header li {
       display: none;
+    }
+
+    .about {
+      font-size: 1.05rem;
+      line-height: 1.32;
+    }
+
+    .steps {
+      gap: 0.15rem 0.7rem;
+      font-size: 0.82rem;
+    }
+
+    .key {
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0.2rem 0.7rem;
     }
 
     :global(.stage[data-beat="see"]) li[data-of="see"],
@@ -200,6 +331,11 @@ const BEATS = [
   @media (max-height: 480px) and (min-width: 560px) {
     .meet {
       width: min(17rem, 37vw);
+    }
+
+    /* There is room for the key, not for what the body does as well */
+    .key :global(small) {
+      display: none;
     }
   }
 </style>

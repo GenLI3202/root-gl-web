@@ -1,4 +1,6 @@
 /** What goes into a ride and what comes out of it. */
+import type { Sheet } from "./ice";
+
 export interface Controls {
   /** -1 left … 1 right */
   steer: number;
@@ -14,7 +16,7 @@ export type Verdict = "perfect" | "clean" | "late" | "early" | "shaky";
 export type Tumble = "front" | "back";
 /** What stands beside the pistes besides the trees */
 export type Thing = "tower" | "hut" | "net" | "sign";
-export type Why = "edge" | "flat" | "tree" | "tower" | "hut" | "people" | "landing";
+export type Why = "edge" | "flat" | "tree" | "tower" | "hut" | "people" | "landing" | "ice";
 
 export type RideEvent =
   /** `round`: how far the nose had come round before it, in degrees */
@@ -31,6 +33,8 @@ export type RideEvent =
   /** Too fast on a flat base: it begins to shake; it swerves and has cost speed */
   | { kind: "chatter" }
   | { kind: "swerve" }
+  /** Braking or steering on ice: the edge begins to slip */
+  | { kind: "slips" }
   /** `hopped`: up on one's own legs, not over a roll */
   | { kind: "land"; hard: number; hopped: boolean }
   | { kind: "up" }
@@ -76,4 +80,6 @@ export interface RideOptions {
   switch?: boolean;
   /** Trees near a point */
   trees?: (x: number, z: number) => readonly Tree[];
+  /** Sheets of ice on which this rider's edges slip */
+  sheets?: readonly Sheet[];
 }

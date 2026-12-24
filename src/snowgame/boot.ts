@@ -5,6 +5,8 @@ import { LETTERING } from "./page/title/lettering";
 import { DRAWING } from "./render/tones";
 import { Hud } from "./play/hud";
 import type { SnowGame } from "./play/game";
+import { MOST } from "./play/coaching";
+import { REMEDY } from "./play/moments";
 import { WORDS, language, say } from "./play/words";
 import type { Day } from "./sim/day";
 import { GHOST_KEY } from "./sim/ghost";
@@ -23,6 +25,9 @@ export function boot(): void {
   const root = document.querySelector<HTMLElement>("[data-game]");
   if (root) void start(root);
 }
+
+/** Where it is kept that somebody does without slow-motion help */
+const SLOW_KEY = "snow-slow";
 
 const isSkill = (value: string | null): value is Skill =>
   value !== null && (SKILLS as readonly string[]).includes(value);
@@ -64,6 +69,7 @@ async function start(root: HTMLElement): Promise<void> {
         else if (phase === "ask") focusSoon(main, 350);
       },
       onWord: (word, tone, coins, seconds) => hud?.say(word, tone, coins, seconds),
+      slow: { read: () => read(SLOW_KEY), write: (value) => write(SLOW_KEY, value) },
       ghost: { read: () => read(GHOST_KEY), write: (value) => write(GHOST_KEY, value) },
       onState: (state) => {
         hud?.show(state);
@@ -140,9 +146,30 @@ function caption(day: Day): Caption {
     const line = was ? `${say("best")}: ${was} ${say("coins")}` : "";
     best.textContent = record ? say("record") : line;
   }
+  most();
   const clean = day.perfect > 0 ? ` · ${day.perfect} ${say("clean")}` : "";
   const got = `${day.coins} ${say("coins")}${clean}`;
   return { title: say("title"), line: `${date} · ${got}`, brush: brushed };
+}
+
+/** What one fell by most today, and the ground where that is practised away */
+function most(): void {
+  const why = current?.coach.most ?? null;
+  const line = document.querySelector<HTMLElement>("[data-most]");
+  if (!line) return;
+  line.hidden = why === null;
+  if (!why) return;
+  const skill = REMEDY[why];
+  const by = line.querySelector("[data-most-by]");
+  if (by) by.textContent = MOST[why][language()];
+  line.querySelector("[data-most-drill]")?.toggleAttribute("hidden", !skill);
+  const move = line.querySelector("[data-most-move]");
+  if (move && skill) move.textContent = say(skill);
+}
+
+/** Slow-motion help is on or off, wherever the page has a switch for it */
+function slows(root: HTMLElement, on: boolean): void {
+  root.querySelectorAll("[data-slow]").forEach((b) => b.setAttribute("aria-pressed", String(on)));
 }
 
 /** Which moves are the player's, wherever the page says so */
@@ -199,6 +226,22 @@ function wire(root: HTMLElement, game: SnowGame, over: Overlay): void {
   on("ghost", (e) => {
     game.shadow.turn(!game.shadow.on);
     (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(game.shadow.on));
+  });
+  slows(root, game.coach.on);
+  const help = (on: boolean): void => {
+    game.help(on);
+    slows(root, on);
+  };
+  on("slow", () => help(!game.coach.on));
+  on("slow-off", () => help(false));
+  const off = root.querySelector<HTMLElement>("[data-slow-off]");
+  off?.addEventListener("mousedown", (e) => e.preventDefault());
+  // While the other thumb steers a touch makes no click
+  off?.addEventListener("pointerdown", (e) => e.pointerType !== "mouse" && help(false));
+  on("most-drill", () => {
+    const why = game.coach.most;
+    const skill = why && REMEDY[why];
+    if (skill) game.practise(skill);
   });
   on("pause", () => game.pause());
   on("resume", () => game.resume());

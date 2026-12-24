@@ -221,3 +221,37 @@ export const ROLL: readonly TimedKey[] = [
     gz: [-1, 0, -0.2], roll: 180,
   },
 ];
+
+/**
+ * Where the clothes need more room than the school's thin figure: higher over the snow by the
+ * thickness of jacket and hood, the seat further from the board, the knees apart so that the
+ * trunk has its place between them. By the moment of the key each is worn over.
+ */
+export const PADDED: Record<
+  FallName | "heel" | "toe",
+  Partial<Record<number, Partial<Omit<TimedKey, "t">>>>
+> = {
+  back: {},
+  slam: {
+    0.5: { pel: [-76, 0, 16], sc: [-126, 0, 22], head: [-145, 0, 23] },
+  },
+  front: {
+    0.86: { pel: [82, 0, 31], kF: [0, 0.6, -1], kR: [0, -0.6, -1] },
+    1.3: { pel: [92, 0, 17], sc: [141, 0, 25], kF: [-0.4, 0.8, -1], kR: [-0.4, -0.8, -1] },
+  },
+  heel: {
+    2.4: {
+      pel: [-50, 0, 16], sc: [-58, 0, 67], head: [-52, 0, 85], hF: [-10, 8, 60], hR: [-54, -46, 28],
+      kF: [0.35, 0.9, 0.7], kR: [0.35, -0.9, 0.7],
+    },
+    3.3: {
+      pel: [-44, 0, 17], sc: [-44, 0, 69], head: [-34, 0, 86], hF: [2, 18, 58], hR: [-66, -44, 8],
+      kF: [0.35, 1, 0.6], kR: [0.35, -1, 0.6],
+    },
+    4.2: {
+      pel: [-34, 0, 32], sc: [-10, 0, 78], head: [1, 0, 94], hF: [28, 20, 62], hR: [-20, -54, 64],
+      kF: [0.6, 1, 0.5], kR: [0.6, -1, 0.5],
+    },
+  },
+  toe: { 5: { hF: [56, 30, 98], hR: [56, -30, 98] } },
+};

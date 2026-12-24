@@ -81,6 +81,8 @@ export interface SkillBook {
   skills: Partial<Record<Skill, Learned>>;
   way?: Way;
   used?: Used;
+  /** Moments that were answered well, by how often */
+  right?: Used;
   /** So many times the player has begun from nothing: an older book has no say in the skills */
   begun?: number;
   games: number;
@@ -100,15 +102,16 @@ export function parseBook(raw: string | null): SkillBook {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return book;
-    const { skills, games, coins, deer, way, used, begun } = value as Record<string, unknown>;
+    const { skills, games, coins, deer, way, used, right, begun } = value as Record<string, unknown>;
     if (typeof games === "number" && games >= 0) book.games = Math.floor(games);
     if (typeof coins === "number" && coins >= 0) book.coins = Math.floor(coins);
     if (typeof deer === "number" && deer > 0) book.deer = Math.floor(deer);
     if (way === "all" || way === "learn") book.way = way;
     if (typeof begun === "number" && begun > 0) book.begun = Math.floor(begun);
-    if (used && typeof used === "object") {
-      const counts = Object.entries(used).filter(([, n]) => typeof n === "number" && n > 0);
-      if (counts.length) book.used = Object.fromEntries(counts) as Used;
+    for (const [name, value] of [["used", used], ["right", right]] as const) {
+      if (!value || typeof value !== "object") continue;
+      const counts = Object.entries(value).filter(([, n]) => typeof n === "number" && n > 0);
+      if (counts.length) book[name] = Object.fromEntries(counts) as Used;
     }
     if (!skills || typeof skills !== "object") return book;
     for (const skill of SKILLS) {
@@ -162,6 +165,14 @@ export function use(book: SkillBook, what: string): SkillBook {
 /** After so many times a move needs no hint any more */
 export const KNOWN = 2;
 
+/** A moment that was answered well so often needs no help any more */
+export const ENOUGH = 3;
+export const timesRight = (book: SkillBook, moment: string): number => book.right?.[moment] ?? 0;
+export function answer(book: SkillBook, moment: string): SkillBook {
+  const now = timesRight(book, moment);
+  return now >= ENOUGH ? book : { ...book, right: { ...book.right, [moment]: now + 1 } };
+}
+
 /** Two books as one: what either of them has learned is learned, unless one has begun anew since */
 export function merge(a: SkillBook, b: SkillBook): SkillBook {
   const [x, y] = [a.begun ?? 0, b.begun ?? 0];
@@ -176,10 +187,14 @@ export function merge(a: SkillBook, b: SkillBook): SkillBook {
       ...(both.some((one) => one.own) && { own: true }),
     };
   }
-  const used: Used = {};
-  for (const [what, n = 0] of from.flatMap((book) => Object.entries(book.used ?? {}))) {
-    used[what] = Math.max(used[what] ?? 0, n);
-  }
+  const most = (name: "used" | "right"): Used => {
+    const all: Used = {};
+    for (const [what, n = 0] of from.flatMap((book) => Object.entries(book[name] ?? {}))) {
+      all[what] = Math.max(all[what] ?? 0, n);
+    }
+    return all;
+  };
+  const [used, right] = [most("used"), most("right")];
   const way = from.map((book) => book.way).find(Boolean);
   const deer = Math.max(a.deer ?? 0, b.deer ?? 0);
   const begun = Math.max(x, y);
@@ -190,6 +205,7 @@ export function merge(a: SkillBook, b: SkillBook): SkillBook {
     coins: Math.max(a.coins, b.coins),
     ...(way && { way }),
     ...(Object.keys(used).length > 0 && { used }),
+    ...(Object.keys(right).length > 0 && { right }),
     ...(begun > 0 && { begun }),
     ...(deer > 0 && { deer }),
   };

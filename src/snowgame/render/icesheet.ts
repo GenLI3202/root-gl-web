@@ -1,31 +1,24 @@
-/** A sheet of ice across a training ground: grey blue and shiny, with long scratches in it. */
+/** Sheets of ice across a piste: grey blue and shiny, with long scratches in them. */
 import { BufferAttribute, BufferGeometry, DoubleSide, GLSL3, Mesh, RawShaderMaterial } from "three";
+import type { Sheet } from "../sim/ice";
 import type { Mountain } from "../sim/mountain";
 import { STROKES } from "./strokes";
 import type { Shared } from "./strokes";
 
-/** Where it begins, which way the piste runs there, and how long it is */
-export interface Sheet {
-  x: number;
-  z: number;
-  yaw: number;
-  long: number;
-}
-
-/** Half its width, and metres between two points of it */
-const HALF = 8;
+/** Metres between two points of one */
 const STEP = 0.75;
 
 const VERTEX = /* glsl */ `
 precision highp float;
 in vec3 position;
-in vec2 uv;
+in vec2 uv, size;
 uniform mat4 viewMatrix, projectionMatrix;
 uniform vec3 uEye;
 out vec3 vP;
-out vec2 vAt;
+out vec2 vAt, vSize;
 void main() {
   vAt = uv;
+  vSize = size;
   float off = distance(position, uEye);
   vP = position + (uEye - position) / off * min(0.02 + 0.004 * off, 0.3 * off);
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
@@ -35,14 +28,13 @@ void main() {
 const FRAGMENT = /* glsl */ `
 ${STROKES}
 in vec3 vP;
-in vec2 vAt;
-uniform float uLong;
+in vec2 vAt, vSize;
 out vec4 colour;
 void main() {
   float d = distance(uEye, vP);
   float foot = uPix * d;
-  // vAt: metres to the side, and down it from its beginning
-  float edge = min(${HALF.toFixed(1)} - abs(vAt.x), min(vAt.y, uLong - vAt.y));
+  // vAt: metres to the side, and down it from its beginning; vSize: half its width, its length
+  float edge = min(vSize.x - abs(vAt.x), min(vAt.y, vSize.y - vAt.y));
   float shore = (texture(tNoise, vAt * 0.09).r - 0.5) * 2.4 + (texture(tNoise, vAt * 0.6).b - 0.5) * 0.5;
   float a = smoothstep(0.05, 0.4, edge + shore * 0.55);
   if (a < 0.01) discard;
@@ -69,7 +61,7 @@ export class IceSheet {
       glslVersion: GLSL3,
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      uniforms: Object.assign(Object.create(null) as Shared, shared, { uLong: { value: 1 } }),
+      uniforms: shared,
       side: DoubleSide,
       transparent: true,
       depthWrite: false,
@@ -81,37 +73,41 @@ export class IceSheet {
     this.mesh.visible = false;
   }
 
-  /** Lays it across the piste, or takes it away */
-  lay(at: Sheet | null): void {
-    const key = at ? `${at.x.toFixed(2)},${at.z.toFixed(2)}` : "";
+  /** Lays them across the pistes, or takes them away */
+  lay(all: readonly Sheet[]): void {
+    const key = all.map((at) => `${at.x.toFixed(2)},${at.z.toFixed(2)}`).join(" ");
     if (key === this.lies) return;
     this.lies = key;
-    this.mesh.visible = at !== null;
-    if (!at) return;
+    this.mesh.visible = all.length > 0;
+    if (!all.length) return;
     const position: number[] = [];
     const uv: number[] = [];
+    const size: number[] = [];
     const index: number[] = [];
-    const [sin, cos] = [Math.sin(at.yaw), Math.cos(at.yaw)];
-    const wide = Math.ceil((2 * HALF) / STEP);
-    const rows = Math.ceil(at.long / STEP);
-    for (let j = 0; j <= rows; j++) {
-      const v = (at.long * j) / rows;
-      for (let i = 0; i <= wide; i++) {
-        const u = -HALF + (2 * HALF * i) / wide;
-        const x = at.x + cos * u + sin * v;
-        const z = at.z + sin * u - cos * v;
-        const k = position.length / 3;
-        position.push(x, this.mountain.height(x, z) + 0.01, z);
-        uv.push(u, v);
-        if (i < wide && j < rows) index.push(k, k + 1, k + wide + 1, k + 1, k + wide + 2, k + wide + 1);
+    for (const at of all) {
+      const [sin, cos] = [Math.sin(at.yaw), Math.cos(at.yaw)];
+      const wide = Math.ceil((2 * at.wide) / STEP);
+      const rows = Math.ceil(at.long / STEP);
+      for (let j = 0; j <= rows; j++) {
+        const v = (at.long * j) / rows;
+        for (let i = 0; i <= wide; i++) {
+          const u = -at.wide + (2 * at.wide * i) / wide;
+          const x = at.x + cos * u + sin * v;
+          const z = at.z + sin * u - cos * v;
+          const k = position.length / 3;
+          position.push(x, this.mountain.height(x, z) + 0.01, z);
+          uv.push(u, v);
+          size.push(at.wide, at.long);
+          if (i < wide && j < rows) index.push(k, k + 1, k + wide + 1, k + 1, k + wide + 2, k + wide + 1);
+        }
       }
     }
     this.mesh.geometry.dispose();
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
     geometry.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+    geometry.setAttribute("size", new BufferAttribute(new Float32Array(size), 2));
     geometry.setIndex(index);
     this.mesh.geometry = geometry;
-    this.mesh.material.uniforms.uLong.value = at.long;
   }
 }

@@ -77,6 +77,23 @@ export class Hands {
     }
   }
 
+  /** What is held down now, as one would name it: the arrows, the brake, the leaf */
+  get names(): readonly ("left" | "right" | "up" | "down" | "slip" | "leaf")[] {
+    const { steer, crouch, tall } = this.read(0);
+    const arrow = this.latched ? 0 : steer;
+    const slip = this.held.has("slip");
+    return [
+      ...(arrow < -0.15 ? (["left"] as const) : arrow > 0.15 ? (["right"] as const) : []),
+      ...(slip ? (["slip"] as const) : crouch > 0.3 ? (["down"] as const) : tall > 0.3 ? (["up"] as const) : []),
+      ...(this.held.has("leaf") ? (["leaf"] as const) : []),
+    ];
+  }
+
+  /** Only a tap on the edge change steers now, nothing that is held */
+  get latched(): boolean {
+    return !this.script && this.latch.left > 0 && !this.left && !this.latest("left") && !this.latest("right");
+  }
+
   /** Whether anything at all is pressed */
   get busy(): boolean {
     return this.down.size > 0 || this.held.size > 0 || this.left !== null || this.right !== null;

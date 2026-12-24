@@ -11,6 +11,8 @@
  * Without the edge change the rider stays on the heel edge and drifts like a falling leaf.
  */
 import { CARVE, SWITCH, rail } from "./carve";
+import { ICE, iceLeft } from "./ice";
+import type { Sheet } from "./ice";
 import type { Ground, Mountain } from "./mountain";
 import type {
   Controls,
@@ -48,7 +50,7 @@ interface Change {
 }
 
 /** What has been learned */
-type Can = Exclude<keyof RideOptions, "goofy" | "turns" | "pardons" | "hard" | "trees">;
+type Can = Exclude<keyof RideOptions, "goofy" | "turns" | "pardons" | "hard" | "trees" | "sheets">;
 
 const known = (options: RideOptions): Record<Can, boolean> => ({
   slip: options.slip ?? true,
@@ -130,6 +132,11 @@ export class Ride {
   readonly hard: number;
   /** Seconds a strip of fresh grooves still pushes */
   boost = 0;
+  /** Where ice lies that this rider has to look out for; metres of it still ahead under the board */
+  sheets: readonly Sheet[];
+  icy: number | null = null;
+  /** How nearly the board has slipped away on it: 0 … 1 */
+  slipping = 0;
   private hurtDue = false;
   private presses = 0;
   /** Seconds spent fast on a flat base, counted the quicker the faster */
@@ -163,6 +170,7 @@ export class Ride {
     this.pardons = options.pardons ?? 0;
     this.hard = options.hard ?? 0;
     this.trees = options.trees ?? null;
+    this.sheets = options.sheets ?? [];
     this.can = known(options);
   }
 
@@ -218,6 +226,25 @@ export class Ride {
     );
   }
 
+  /** What setting the edge that turns to `to` would do now: trip the rider, shake them, or no harm */
+  risk(to: Side): "fall" | "shake" | null {
+    const rides = this.mode === "ride" && this.turning && this.carving === 0;
+    if (!rides || to === this.side || this.speed < CHANGE.calm) return null;
+    const [left, slide] = [this.left(to), this.slideTo(to)];
+    if (left < CHANGE.before * this.tight || slide <= CHANGE.shake) return null;
+    return slide > CHANGE.trip && left > CHANGE.far && this.safe === 0 ? "fall" : "shake";
+  }
+
+  /** An edge that was set too early and trips the rider unless it is let go: which one */
+  get catching(): Side | null {
+    return this.change?.tripping ? this.change.to : null;
+  }
+
+  /** How nearly a board run flat and fast has tripped: 0 … 1; from `FLAT.shakes` seconds on it shakes */
+  get wavers(): number {
+    return this.rashly / FLAT.trips;
+  }
+
   /** The good moment is shorter with the other foot in front */
   private get tight(): number {
     return this.switched ? SWITCH.tight : 1;
@@ -252,6 +279,8 @@ export class Ride {
     this.letGo = 0;
     this.rashly = 0;
     this.caught = 0;
+    this.slipping = 0;
+    this.icy = null;
   }
 
   /** The lie of the snow under the board; the piste's own direction helps where it is level */
@@ -284,6 +313,7 @@ export class Ride {
     const beforeX = this.vx;
     const beforeZ = this.vz;
     this.feel();
+    this.slip(controls, dt);
     // Whoever drifts, falls or lies does not carve any more
     if (this.carving > 0 && (!this.turning || this.mode === "fall" || this.mode === "rise")) this.flatten();
     if (this.mode === "air") {
@@ -303,15 +333,29 @@ export class Ride {
     this.pushZ += ((this.vz - beforeZ) / dt - this.pushZ) * k;
   }
 
+  /** On ice no edge holds: pressing one slips, and after a moment the board shoots away */
+  private slip(controls: Controls, dt: number): void {
+    this.icy = this.mode === "ride" && this.sheets.length ? iceLeft(this.sheets, this.x, this.z) : null;
+    const presses = controls.crouch > 0.3 || Math.abs(controls.steer) > 0.3;
+    if (this.icy === null || !presses || this.speed < ICE.calm || this.safe > 0) {
+      this.slipping = Math.max(0, this.slipping - dt * ICE.over);
+      return;
+    }
+    if (this.slipping === 0) this.events.push({ kind: "slips" });
+    this.slipping += dt / (this.can.ice ? ICE.learned : ICE.slips);
+    this.shake = Math.max(this.shake, this.slipping * 0.8);
+    if (this.slipping >= 1) this.topple(this.side === this.heel ? "back" : "front", "ice");
+  }
+
   // ── turning ──
 
   /** Degrees the nose still has to turn to the fall line for a change to `to`; less than 0 after */
-  protected left(to: Side): number {
+  left(to: Side): number {
     return (-to * this.heading) / DEG;
   }
 
   /** How fast the board slides toward the edge that turns to `to` */
-  protected slideTo(to: Side): number {
+  slideTo(to: Side): number {
     return to * (this.vx * Math.cos(this.yaw) + this.vz * Math.sin(this.yaw));
   }
 
@@ -478,7 +522,8 @@ export class Ride {
   /** A board run flat and fast shakes, then swerves, and in the end one of its edges catches */
   private chatter(idle: boolean, dt: number): void {
     const fast = this.speed - FLAT.calm;
-    if (!idle || fast <= 0 || Math.abs(this.edge) > 0.12 || this.safe > 0) {
+    // On ice a flat base is what is wanted
+    if (!idle || fast <= 0 || Math.abs(this.edge) > 0.12 || this.safe > 0 || this.icy !== null) {
       this.rashly = Math.max(0, this.rashly - dt * FLAT.over);
       return;
     }
@@ -553,7 +598,7 @@ export class Ride {
     const press = RIDE.press * (this.can.slipToe && this.side !== this.heel ? SKILLED.toe : 1);
     const grip = RIDE.smear + RIDE.bite * torn * edge ** 0.8 * (1 + press * this.crouch);
     const frozen = this.hard * (1 - this.soft) * (1 - deep);
-    const scrape = RIDE.pull * 0.69 * grip * (1 - 0.45 * slick) * (1 - RIDE.float * this.soft) * (1 - frozen * RIDE.frozen);
+    const scrape = RIDE.pull * 0.69 * grip * (1 - 0.45 * slick) * (1 - RIDE.float * this.soft) * (1 - frozen * RIDE.frozen) * (this.icy === null ? 1 : ICE.holds);
     aside = toward(aside, 0, scrape * Math.min(1, Math.abs(aside) / RIDE.hold) * dt);
     const far = this.can.traverse && this.crouch < 0.3 ? smooth(45, 65, Math.abs(this.heading) / DEG) : 0;
     const slides = RIDE.glide * (1 - far * (1 - SKILLED.across)) * (1 - frozen * RIDE.fast);
@@ -606,8 +651,11 @@ export class Ride {
     const dz = -Math.cos(fall);
     let fore = this.vx * dx + this.vz * dz;
     let aside = this.vx * -dz + this.vz * dx;
-    fore = toward(fore, down * lean * deep, (this.crouch > 0.3 ? LEAF.brake : 3.6) * dt);
-    aside = toward(aside, across * deep, LEAF.gather * (this.crouch > 0.3 ? 1.3 : 1) * dt);
+    // On ice nothing brakes, and nothing drives one on either
+    const holds = this.icy === null ? 1 : ICE.holds;
+    const eases = this.icy === null ? 3.6 : ICE.keeps;
+    fore = toward(fore, down * lean * deep, (this.crouch > 0.3 ? LEAF.brake * holds : eases) * dt);
+    aside = toward(aside, across * deep, LEAF.gather * holds * (this.crouch > 0.3 ? 1.3 : 1) * dt);
     this.vx = dx * fore - dz * aside;
     this.vz = dz * fore + dx * aside;
 
@@ -649,6 +697,7 @@ export class Ride {
     this.boost = 0;
     this.carving = 0;
     this.saving = this.can.save ? SKILLED.save : 0;
+    this.slipping = 0;
     this.hurtDue = true;
     this.events.push({ kind: "fall", how, why });
   }

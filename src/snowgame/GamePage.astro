@@ -5,6 +5,7 @@ import SnowText from "@/components/snow/SnowText.astro";
 import { SNOW_VALLEY, STAR_GAME } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 import CaveLayer from "@/snowgame/page/CaveLayer.astro";
+import Coach from "@/snowgame/page/Coach.astro";
 import Help from "@/snowgame/page/Help.astro";
 import LessonCard from "@/snowgame/page/LessonCard.astro";
 import Meet from "@/snowgame/page/Meet.astro";
@@ -12,6 +13,7 @@ import MoveBook from "@/snowgame/page/MoveBook.astro";
 import MoveIcon from "@/snowgame/page/MoveIcon.astro";
 import MoveOffer from "@/snowgame/page/MoveOffer.astro";
 import Purse from "@/snowgame/page/Purse.astro";
+import SlowSwitch from "@/snowgame/page/SlowSwitch.astro";
 import Title from "@/snowgame/page/Title.astro";
 import { WORDS } from "@/snowgame/play/words";
 import type { Word } from "@/snowgame/play/words";
@@ -106,6 +108,7 @@ const MOVES = [
     <Purse />
 
     <p class="word" data-word aria-live="polite"></p>
+    <Coach />
     <p class="hurry" data-hurry>
       <span class="fine"><SnowText text={word("hurry")} /></span>
       <span class="coarse"><SnowText text={word("hurryTouch")} /></span>
@@ -146,6 +149,7 @@ const MOVES = [
         </div>
         <p class="go fine"><SnowText text={word("begin")} /></p>
         <p class="go coarse"><SnowText text={word("touch")} /></p>
+        <div class="help-on"><SlowSwitch /></div>
       </div>
     </section>
 
@@ -190,12 +194,20 @@ const MOVES = [
         <button type="button" data-book><SnowText text={word("skills")} />&nbsp;<b data-count></b></button>
         <button type="button" data-again><SnowText text={word("restart")} /></button>
       </div>
-      <button type="button" class="ghost" data-ghost aria-pressed="true" hidden><SnowText text={word("ghost")} /></button>
+      <div class="row">
+        <SlowSwitch />
+        <button type="button" class="ghost" data-ghost aria-pressed="true" hidden><SnowText text={word("ghost")} /></button>
+      </div>
     </section>
 
     <section class="card done" data-card="drawn">
       <h2 data-end></h2>
       <p class="best" data-best></p>
+      {/* What one fell by most, and where that is practised away */}
+      <p class="fell-most" data-most hidden>
+        <span><SnowText text={word("most")} />: <b data-most-by></b></span>
+        <button type="button" data-most-drill><SnowText text={word("drill")} /> <span data-most-move></span></button>
+      </p>
       <div class="row">
         <button type="button" class="main" data-again><SnowText text={word("again")} /></button>
         <button type="button" data-save><SnowText text={word("save")} /></button>
@@ -534,6 +546,12 @@ const MOVES = [
     transform: translateY(-4px) scale(1.12);
   }
 
+  /* Pressed now it would make one fall */
+  .move.bad {
+    border-color: var(--sg-coral);
+    box-shadow: 0 0 0 2px var(--sg-coral);
+  }
+
   .move.held {
     background: var(--sg-ink);
     border-color: var(--sg-ink);
@@ -683,7 +701,7 @@ const MOVES = [
     color: var(--sg-coral);
   }
 
-  .stage:is([data-phase="above"], [data-phase="drawn"], [data-phase="card"], [data-phase="paused"])
+  .stage:is([data-phase="above"], [data-phase="drawn"], [data-phase="card"], [data-phase="paused"], .coached)
     .word {
     opacity: 0;
   }
@@ -901,6 +919,17 @@ const MOVES = [
     margin-top: 0.6rem;
   }
 
+  .card.done .fell-most {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 0.7rem;
+  }
+
+  .card.done .fell-most[hidden] {
+    display: none;
+  }
+
   .best:empty {
     display: none;
   }
@@ -958,6 +987,12 @@ const MOVES = [
   .strip i.known,
   .stage.choosing .strip i {
     opacity: 1;
+  }
+
+  .help-on {
+    display: flex;
+    border-radius: 99px;
+    background: var(--sg-paper-soft);
   }
 
   /* Sideways the rider needs the room */

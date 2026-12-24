@@ -9,19 +9,19 @@ const t = (zh: string, en: string, de: string): Text => ({ zh, en, de });
 
 /** What one meets on the mountain that asks for this move */
 export const WHEN: Record<Skill, Text> = {
-  slip: t("这一段太陡，不敢滑", "A stretch too steep to ride", "Dieses Stück ist dir zu steil"),
-  slipToe: t("后刃滑久了，腿酸", "Legs tired from the heel edge", "Müde Beine von der Fersenkante"),
-  leaf: t("还不敢转弯，前面有人", "Someone ahead, and no turns yet", "Jemand vor dir, noch keine Kurven"),
-  leafToe: t("面朝山上，想往旁边挪", "Facing uphill, you need to move over", "Du schaust bergauf und willst rüber"),
-  traverse: t("缆车站在雪道另一边", "The lift is across the slope", "Der Lift ist auf der anderen Seite"),
-  turn: t("快到雪道边了", "You are near the edge of the run", "Der Pistenrand kommt näher"),
-  shape: t("坡变陡，越滑越快", "It gets steeper, you get faster", "Es wird steiler, du wirst schneller"),
-  ice: t("前面发灰发亮，是冰", "Grey and shiny ahead: ice", "Grau und glänzend voraus: Eis"),
-  switch: t("转过头了，板尾朝前", "Your back foot is in front now", "Dein hinterer Fuß ist jetzt vorn"),
-  carve: t("刚压过的宽道，没有人", "Wide, empty, freshly groomed", "Frisch präpariert, breit und leer"),
-  fall: t("身子一歪，要倒了", "You are losing your balance", "Du verlierst das Gleichgewicht"),
-  rise: t("摔在雪道中间", "You fell in the middle of the run", "Du liegst mitten auf der Piste"),
-  lift: t("排到你了，椅子来了", "Your turn, here comes the chair", "Du bist dran, der Sessel kommt"),
+  slip: t("太陡、太快，前面有人", "too steep, too fast, people ahead", "zu steil, zu schnell, Leute voraus"),
+  slipToe: t("面朝山上，要停下来", "facing uphill, you want to stop", "Blick zum Berg, du willst anhalten"),
+  leaf: t("路窄，或还不敢转弯", "a narrow run, or no turns yet", "enge Piste, oder noch keine Kurven"),
+  leafToe: t("飘着时，想面朝山上", "drifting, to face uphill", "beim Pendeln, mit Blick zum Berg"),
+  traverse: t("要去雪道另一边", "you want to get across the run", "du willst auf die andere Seite"),
+  turn: t("板头朝山下的那一刻", "just as the nose points downhill", "wenn die Nose talwärts zeigt"),
+  shape: t("坡变陡，越滑越快", "it gets steeper, you get faster", "es wird steiler, du wirst schneller"),
+  ice: t("已经在冰上：全松开", "on the ice: let go of everything", "auf dem Eis: alles loslassen"),
+  switch: t("路宽，板正直着滑", "a wide run, the board straight", "breite Piste, Board läuft gerade"),
+  carve: t("攒满了，路宽、没人、没冰", "charged; wide run, no people, no ice", "aufgeladen; breite Piste, leer, eisfrei"),
+  fall: t("身子一歪的那一下", "the moment you tip over", "in dem Moment, wo du kippst"),
+  rise: t("躺着，上面没人下来", "lying there, nobody coming", "du liegst, und niemand kommt"),
+  lift: t("圆圈变绿，椅子碰到腿", "green ring, chair at your legs", "grüner Ring, Sessel an den Beinen"),
 };
 
 export const TIER: Record<Tier, Text> = {
@@ -95,11 +95,11 @@ export const USE: Record<Skill | "drift", Text> = {
   rise: t("躺着连按{rise}", "While down, tap {rise} again and again", "Im Liegen {rise} mehrmals drücken"),
   lift: t("圆圈变绿就{press}；下车时什么都别按", "Ring turns green: {press}. Getting off: press nothing", "Ring grün: {press}. Beim Aussteigen nichts drücken"),
   slipToe: t("面朝山上时，刹车更稳", "Braking holds better facing uphill", "Mit Blick zum Berg bremst du stabiler"),
-  leafToe: t("飘着走时按{turn}，换到前刃", "Press {turn} while drifting to change edges", "Beim Pendeln {turn} drücken: auf die Zehenkante"),
+  leafToe: t("按住{leaf}，再按{turn}，面朝山上飘", "Hold {leaf} and press {turn} to drift facing uphill", "{leaf} halten und {turn}: pendeln mit Blick zum Berg"),
   traverse: t("横穿雪道，速度留得住", "Crossing the slope you keep your speed", "Beim Queren behältst du dein Tempo"),
   shape: t("圆弯走完再换刃，多一枚金币", "Finish a round turn, then change: one more coin", "Runde Kurve, dann Kante wechseln: eine Münze mehr"),
-  ice: t("冰面不那么滑了", "Ice is less slippery now", "Eis ist jetzt weniger glatt"),
-  carve: t("转五个漂亮弯，{carve}一亮就按", "After five clean turns {carve} lights up: press it", "Nach fünf sauberen Schwüngen leuchtet {carve}: drücken"),
+  ice: t("冰前按住{slip}减速，上冰全松开，回到雪上再刹", "Hold {slip} before ice, let go of everything on it, brake after it", "Vor Eis {slip} halten, auf dem Eis alles loslassen, danach bremsen"),
+  carve: t("换刃准五次，{carve}就亮了。等路宽没人没冰再按", "Five clean edge changes light up {carve}. Wait for a wide, empty run without ice", "Nach fünf sauberen Kantenwechseln leuchtet {carve}. Warte auf breite, freie Piste ohne Eis"),
   switch: t("按{switch}换只脚在前，金币翻倍", "{switch}: other foot first, coins ×2", "{switch}: anderer Fuß vorn, Münzen ×2"),
 };
 
@@ -110,14 +110,19 @@ export const TAKEN: Partial<Record<Skill, Text>> = {
 
 /** Around an exercise: whose turn it is, and how a key is pressed */
 export const MEET = {
-  yours: t("轮到你了", "Your turn", "Jetzt du"),
-  alone: t("再来一次，这回不提示", "Once more, without a word", "Noch einmal, ohne Hilfe"),
+  yours: t("轮到你了。画面变慢时，照提示按或松手", "Your turn. When time slows, press or let go as it says", "Du bist dran. In Zeitlupe siehst du, was du drückst oder loslässt"),
+  /** Metres of ice ahead */
+  ahead: t("再滑 {m} 米就过冰了", "{m} m to the end of the ice", "noch {m} m bis zum Ende des Eises"),
+  alone: t("再来一次，这回不说按什么", "Once more. This time nobody says which key", "Noch einmal. Diesmal sagt keiner, welche Taste"),
   lost: t("这样不行，重来一次", "That leads nowhere. Once more", "So geht es nicht. Noch einmal"),
   met: t("撞上了，不要紧。再来一次", "Bump! No harm done. Once more", "Rums! Nichts passiert. Noch einmal"),
   hold: t("按住", "Hold", "Halten"),
   tap: t("按", "Press", "Drücken"),
   often: t("连按", "Tap again and again", "Mehrmals drücken"),
-  free: t("松手", "Let go", "Loslassen"),
+  keep: t("继续按住", "Keep holding", "Weiter halten"),
+  free: t("什么都别按", "Press nothing", "Nichts drücken"),
+  hands: t("全松开", "Let go", "Loslassen"),
+  off: t("松开", "Let go of", "Loslassen:"),
   touch: t("点一下屏幕", "Tap the screen", "Auf den Bildschirm tippen"),
   left: t("左拇指往左推住", "Left thumb ←, hold", "Linker Daumen ←, halten"),
   right: t("左拇指往右推住", "Left thumb →, hold", "Linker Daumen →, halten"),

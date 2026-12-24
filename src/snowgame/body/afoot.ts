@@ -7,6 +7,7 @@ import { ANKLE, boardAt, bootFree, slope } from "./board";
 import type { Triple } from "./poses";
 import type { Figure } from "./present";
 import { figure, massOf } from "./rider";
+import { roomy } from "./room";
 import { V, cross, flat, norm, sub } from "./vec";
 import type { V3 } from "./vec";
 
@@ -18,8 +19,8 @@ export const STAND: Stance = {
   pel: [0, 88, 0],
   sc: [3, 140, 0],
   head: [6, 159, 0],
-  hL: [12, 88, -34],
-  hR: [12, 88, 34],
+  hL: [12, 90, -39],
+  hR: [12, 90, 39],
   fL: [2, ANKLE, -13],
   fR: [-2, ANKLE, 13],
   tL: [1, 0, -0.15],
@@ -40,13 +41,13 @@ export const SIT: Stance = {
   gz: [1, 0.16, 0],
 };
 
-/** Bent over the board that stands before one, and leaning back as it comes out */
+/** Bent over the board that stands before one, a hand on either edge; leaning back as it comes out */
 export const GRIP: Stance = {
-  pel: [-14, 66, 0],
-  sc: [18, 106, 0],
-  head: [34, 117, 0],
-  hL: [44, 58, -11],
-  hR: [44, 66, 11],
+  pel: [-14, 64, 0],
+  sc: [24, 99, 0],
+  head: [40, 110, 0],
+  hL: [61, 66, -17],
+  hR: [61, 70, 17],
   fL: [12, ANKLE, -17],
   fR: [-10, ANKLE, 17],
   tL: [1, 0, -0.25],
@@ -56,11 +57,11 @@ export const GRIP: Stance = {
 export const HEAVE: Stance = {
   ...GRIP,
   pel: [-26, 70, 0],
-  sc: [-40, 120, 0],
-  head: [-38, 139, 0],
-  hL: [4, 104, -12],
-  hR: [4, 112, 12],
-  gz: [1, 0.25, 0],
+  sc: [-20, 121, 0],
+  head: [-17, 140, 0],
+  hL: [31, 106, -17],
+  hR: [31, 110, 17],
+  gz: [1, 0.15, 0],
 };
 
 export function between(a: Stance, b: Stance, t: number): Stance {
@@ -134,11 +135,11 @@ export function afoot(stance: Stance, yaw: number): Figure {
     headUp: norm(sub(head, sc)),
     hipLat: lat,
     shLat: lat,
-    L: { boot: boot(stance.fL, stance.tL), kp: V(1, 0.35, -0.12), hand: at(stance.hL), ep: V(-0.5, -0.7, -0.6) },
-    R: { boot: boot(stance.fR, stance.tR), kp: V(1, 0.35, 0.12), hand: at(stance.hR), ep: V(-0.5, -0.7, 0.6) },
+    L: { boot: boot(stance.fL, stance.tL), kp: V(1, 0.35, -0.12), hand: at(stance.hL), ep: V(-0.5, -0.5, -1) },
+    R: { boot: boot(stance.fR, stance.tR), kp: V(1, 0.35, 0.12), hand: at(stance.hR), ep: V(-0.5, -0.5, 1) },
   });
   return {
-    P: { ...P, mass: massOf(P), T, chest: cross(lat, T) },
+    P: roomy({ ...P, mass: massOf(P), T, chest: cross(lat, T) }, { sl: null, board: null }),
     b: boardAt(sl, { a: 0, c: 0, psi: 0, phi: 0 }),
     sl,
     downX: Math.sin(yaw),

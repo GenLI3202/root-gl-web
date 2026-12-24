@@ -1,10 +1,11 @@
 /**
  * Practising a move where a real slope asks for it. Four beats, under a minute: first one sees how
- * it goes without the move; then it is one's own turn, and at the moment that counts time all but
- * stands still while the teacher says what the body does and which key stands for it; then once
- * more without a word; then the one sentence to take along. The keys are the game's own.
+ * it goes without the move; then it is one's own turn, and at every step time all but stands still
+ * until the right key is down, or all are let go; then once more without a word; then the one
+ * sentence to take along. The steps stand in a row all the while, each marked right as it is done,
+ * and the one that went wrong. The keys are the game's own.
  */
-import type { Sheet } from "../render/icesheet";
+import type { Sheet } from "../sim/ice";
 import type { PisteId } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
 import { part } from "../sim/people";
@@ -17,6 +18,8 @@ import type { Skill } from "../sim/skills";
 import { STEP } from "../sim/tuning";
 import { ChairRide } from "./chair";
 import type { Hands, Move } from "./input";
+import { free } from "./moments";
+import type { MomentId } from "./moments";
 import { MEET } from "./tips";
 import type { Text } from "./tips";
 import { SITUATIONS } from "./situations";
@@ -29,14 +32,35 @@ export interface Press {
   how: "hold" | "tap" | "often" | "free";
 }
 
-/** One thing the teacher says, at its moment */
+/** One step of an exercise, at its moment */
 export interface Cue {
   when: (s: Stage) => boolean;
-  /** What the body does */
+  /** Its name in the row of steps */
+  name: Text;
+  /** What one sees, and what to do about it */
   body: Text;
-  /** The key that stands for it; none: it only has to be read */
-  press: Press | null;
+  /** The key for it, or the sign for letting go */
+  press: Press;
+  /** What the body does while the key is down */
+  does?: Text;
+  /** Another key that has to stay down meanwhile */
+  with?: Move;
+  /** Said once this step is done and its key may be let go; without it the key is to be kept */
+  done?: Text;
+  /** The key counts only once this has come true; without it as soon as it is down */
+  until?: (s: Stage) => boolean;
+  /** Metres that are still to go */
+  left?: (s: Stage) => number | null;
 }
+
+/** What went wrong, and at which step; without one it was the step one was at */
+export interface Miss {
+  text: Text;
+  step: number;
+}
+
+/** A step as the row of them shows it */
+export type Mark = "todo" | "now" | "right" | "wrong";
 
 export interface Situation {
   /** Where it happens; `d` metres toward the heels' side of the middle, and how fast one comes */
@@ -44,6 +68,14 @@ export interface Situation {
   /** Something stands on the right for everybody: there `d` counts to the right */
   right?: boolean;
   speed: number;
+  /** What this teaches, in one line */
+  about: Text;
+  /** Said as one's own turn begins, where there is something to know before the first step */
+  ready?: Text;
+  /** Which signs the ride draws on the snow here */
+  shows?: readonly MomentId[];
+  /** The step that goes wrong for whoever does without the move */
+  wrong?: number;
   /** What one meets, and how somebody without the move fares: their hands, and what becomes of it */
   see: Text;
   seconds: number;
@@ -60,7 +92,7 @@ export interface Situation {
   lead?: (s: Stage) => Partial<Controls>;
   cues: readonly Cue[];
   /** Nothing as long as it is open */
-  judge: (s: Stage) => "good" | Text | null;
+  judge: (s: Stage) => "good" | Text | Miss | null;
   /** On the real slope: what one sees, what one does */
   take: { when: Text; then: Text };
 }
@@ -83,8 +115,10 @@ const TIME = {
   slow: 0.035,
   eases: 9,
   falls: 0.32,
-  /** Seconds to read what has no key, and the most one can think about what has */
-  reads: 2.6,
+  /** Seconds a step is read by whoever does the right thing already, and with nothing to press; the
+   *  most one can think about it */
+  reads: 0.9,
+  frees: 1.7,
   thinks: 14,
   /** Seconds after which a try that leads nowhere is over */
   most: 25,
@@ -113,6 +147,7 @@ export class Stage {
   own = false;
   since = 0;
   readonly people: Bystander[] = [];
+  /** Metres down this run where a sheet of ice begins and ends */
   sheet: { from: number; to: number } | null = null;
   /** What a situation counts */
   n: Record<string, number> = {};
@@ -198,6 +233,8 @@ export class Encounter {
   pace = 1;
   /** What the teacher says now, and the key it is about; the last one stays until the next */
   cue: Cue | null = null;
+  /** The step that went wrong in this try */
+  missed: number | null = null;
   /** The key that is due, said or not */
   due: Press | null = null;
   readonly what: Situation;
@@ -206,6 +243,9 @@ export class Encounter {
   private next = 0;
   /** Seconds as the clock on the wall counts them: since the cue came, since the try was decided */
   private said = 0;
+  /** What was asked for was being done before it was asked for */
+  private already = false;
+  private played: Controls = { steer: 0, crouch: 0, tall: 0 };
   private decided: { good: boolean; left: number; met: boolean } | null = null;
   private misses = 0;
   private readonly taps = new Set<Move>();
@@ -251,6 +291,8 @@ export class Encounter {
     ride.events.length = 0;
     ride.pardons = 0;
     what.begin?.(this.stage);
+    ride.sheets = this.ice;
+    this.missed = null;
     this.prints.clear();
     this.taps.clear();
     [this.next, this.said, this.cue, this.due, this.decided] = [0, 0, null, null, null];
@@ -289,15 +331,22 @@ export class Encounter {
     if (move === "help") ride.help();
   }
 
+  /** Seconds a step is read by whoever was doing the right thing before it was asked for */
+  private get reads(): number {
+    if (this.beat !== "do" || !this.already) return 0;
+    return this.cue?.press.key === "none" ? TIME.frees : TIME.reads;
+  }
+
   /** Whether the key that is due is down, or was pressed since it has been due */
   private answered(press: Press, controls: Controls): boolean {
     const { heel, toe } = this.stage;
-    if (press.key === "none") return Math.abs(controls.steer) < 0.15;
+    if (press.key === "none") return free(controls);
     if (press.key === "left") return controls.steer < -0.4;
     if (press.key === "right") return controls.steer > 0.4;
     if (press.key === "heel") return controls.steer * heel > 0.4;
     if (press.key === "toe") return controls.steer * toe > 0.4;
     if (press.key === "slip" && press.how === "hold") return controls.crouch > 0.5;
+    if (press.key === "turn" && this.stage.ride.turning) return this.taps.has("turn") || controls.steer * -this.stage.ride.side > 0.4;
     // Pressing again and again goes on until it has helped
     return press.how !== "often" && this.taps.has(press.key);
   }
@@ -305,17 +354,18 @@ export class Encounter {
   /** Time as the visitor feels it: a picture has passed */
   frame(dt: number): void {
     if (this.passed) return;
-    const { decided, cue, due } = this;
+    const { decided, cue, due, said } = this;
     if (decided) {
       decided.left -= dt;
       if (decided.left <= 0) this.after(decided.good);
       return;
     }
     let slow = false;
-    if (cue && this.beat === "do" && this.said >= 0) {
+    if (cue && this.beat === "do") {
       this.said += dt;
       const begun = due?.how === "often" && this.taps.size > 0;
-      slow = !begun && this.said < (due ? TIME.thinks : cue.press ? 0 : TIME.reads);
+      const doing = !due || begun || this.answered(due, this.played);
+      slow = said < (doing ? this.reads : TIME.thinks);
     }
     // A fall can be rolled off while it lasts, and it lasts as long as out on the mountain
     const falling = this.ride.saving > 0 ? TIME.falls : 1;
@@ -339,18 +389,40 @@ export class Encounter {
     }
   }
 
-  private decide(how: "good" | Text, met = false): void {
+  private decide(how: "good" | Text | Miss, met = false): void {
     const good = how === "good";
+    if (!good && !met) this.missed = "step" in how ? how.step : Math.max(0, this.next - 1);
     this.decided = { good, met, left: good ? TIME.good : met ? TIME.met : TIME.fix };
     this.pace = good ? 1 : met ? TIME.sits : 0.12;
     [this.cue, this.due] = [null, null];
-    this.tell(good ? { kind: "good" } : { kind: "fix", text: how, met });
+    this.tell(good ? { kind: "good" } : { kind: "fix", text: "text" in how ? how.text : how, met });
+  }
+
+  /** How it stands with every step: done, due now, or the one that went wrong */
+  get steps(): Mark[] {
+    const { beat, stage, what, missed, due } = this;
+    const count = what.cues.length;
+    const all = (is: (i: number) => Mark): Mark[] => Array.from({ length: count }, (_, i) => is(i));
+    if (beat === "see") {
+      const down = stage.t > what.seconds - 0.9 || (stage.ride.mode === "fall" && this.skill !== "rise");
+      return all((i) => (down && i === (what.wrong ?? 0) ? "wrong" : "todo"));
+    }
+    if (this.passed || this.decided?.good) return all(() => "right");
+    const done = this.next - (due ? 1 : 0);
+    return all((i) => (i === missed ? "wrong" : i < done && (missed === null || i < missed) ? "right" : i === done && due ? "now" : "todo"));
+  }
+
+  /** Metres the step that is due still takes */
+  get left(): number | null {
+    const { beat, cue, due, stage } = this;
+    return beat === "do" && due && cue?.left ? cue.left(stage) : null;
   }
 
   /** One step of the ride with the player's hands */
   step(hands: Hands): void {
     const { stage, ride, what } = this;
     const played = hands.read(ride.time, STEP);
+    this.played = played;
     if (this.passed) {
       ride.step({ steer: 0, crouch: 1, tall: 0 });
       stage.events = ride.events.splice(0);
@@ -402,16 +474,18 @@ export class Encounter {
   /** The teacher's words, each at its moment; without them the moments count all the same */
   private cues(played: Controls): void {
     const { stage, what } = this;
-    if (this.due && this.answered(this.due, played)) this.due = null;
-    const waits = this.due !== null || (this.beat === "do" && this.cue?.press === null && this.said < TIME.reads);
+    const asked = what.cues[this.next - 1];
+    const read = this.said >= this.reads;
+    if (this.due && read && this.answered(this.due, played) && (asked.until?.(stage) ?? true)) this.due = null;
     const coming = what.cues[this.next];
-    if (waits || !coming?.when(stage)) return;
+    if (this.due || !coming?.when(stage)) return;
     stage.own = true;
     this.next += 1;
     this.taps.clear();
     this.due = coming.press;
     this.cue = this.beat === "do" ? coming : null;
     this.said = 0;
+    this.already = this.answered(coming.press, played);
   }
 
   get iced(): boolean {
@@ -420,17 +494,17 @@ export class Encounter {
   }
 
   /** The ice that lies across the way */
-  get ice(): Sheet | null {
+  get ice(): readonly Sheet[] {
     const { sheet } = this.stage;
-    if (!sheet) return null;
-    return { ...this.stage.at(sheet.from, 0), long: sheet.to - sheet.from };
+    if (!sheet) return [];
+    return [{ ...this.mountain.place(this.what.at.piste, sheet.from), long: sheet.to - sheet.from, wide: 8 }];
   }
 
   /** Which round buttons a phone has to show for this */
   get asks(): readonly Move[] {
     const arrows: readonly string[] = ["heel", "toe", "left", "right", "none"];
     if (this.chair) return [];
-    return this.what.cues.flatMap(({ press }) => (press && !arrows.includes(press.key) ? [press.key as Move] : []));
+    return this.what.cues.flatMap(({ press }) => (!arrows.includes(press.key) ? [press.key as Move] : []));
   }
 
   aboard(): ChairRide | null {

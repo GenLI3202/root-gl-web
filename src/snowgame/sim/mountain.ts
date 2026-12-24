@@ -3,7 +3,8 @@
  * `map.ts`, and where a point lies on the pistes. Across a piste the snow is level with its sides
  * lifted a little; beyond the edge the untouched snow rises into the wood.
  */
-import { DRIFTS, FIELD, HUTS, PISTES } from "./map";
+import type { Sheet } from "./ice";
+import { DRIFTS, FIELD, HUTS, PISTES, SHEETS } from "./map";
 import type { PisteId, PisteSpec, Snow } from "./map";
 import { wander } from "./noise";
 
@@ -148,6 +149,8 @@ export class Mountain {
   /** Deep snow that no machine has pressed */
   readonly fresh = new Float32Array(NX * NZ);
   readonly lines: readonly Line[];
+  /** Sheets of ice across the hard piste */
+  readonly sheets: readonly Sheet[];
   /** Metres from the summit to the lodge by the wide pistes */
   readonly length: number;
 
@@ -179,6 +182,7 @@ export class Mountain {
     this.level();
     this.blow();
     this.lean();
+    this.sheets = SHEETS.map(({ piste, s, long, wide }) => ({ ...this.place(piste, s), long, wide }));
   }
 
   /**

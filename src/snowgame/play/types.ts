@@ -2,7 +2,8 @@
 import type { Day } from "../sim/day";
 import type { Gift } from "../cave/gifts";
 import type { Skill, SkillBook } from "../sim/skills";
-import type { Encounter, Meeting } from "./encounter";
+import type { Fall, Line } from "./coach";
+import type { Encounter, Mark, Meeting, Press } from "./encounter";
 import type { Hint } from "./hints";
 import type { Move } from "./input";
 import type { Key } from "./moves";
@@ -26,6 +27,16 @@ export type Phase =
   | "above"
   | "drawn";
 
+/** What to do at a place in the picture, 0 … 1 */
+export interface Tag {
+  /** Which of the steps it is, from 0 */
+  step: number;
+  x: number;
+  y: number;
+  press: Press;
+  state: Mark;
+}
+
 /** What the page shows of the game, new with every picture */
 export interface State {
   phase: Phase;
@@ -39,10 +50,16 @@ export interface State {
   lying: boolean;
   /** What is explained now, beside its key */
   hint: Hint | null;
+  /** What a slowed moment says; what one has fallen by; what is to be done at places ahead */
+  slowed: Line | null;
+  fall: Fall | null;
+  tags: readonly Tag[];
   /** On the chair, with nothing to do but look or hurry on */
   idle: boolean;
   /** The ring round the seat of the chair that comes, 1 … 0 */
   ring: number | null;
+  /** The moment to sit down */
+  ringNow: boolean;
   /** The white between two pictures of the lift */
   white: number;
   /** What has been brought back from a cave, and how much the lens slows things: 0 … 1 */
@@ -69,6 +86,8 @@ export interface GameOptions {
   onBook: (book: SkillBook) => void;
   /** Where one's own last day is kept */
   ghost: Shelf;
+  /** Whether slow-motion help is wanted: "off", or anything else */
+  slow: Shelf;
   onPhase: (phase: Phase) => void;
   /** `coins`: what it has brought or cost */
   onWord: (word: Word, tone: "good" | "bad" | "plain", coins?: number, seconds?: number) => void;

@@ -48,16 +48,20 @@ export function moment(
   people: Pick<People, "all">,
   book: SkillBook,
   time: number,
+  /** The slowed moments say the rest */
+  coached = false,
 ): Hint | null {
   const down = ride.mode === "fall" || ride.mode === "rise";
   if (down) {
     const helps = ride.saving > 0 ? has(book, "fall") : has(book, "rise");
-    return helps ? "help" : null;
+    return helps && !(coached && ride.saving > 0) ? "help" : null;
   }
-  if (ride.mode === "ride" && (ride.speed > HINT.fast || crowded(ride, people))) return "slip";
+  const slows = ride.speed > HINT.fast || crowded(ride, people);
+  if (ride.mode === "ride" && slows) return coached ? null : "slip";
   if (book.way === "learn" && !has(book, "turn")) return time > HINT.steer ? first(book, time) : null;
   if (ride.mode !== "ride" || !ride.turning) return null;
   if ((book.used?.steer ?? 0) < KNOWN) return time > HINT.steer ? "steer" : null;
+  if (coached) return null;
   if (ride.ripe) return "turn";
   if (has(book, "carve") && ride.charge >= 1 && ride.carving === 0) return "carve";
   const { half } = mountain.piste(ride.x, ride.z);

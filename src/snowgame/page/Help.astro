@@ -14,7 +14,7 @@ const KEYS = [
   { keys: ["C"], touch: "keyCarve", does: "helpCarve", skill: "carve" },
   { keys: ["X"], touch: "keySwitch", does: "helpSwitch", skill: "switch" },
 ] as const;
-const FACTS = ["helpLives", "helpDay", "helpRow", ...(STAR_GAME.open ? (["helpCave"] as const) : [])] as const;
+const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.open ? (["helpCave"] as const) : [])] as const;
 ---
 
 <div class="helping" data-helping role="dialog" aria-modal="true">

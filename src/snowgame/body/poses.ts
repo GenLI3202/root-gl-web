@@ -32,11 +32,13 @@ export type TripleName = (typeof TRIPLES)[number];
 export interface PoseKey extends Record<TripleName, Triple> {
   /** The shoulders' turn about the spine, for rolling over */
   roll: number;
+  /** How far hips and shoulders are turned from the toes toward the nose, in degrees */
+  face: number;
   board: BoardKey;
 }
 
 /** A moment of a hand-set stretch; what it leaves out stays as in the key before */
-export type TimedKey = { t: number; roll?: number; board?: Partial<BoardKey> } & Partial<
+export type TimedKey = { t: number; roll?: number; face?: number; board?: Partial<BoardKey> } & Partial<
   Record<TripleName, Triple>
 >;
 
@@ -64,12 +66,14 @@ export function poseKeys(keys: readonly TimedKey[]): (t: number) => PoseKey {
     (name) => [name, [0, 1, 2].map((i) => curve((k) => (k[name] ?? NOWHERE)[i]))] as const,
   );
   const roll = curve((k) => k.roll ?? 0);
+  const face = curve((k) => k.face ?? 0);
   const board = BOARD_KEYS.map((name) => [name, curve((k) => k.board[name])] as const);
   return (t) => ({
     ...(Object.fromEntries(
       places.map(([name, f]) => [name, [f[0](t), f[1](t), f[2](t)] as const]),
     ) as Record<TripleName, Triple>),
     roll: roll(t),
+    face: face(t),
     board: Object.fromEntries(board.map(([name, f]) => [name, f(t)])) as unknown as BoardKey,
   });
 }
@@ -97,16 +101,18 @@ export function posed(
   const T = norm(sub(sc, pel));
   const F = bootOn(b, 1);
   const R = rear ? bootFree(at(rear.at), way(rear.way), sl.N) : bootOn(b, -1);
+  const facing = (toes: V3): V3 =>
+    flat(add(mul(norm(toes), Math.cos(key.face * DEG)), mul(t0, Math.sin(key.face * DEG))), T);
   const shLat = key.roll
     ? flat(spin(mul(f0, -1), t0, key.roll * DEG), T)
-    : flat(add(mul(f0, -1), mul(b.f, -0.4)), T);
+    : facing(add(mul(f0, -1), mul(b.f, -0.4)));
   const P = figure({
     pel,
     sc,
     head,
     gaze: way(key.gz),
     headUp: norm(sub(head, sc)),
-    hipLat: flat(mul(b.f, -1), T),
+    hipLat: facing(mul(b.f, -1)),
     shLat,
     L: { boot: F, kp: way(key.kF), hand: at(key.hF), ep: way(key.eF) },
     R: { boot: R, kp: way(key.kR), hand: at(key.hR), ep: way(key.eR) },
@@ -136,6 +142,7 @@ export function keyOf(sl: Slope, o: BoardInput, P: Pose, b: Board): PoseKey {
   const knee = (s: Limb): Triple => way(norm(sub(s.knee, mix(s.hip, s.ankle, 0.5))));
   return {
     roll: 0,
+    face: 0,
     board: { ...FLAT_BOARD, phi: b.phi },
     pel: at(P.pel),
     sc: at(P.sc),

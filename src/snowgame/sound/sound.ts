@@ -162,13 +162,15 @@ export class SnowSound {
     this.out.gain.setTargetAtTime(on ? 0.8 : 0, at, on ? 0.12 : 0.05);
   }
 
-  /** The snow under the board and the air round it, as they are now */
-  ride(heard: Heard | null, at = this.ctx.currentTime): void {
+  /** The snow under the board and the air round it, as they are now; the slower time goes, the lower
+   *  and the softer */
+  ride(heard: Heard | null, pace = 1, at = this.ctx.currentTime): void {
     const now = heard ? levels(heard) : null;
+    const [low, soft] = [0.45 + 0.55 * pace, 0.6 + 0.4 * pace];
     for (const [name, { filter, gain }] of Object.entries(this.bands)) {
       const voice: Voice | undefined = now?.[name as keyof typeof now];
-      gain.gain.setTargetAtTime(voice?.gain ?? 0, at, voice ? FOLLOWS : 0.12);
-      if (voice) filter.frequency.setTargetAtTime(voice.pitch, at, FOLLOWS);
+      gain.gain.setTargetAtTime((voice?.gain ?? 0) * soft, at, voice ? FOLLOWS : 0.12);
+      if (voice) filter.frequency.setTargetAtTime(voice.pitch * low, at, FOLLOWS);
     }
   }
 

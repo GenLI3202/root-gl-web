@@ -146,7 +146,7 @@ void main() {
   float cord = exp(-9.0 * w * w) * groomed * (1.0 - ice);
   float broken = smoothstep(0.25, 0.6, texture(tNoise, vec2(vP.z * 0.05, t * 2.1)).a);
   float ridge = cos(6.2831853 * t / per) * cord * (0.55 + 0.9 * (fine.a - 0.2));
-  vec3 col = mix(mix(paper, vec3(0.86, 0.94, 0.985) * uLit, ice * 0.8), uShade, dark * 0.72);
+  vec3 col = mix(mix(paper, vec3(0.86, 0.94, 0.985) * uLit, ice * 0.45), uShade, dark * 0.72);
   float level = dark * 0.62;
   float h = hatchAt(vP.xz, foot, level, 0.9);
   float cross_ = hatchAt(vP.xz * 1.27, foot, clamp(dark - 0.55, 0.0, 1.0) * 0.8, -0.5);

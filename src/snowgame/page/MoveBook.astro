@@ -1,11 +1,14 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
 import MoveIcon from "@/snowgame/page/MoveIcon.astro";
+import SlowSwitch from "@/snowgame/page/SlowSwitch.astro";
+import { NOT } from "@/snowgame/play/coaching";
 import { TIER, WHEN } from "@/snowgame/play/tips";
 import { WORDS } from "@/snowgame/play/words";
 import { TIERS } from "@/snowgame/sim/skills";
 
-/** Every move, in the order of the course: take it, or practise it. The same book everywhere */
+/** Every move, in the order of the course: when it is good and when it is not; take it, or practise
+ *  it. The same book everywhere */
 ---
 
 <div class="leafing" data-leafing role="dialog" aria-modal="true" aria-labelledby="move-book">
@@ -38,13 +41,16 @@ import { TIERS } from "@/snowgame/sim/skills";
                   <p>
                     <b><SnowText text={WORDS[skill]} /></b>
                     <span class="drilled"><SnowText text={WORDS.drilled} /></span>
-                    <small><SnowText text={WHEN[skill]} /></small>
                   </p>
                   <button type="button" class="have" data-have={skill}>
                     <span class="ask"><SnowText text={WORDS.have} /></span>
                     <span class="done"><SnowText text={WORDS.had} /></span>
                   </button>
                   <button type="button" class="go" data-drill={skill}><SnowText text={WORDS.practiseNow} /></button>
+                  <dl>
+                    <div class="good"><dt><SnowText text={WORDS.useWhen} /></dt><dd><SnowText text={WHEN[skill]} /></dd></div>
+                    <div class="bad"><dt><SnowText text={WORDS.notWhen} /></dt><dd><SnowText text={NOT[skill]} /></dd></div>
+                  </dl>
                 </li>
               ))}
             </ul>
@@ -52,6 +58,7 @@ import { TIERS } from "@/snowgame/sim/skills";
         ))
       }
       </div>
+      <p class="slow"><SlowSwitch /></p>
     </div>
   </div>
 </div>
@@ -82,7 +89,7 @@ import { TIERS } from "@/snowgame/sim/skills";
     overflow: hidden;
   }
 
-  :is(h2, h3, p, ul) {
+  :is(h2, h3, p, ul, dl, dd) {
     margin: 0;
     padding: 0;
   }
@@ -218,8 +225,8 @@ import { TIERS } from "@/snowgame/sim/skills";
     display: grid;
     grid-template-columns: 2.3rem minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 0.35rem 0.7rem;
-    min-height: 3.5rem;
+    gap: 0.1rem 0.7rem;
+    padding-block: 0.35rem 0.55rem;
     border-top: 1px solid var(--sg-line);
   }
 
@@ -237,10 +244,35 @@ import { TIERS } from "@/snowgame/sim/skills";
     line-height: 1.25;
   }
 
-  li small {
-    display: block;
-    font-size: 0.86rem;
-    color: var(--sg-ink-soft);
+  dl {
+    grid-column: 2 / -1;
+    display: grid;
+    gap: 0.1rem;
+    font-size: 0.88rem;
+    line-height: 1.35;
+  }
+
+  dl div {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  /* The two colours of the signs on the snow */
+  dt {
+    flex: none;
+    min-width: 2.1rem;
+    font-weight: 700;
+    color: var(--sg-leaf);
+  }
+
+  .bad dt {
+    color: var(--sg-coral);
+  }
+
+  .slow {
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--sg-line);
+    text-align: center;
   }
 
   .drilled {

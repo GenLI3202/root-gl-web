@@ -56,7 +56,7 @@ export class Ears {
     if (!this.on || !sound) return;
     const { phase, ride } = game;
     const riding = phase === "riding" || phase === "learning";
-    sound.ride(riding ? heard(game) : null);
+    sound.ride(riding ? heard(game) : null, game.pacing);
     const lifting = phase === "lift" || phase === "card";
     let near = lifting && game.chair.seated ? 0.75 : 0;
     if (riding) {

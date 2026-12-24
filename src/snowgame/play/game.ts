@@ -18,8 +18,10 @@ import { Mountain } from "../sim/mountain";
 import { People } from "../sim/people";
 import { Prints, RUNS } from "../sim/prints";
 import { Ride, wrap } from "../sim/ride";
-import type { Controls, RideEvent, RideOptions, Why } from "../sim/ride";
-import { SKILLS, TIERS, has, mark, merge, nextSkill, practised, startOver, take, undecided, use } from "../sim/skills";
+import type { Controls, RideEvent, RideOptions, Side, Why } from "../sim/ride";
+import { iceAhead } from "../sim/ice";
+import type { Sheet } from "../sim/ice";
+import { SKILLS, TIERS, answer, has, mark, merge, nextSkill, practised, startOver, take, undecided, use } from "../sim/skills";
 import type { Skill, SkillBook, Way } from "../sim/skills";
 import { solids } from "../sim/solids";
 import { CHANGE, STEP } from "../sim/tuning";
@@ -31,13 +33,16 @@ import type { Cave } from "../cave/caves";
 import type { Caving } from "../cave/caving";
 import { ChaseCamera } from "./camera";
 import { CHAIR, ChairRide } from "./chair";
+import { Coach } from "./coach";
 import { Crowd } from "./crowd";
 import { Ears } from "./ears";
 import { Hints, moment } from "./hints";
-import type { First } from "./hints";
+import type { First, Hint } from "./hints";
 import { Hands } from "./input";
 import { Lean } from "./lean";
 import type { Move } from "./input";
+import { FREE, SEE, moments, places } from "./moments";
+import type { Mark, MomentId, Sight } from "./moments";
 import { LOCKS, movesOf } from "./moves";
 import { Pace } from "./pace";
 import { Roller } from "./roller";
@@ -45,8 +50,9 @@ import { Mountainside } from "./scene";
 import { Shadow } from "./shadow";
 import { Stag } from "./stag";
 import { Encounter, runsInto } from "./encounter";
-import type { Meeting } from "./encounter";
-import type { GameOptions, Phase, State } from "./types";
+import type { Meeting, Press } from "./encounter";
+import { NEAR } from "./situations";
+import type { GameOptions, Phase, State, Tag } from "./types";
 import type { Word } from "./words";
 
 /** So many times as fast goes the lift while a key is held */
@@ -59,15 +65,12 @@ const ROUND = 60;
 const LODGE = -604;
 /** From here the signs of the first fork can be read */
 const FORK = -16;
-/** Seconds of the slow moment of a caught edge, and how slow it is */
-const HELD = 0.34;
-const SLOW = 0.14;
 /** Seconds one sees what has happened after running into somebody, before the day is over */
 const SEEN = 2.4;
 /** What a fall is called */
-const CALLED: Partial<Record<Why, Word>> = { edge: "caught", people: "giveWay" };
-/** While a fall can still be rolled off, time goes slowly enough to find the key */
-const SAVING = 0.32;
+const CALLED: Partial<Record<Why, Word>> = { edge: "caught", people: "giveWay", ice: "iced" };
+/** Metres from which the three places round a sheet of ice are named to whoever does not know them */
+const NAMED = 34;
 
 /** What stands still on the mountain while its rider is on a training ground */
 interface Waiting {
@@ -109,7 +112,6 @@ export class SnowGame {
   private controls: Controls = { steer: 0, crouch: 0, tall: 0 };
   private owed = 0;
   private last = 0;
-  private held = 0;
   /** Seconds left of a day that has ended with a crash into somebody; 0: it goes on */
   private ending = 0;
   /** Cheers that have been given today: each is said once, afterwards the marks say it */
@@ -127,6 +129,10 @@ export class SnowGame {
   /** The day that goes on after a training ground, if one has been left for it */
   private waiting: Waiting | null = null;
   readonly hints = new Hints();
+  /** Slow-motion help, and what one falls by */
+  readonly coach = new Coach(() => this.book, (id, slowed) => this.answered(id, slowed));
+  /** The edge that has caught just now */
+  private caught: Side | null = null;
   /** The carve was taken on the way up: it is ready at the top */
   private charged = false;
   /** This run goes all the way from the summit */
@@ -179,6 +185,7 @@ export class SnowGame {
     this.hands.onAny = (code) => this.any(code);
     this.stag = new Stag(view, mountain, options.calm);
     this.shadow = new Shadow(view, mountain, options.ghost);
+    this.coach.on = options.slow.read() !== "off";
     this.roller = new Roller(view, mountain, wood.near);
     this.poles = new Poles(view.props.poles, options.calm);
     this.chase = new ChaseCamera(view.camera, mountain, options.calm);
@@ -215,6 +222,7 @@ export class SnowGame {
       pardons: this.pardons,
       hard: HARD[this.day.hour],
       trees: near,
+      sheets: this.mountain.sheets,
     });
     this.caving?.equip(ride, this.prints);
     return ride;
@@ -259,6 +267,7 @@ export class SnowGame {
     this.waiting = null;
     this.charged = false;
     this.hints.reset();
+    this.coach.reset();
     this.pardons = PARDONS;
     this.forked = false;
     this.picture?.close();
@@ -331,7 +340,7 @@ export class SnowGame {
     this.owed = 0;
     this.sprung.length = 0;
     this.poles.rest();
-    this.held = 0;
+    this.coach.cut();
     this.chase.cut();
     this.keep();
   }
@@ -521,6 +530,32 @@ export class SnowGame {
     this.enter(waiting.phase);
   }
 
+  /** Slow-motion help on or off, from now on and the next time as well */
+  help(on: boolean): void {
+    this.coach.help(on);
+    this.options.slow.write(on ? "on" : "off");
+  }
+
+  /** Something was done at the right moment: after three times it needs no help any more */
+  private answered(id: MomentId, slowed: boolean): void {
+    if (answer(this.book, id) !== this.book) this.write((book) => answer(book, id));
+    // The ride has a cheer of its own for these
+    if (!slowed || ["change", "save", "carve", "switch"].includes(id)) return;
+    this.options.onWord("nice", "good");
+    this.ears.play("clean");
+    this.view.spray.glitter(this.ride.x, this.ride.y + 0.5, this.ride.z, 7);
+  }
+
+  /** What the ride is seen by: on the mountain, or where a move is practised */
+  private get sight(): Sight {
+    const { ride, mountain, controls, trainer, hands } = this;
+    return {
+      ...{ ride, mountain, controls, held: hands.held, latched: hands.latched, trees: this.wood.near },
+      people: trainer?.stage.people ?? this.people.all,
+      can: (skill) => trainer !== null || has(this.book, skill),
+    };
+  }
+
   // ── hands ──
 
   private move(move: Move): void {
@@ -543,7 +578,11 @@ export class SnowGame {
     if (move === "slip" && this.ride.speed > 2) this.done("slip");
     if (move === "slip") this.once("brake");
     if (move === "leaf" && this.ride.turns) this.done("leaf");
-    if (move === "help" && this.ride.help() !== null) this.done("help");
+    if (move === "help") {
+      const how = this.ride.help();
+      if (how) this.done("help");
+      if (how === "saved") this.coach.right("save");
+    }
     if (move === "hop" && this.ride.hop()) {
       this.view.spray.puff(this.ride.x, this.ride.y, this.ride.z, 14);
       this.ears.play("hop");
@@ -576,6 +615,7 @@ export class SnowGame {
   }
 
   private any(code: string | null): void {
+    if (this.phase === "riding") this.coach.goOn();
     if (this.phase === "above") {
       this.picture?.finish();
     } else if (this.phase === "learning") {
@@ -646,15 +686,18 @@ export class SnowGame {
     this.options.onState(this.state());
   }
 
+  /** How fast time goes for the ear: a slowed moment is heard as well */
+  get pacing(): number {
+    return this.trainer ? 1 : this.coach.pace;
+  }
+
   private get slowed(): number {
     if (this.trainer) return this.trainer.pace;
-    if (this.held > 0) return SLOW;
-    return this.ride.saving > 0 && this.ride.mode === "fall" ? SAVING : this.lens * this.stag.pace;
+    return this.coach.pace * this.lens * this.stag.pace;
   }
 
   private advance(dt: number): void {
-    this.held = Math.max(0, this.held - dt);
-    const { ride, caving } = this;
+    const { ride, caving, coach } = this;
     this.trainer?.frame(dt);
     this.lens = caving && !this.trainer ? caving.pace(ride, this.people, dt, this.wood.near) : 1;
     this.owed += dt * this.slowed;
@@ -682,15 +725,18 @@ export class SnowGame {
       if (this.phase !== "riding") return;
     }
     if (this.trainer) return;
+    // The clock of the day and everything else goes as slowly as the ride
+    const slow = dt * coach.pace;
+    coach.step(dt, this.sight);
     if (this.ending > 0) {
-      this.ending -= dt;
+      this.ending -= slow;
       if (this.ending > 0) return;
       this.day.end = "people";
       this.finish("people");
       return;
     }
     this.pardons = ride.pardons;
-    if (this.day.pass(dt)) this.call();
+    if (this.day.pass(slow)) this.call();
     if (caving?.enters(ride) && this.figure) {
       this.poles.rest();
       this.view.bend(this.poles.bent);
@@ -708,7 +754,10 @@ export class SnowGame {
     // Far enough over to one side for the board to go there, or low enough on its edge to stop
     if (!ride.turning && Math.abs(ride.drift) > 0.6) this.once("drift");
     if (ride.crouch > 0.6) this.once("brake");
-    this.hints.step(dt, moment(this.ride, this.mountain, this.people, this.book, this.hints.time), this.book);
+    // One voice at a time: what the slowed moments teach needs no word beside its key as well
+    const lies = ride.mode !== "ride" && ride.mode !== "air" && ride.saving <= 0;
+    const word = coach.busy && !lies ? null : moment(this.ride, this.mountain, this.people, this.book, this.hints.time, coach.on);
+    this.hints.step(slow, word, this.book);
     if (this.phase === "riding" && ride.z < LODGE && ride.mode === "ride") this.arrive();
   }
 
@@ -747,7 +796,8 @@ export class SnowGame {
 
   /** Before the first fork of the day, what the two colours of the signs mean */
   private fork(): void {
-    if (!this.whole || this.forked || this.ride.z > FORK) return;
+    // Not in the middle of something that matters more
+    if (!this.whole || this.forked || this.ride.z > FORK || this.coach.busy) return;
     this.forked = true;
     this.options.onWord("fork", "plain");
   }
@@ -816,6 +866,7 @@ export class SnowGame {
       this.done("steer");
       if (event.verdict === "perfect") {
         this.done("turn");
+        this.coach.right("change");
         this.day.perfect += 1;
         if (event.round >= ROUND && has(this.book, "shape")) this.day.earn(1);
         if (ride.flow >= CHANGE.flow && ride.flow > this.flow) onWord("double", "good");
@@ -828,17 +879,28 @@ export class SnowGame {
     } else if (event.kind === "swing") {
       this.cheer("swing");
     } else if (event.kind === "chatter") {
-      if (!this.stag.crossing) onWord("chatter", "bad");
+      // Before ice nobody should turn any more
+      const ice = iceAhead(ride.sheets, ride.x, ride.z, ride.downhill, NAMED) || ride.icy !== null;
+      const side = this.mountain.piste(ride.x, ride.z).d > 0 ? "chatterLeft" : "chatterRight";
+      if (!this.stag.crossing && !ice) onWord(coarse() ? `${side}Touch` : side, "bad");
     } else if (event.kind === "swerve") {
       onWord("swerve", "bad");
       this.chase.bump(0.6);
+    } else if (event.kind === "caught") {
+      this.caught = event.edge;
     } else if (event.kind === "fall") {
-      onWord(CALLED[event.why] ?? (event.why as Word), "bad");
+      this.coach.down(event.why, event.why === "edge" ? this.caught : null, this.sight);
+      this.caught = null;
+      // Whoever knows it by now needs only the word
+      if (this.coach.fall?.short) onWord(CALLED[event.why] ?? (event.why as Word), "bad");
       this.falls.push({ x: ride.x, z: ride.z, run: this.prints.run });
-      this.held = ["edge", "flat", "people"].includes(event.why) ? HELD : 0;
       view.spray.burst(ride, 16);
       this.ears.play("fall");
       this.chase.bump(1);
+    } else if (event.kind === "up") {
+      this.coach.up();
+    } else if (event.kind === "slips") {
+      this.ears.play("shaky");
     } else if (event.kind === "saved") {
       this.pay("saved", -DAY.saved);
       this.ears.play("saved");
@@ -984,7 +1046,9 @@ export class SnowGame {
     const { trainer } = this;
     const people = trainer ? { all: trainer.stage.people } : phase === "lift" ? null : this.people;
     if (people) this.crowd.show(people, view, Math.max(moving, 1e-4));
-    view.ice(trainer?.ice ?? null);
+    view.ice(trainer?.ice ?? this.mountain.sheets);
+    const signs = phase === "riding" ? this.coach.marks : phase === "learning" ? this.taught : [];
+    view.signs(signs, { x, z, yaw: ride.yaw });
     const lifted = phase === "lift" || phase === "card" ? this.chair : null;
     view.chairs(this.rope, this.time, lifted ?? this.trainer?.aboard() ?? null);
     if (this.caving && !paused) {
@@ -999,6 +1063,67 @@ export class SnowGame {
     this.at.set(x, y + 1, z).project(view.camera);
   }
 
+  /** What is said about this moment. A fall that can still be rolled off says so on its own card */
+  private get coached(): Pick<State, "slowed" | "fall"> {
+    const { phase, coach } = this;
+    if (phase !== "riding") return { slowed: null, fall: null };
+    const { slowed, fall } = coach;
+    const own = slowed?.id === "save" && fall && !fall.short;
+    return { slowed: own || !slowed || this.ending > 0 ? null : slowed.line, fall };
+  }
+
+  /** The key that is good now, whether time goes slowly for it or not */
+  private get asked(): Press["key"] | Hint | null {
+    const { coach, hints } = this;
+    return coach.slowed?.line.press.key ?? coach.now.find((m) => m.ripe)?.press.key ?? hints.now;
+  }
+
+  /** On a training ground: what the ride itself shows, and the places the exercise is about */
+  private get taught(): Mark[] {
+    const { trainer } = this;
+    if (!trainer || trainer.chair || trainer.passed) return [];
+    const shows = trainer.what.shows ?? [];
+    const marks = moments(this.sight).flatMap((m) => (shows.includes(m.id) ? m.marks : []));
+    const [sheet] = trainer.ice;
+    if (!sheet) return marks;
+    const { brake, stop } = places(sheet);
+    // In the film nobody has braked before it
+    const past = trainer.beat !== "see" && trainer.stage.s > (trainer.stage.sheet?.from ?? 0);
+    const slow = past || (trainer.ride.speed <= SEE.ice && trainer.beat !== "see");
+    return [
+      { ...brake, kind: "band", tone: slow ? "good" : "bad", level: 0.75 },
+      { ...stop, kind: "band", tone: "good", level: 0.55 },
+      ...marks,
+    ];
+  }
+
+  /** The three places round the ice ahead, named in the picture for whoever does not know them yet */
+  private get tags(): Tag[] {
+    const { trainer, coach, ride, phase } = this;
+    let sheet: Sheet | undefined;
+    if (phase === "learning" && trainer && !trainer.passed && trainer.beat !== "again") [sheet] = trainer.ice;
+    else if (phase === "riding" && coach.on && ride.mode === "ride" && (coach.fresh("iceAhead") || coach.fresh("ice"))) {
+      const near = ride.sheets.find((s) => Math.hypot(s.x - ride.x, s.z - ride.z) < s.long + SEE.after);
+      sheet = iceAhead(ride.sheets, ride.x, ride.z, ride.downhill, NAMED)?.sheet ?? near;
+    }
+    if (!sheet) return [];
+    const { brake, ice, stop } = places(sheet);
+    const steps = trainer?.steps;
+    const brakes = { key: "slip", how: "hold" } as const;
+    // Beside the way, each at its own distance, so that none lies on another from afar
+    return ([[brake, brakes, 3], [ice, FREE, 4.5], [stop, brakes, 6]] as const).flatMap(([place, press, aside], i): Tag[] => {
+      const [sin, cos] = [Math.sin(place.yaw), Math.cos(place.yaw)];
+      const mid = place.long / 2;
+      const x = place.x + sin * mid + cos * aside;
+      const z = place.z - cos * mid + sin * aside;
+      this.spot.set(x, this.mountain.height(x, z) + 0.5, z).project(this.view.camera);
+      // A little beyond the side of a narrow window the page keeps it at the edge
+      if (this.spot.z > 1 || Math.abs(this.spot.x) > 1.6 || Math.abs(this.spot.y) > 0.98) return [];
+      return [{ step: i, x: (this.spot.x + 1) / 2, y: (1 - this.spot.y) / 2, press, state: steps?.[i] ?? "todo" }];
+    });
+  }
+
+  private readonly spot = new Vector3();
   private readonly at = new Vector3();
   /** The rider as last drawn, and how slowly time goes where it is narrow */
   private figure: Figure | null = null;
@@ -1009,6 +1134,8 @@ export class SnowGame {
     const riding = phase === "riding" && this.ending <= 0;
     const knows = (skill: Skill): boolean => has(this.book, skill);
     const lift = (phase === "paused" ? this.resumeTo : phase) === "lift";
+    const sits = lift ? chair : trainer?.beat === "see" ? null : trainer?.aboard();
+    const ring = sits?.ring ?? null;
     return {
       phase,
       run: day.run,
@@ -1016,10 +1143,14 @@ export class SnowGame {
       coins: day.coins,
       helmet: day.helmet,
       flow: ride.flow,
-      ...movesOf(ride, hands, riding, knows, trainer, riding ? this.hints.now : null),
+      ...movesOf(ride, hands, riding, knows, trainer, riding ? this.asked : null),
       hint: riding ? this.hints.now : null,
+      ...this.coached,
+      tags: this.tags,
       idle: this.rides,
-      ring: lift ? chair.ring : (this.trainer?.beat === "see" ? null : (this.trainer?.aboard()?.ring ?? null)),
+      ring,
+      // On the training ground there is more time for it
+      ringNow: ring !== null && (sits?.t ?? 0) > CHAIR.sit - (lift ? CHAIR.near : NEAR),
       white: lift ? chair.white : 0,
       gifts: this.caving?.gifts.all.join(" ") ?? "",
       lens: this.caving && !trainer ? this.caving.lens : 0,

@@ -3,7 +3,8 @@ import type { Ride } from "../sim/ride";
 import type { Skill } from "../sim/skills";
 import type { Hint } from "./hints";
 import type { Hands, Move } from "./input";
-import type { Encounter } from "./encounter";
+import type { Encounter, Press } from "./encounter";
+import { perils } from "./moments";
 
 /** The skill that opens each key; braking and what a cave has given need none */
 export const LOCKS: Partial<Record<Move, Skill>> = {
@@ -25,6 +26,8 @@ export interface Key {
   ready: boolean;
   now: boolean;
   held: boolean;
+  /** Pressed now it would make one fall */
+  bad?: boolean;
   /** How far it is saved up for, 0 … 1 */
   fill?: number;
 }
@@ -35,7 +38,7 @@ export function movesOf(
   riding: boolean,
   knows: (skill: Skill) => boolean,
   met: Encounter | null,
-  hint: Hint | null = null,
+  hint: Hint | Press["key"] | null = null,
 ): { moves: Record<Move, Key>; lying: boolean } {
   if (met) return asked(met, hands);
   const down = ride.mode === "fall" || ride.mode === "rise";
@@ -68,7 +71,11 @@ export function movesOf(
   };
   const asks = hint === "brake" ? "slip" : hint;
   const lit = asks && asks in moves ? (asks as Move) : FIRST.find((move) => moves[move].now);
-  for (const move of FIRST) moves[move].now = move === lit;
+  const bad = riding ? perils(ride) : null;
+  for (const move of FIRST) {
+    moves[move].now = move === lit && !bad?.has(move);
+    moves[move].bad = !!bad?.has(move) && !moves[move].locked;
+  }
   return { moves, lying };
 }
 

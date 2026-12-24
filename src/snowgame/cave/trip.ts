@@ -21,7 +21,7 @@ import { REWIND, Tape, rubber } from "./tape";
 import type { Stamped } from "./tape";
 import { aim, clamp01, ease, mix, raised, spun, tumble } from "./turns";
 import type { Vortex } from "./vortex";
-import { PLOP, PULL, THROW, Walk, landing } from "./walk";
+import { HOP, LEANS, MIDDLE, PLOP, PULL, REACHED, THROW, Walk, held, landing } from "./walk";
 import type { Stuck } from "./walk";
 
 /** Seconds of each part */
@@ -509,7 +509,10 @@ export class Trip {
       const u = walk.pulling / PULL;
       const tug = 0.12 * Math.sin(walk.pulling * 26) * (1 - u);
       const pose = u < 0.62 ? between(STAND, GRIP, u / 0.3 + tug) : between(GRIP, HEAVE, (u - 0.62) / 0.25);
-      figure = afoot(pose, walk.yaw);
+      const h = part === "hop" ? clamp01(t / TIMES.hop) : 0;
+      figure = afoot(between(pose, STAND, h * 1.6), walk.yaw);
+      // Up, and the board is thrown under one's feet
+      y += HOP * Math.sin(Math.PI * h);
     } else {
       figure = afoot(walking(walk.stride, clamp01(walk.pace / 1.6)), walk.yaw);
     }
@@ -522,30 +525,28 @@ export class Trip {
     const { start, part, t } = this;
     const { mountain } = this.host;
     const u = this.part === "fling" ? clamp01(t / THROW.seconds) : 1;
-    const x = mix(start.x, stuck.x, u);
-    const z = mix(start.z, stuck.z, u);
+    let x = mix(start.x, stuck.x, u);
+    let z = mix(start.z, stuck.z, u);
     const y0 = mountain.height(start.x, start.z);
     const [sin, cos] = [Math.sin(stuck.yaw), -Math.cos(stuck.yaw)];
     const ahead = V(sin, 0, cos);
     const right = V(-cos, 0, sin);
     // Upright with its tail in the snow and its deck to the one who has to fetch it; it hums as it stops
     const hum = this.landed ? 0.34 * Math.exp(-(t - THROW.seconds) * 4.2) * Math.cos((t - THROW.seconds) * 30) : 0;
-    let angle = Math.PI / 2 - 0.24 + (part === "fling" ? hum : 0);
-    let y = stuck.y + 0.62;
+    let angle = LEANS + (part === "fling" ? hum : 0);
+    let y = stuck.y + MIDDLE;
     if (u < 1) {
       angle += (1 - u) * THROW.turns * Math.PI * 2;
-      y = mix(y0 + 0.2, stuck.y + 0.62, u) + 4 * THROW.high * u * (1 - u);
+      y = mix(y0 + 0.2, stuck.y + MIDDLE, u) + 4 * THROW.high * u * (1 - u);
     }
     if (walk.pulling > 0) {
       const p = walk.pulling / PULL;
-      angle += 0.1 * Math.sin(walk.pulling * 40) * (p < 0.62 ? p / 0.62 : 0);
-      const out = ease((p - 0.6) / 0.3);
-      y += 0.55 * out;
-      if (part === "hop") {
-        const h = clamp01(t / TIMES.hop);
-        angle = mix(angle, 0, ease(h));
-        y = mix(y, walk.y + 0.05, h * h) + 0.3 * Math.sin(Math.PI * h);
-      }
+      const by = held(p, part === "hop" ? clamp01(t / TIMES.hop) : 0);
+      angle = by.angle + 0.1 * Math.sin(walk.pulling * 40) * (p < 0.62 ? p / 0.62 : 0);
+      const near = 1 - by.on / REACHED;
+      x = mix(stuck.x, walk.x, near);
+      z = mix(stuck.z, walk.z, near);
+      y = mix(stuck.y, walk.y, clamp01(near)) + by.up;
     }
     const nose = V(ahead.x * Math.cos(angle), Math.sin(angle), ahead.z * Math.cos(angle));
     const deck = V(-ahead.x * Math.sin(angle), Math.cos(angle), -ahead.z * Math.sin(angle));

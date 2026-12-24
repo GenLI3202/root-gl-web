@@ -21,11 +21,12 @@ import { Peaks } from "../drawing/peaks";
 import { Forest, forestMaterial } from "../render/forest";
 import { GroundMesh } from "../render/ground";
 import { IceSheet } from "../render/icesheet";
-import type { Sheet } from "../render/icesheet";
+import type { Sheet } from "../sim/ice";
 import { Props } from "../render/props";
 import { Riders } from "../render/rider";
 import type { Special } from "../render/rider";
 import { Shade } from "../render/shade";
+import { Signs } from "../render/signs";
 import { SkyMesh, farMountains } from "../render/sky";
 import { snowMaterial } from "../render/snow";
 import { Spray } from "../render/spray";
@@ -43,6 +44,7 @@ import type { Mountain } from "../sim/mountain";
 import type { Prints } from "../sim/prints";
 import type { Ride } from "../sim/ride";
 import type { Wood } from "../sim/wood";
+import type { Mark } from "./moments";
 import { CHAIR } from "./chair";
 import type { ChairRide } from "./chair";
 import type { Vortex } from "../cave/vortex";
@@ -103,6 +105,7 @@ export class Mountainside {
   readonly props: Props;
   private readonly strips: Strips;
   private readonly sheet: IceSheet;
+  private readonly marks: Signs;
   private readonly pencil: Pencil;
   readonly peaks: Peaks;
   private readonly sky: SkyMesh;
@@ -167,6 +170,7 @@ export class Mountainside {
     this.props = new Props(shared, pack, mountain, rope);
     this.strips = new Strips(shared, mountain);
     this.sheet = new IceSheet(shared, mountain);
+    this.marks = new Signs(shared, mountain);
     this.spray = new Spray(shared, options.calm);
     this.sky = new SkyMesh(shared, TONES.dawn);
     this.pencil = new Pencil(shared.tNoise);
@@ -183,6 +187,7 @@ export class Mountainside {
       this.peaks.mesh,
       this.strips.mesh,
       this.sheet.mesh,
+      this.marks.mesh,
       this.tracks.mesh,
       this.pencil.mesh,
       this.spray.group,
@@ -274,9 +279,14 @@ export class Mountainside {
     if (anew || !items.some((i) => i.taken)) this.strips.lay(items);
   }
 
-  /** The ice that lies across the way where one practises */
-  ice(sheet: Sheet | null): void {
-    this.sheet.lay(sheet);
+  /** The ice that lies across the way */
+  ice(sheets: readonly Sheet[]): void {
+    this.sheet.lay(sheets);
+  }
+
+  /** What is good now and what makes one fall; `who`: where the board is drawn */
+  signs(marks: readonly Mark[], who: { x: number; z: number; yaw: number }): void {
+    this.marks.show(marks, who);
   }
 
   chairs(rope: Rope, time: number, own: ChairRide | null): void {
@@ -347,6 +357,8 @@ export class Mountainside {
     tracks.mesh.material.uniforms.uInk.value = to.ink;
     tracks.mesh.visible = to.ink > 0;
     this.strips.mesh.visible = false;
+    this.sheet.mesh.visible = false;
+    this.marks.mesh.visible = false;
     this.spray.group.visible = false;
     this.riders.group.visible = to.morph < 0.3;
     this.peaks.mesh.visible = to.morph > 0.9;
@@ -363,6 +375,7 @@ export class Mountainside {
     this.tracks.mesh.visible = true;
     this.tracks.mesh.material.uniforms.uInk.value = 1;
     this.spray.group.visible = true;
+    this.sheet.mesh.visible = true;
     this.riders.group.visible = true;
     this.ground.spread(false);
     this.lamps();

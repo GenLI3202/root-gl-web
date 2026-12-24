@@ -151,7 +151,7 @@ export class Props {
         const z = grip.z + (mine ? Math.min(0, at) : 0);
         const yaw = side > 0 ? Math.PI : 0;
         chairs.put(grip.x, grip.y, z, yaw);
-        if (mine && at > 0) this.bar.put(grip.x, grip.y, z, yaw);
+        if (mine) this.bar.put(grip.x, grip.y, z, yaw);
       }
     }
     chairs.done();
