@@ -7,6 +7,7 @@ import type { World } from "./app";
 import type { DoorId } from "./door-names";
 import type { Steering } from "./rover";
 import type { Offer } from "./stroll";
+import { mountRide } from "./ui-ride";
 
 /** The keys that steer, by where they lie on the keyboard: W A S D, the arrows, Shift; Q and E turn the view */
 const STEER_KEYS: ReadonlySet<string> = new Set([
@@ -101,14 +102,28 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
   let ridden = hooks.read(RIDDEN_KEY) === "1";
   flag("data-ridden", ridden);
 
+  const ride = mountRide({
+    root, listen, flag, read: hooks.read, write: hooks.write,
+    reading: () => hooks.world()?.reading() ?? null,
+    onSprint: () => {
+      if (ride.sprinting()) underWay();
+      steer();
+    },
+  });
+
   const steer = (): void => {
     const key = (...codes: string[]): number => (codes.some((code) => held.has(code)) ? 1 : 0);
     const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
+    const onBike = hooks.world()?.riding() ?? false;
+    const sprint = onBike && ride.sprinting();
     const steering: Steering = {
-      forward: clamp(key("KeyW", "ArrowUp") - key("KeyS", "ArrowDown") + pushed.forward + (holding ? 1 : 0)),
+      forward: clamp(key("KeyW", "ArrowUp") - key("KeyS", "ArrowDown") + pushed.forward + (holding || sprint ? 1 : 0)),
       side: clamp(key("KeyD", "ArrowRight") - key("KeyA", "ArrowLeft") + pushed.side),
       turn: key("KeyE") - key("KeyQ"),
-      run: key("ShiftLeft", "ShiftRight") === 1 || Math.hypot(pushed.side, pushed.forward) > STICK_RUNS,
+      // On foot the stick runs at its rim. In the saddle it lies there most of the time, and a
+      // sprint is spent on purpose only
+      run: key("ShiftLeft", "ShiftRight") === 1 || sprint ||
+        (!onBike && Math.hypot(pushed.side, pushed.forward) > STICK_RUNS),
     };
     hooks.world()?.steer(steering);
   };
@@ -118,6 +133,7 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     holding = false;
     window.clearTimeout(holdTimer);
     if (knob) knob.style.transform = "";
+    ride.letGo();
     steer();
   };
   let hintTimer = 0;
@@ -160,10 +176,11 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     hintAgain();
     delete root.dataset.offer;
     delete root.dataset.stage;
+    ride.riding(false);
     for (const name of ["data-walking", "data-riding"]) flag(name, false);
   };
 
-  const ride = (): void => {
+  const mount = (): void => {
     const world = hooks.world();
     if (!world) return;
     underWay();
@@ -175,7 +192,7 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
   };
   /** The one key for whatever is at hand: the door one stands before, or else the bike */
   const use = (): void => {
-    if (!hooks.world()?.use()) ride();
+    if (!hooks.world()?.use()) mount();
   };
 
   // ── Thumbs ──────────────────────────────────────────────────────────────────────────
@@ -228,7 +245,7 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
       if (offered === "leap") jump();
       else use();
     } else if (event.target.closest("[data-pad-jump]")) jump();
-    else if (event.target.closest("[data-pad-ride]")) ride();
+    else if (event.target.closest("[data-pad-ride]")) mount();
   });
 
   // ── Keys and wheel ──────────────────────────────────────────────────────────────────
@@ -311,6 +328,9 @@ export function mountStroll(hooks: StrollHooks): StrollUi {
     riding(now): void {
       if (!on) return;
       flag("data-riding", now);
+      ride.riding(now);
+      // A stick held at its rim ran on foot, and does not sprint in the saddle
+      if (now) steer();
       if (now && !ridden) {
         ridden = true;
         flag("data-ridden", true);

@@ -1635,8 +1635,10 @@
                         draw()     the picture of this moment; what it returns goes to whoever asked for it
                         still(at, eye)  a small picture of another moment, {svg, box, note}
                         held(v)    an eye moved to where it may stand
-                      and where needed marks(), measure(), begin(), tick(dt) (true: another frame, please), swing(degrees),
-                      mirrored(), tell(text), state()
+                      and where needed marks(), measure(), begin(), swing(degrees), mirrored(), tell(text), state(), and
+                      tick(seconds) for what opens or shuts by itself: the time since the last picture, all of it also
+                      where few are drawn, while the lesson itself then goes slower and skips nothing (true: another
+                      frame, please)
      In every class here "pl" stands for the course's letters. */
   const LANGS = ["zh", "en", "de"], root = document.documentElement;
   const lang = () => Math.max(0, LANGS.indexOf(root.dataset.trainLang)), say = (w) => (Array.isArray(w) ? w : COURSE.words[w] || [w, w, w])[lang()];
@@ -1709,13 +1711,13 @@
     }
 
     function frame(ts) {
-      raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0), { part } = p; last = ts; let more = false;
+      raf = 0; const gone = last ? (ts - last) / 1000 : 0, dt = Math.min(0.05, gone), { part } = p; last = ts; let more = false;
       if (glide) { const k = Math.min(1, (ts - glide.at) / glide.ms), e = ease(k), { from, to } = glide; p.look = { yaw: from.yaw + (own.swing || turn)(to.yaw - from.yaw) * e, pitch: lerp(from.pitch, to.pitch, e) }; if (k >= 1) { p.look = { ...to }; glide = null; } more = true; }
       if (p.playing && seen) { more = true;
         if (cueNow()) tellOn(dt);
         else if (wait > 0) { wait -= dt; if (wait <= 0) p.t = part ? part[0] : 0; }
         else { p.t += dt * speed * pace(p.t) * (part ? part[2] : 1); const end = part ? part[1] : p.run.loop ? Infinity : p.run.T; if (p.t >= end) { p.t = end; wait = COURSE.times.rest[part ? 0 : 1]; } } }
-      if (own.tick?.(dt)) more = true;
+      if (own.tick?.(gone)) more = true;
       draw(); if (more) kick(); else last = 0;
     }
     function setPlaying(v) { p.playing = v; if (v) p.set = null; const b = q("play"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); tapMark(); last = 0; kick(); }

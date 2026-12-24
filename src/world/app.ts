@@ -83,7 +83,7 @@ import type { Offer } from "./stroll";
 import { blendStyles, styleWeights } from "./style";
 import type { StyleId } from "./style";
 import { bankOf, lakeSdf } from "./terrain";
-import type { Steering } from "./rover";
+import type { RideReading, Steering } from "./rover";
 import type { WalkGrid } from "./walk";
 import type { Stage } from "./stage";
 import { BIKE_AT, BIKE_HEADING, readGround, valleyStage } from "./walk-ground";
@@ -241,6 +241,8 @@ export interface World {
   choose(door: DoorId): boolean;
   /** On a walk: whether one is on the bike */
   riding(): boolean;
+  /** What the board on the bars shows now; null off the bike */
+  reading(): RideReading | null;
   /** The page behind a door did not take the visitor, or they are back by the browser's button */
   comeAway(): void;
   /** On a walk: the camera nearer (negative) or farther back */
@@ -518,6 +520,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       }
     );
     if (options.still) await covered;
+    // The canvas is given its size next
+    await pipeline.caughtUp();
   } catch (error: unknown) {
     pipeline.dispose();
     throw error;
@@ -1511,7 +1515,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
         landing?.bike ?? { at: { x: BIKE_AT[0], z: BIKE_AT[2] }, heading: BIKE_HEADING },
         door ?? from,
         () => camera.aspect < 1,
-        ridden
+        ridden,
+        motion
       );
       options.onStage?.(landing?.stage ?? stage);
       syncResidents();
@@ -1528,6 +1533,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     use: () => (play.kind === "none" ? stroll?.use() ?? false : false),
     choose: (door: DoorId) => (play.kind === "none" ? stroll?.choose(door) ?? false : false),
     riding: () => stroll?.onBike ?? false,
+    reading: () => stroll?.reading() ?? null,
     draw(more: number): void {
       stroll?.draw(more);
     },

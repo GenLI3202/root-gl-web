@@ -50,6 +50,20 @@ export interface WorldCopy {
   /** The same for the bike, once one sits on it */
   rideHint: string;
   rideHintTouch: string;
+  /** The board on the bars, and the sprint: `tip` is told until one has sprinted, its key in the middle */
+  ride: {
+    board: string;
+    grade: string;
+    percent: string;
+    power: string;
+    watts: string;
+    cadence: string;
+    turns: string;
+    reserve: string;
+    tip: [before: string, key: string, after: string];
+    holdToSprint: string;
+    sprint: string;
+  };
   /** What can be done where one stands: on the bike, off it, into the lake, up the rock */
   getOn: string;
   rideShort: string;
@@ -133,8 +147,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     stroll: "Go for a walk",
     strollHint: "Click the ground or use W A S D to walk · Shift to run · Space to jump · F for the bike · drag to look around",
     strollHintTouch: "Tap the ground to walk there · stick to the rim to run · drag to look around",
-    rideHint: "W and the bike follows the road, up to the snow · A D to steer · S to brake · Shift out of the saddle · F to get off",
-    rideHintTouch: "Hold a finger still and the bike rides on, up to the snow · drag to look around",
+    rideHint: "Hold W to follow the road to the summit · A D to steer · S to brake · F to get off",
+    rideHintTouch: "Hold the picture to ride to the summit · drag to look around",
     toFlat: "Simple site",
     toValley: "See the valley",
     doors: { summit: "Summit", ride: "Ride", train: "Climb", lake: "Stars" },
@@ -145,6 +159,10 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollInvite: "Press F to ride the bike by the cabin",
     strollInviteTouch: "Tap Ride to hop on the bike by the cabin",
     rideNow: "Get on the bike",
+    ride: {
+      board: "Bike computer", grade: "Grade", percent: "%", power: "Power", watts: "W", cadence: "Cadence",
+      turns: "rpm", reserve: "Sprint energy", tip: ["Hold ", "Shift", " to sprint"], holdToSprint: "Hold to sprint", sprint: "Sprint",
+    },
     getOn: "Hop on",
     rideShort: "Ride",
     getOff: "Get off",
@@ -313,8 +331,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     stroll: "下去走走",
     strollHint: "点地面或按 W A S D 走 · Shift 小跑 · 空格跳 · F 骑车 · 拖动看四周",
     strollHintTouch: "点地面走过去 · 摇杆推到头就跑 · 拖动看四周",
-    rideHint: "按 W，车自己沿着路走，一直到雪山顶 · A D 拐弯 · S 刹车 · Shift 站起来摇车 · F 下车",
-    rideHintTouch: "手指按住不动，车就沿路往前，一直到雪山顶 · 拖动看四周",
+    rideHint: "按住 W，沿路骑上雪山 · A D 拐弯 · S 刹车 · F 下车",
+    rideHintTouch: "按住画面，沿路骑上雪山 · 拖动看四周",
     toFlat: "平面网站",
     toValley: "看山野",
     doors: { summit: "雪山", ride: "骑车", train: "攀岩", lake: "摘星" },
@@ -325,6 +343,10 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollInvite: "按 F 就能骑木屋前那辆车",
     strollInviteTouch: "木屋前有辆车，点“骑车”就能上车",
     rideNow: "骑上车",
+    ride: {
+      board: "骑行码表", grade: "坡度", percent: "%", power: "功率", watts: "W", cadence: "踏频",
+      turns: "转/分", reserve: "冲刺体力", tip: ["按住", "Shift", "冲刺"], holdToSprint: "按住冲刺", sprint: "冲刺",
+    },
     getOn: "上车",
     rideShort: "骑车",
     getOff: "下车",
@@ -478,10 +500,10 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     hint: "Klick auf eine Nummer im Bild · zieh an der Sonne · Tasten 1–0 · Pfeile zum Weitergehen · Esc für das ganze Tal",
     hintTouch: "Tipp auf einen Namen oder Punkt im Bild",
     stroll: "Spazieren gehen",
-    strollHint: "Auf den Boden klicken oder W A S D zum Gehen · Umschalt zum Rennen · Leertaste zum Springen · F fürs Rad · Ziehen zum Umsehen",
+    strollHint: "Auf den Boden klicken oder W A S D zum Gehen · Shift zum Rennen · Leertaste zum Springen · F fürs Rad · Ziehen zum Umsehen",
     strollHintTouch: "Tipp auf den Boden zum Hingehen · Stick bis zum Rand zum Rennen · Ziehen zum Umsehen",
-    rideHint: "Mit W folgt das Rad der Straße bis hinauf zum Schnee · A D zum Lenken · S zum Bremsen · Umschalt aus dem Sattel · F zum Absteigen",
-    rideHintTouch: "Finger ruhig halten, und das Rad fährt die Straße entlang bis zum Schnee · Ziehen zum Umsehen",
+    rideHint: "W halten und der Straße bis zum Gipfel folgen · A D lenken · S bremsen · F absteigen",
+    rideHintTouch: "Zum Fahren das Bild gedrückt halten · zum Umsehen ziehen",
     toFlat: "Einfache Seite",
     toValley: "Ins Tal",
     doors: { summit: "Gipfel", ride: "Rad", train: "Klettern", lake: "Sterne" },
@@ -492,6 +514,10 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     strollInvite: "Mit F steigst du aufs Rad vor der Hütte",
     strollInviteTouch: "Vor der Hütte steht ein Rad. Tipp auf „Rad fahren“.",
     rideNow: "Aufs Rad steigen",
+    ride: {
+      board: "Fahrradcomputer", grade: "Steigung", percent: "\u202f%", power: "Leistung", watts: "W", cadence: "Trittfrequenz",
+      turns: "U/min", reserve: "Sprintreserve", tip: ["Sprint: ", "Shift", " halten"], holdToSprint: "Zum Sprinten halten", sprint: "Sprint",
+    },
     getOn: "Aufsteigen",
     rideShort: "Rad fahren",
     getOff: "Absteigen",

@@ -403,10 +403,13 @@ function caseStyle(category: BookCategory): string {
    * Literature, politics and wuxia line the back wall beside the moon gate; ideas stands
    * forward by the left wall and sci-fi by the right, both angled toward the middle.
    * The button is as large as the case's front face, with its bottom centre on that spot,
-   * so its own box is the click target and carries the focus ring.
+   * so its own box is the click target and carries the focus ring. Under a mouse only the drawn
+   * box comes forward (--rise): were the target to move, its edge would slip away from a still
+   * pointer and back again, without end.
    */
   .case {
     --lift: 0;
+    --rise: 0;
     --depth-k: calc((var(--P) - var(--z)) / var(--P));
 
     position: absolute;
@@ -436,6 +439,9 @@ function caseStyle(category: BookCategory): string {
   .case > :global(.box) {
     left: 50%;
     top: 100%;
+    transform: translateZ(calc(var(--rise) * var(--u)));
+    transition: transform 320ms var(--ease-out);
+    pointer-events: none;
   }
 
   .case[data-open-case="ideas"] {
@@ -497,12 +503,19 @@ function caseStyle(category: BookCategory): string {
     }
   }
 
-  .case:hover,
   .case:focus-visible {
     --lift: 1.4;
   }
 
-  .case:active {
+  .case:hover:not(:focus-visible) {
+    --rise: 1.4;
+  }
+
+  .case:active:not(:focus-visible) {
+    --rise: 0.5;
+  }
+
+  .case:focus-visible:active {
     --lift: 0.5;
   }
 

@@ -178,6 +178,8 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
   let at = 0;
   let last = 0;
   let queued = 0;
+  /** the picture before this one asked for this one: the time between them is time the eye was on its way */
+  let running = false;
   let head = -Infinity;
   let dirty = true;
   let ready = false;
@@ -332,7 +334,9 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
 
   function tick(now: number): void {
     queued = 0;
-    const dt = Math.min(64, now - last || 16);
+    /* the eye keeps to the clock however few pictures a device draws; only the first step out of a rest is a small one */
+    const gone = now - last || 16;
+    const dt = running ? gone : Math.min(64, gone);
     last = now;
     if (flight) {
       const t = Math.min(1, (now - flight.start) / flight.long);
@@ -357,7 +361,8 @@ export function raiseRoute({ canvas, world, screen, onReady, onLost, onMove, hea
         onReady?.();
       }
     }
-    if (moving || at !== to || more !== "still") wake();
+    running = moving || at !== to || more !== "still";
+    if (running) wake();
   }
 
   const goAt = (place: number, jump = false): void => {

@@ -12,6 +12,7 @@ import {
   Texture,
   UnsignedByteType,
 } from "three";
+import { takeAhead } from "../ahead";
 import type { Pace } from "../pace";
 import table from "./drawn.json";
 
@@ -28,9 +29,13 @@ export interface Sheets {
 }
 
 async function picture(url: string): Promise<ImageBitmap> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return createImageBitmap(await response.blob(), { colorSpaceConversion: "none" });
+  let file = await takeAhead(url);
+  if (!file) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    file = await response.blob();
+  }
+  return createImageBitmap(file, { colorSpaceConversion: "none" });
 }
 
 /** Every repeating sheet as one texture; half as large for a `small` device */

@@ -6,6 +6,7 @@ import { Color, InstancedMesh, Mesh } from "three";
 import type { BufferGeometry, Material, Matrix4 } from "three";
 import { loadPack } from "../models/load";
 import type { Model, ModelPack } from "../models/load";
+import { takeAhead } from "./ahead";
 import { BRIDGE_ANCHORS } from "./anchors";
 import type { Vec3 } from "./camera";
 import { Geo, MAT, composeMatrix } from "./kit";
@@ -55,7 +56,17 @@ export function once<T>(job: () => Promise<T>): () => Promise<T> {
  * Without them there is no valley to show: it rejects.
  */
 export async function loadModels(small: boolean): Promise<ValleyModels> {
-  const load = (name: string): Promise<ModelPack> => loadPack(`${base}/models/${name}.glb`);
+  const load = async (name: string): Promise<ModelPack> => {
+    const url = `${base}/models/${name}.glb`;
+    const file = await takeAhead(url);
+    if (!file) return loadPack(url);
+    const address = URL.createObjectURL(file);
+    try {
+      return await loadPack(address);
+    } finally {
+      URL.revokeObjectURL(address);
+    }
+  };
   const loadNear = async (name: string): Promise<ModelPack> => {
     const pack = await load(name);
     darkenDome(shapeOf(pack, "chapel"));

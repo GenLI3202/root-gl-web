@@ -8,6 +8,8 @@
  */
 import type { Vec3 } from "./camera";
 import { clamp, lerp, smoothstep } from "./noise";
+import { FRESH, WHEEL_RADIUS, atEase, canSprint, stepLegs } from "./ride-power";
+import type { Legs } from "./ride-power";
 import { shiftPlace, shiftWay } from "./stage";
 import type { Road, Shift, Stage } from "./stage";
 import type { Step, WalkGrid } from "./walk";
@@ -52,6 +54,10 @@ export interface Bike {
   stood: number;
   /** Whether the rider is on the pedals */
   pushing: boolean;
+  /** The rider's watts, cadence and what is left for a sprint; kept while the bike stands */
+  legs: Legs;
+  /** The speed the bends ahead allow, as the rider judges it: evenly, and not metre by metre */
+  allows: number;
   /** Seconds for which it still goes round something, before the road leads it again */
   dodge: number;
   /** The side it goes round by meanwhile, 1 the right: held to, or it would dither before a gap */
@@ -101,15 +107,15 @@ export const CLEARS = 1.12;
 const CARRIES = 3.4;
 const HOP = 2.7;
 
-/** The rider: power over weight in watts a kilogram, at ease and out of the saddle */
-const POWER = 6.2;
-const SPRINT = 11;
-const PUSH = 3.4;
-const ROLLING = 0.15;
-const ROLLING_GRASS = 0.95;
-const AIR = 0.006;
 const GRAVITY = 9.8;
+/** The grade felt from which on one stands up without being asked to */
+const STEEP = 0.13;
 const BRAKE = 6.5;
+/** How quickly one takes in how a bend goes on, per second, how much faster than now one ever thinks
+ *  of going, and by how much one has to be too fast to brake at once */
+const TAKES_IN = 4;
+const ALLOWS_MORE = 3;
+const FAR_TOO_FAST = 1.5;
 /** Metres a second at which the feet push the bike, back or up a bank too steep to start on */
 const ON_FOOT = 0.9;
 /** Seconds one keeps to the side taken round something, and radians a second the bike is lifted round */
@@ -139,9 +145,6 @@ const AT_ONES_BACK = 1.25;
 const BROUGHT_IN = 2.8;
 /** How far right of the middle one rides */
 const LANE = 0.6;
-/** Metres the bike goes on for one turn of the cranks */
-const GEAR = 5.1;
-export const WHEEL_RADIUS = 0.34;
 /** From the bottom bracket to the hubs, and to where the front tyre meets something */
 const FRONT = 0.59;
 const REAR = 0.4;
@@ -165,7 +168,7 @@ export function parkedBike(grid: WalkGrid, at: Step, heading: number, y: number)
   const own = grid.heightAt(at.x, at.z);
   return {
     at, heading, y: Number.isNaN(own) ? y : own, slope: 0, speed: 0, bend: 0, lean: 0, rolled: 0,
-    crank: 0.6, stood: 0, pushing: false, dodge: 0, round: 0, hand: 0,
+    crank: 0.6, stood: 0, pushing: false, legs: FRESH, allows: ALLOWS_MORE, dodge: 0, round: 0, hand: 0,
   };
 }
 
@@ -180,9 +183,9 @@ export function roverAt(grid: WalkGrid, at: Step, heading: number, bike: Bike): 
 export function atRest(r: Rover): boolean {
   if (r.seat !== (r.riding ? 1 : 0)) return false;
   if (r.riding) {
-    const { speed, lean, stood, bend } = r.bike;
+    const { speed, lean, stood, bend, legs } = r.bike;
     return r.way.length === 0 && Math.abs(speed) < 0.02 && Math.abs(lean) < 0.004 && stood < 0.01 &&
-      Math.abs(bend) < 0.004 && r.rising === null;
+      Math.abs(bend) < 0.004 && legs.cadence === 0 && r.rising === null;
   }
   return r.way.length === 0 && r.face === null && r.rising === null && r.leap === null && r.give < 0.01 &&
     Math.hypot(r.speed.x, r.speed.z) < 0.02;
@@ -336,7 +339,7 @@ export function getOff(r: Rover, grid: WalkGrid): Rover {
   return {
     ...r, riding: false, way: [], beside: spot.side, at: spot.at, heading: r.bike.heading,
     y: grid.heightAt(spot.at.x, spot.at.z), speed: { x: 0, z: 0 }, run: 0,
-    bike: { ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false },
+    bike: { ...r.bike, speed: 0, bend: 0, lean: 0, stood: 0, pushing: false, legs: atEase(r.bike.legs) },
   };
 }
 
@@ -467,6 +470,9 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   const v = bike.speed;
   const tight = Math.min(1 / TIGHTEST, GRIP / Math.max(0.1, v * v));
 
+  const allows = course.most < v - FAR_TOO_FAST
+    ? course.most
+    : lerp(bike.allows, Math.min(course.most, Math.max(0, v) + ALLOWS_MORE), Math.min(1, dt * TAKES_IN));
   const hand = clamp(bike.hand + (steering.side !== 0 ? dt / HAND_TAKES : -dt / HAND_GIVES), 0, 1);
   let bend = steering.side * tight;
   let most = Infinity;
@@ -480,7 +486,7 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     const led = dodging ? 0 : course.firm;
     const firm = led * (1 - Math.min(1, Math.abs(steering.side) * 1.3) * smoothstep(0.15, 0.9, hand));
     bend = lerp(bend, course.bend, firm);
-    most = firm > 0.5 ? course.most : Infinity;
+    most = firm > 0.5 ? allows : Infinity;
   }
   bend = clamp(bend, -tight, tight);
   // Neither the hand nor the road turns it back into what it is going round
@@ -493,12 +499,13 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
   }
 
   // Watts against slope, air and ground
-  const power = steering.run ? SPRINT : POWER;
-  const drive = pushing ? Math.min(PUSH, power / Math.max(v, 0.6)) : 0;
   const onRoad = terrain.nearestRoad(bike.at.x, bike.at.z).distance < 2;
-  const drag = v > 0.02 || drive > 0 ? (onRoad ? ROLLING : ROLLING_GRASS) + AIR * v * v : 0;
   const felt = bike.slope * (terrain.uphill ?? 1);
-  let gain = drive - drag - GRAVITY * Math.sin(Math.atan(felt));
+  const up = pushing && ((steering.run && canSprint(bike.legs)) || felt > STEEP);
+  const { legs, gain: pushed } = stepLegs(bike.legs, {
+    speed: Math.max(0, v), grade: felt, pushing, sprint: steering.run, stood: up, most, grass: !onRoad,
+  }, dt);
+  let gain = pushed;
   if (steering.forward < 0 || (!pushing && way.length === 0 && r.way.length > 0)) gain -= BRAKE;
   if (v > most) gain = Math.min(gain, -Math.min(BRAKE, (v - most) * 5));
   // Too steep to start on the pedals: a foot on the ground helps, as slowly as one walks
@@ -559,9 +566,11 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     bend: Math.abs(eased) < 1e-4 ? 0 : eased,
     lean: lerp(bike.lean, Math.atan((speed * speed * eased) / GRAVITY), Math.min(1, dt * 6)),
     rolled: bike.rolled + (speed * dt) / WHEEL_RADIUS,
-    crank: bike.crank + (pushing && speed > 0.05 ? (Math.min(speed, 9.5) * dt * Math.PI * 2) / GEAR : 0),
-    stood: lerp(bike.stood, pushing && (steering.run || felt > 0.13) && speed > 1 ? 1 : 0, Math.min(1, dt * 4)),
+    crank: bike.crank + (legs.cadence / 60) * dt * Math.PI * 2,
+    stood: lerp(bike.stood, up && legs.cadence > 0 && speed > 1 ? 1 : 0, Math.min(1, dt * 4)),
     pushing,
+    legs,
+    allows,
     dodge,
     round: by,
     hand,
@@ -575,6 +584,40 @@ export function stepRiding(terrain: Terrain, r: Rover, steering: Steering, dt: n
     lift = Math.max(0, lift);
   }
   return { ...r, bike: next, way, at, heading, y: y + (rising === null ? 0 : lift), rising, speed: { x: 0, z: 0 } };
+}
+
+/** What the board on the bars shows */
+export interface RideReading {
+  /** Metres a second, rise over run, watts, turns of the cranks a minute */
+  speed: number;
+  grade: number;
+  watts: number;
+  cadence: number;
+  /** 0..1 left for a sprint, and whether it ran out and is not back yet */
+  reserve: number;
+  spent: boolean;
+}
+
+/** Metres to either side of the bike over which its grade is told */
+const GRADE_REACH = 5;
+
+/** The grade the legs feel over the ten metres about the bike: along the road, or the way it points */
+function gradeAbout(terrain: Terrain, { at, heading, slope }: Bike): number {
+  const near = terrain.nearestRoad(at.x, at.z);
+  const here = terrain.roadAt(near.s);
+  const way = here.dirX * Math.sin(heading) - here.dirZ * Math.cos(heading) < 0 ? -1 : 1;
+  const place = (far: number): Step => near.distance < 2.5
+    ? terrain.roadAt(clamp(near.s + way * far, 0, terrain.roadLength()))
+    : along(at, heading, far);
+  const [front, rear] = [place(GRADE_REACH), place(-GRADE_REACH)];
+  const rise = terrain.grid.heightAt(front.x, front.z) - terrain.grid.heightAt(rear.x, rear.z);
+  const far = between(front, rear);
+  return (Number.isNaN(rise) || far < GRADE_REACH ? slope : rise / far) * (terrain.uphill ?? 1);
+}
+
+export function rideReading(terrain: Terrain, { bike }: Rover): RideReading {
+  const { watts, cadence, reserve, spent } = bike.legs;
+  return { speed: Math.max(0, bike.speed), grade: gradeAbout(terrain, bike), watts, cadence, reserve, spent };
 }
 
 /** The longest piece of time anybody is moved by at once: few pictures a second go the same line */

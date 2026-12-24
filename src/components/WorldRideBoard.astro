@@ -1,0 +1,320 @@
+---
+/**
+ * What one has before one's eyes in the saddle: a slip of paper with speed, grade, watts and
+ * cadence and the blue bar of what is left for a sprint; for thumbs also the button that sprints.
+ * `src/world/ui-ride.ts` writes the numbers. Lies inside the valley's cover (`.world`).
+ */
+import type { Locale } from "@/i18n";
+import { WORLD_COPY } from "@/world/i18n";
+import { SPRINT_AGAIN } from "@/world/ride-power";
+
+interface Props {
+  locale: Locale;
+}
+
+const { ride } = WORLD_COPY[Astro.props.locale];
+const again = SPRINT_AGAIN * 100;
+---
+
+<div class="ride-board" data-ride-board role="group" aria-label={ride.board}>
+  <p class="board-speed"><span class="board-number" data-ride-speed>0</span> <span class="board-unit">km/h</span></p>
+  <dl>
+    <div>
+      <dt>{ride.grade}</dt>
+      <dd><span class="board-number" data-ride-grade>0</span><span class="board-unit">{ride.percent}</span></dd>
+    </div>
+    <div>
+      <dt>{ride.power}</dt>
+      <dd><span class="board-number" data-ride-watts>0</span> <span class="board-unit">{ride.watts}</span></dd>
+    </div>
+    <div>
+      <dt>{ride.cadence}</dt>
+      <dd><span class="board-number" data-ride-cadence>0</span> <span class="board-unit">{ride.turns}</span></dd>
+    </div>
+  </dl>
+  <div
+    class="board-reserve"
+    role="meter"
+    aria-label={ride.reserve}
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="100"
+    style={`--again: ${again}%`}
+  >
+    <span></span>
+  </div>
+  <p class="board-tip">{ride.tip[0]}<kbd>{ride.tip[1]}</kbd>{ride.tip[2]}</p>
+</div>
+
+<button class="ride-sprint" type="button" data-pad-sprint>
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="ring-whole" cx="50" cy="50" r="46"></circle>
+    <circle class="ring-left" cx="50" cy="50" r="46" pathLength="100"></circle>
+    <line class="ring-again" x1="50" y1="0.5" x2="50" y2="8.5" transform={`rotate(${again * 3.6} 50 50)`}></line>
+  </svg>
+  <span class="sprint-new">{ride.holdToSprint}</span>
+  <span class="sprint-known">{ride.sprint}</span>
+</button>
+
+<style>
+  .ride-board,
+  .ride-sprint {
+    display: none;
+  }
+
+  .ride-board {
+    --blue: var(--pencil-azurite);
+
+    position: absolute;
+    right: clamp(1rem, 3vw, 2rem);
+    bottom: calc(clamp(0.9rem, 3vw, 2rem) + 4rem);
+    z-index: 3;
+    width: 12.5rem;
+    padding: 0.7rem 1rem 0.85rem;
+    color: var(--fg);
+    pointer-events: none;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+  }
+
+  :global(.world[data-riding]:not([data-reading])) .ride-board {
+    display: block;
+  }
+
+  .ride-board :is(p, dl, dd) {
+    margin: 0;
+  }
+
+  .board-number {
+    display: inline-block;
+    font-family: var(--font-hand);
+    font-weight: 600;
+    line-height: 1;
+    text-align: right;
+  }
+
+  .board-unit,
+  .ride-board dt {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .board-speed {
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+    justify-content: center;
+  }
+
+  .board-speed .board-number {
+    min-width: 5.4rem;
+    font-size: 3.4rem;
+  }
+
+  .ride-board dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .ride-board dd {
+    display: grid;
+    grid-template-columns: 3.2rem 2.6rem;
+    gap: 0.3rem;
+    align-items: baseline;
+  }
+
+  .ride-board dd .board-number {
+    font-size: 1.55rem;
+  }
+
+  /* What is left, and the mark it has to come back to before one can sprint again */
+  .board-reserve {
+    position: relative;
+    height: 0.55rem;
+    margin-top: 0.6rem;
+    background: color-mix(in srgb, var(--blue) 18%, var(--bg));
+    border-radius: var(--radius-pill);
+  }
+
+  .board-reserve > span {
+    position: absolute;
+    inset: 0;
+    background: var(--blue);
+    border-radius: inherit;
+    transition: clip-path 0.4s linear;
+    clip-path: inset(0 calc((1 - var(--reserve, 1)) * 100%) 0 0 round 0.3rem);
+  }
+
+  .board-reserve::after {
+    position: absolute;
+    inset: -0.16rem auto -0.16rem var(--again);
+    width: 1.5px;
+    content: "";
+    background: var(--fg);
+  }
+
+  /* Run out: pale until the mark is reached */
+  :global(.world[data-spent]) .board-reserve > span {
+    background: color-mix(in srgb, var(--blue) 55%, var(--bg));
+  }
+
+  .ride-board .board-tip {
+    margin-top: 0.6rem;
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .board-tip kbd {
+    padding: 0.05rem 0.4rem;
+    margin: 0 0.3em;
+    font-family: var(--font-pixel);
+    font-size: 0.75rem;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-sm);
+  }
+
+  :global(.world[data-sprinted]) .board-tip {
+    display: none;
+  }
+
+  /* Thumbs: a strip along the top, and the bar goes round the button that spends it */
+  @media (pointer: coarse) {
+    .ride-board {
+      top: calc(max(0.9rem, env(safe-area-inset-top, 0px)) + 3.3rem);
+      right: 1rem;
+      bottom: auto;
+      left: 1rem;
+      width: auto;
+      max-width: 26rem;
+      padding: 0.3rem 0.9rem;
+      margin: 0 auto;
+    }
+
+    :global(.world[data-riding]:not([data-reading])) .ride-board {
+      display: flex;
+      gap: 0.6rem;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .board-speed {
+      gap: 0.25rem;
+    }
+
+    .board-speed .board-number {
+      min-width: 2.9rem;
+      font-size: 1.9rem;
+    }
+
+    .ride-board dl {
+      display: contents;
+    }
+
+    .ride-board dd {
+      display: flex;
+      gap: 0.2rem;
+    }
+
+    .ride-board dd .board-number {
+      min-width: 1.7rem;
+      font-size: 1.4rem;
+    }
+
+    .ride-board dt {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .board-reserve {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .ride-board .board-tip {
+      display: none;
+    }
+
+    .ride-sprint {
+      --blue: var(--pencil-azurite);
+
+      position: absolute;
+      right: 1.1rem;
+      bottom: 6.6rem;
+      z-index: 3;
+      width: 5.6rem;
+      height: 5.6rem;
+      padding: 0 0.6rem;
+      font: inherit;
+      font-size: var(--text-sm);
+      line-height: 1.2;
+      color: var(--fg);
+      text-align: center;
+      touch-action: none;
+      user-select: none;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      border: 0;
+      border-radius: 50%;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+    }
+
+    :global(.world[data-riding]:not([data-reading])) .ride-sprint {
+      display: grid;
+      place-items: center;
+    }
+
+    .ride-sprint[data-held] {
+      background: var(--bg);
+    }
+
+    .ride-sprint svg {
+      position: absolute;
+      inset: 0;
+      fill: none;
+      stroke-width: 7;
+    }
+
+    .ring-whole {
+      stroke: color-mix(in srgb, var(--blue) 20%, var(--bg));
+    }
+
+    .ring-left {
+      stroke: var(--blue);
+      stroke-dasharray: 100;
+      stroke-dashoffset: calc((1 - var(--reserve, 1)) * 100);
+      transform: rotate(-90deg);
+      transform-origin: center;
+      transition: stroke-dashoffset 0.4s linear;
+    }
+
+    :global(.world[data-spent]) .ring-left {
+      stroke: color-mix(in srgb, var(--blue) 55%, var(--bg));
+    }
+
+    :global(.world[data-spent]) .ride-sprint > span {
+      opacity: 0.45;
+    }
+
+    .ring-again {
+      stroke: var(--fg);
+      stroke-width: 1.8;
+    }
+
+    .sprint-known,
+    :global(.world[data-sprinted]) .sprint-new {
+      display: none;
+    }
+
+    :global(.world[data-sprinted]) .sprint-known {
+      display: inline;
+    }
+  }
+</style>

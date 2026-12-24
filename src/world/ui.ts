@@ -4,6 +4,7 @@
  * itself only on devices that can run it. No three.js in here: this file is in the page's
  * own script, the scene arrives as a separate chunk.
  */
+import { fetchAhead, wideFiles } from "./ahead";
 import type { DiveEnd, MarkerState, SummitMark, World } from "./app";
 import { clockFromAddress } from "./daylight";
 import { fetchWeather, weatherFromAddress } from "./weather";
@@ -18,6 +19,8 @@ import { HOUSE, MARKER_MARGIN, labelSide, scrollMarkers, spreadMarkers } from ".
 import type { Box } from "./markers";
 import { giveWay } from "./pace";
 import { probeGraphics } from "./probe";
+// Carried along in this file: as one of its own it would hold everything up for a round trip
+import ProbeWorker from "./probe.worker?worker&inline";
 import { decideTier, isSlowConnection, isSoftwareRenderer, lowerTier, tierSettings } from "./quality";
 import type { Tier } from "./quality";
 import {
@@ -62,8 +65,12 @@ const MARKER_POINT = 24;
 /** Hours of the dial from which and until which it is night, for whoever turns the day by hand */
 const NIGHT_FROM = 19.5;
 const NIGHT_TO = 6;
-/** If the camera has not reported its arrival by then, the sheet opens anyway */
+/**
+ * If the camera has not reported its arrival by then, the sheet opens anyway: unless pictures still
+ * come, and the camera is only slow. The rounds are as many as it is waited for at most
+ */
 const ARRIVE_TIMEOUT_MS = 2600;
+const ARRIVE_ROUNDS = 6;
 
 interface NavigatorHints {
   deviceMemory?: number;
@@ -155,11 +162,21 @@ export interface CoverHooks {
   onNone?: () => void;
 }
 
+/** Brings the cover to life. The way out leaves it as it was before the valley moved in */
+export function showWorld(root: HTMLElement, hooks?: CoverHooks): () => void {
+  const blank = root.cloneNode(true) as HTMLElement;
+  const unmount = mountWorld(root, hooks);
+  return () => {
+    unmount();
+    if (root.isConnected) root.replaceWith(blank);
+  };
+}
+
 /**
  * Bring the cover to life. Returns a function that takes everything down again, for when the
  * visitor leaves the page.
  */
-export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void {
+function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void {
   const stage = root.querySelector<HTMLElement>("[data-world-stage]");
   const canvas = root.querySelector<HTMLCanvasElement>("[data-world-canvas]");
   if (!stage || !canvas) return () => undefined;
@@ -181,7 +198,19 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
   };
   // What draws WebGL is asked off this thread; until it answers the device is taken at its word
   let tier: Tier = asked ?? decideTier({ ...device, webgl2: true });
-  const graphics = asked || tier === "still" ? null : probeGraphics();
+  /**
+   * Whether the valley can be drawn here, or null when no answer came. Until it is known nothing of
+   * the scene is fetched
+   */
+  const able: Promise<boolean | null> =
+    asked || tier === "still"
+      ? Promise.resolve(tier !== "still")
+      : probeGraphics(() => new ProbeWorker()).then((found) => {
+          if (!found) return null;
+          const { webgl2, renderer } = found;
+          const softwareRenderer = isSoftwareRenderer(renderer);
+          return decideTier({ ...device, webgl2, softwareRenderer }) !== "still";
+        });
   const settings = tierSettings(tier, reducedMotion);
 
   let fromPlay = new URLSearchParams(location.search).get("from") === "play";
@@ -361,6 +390,20 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
     onFail: () => go("overview"),
   });
 
+  /**
+   * The sheet opens when the camera has arrived (`onArrive`). A camera that is under way on a slow
+   * machine is waited for, or its sheet would lie over the place it has not left yet; one that has
+   * stopped, or does not go there at all, is not
+   */
+  const awaitArrival = (next: StationId, rounds = ARRIVE_ROUNDS): void => {
+    const drawn = canvas.dataset.frames;
+    arriveTimer = window.setTimeout(() => {
+      const underWay = world?.place() === next && canvas.dataset.frames !== drawn;
+      if (underWay && rounds > 1) awaitArrival(next, rounds - 1);
+      else openPaper(next);
+    }, ARRIVE_TIMEOUT_MS);
+  };
+
   /** Go to a place: move the camera, then open that place's sheet */
   const go = (next: Place, instant = false): void => {
     stroll.end();
@@ -387,7 +430,8 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
     if (next !== "overview") {
       openPaper(null);
       if (surfacing) return;
-      arriveTimer = window.setTimeout(() => openPaper(next), instant ? 0 : ARRIVE_TIMEOUT_MS);
+      if (instant) arriveTimer = window.setTimeout(() => openPaper(next), 0);
+      else awaitArrival(next);
     }
   };
 
@@ -830,25 +874,34 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
     if (backDoor && place !== "overview" && !reading) openPaper(place);
   };
 
+  let code: Promise<typeof import("./app")> | null = null;
+  /** The scene's code, asked for once */
+  const sceneCode = (): Promise<typeof import("./app")> => {
+    code ??= import("./app");
+    return code;
+  };
+  /**
+   * Where the valley is the page it is wanted at once: as soon as it is known that it can be drawn
+   * here, its code and its models come side by side, and neither waits for the other
+   */
+  const askAhead = async (): Promise<void> => {
+    if (!(await able) || disposed) return;
+    // Should it fail, `startScene` finds out and says so
+    sceneCode().catch(() => undefined);
+    fetchAhead(wideFiles(tier !== "full"));
+  };
+
   const startScene = async (): Promise<void> => {
-    if (graphics) {
-      const found = await graphics;
-      if (disposed) return;
-      if (!found) {
-        stayStill(false);
-        return;
-      }
-      const { webgl2, renderer } = found;
-      const softwareRenderer = isSoftwareRenderer(renderer);
-      if (decideTier({ ...device, webgl2, softwareRenderer }) === "still") {
-        stayStill();
-        return;
-      }
+    const bears = await able;
+    if (disposed) return;
+    if (!bears) {
+      stayStill(bears !== null);
+      return;
     }
     try {
       await untilMayMake();
       if (disposed) return;
-      const { createWorld } = await import("./app");
+      const { createWorld } = await sceneCode();
       // The scene's code has just been run for the first time: the page gets a turn first
       await yieldToPage();
       if (disposed) return;
@@ -1118,6 +1171,12 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
     // Whoever goes about by keyboard needs the numbers and the dials there to go to
     if (event.key === "Tab") lookAbout();
     if (isTyping(event.target)) return;
+    if (event.key === "Escape" && list && !list.hidden) {
+      event.preventDefault();
+      showList(false);
+      root.querySelector<HTMLElement>("[data-world-all]")?.focus({ preventScroll: true });
+      return;
+    }
     if (stroll.walking()) {
       if (stroll.key(event)) return;
       if (event.key === "Escape") {
@@ -1403,6 +1462,7 @@ export function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () =
   cleanups.push(() => window.clearTimeout(cardTimer));
 
   if (settings.live) {
+    if (whole && !document.hidden) void askAhead();
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 200));
     idle(() => void startScene());
   }

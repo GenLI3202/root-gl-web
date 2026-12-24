@@ -72,14 +72,14 @@ function isGraphics(value: unknown): value is Graphics {
  * the same as no WebGL. A worker that fails, or finds no WebGL where the page may still have
  * it, hands the question to the page's own thread.
  */
-export function probeGraphics(): Promise<Graphics | null> {
+export function probeGraphics(startWorker: () => Worker): Promise<Graphics | null> {
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
     return Promise.resolve(probeHere());
   }
   return new Promise((resolve) => {
     let worker: Worker;
     try {
-      worker = new Worker(new URL("./probe.worker.ts", import.meta.url), { type: "module" });
+      worker = startWorker();
     } catch {
       resolve(probeHere());
       return;

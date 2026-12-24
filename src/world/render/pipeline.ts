@@ -111,6 +111,8 @@ export interface LakeOpening {
 
 /** How long the first picture may wait for its programs, and how often to look, in ms */
 const COMPILE_WAIT_MS = 8000;
+/** Longest wait for the graphics card to catch up before the canvas is given its size */
+const CATCH_UP_MS = 1000;
 const COMPILE_POLL_MS = 16;
 
 /** three's program object says when its compilation has finished; its types do not */
@@ -260,6 +262,21 @@ export class Pipeline {
   }
 
   /**
+   * Resolves once the graphics card has done what it was given so far, after a second at most.
+   * Changing the canvas waits for that too, but holds the page meanwhile
+   */
+  async caughtUp(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const until = performance.now() + CATCH_UP_MS;
+    while (done && performance.now() < until && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED) {
+      await new Promise((resolve) => setTimeout(resolve, 4));
+    }
+    if (done) gl.deleteSync(done);
+  }
+
+  /**
    * Make the paper's grain and the pencil's strokes. Call once before the first picture; the
    * making is paced, so it can share the thread with the page.
    */
@@ -275,8 +292,8 @@ export class Pipeline {
     this.cssHeight = Math.max(1, Math.floor(cssHeight));
     const most = this.swift ? Math.min(SWIFT_PIXEL_RATIO, this.maxPixelRatio) : this.maxPixelRatio;
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, most, EASED[this.ease]);
-    this.renderer.setPixelRatio(this.pixelRatio);
-    this.renderer.setSize(this.cssWidth, this.cssHeight, false);
+    // Both at once: each change of the canvas waits for the graphics card
+    this.renderer.setDrawingBufferSize(this.cssWidth, this.cssHeight, this.pixelRatio);
     this.mirrorAge = MIRROR_REST;
   }
 

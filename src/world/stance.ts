@@ -368,19 +368,25 @@ export interface Fit {
   hood: Vec3;
 }
 
+/** Out of the saddle: how far up and forward the hips come, and how low one leans over the bars */
+const STOOD = { up: 0.07, on: 0.24, hips: 0.62, chest: 1.1 } as const;
+
 /**
  * On the bike, in the frame of the bike turned to the body's: +z ahead. `crank` is the angle of
  * the left crank from straight ahead, growing as it goes round forward; `stood` 0..1 out of the
- * saddle; `steer` turns the bars to the left.
+ * saddle; `steer` turns the bars to the left. `rock` is how far the bike is tipped to its right
+ * under a rider who does not tip with it, in radians: hands and feet go with the bike.
  */
-export function riding(fit: Fit, crank: number, stood: number, steer: number, steerAxis: Vec3): Stance {
+export function riding(
+  fit: Fit, crank: number, stood: number, steer: number, steerAxis: Vec3, rock = 0
+): Stance {
   const saddle = fromBike(fit.saddle);
   const seat: Vec3 = [0, saddle[1] + 0.075, saddle[2] + 0.015];
   const beat = Math.sin(crank);
-  const over: Vec3 = [0.03 * beat, seat[1] + 0.085, seat[2] + 0.17];
+  const over: Vec3 = [0.03 * beat, seat[1] + STOOD.up, seat[2] + STOOD.on];
   const pelvis: Vec3 = [lerp(seat[0], over[0], stood), lerp(seat[1], over[1], stood), lerp(seat[2], over[2], stood)];
-  const hipsUp = leaned(lerp(0.72, 0.62, stood));
-  const chestUp = leaned(lerp(1.02, 0.88, stood));
+  const hipsUp = leaned(lerp(0.72, STOOD.hips, stood));
+  const chestUp = leaned(lerp(1.02, STOOD.chest, stood));
   const headUp = leaned(0.38);
   const pedals = pairOf((k, side): Vec3 => {
     const turn = crank + (k === 0 ? 0 : Math.PI);
@@ -398,16 +404,23 @@ export function riding(fit: Fit, crank: number, stood: number, steer: number, st
   const ankles = pairOf((k): Vec3 =>
     add(add(pedals[k], footUp[k], BODY.ankle + 0.012), foot[k], -BODY.ball)
   );
+  const upright = (v: Vec3): Vec3 => tippedLeft(v, rock);
   const base: Stance = {
     ...standing(),
-    pelvis,
-    hipsUp, hipsFront: facing(hipsUp),
-    chestUp, chestFront: facing(chestUp),
-    headUp, headFront: facing(headUp),
+    pelvis: upright(pelvis),
+    hipsUp: upright(hipsUp), hipsFront: upright(facing(hipsUp)),
+    chestUp: upright(chestUp), chestFront: upright(facing(chestUp)),
+    headUp: upright(headUp), headFront: upright(facing(headUp)),
     foot, footUp,
   };
   return onBars(withFeet(base, ankles, [0, 0.4, 1]), fit, steer, steerAxis);
 }
+
+/** A place or a way tipped over to the left about the line the wheels stand on */
+const tippedLeft = ([x, y, z]: Vec3, by: number): Vec3 => {
+  const [s, c] = [Math.sin(by), Math.cos(by)];
+  return [x * c + y * s, y * c - x * s, z];
+};
 
 /** The bike's frame turned to the body's: its front ahead, its left where the body's left is */
 const fromBike = ([x, y, z]: Vec3): Vec3 => [-z, y, x];

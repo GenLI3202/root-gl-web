@@ -5,6 +5,7 @@
  * are ordinary links, and what they show are ordinary sheets of HTML.
  */
 import Seal from "@/components/Seal.astro";
+import WorldRideBoard from "@/components/WorldRideBoard.astro";
 import { localizeUrl, type Locale } from "@/i18n";
 import Papers from "@/world/Papers.astro";
 import { WORLD_COPY } from "@/world/i18n";
@@ -294,6 +295,8 @@ const STYLE_ICONS: Record<StyleId, string> = {
         </button>
       </div>
     </div>
+
+    <WorldRideBoard locale={locale} />
 
     <div class="world-dial" data-world-dial>
       <div class="dial-styles" role="group" aria-label={copy.styleLabel}>
@@ -1301,6 +1304,11 @@ const STYLE_ICONS: Record<StyleId, string> = {
       background: color-mix(in srgb, var(--bg) 88%, transparent);
       border: 1px solid var(--border-dark);
       border-radius: var(--radius-pill);
+    }
+
+    /* The sprint has the place under the thumb */
+    .world[data-riding] .pad-buttons {
+      bottom: 13rem;
     }
 
     /* Nobody leaps off the saddle */

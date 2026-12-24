@@ -24,12 +24,14 @@ import {
   headingTo,
   leapUp,
   parkedBike,
+  rideReading,
   roverAt,
   shiftRover,
   stepRover,
   turnBetween,
 } from "./rover";
-import type { Rover, Steering } from "./rover";
+import type { RideReading, Rover, Steering } from "./rover";
+import { recover } from "./ride-power";
 import type { Door, Shift, Stage } from "./stage";
 import {
   BODY,
@@ -104,6 +106,12 @@ const ENTER_SECONDS = 1;
 const ENTER_PACE = 1.8;
 /** Slow enough, in metres a second, to put a foot down and get off */
 const GETS_OFF = 1;
+/**
+ * Out of the saddle the bike is tipped so far to either side, in radians, away from the foot that
+ * presses; most of all a little after that crank points ahead
+ */
+const ROCK = 0.17;
+const ROCK_LATE = 0.6;
 /** From the jetty's end to where one goes in, and how far to the side away from the boat */
 const DIVE_FAR = 4.4;
 const DIVE_ASIDE = 0.35;
@@ -175,7 +183,9 @@ export class Stroll {
     from: Pose | Door | null,
     private readonly narrow: () => boolean,
     /** Whether the visitor has ridden the bike before, and knows that one can */
-    private ridden = false
+    private ridden = false,
+    /** Whether the bike is rocked in a sprint; where motion is to be reduced one only stands up */
+    private readonly rocks = true
   ) {
     const { grid } = stage;
     const bike = parkedBike(grid, parked.at, parked.heading, stage.heightOf(parked.at.x, parked.at.z));
@@ -217,6 +227,11 @@ export class Stroll {
 
   get onBike(): boolean {
     return this.rover.riding;
+  }
+
+  /** What the board on the bars shows; null off the bike */
+  reading(): RideReading | null {
+    return this.rover.riding ? rideReading(this.stage, this.rover) : null;
   }
 
   pose(): Pose {
@@ -442,6 +457,7 @@ export class Stroll {
       this.rover = stepRover(this.stage, before, steering, this.follow.yaw, dt);
       this.passGates(before);
     }
+    if (!busy || !this.rover.riding) this.rest(dt);
     if (this.steering.turn !== 0) {
       this.look(this.steering.turn * 1.9 * dt, 0);
       busy = true;
@@ -459,6 +475,13 @@ export class Stroll {
     const changed = busy || moved || this.fresh;
     this.fresh = false;
     return changed;
+  }
+
+  /** Standing still or on foot one gets one's breath back; nothing of the picture changes by it */
+  private rest(dt: number): void {
+    const { bike } = this.rover;
+    const legs = recover(bike.legs, dt);
+    if (legs !== bike.legs) this.rover = { ...this.rover, bike: { ...bike, legs } };
   }
 
   /**
@@ -697,22 +720,27 @@ export class Stroll {
   private inSaddle(): Stance {
     const { bike } = this.rover;
     const steer = -Math.atan(WHEELBASE * bike.bend);
-    const seated = riding(FIT, bike.crank, bike.stood, steer, STEER_AXIS);
+    const seated = riding(FIT, bike.crank, bike.stood, steer, STEER_AXIS, this.rock());
     const stop = 1 - smoothstep(0.15, 1.1, bike.speed);
     if (stop <= 0) return seated;
     return blendStances(seated, astride(FIT, bike.crank, steer, STEER_AXIS), stop);
   }
 
+  /** How far the bike is tipped to its right by who stands on the pedals */
+  private rock(): number {
+    const { bike, seat } = this.rover;
+    return this.rocks ? bike.stood * seat * ROCK * Math.cos(bike.crank - ROCK_LATE) : 0;
+  }
+
   /** The bike's frame in the world: on its two wheels, leaned into the bend */
   private bikeFrame(lift: number): Matrix4 {
-    const { bike, seat, riding: on } = this.rover;
+    const { bike, riding: on } = this.rover;
     const flat = 1 / Math.hypot(1, bike.slope);
     X.set(Math.sin(bike.heading) * flat, bike.slope * flat, -Math.cos(bike.heading) * flat);
     Z.set(Math.cos(bike.heading), 0, Math.sin(bike.heading));
-    // Out of the saddle it is swung from side to side; left standing it leans on its stand
-    const sway = bike.stood * 0.07 * Math.sin(bike.crank);
+    // Left standing it leans on its stand
     const waits = (1 - smoothstep(0.15, 1.1, bike.speed)) * (on ? 0.1 : 0.05);
-    const lean = bike.lean + sway * seat - waits;
+    const lean = bike.lean + this.rock() - waits;
     Y.crossVectors(Z, X);
     BIKE.makeBasis(X, Y, Z);
     BIKE.multiply(TURN.makeRotationX(lean));

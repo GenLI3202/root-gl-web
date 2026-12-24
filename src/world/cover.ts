@@ -4,27 +4,26 @@
  */
 import type { CoverHooks } from "./ui";
 
-/** The cover as it was before the valley moved in, and the way out for the valley */
-let shown: { root: HTMLElement; blank: HTMLElement; unmount: () => void } | null = null;
+/** The way out for the valley that is shown */
+let shown: (() => void) | null = null;
 /** Counts what was asked for: a valley that comes too late is not wanted any more */
 let asked = 0;
 
-export async function raiseCover(root: HTMLElement, hooks: CoverHooks = {}): Promise<void> {
+const fetchCode = (): Promise<typeof import("./ui")> => import("./ui");
+// Where the page opens on the valley its code comes while the page is still loading
+if (document.documentElement.classList.contains("in-valley")) fetchCode().catch(() => undefined);
+
+export async function raiseCover(root: HTMLElement, hooks?: CoverHooks): Promise<void> {
   lowerCover();
-  asked += 1;
   const mine = asked;
-  const { mountWorld } = await import("./ui");
-  if (mine !== asked || !root.isConnected) return;
-  const blank = root.cloneNode(true) as HTMLElement;
-  shown = { root, blank, unmount: mountWorld(root, hooks) };
+  const { showWorld } = await fetchCode();
+  if (mine === asked && root.isConnected) shown = showWorld(root, hooks);
 }
 
 /** Takes the valley down and leaves the cover as if it had never been there */
 export function lowerCover(): void {
   asked += 1;
-  if (!shown) return;
-  const { root, blank, unmount } = shown;
+  const leave = shown;
   shown = null;
-  unmount();
-  if (root.isConnected) root.replaceWith(blank);
+  leave?.();
 }
