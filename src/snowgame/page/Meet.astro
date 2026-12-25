@@ -159,17 +159,13 @@ const BEATS = [
   }
 
   .steps :global(li[data-mark="now"] i) {
-    border-color: var(--sg-gold);
-    background: var(--sg-gold-soft);
+    border-color: var(--sg-ink);
   }
 
-  .steps :global(li[data-mark="right"]) {
-    color: var(--sg-leaf);
-  }
-
+  /* Done: the ink of the page. Green is for what is to be pressed now */
   .steps :global(li[data-mark="right"] i) {
-    border-color: var(--sg-leaf);
-    background: var(--sg-leaf);
+    border-color: var(--sg-ink-soft);
+    background: var(--sg-ink-soft);
     color: var(--sg-paper);
   }
 
@@ -192,10 +188,6 @@ const BEATS = [
     text-wrap: balance;
   }
 
-  .line[data-tone="good"] {
-    color: var(--sg-leaf);
-  }
-
   .line[data-tone="bad"] {
     color: var(--sg-coral);
   }
@@ -215,21 +207,13 @@ const BEATS = [
   }
 
   .key.lit {
-    border-color: var(--sg-gold);
-    background: var(--sg-gold-soft);
-  }
-
-  /* What the body does for it on a real slope */
-  .key :global(small) {
-    font-size: 0.9rem;
-    font-weight: 400;
-    color: var(--sg-ink-soft);
+    border-color: var(--sg-now);
+    background: var(--sg-now-soft);
   }
 
   /* Down, as it should be, and to be kept so */
   .key:global(.kept) {
-    border-color: var(--sg-leaf);
-    color: var(--sg-leaf);
+    border-color: var(--sg-ink-soft);
   }
 
   .key :global(kbd) {
@@ -331,11 +315,6 @@ const BEATS = [
   @media (max-height: 480px) and (min-width: 560px) {
     .meet {
       width: min(17rem, 37vw);
-    }
-
-    /* There is room for the key, not for what the body does as well */
-    .key :global(small) {
-      display: none;
     }
   }
 </style>

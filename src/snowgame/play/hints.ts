@@ -2,12 +2,11 @@
  * A word beside a key at the moment it is good for something: the first two times, one key at a
  * time. Afterwards the key speaks for itself.
  */
-import type { People } from "../sim/people";
-import type { Mountain } from "../sim/mountain";
 import type { Ride } from "../sim/ride";
 import { KNOWN, has } from "../sim/skills";
 import type { SkillBook } from "../sim/skills";
 import type { Move } from "./input";
+import type { Moment } from "./moments";
 
 /** A move on its key, how to steer at all, or what somebody who learns is told first: how to drift
  *  sideways, where the brake is, and then where turning is to be had */
@@ -29,46 +28,30 @@ const HINT = {
   /** Seconds after the start when the first one comes, and the quiet between the very first */
   steer: 0.8,
   soon: 1,
-  /** Metres per second at which one had better brake; so near somebody ahead, in one's way */
-  fast: 12.5,
-  near: 15,
-  beside: 2.2,
-  /** Half a piste as narrow as this is one to drift down */
-  narrow: 7,
-  slow: 8.5,
-  /** A swap is for quiet, wide snow, after a few good turns */
-  wide: 12,
-  flow: 3,
 } as const;
 
-/** What would help now: the most pressing first */
+const MOVES: readonly string[] = ["slip", "leaf", "turn", "carve", "switch", "help", "hop"] satisfies readonly Move[];
+
+/** What would help now. It never speaks of another key than the one that is asked for */
 export function moment(
   ride: Ride,
-  mountain: Pick<Mountain, "piste">,
-  people: Pick<People, "all">,
+  ask: Pick<Moment, "press"> | null,
   book: SkillBook,
   time: number,
   /** The slowed moments say the rest */
   coached = false,
 ): Hint | null {
-  const down = ride.mode === "fall" || ride.mode === "rise";
-  if (down) {
+  if (ride.mode === "fall" || ride.mode === "rise") {
     const helps = ride.saving > 0 ? has(book, "fall") : has(book, "rise");
     return helps && !(coached && ride.saving > 0) ? "help" : null;
   }
-  const slows = ride.speed > HINT.fast || crowded(ride, people);
-  if (ride.mode === "ride" && slows) return coached ? null : "slip";
+  if (ask) {
+    const { key } = ask.press;
+    return !coached && MOVES.includes(key) ? (key as Move) : null;
+  }
   if (book.way === "learn" && !has(book, "turn")) return time > HINT.steer ? first(book, time) : null;
   if (ride.mode !== "ride" || !ride.turning) return null;
-  if ((book.used?.steer ?? 0) < KNOWN) return time > HINT.steer ? "steer" : null;
-  if (coached) return null;
-  if (ride.ripe) return "turn";
-  if (has(book, "carve") && ride.charge >= 1 && ride.carving === 0) return "carve";
-  const { half } = mountain.piste(ride.x, ride.z);
-  if (has(book, "leaf") && half < HINT.narrow && ride.speed < HINT.slow) return "leaf";
-  const calm = Math.abs(ride.edge) < 0.2 && Math.abs(ride.heading) < 0.25 && half > HINT.wide;
-  if (has(book, "switch") && calm && !ride.switched && ride.flow >= HINT.flow) return "switch";
-  return null;
+  return (book.used?.steer ?? 0) < KNOWN && time > HINT.steer ? "steer" : null;
 }
 
 /** What somebody who has only just begun does not know yet: once done, a thing is known */
@@ -77,17 +60,6 @@ function first(book: SkillBook, time: number): First | null {
 }
 
 const isFirst = (hint: Hint | null): boolean => FIRSTS.some(([what]) => what === hint);
-
-/** Somebody ahead, in the way */
-function crowded(ride: Ride, people: Pick<People, "all">): boolean {
-  if (ride.speed < 5) return false;
-  const [dx, dz] = [Math.sin(ride.course), -Math.cos(ride.course)];
-  return people.all.some((p) => {
-    const [ox, oz] = [p.ride.x - ride.x, p.ride.z - ride.z];
-    const ahead = ox * dx + oz * dz;
-    return p.awake && ahead > 1 && ahead < HINT.near && Math.abs(ox * -dz + oz * dx) < HINT.beside;
-  });
-}
 
 export class Hints {
   now: Hint | null = null;

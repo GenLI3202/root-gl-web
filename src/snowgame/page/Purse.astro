@@ -98,6 +98,17 @@
     transform: scale(0.8);
   }
 
+  /* One sees it go: it swells once, and is empty */
+  .lives .gone svg {
+    animation: goes 0.9s ease-out;
+  }
+
+  @keyframes goes {
+    30% {
+      transform: scale(1.7);
+    }
+  }
+
   .coins {
     display: flex;
     align-items: center;
@@ -161,6 +172,10 @@
   @media (prefers-reduced-motion: reduce) {
     .lives path {
       transition: none;
+    }
+
+    .lives .gone svg {
+      animation: none;
     }
   }
 </style>

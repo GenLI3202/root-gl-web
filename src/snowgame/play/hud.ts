@@ -3,10 +3,12 @@
  * ring round the chair's seat, the steps of a training ground. It only shows; the game decides.
  */
 import type { State, Tag } from "./types";
-import { FELL, NOW } from "./coaching";
+import { COST, FELL, MEANS, NOW, REASON, VAIN } from "./coaching";
 import type { Fall, Line } from "./coach";
+import type { MomentId, Tone } from "./moments";
 import { MOVE_KEYS } from "./input";
-import type { Hands, Move } from "./input";
+import type { Hands, Move, Name } from "./input";
+import { DAY } from "../sim/day";
 import { GIFTS } from "../cave/gifts";
 import type { Gift } from "../cave/gifts";
 import type { Cue, Encounter, Mark, Meeting, Press } from "./encounter";
@@ -46,6 +48,12 @@ const metres = (left: number | undefined): number | null => (left === undefined 
 
 /** What stands in the mark of a step of an exercise; one that is still to be done has its number */
 const STEPS: Record<Mark, string> = { todo: "", now: "", right: "✓", wrong: "✕" };
+
+/** Which moments are a warning or a mistake; all others are a good moment */
+const TONES: Partial<Record<MomentId, Tone>> = {
+  ...{ save: "warn", iceAhead: "warn", landing: "warn", people: "warn", tree: "warn", side: "warn", flat: "warn", fast: "warn" },
+  ...{ early: "bad", ice: "bad" },
+};
 
 /** Chinese has no spaces: a line may only break after a comma, not in the middle of a word */
 function phrases(box: HTMLElement, text: string): void {
@@ -221,15 +229,17 @@ export class Hud {
       this.tip(text ? this.use(text, state.hint ?? "") : null, state.hint ?? "");
     });
     this.on("shows-book", !telling && state.hint === "book", (on) => this.root.classList.toggle("shows-book", on));
-    this.on("slowed", state.slowed?.id ?? null, () => this.slowed(state.slowed));
-    const { slowed } = state;
-    const key = slowed && `${slowed.press.key} ${slowed.press.how === "free" ? this.hands.names.join(" ") : ""}`;
-    this.on("slowed-key", key, () => this.slowed(state.slowed));
-    this.on("slowed-left", metres(state.slowed?.left), (left) => this.metres("coach-left", left));
-    this.on("fell", state.fall && `${state.fall.why}${state.fall.heel}${state.fall.short}${state.fall.roll}`, () => this.fell(state.fall));
+    const { asks, fall } = state;
+    const key = asks && `${asks.id} ${asks.press.key} ${asks.press.how === "free" ? this.hands.names.join(" ") : ""}`;
+    this.on("asks", key, () => this.asks(asks));
+    this.on("asks-left", metres(asks?.left), (left) => this.metres("coach-left", left));
+    this.on("slow", state.slow, (slow) => this.find("coach").classList.toggle("slow", slow));
+    this.on("means", state.means, (means) => this.means(means));
+    this.on("fell", fall && Object.values(fall).join(), () => this.fell(fall));
     this.tags(state.tags, state.at);
+    this.ways(state);
     // One thing is said at a time
-    const teaches = state.slowed !== null || (state.fall !== null && !state.fall.short);
+    const teaches = asks !== null || fall !== null;
     this.on("coached", teaches, (on) => {
       this.root.classList.toggle("coached", on);
       // What was called out before is said better now, and does not hush the praise after it
@@ -256,29 +266,60 @@ export class Hud {
 
   // ── slowed moments and falls ──
 
-  /** One line and its key, while time goes slowly */
-  private slowed(line: Line | null): void {
+  /** What is asked for: one line and its key, whether time goes slowly for it or not */
+  private asks(line: Line | null): void {
     this.find("coach").classList.toggle("on", line !== null);
     if (!line) return;
-    phrases(this.find("coach-say"), this.use(NOW[line.id]));
-    this.find("coach-key").replaceChildren(...this.press(line.press));
+    const { id, press } = line;
+    this.find("coach").dataset.tone = TONES[id] ?? "good";
+    phrases(this.find("coach-say"), this.use(NOW[id]));
+    this.find("coach-key").replaceChildren(...this.press(press));
+    const reason = this.find("coach-why");
+    reason.textContent = REASON[id]?.[language()] ?? "";
   }
 
-  /** What one has fallen by, and what to do next time */
+  /** What a colour means that is seen for the first time today */
+  private means(tone: Tone | null): void {
+    const box = this.find("means");
+    box.classList.toggle("on", tone !== null);
+    this.find("coach").classList.toggle("explains", tone !== null);
+    if (!tone) return;
+    box.dataset.tone = tone;
+    const line = box.querySelector("span");
+    if (line) line.textContent = MEANS[tone][language()];
+  }
+
+  /** What one has fallen by, what it has cost, and what to do next time. Told often enough, the
+   *  reason goes and the rest stays */
   private fell(fall: Fall | null): void {
     const card = this.find("fell");
-    const told = fall && !fall.short;
-    card.classList.toggle("on", !!told);
-    if (!told) return;
+    card.classList.toggle("on", !!fall);
+    if (!fall) return;
     const { what, next } = FELL[fall.why === "edge" ? (fall.heel ? "heel" : "toe") : fall.why];
-    phrases(this.find("fell-what"), this.use(what));
+    phrases(this.find("fell-what"), fall.short ? "" : this.use(what));
     const line = this.find("fell-next");
     phrases(line, this.use(fall.roll ? NOW.save : next));
     card.classList.toggle("roll", fall.roll);
+    const cost = this.find("fell-cost");
+    cost.dataset.cost = fall.roll ? "" : (fall.cost ?? "");
+    const vain = fall.vain && !fall.roll ? `${this.use(VAIN[fall.vain])} · ` : "";
+    cost.textContent = fall.cost && !fall.roll ? vain + COST[fall.cost][language()].replace("{coins}", String(DAY.saved)) : "";
     if (!fall.roll) return;
     const key = document.createElement("b");
     key.append(...this.press({ key: "help", how: "tap" }));
     line.append(key);
+  }
+
+  /** Which way is which, where they part */
+  private ways({ ways }: State): void {
+    this.root.querySelectorAll<HTMLElement>("[data-way]").forEach((box) => {
+      const way = ways.find(({ word }) => word === box.dataset.way);
+      this.on(`way-${box.dataset.way}`, !!way, (on) => box.toggleAttribute("hidden", !on));
+      if (!way) return;
+      const half = box.offsetWidth / 2 + 6;
+      box.style.left = `${Math.min(window.innerWidth - half, Math.max(half, way.x * window.innerWidth))}px`;
+      box.style.top = `${way.y * 100}%`;
+    });
   }
 
   private metres(of: string, left: number | null): void {
@@ -287,7 +328,7 @@ export class Hud {
     if (left !== null) box.textContent = MEET.ahead[language()].replace("{m}", String(left));
   }
 
-  /** What to do at a place in the picture, at that place */
+  /** What a place in the picture is for, at that place */
   private tags(all: readonly Tag[], rider: { x: number; y: number }): void {
     // From afar they would lie on each other: then those that come first are enough
     const [wide, high] = [150 / window.innerWidth, 40 / window.innerHeight];
@@ -298,13 +339,11 @@ export class Hud {
     }
     this.root.querySelectorAll<HTMLElement>("[data-tag]").forEach((box, i) => {
       const tag = tags.find(({ step }) => step === i);
-      this.on(`tag-${i}`, tag ? `${tag.press.key}${tag.state}` : null, () => {
+      this.on(`tag-${i}`, tag?.state ?? null, () => {
         box.toggleAttribute("hidden", !tag);
         if (!tag) return;
         box.dataset.state = tag.state;
-        // At a place it says what is to be done there, whatever is held now
-        const does = tag.press.key === "none" ? [MEET.hands[language()]] : this.press(tag.press);
-        box.querySelector("span")?.replaceChildren(...does);
+        box.querySelector("span")?.replaceChildren(tag.name[language()]);
       });
       if (!tag) return;
       // Never cut off at the side of a narrow window
@@ -347,8 +386,9 @@ export class Hud {
   private steps(names: readonly string[]): void {
     this.find("meet-steps").replaceChildren(
       ...names.map((name) => {
-        const [step, mark] = [document.createElement("li"), document.createElement("i")];
-        step.append(mark, name);
+        const [step, mark, said] = [document.createElement("li"), document.createElement("i"), document.createElement("span")];
+        said.textContent = name;
+        step.append(mark, said);
         return step;
       }),
     );
@@ -371,13 +411,11 @@ export class Hud {
     const due = met.due !== null;
     box.classList.toggle("lit", due);
     box.classList.toggle("kept", !due);
-    const does = document.createElement("small");
     const lang = language();
     if (!due && cue.done) {
       box.replaceChildren(cue.done[lang]);
       return;
     }
-    does.textContent = cue.does?.[lang] ?? "";
     const keeps = !due && cue.press.how === "hold" && !met.chair;
     const parts = this.press(keeps ? { ...cue.press, how: "keep" } : cue.press, met);
     // The other key stays down: both of them, side by side
@@ -394,7 +432,7 @@ export class Hud {
       span.textContent = part;
       return span;
     });
-    box.replaceChildren(...spans, ...(cue.does ? [does] : []));
+    box.replaceChildren(...spans);
   }
 
   /** What stands on a move's key, or on its round button */
@@ -404,9 +442,8 @@ export class Hud {
   }
 
   /** Everything let go: which keys those are, if any is down */
-  private free(): (Node | string)[] {
+  private free(names: readonly Name[] = this.hands.names): (Node | string)[] {
     const lang = language();
-    const { names } = this.hands;
     if (!names.length) return [MEET.free[lang]];
     const arrows = { left: "←", right: "→", up: "↑", down: "↓" } as const;
     const thumbs = { left: "thumb", right: "thumb", up: "thumbRight", down: "thumbRight" } as const;
@@ -441,20 +478,36 @@ export class Hud {
 
   /** Before every picture: what the teacher says now */
   meeting(met: Encounter): void {
-    this.on("cue", met.cue ? met.what.cues.indexOf(met.cue) : -1, () => {
-      if (met.cue) this.lines(met.cue.body, met.cue, met);
+    const { cue, what, beat, old, stuck } = met;
+    const hold = this.find("meet-key");
+    // A key from the last try, or one that keeps one standing: that has to be let go before anything
+    const waits = old.length ? "first" : stuck ? "stuck" : null;
+    this.on("cue", waits ? `${waits} ${(old.length ? old : this.hands.names).join(" ")}` : cue ? what.cues.indexOf(cue) : -1, () => {
+      if (waits) {
+        this.lines(MEET[waits], null, met);
+        hold.toggleAttribute("hidden", false);
+        hold.classList.add("lit");
+        hold.classList.remove("kept");
+        hold.replaceChildren(...this.free(old.length ? old : this.hands.names));
+      } else if (cue) this.lines(cue.body, cue, met);
+      else if (beat === "again" && !met.over) this.lines(MEET.alone, null, met);
+      else if (beat === "do" && !met.over) this.lines(what.ready ?? MEET.yours, null, met);
     });
     this.on("steps", met.steps.join(" "), () => {
       this.find("meet-steps").querySelectorAll("li").forEach((step, i) => {
         const mark = met.steps[i];
         step.dataset.mark = mark;
-        const sign = step.querySelector("i");
+        const [sign, said] = [step.querySelector("i"), step.querySelector("span")];
         if (sign) sign.textContent = STEPS[mark] || String(i + 1);
+        // In the film the cross stands at what is done there, not at what should have been
+        const name = beat === "see" && mark === "wrong" ? what.wrong.name : what.cues[i].name;
+        if (said) said.textContent = name[language()];
       });
     });
-    this.on("meet-left", metres(met.left ?? undefined), (left) => this.metres("meet-left", left));
-    const held = met.cue?.press.how === "free" ? this.hands.names.join(" ") : "";
-    this.on("due", `${met.due !== null} ${held}`, () => met.cue && this.key(met.cue, met));
+    this.on("meet-left", waits ? null : metres(met.left ?? undefined), (left) => this.metres("meet-left", left));
+    if (waits) return;
+    const held = cue?.press.how === "free" ? this.hands.names.join(" ") : "";
+    this.on("due", `${met.due !== null} ${held}`, () => cue && this.key(cue, met));
   }
 
   /** Names a move by its key, or by what stands on its round button; `{key}` is that of `own` */

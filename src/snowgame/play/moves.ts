@@ -1,4 +1,4 @@
-/** Which moves have keys, which are still locked, which would do something, and which one is asked for now. */
+/** Which moves have keys, which are still locked, which would do something, and the one that is asked for now. */
 import type { Ride } from "../sim/ride";
 import type { Skill } from "../sim/skills";
 import type { Hint } from "./hints";
@@ -15,8 +15,7 @@ export const LOCKS: Partial<Record<Move, Skill>> = {
   switch: "switch",
 };
 
-/** Of several keys whose moment has come only the first is lit */
-const FIRST: readonly Move[] = ["help", "turn", "carve", "switch", "leaf", "slip"];
+const MOVES: readonly Move[] = ["help", "turn", "carve", "switch", "leaf", "slip"];
 
 export interface Key {
   /** It is there at all */
@@ -38,7 +37,8 @@ export function movesOf(
   riding: boolean,
   knows: (skill: Skill) => boolean,
   met: Encounter | null,
-  hint: Hint | Press["key"] | null = null,
+  /** The key that is asked for in words or on the snow: that one is lit, and no other */
+  asks: Hint | Press["key"] | null = null,
 ): { moves: Record<Move, Key>; lying: boolean } {
   if (met) return asked(met, hands);
   const down = ride.mode === "fall" || ride.mode === "rise";
@@ -47,34 +47,33 @@ export function movesOf(
   const helps = riding && down && (ride.saving > 0 || (lying && knows("rise")));
   const held = (move: Move): boolean => hands.held.has(move);
   const full = ride.charge >= 1 && ride.carving === 0;
-  const drifts = ride.leafing && knows("leafToe");
   // What this key opens with, and whether that is missing
   const shut = (move: Move): boolean => {
     const skill = LOCKS[move];
     return skill !== undefined && !knows(skill);
   };
-  const key = (move: Move, ready: boolean, now = false, on = held(move)): Key => ({
+  const key = (move: Move, ready: boolean, on = held(move)): Key => ({
     known: true,
     locked: shut(move),
     ready: ready && !shut(move),
-    now: now && !shut(move),
+    now: false,
     held: on,
   });
   const moves: Record<Move, Key> = {
     slip: key("slip", up && ride.speed > 2),
     leaf: key("leaf", up && ride.turns && ride.speed < 9),
-    turn: key("turn", up, (riding && ride.ripe) || drifts, ride.changing),
-    help: { ...key("help", helps, helps), locked: shut("help") && !(lying && knows("rise")), ready: helps, now: helps },
+    turn: key("turn", up, ride.changing),
+    help: { ...key("help", helps), locked: shut("help") && !(lying && knows("rise")), ready: helps },
     hop: { ...key("hop", riding && ride.mode === "ride"), known: ride.moon !== null },
-    carve: { ...key("carve", up && full, up && full, ride.carving > 0), fill: ride.charge },
-    switch: key("switch", up, false, ride.switched),
+    carve: { ...key("carve", up && full, ride.carving > 0), fill: ride.charge },
+    switch: key("switch", up, ride.switched),
   };
-  const asks = hint === "brake" ? "slip" : hint;
-  const lit = asks && asks in moves ? (asks as Move) : FIRST.find((move) => moves[move].now);
+  // Down in the snow there is only the one key
+  const lit = helps ? "help" : asks === "brake" ? "slip" : asks;
   const bad = riding ? perils(ride) : null;
-  for (const move of FIRST) {
-    moves[move].now = move === lit && !bad?.has(move);
+  for (const move of MOVES) {
     moves[move].bad = !!bad?.has(move) && !moves[move].locked;
+    moves[move].now = riding && move === lit && !moves[move].locked && !moves[move].bad;
   }
   return { moves, lying };
 }

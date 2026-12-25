@@ -171,8 +171,8 @@ export const WOOD = {
   strip: "#e8a63c",
 } as const;
 
-/** The signs on the snow: good now, and what makes one fall. The page has the same two */
-export const SIGN = { good: "#1f9a6e", bad: "#dc3a26" } as const;
+/** The signs on the snow: now, not now, and something goes wrong. The page has the same three */
+export const SIGN = { good: "#1f9a6e", bad: "#dc3a26", warn: "#f28a0a" } as const;
 
 /** The bare paper round the last picture */
 export const SHEET = "#fcf9f1";

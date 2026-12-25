@@ -39,6 +39,11 @@ export class Guide {
     readonly style: Style,
   ) {}
 
+  /** Rides on from where another one is in its turn */
+  follow(other: Guide): void {
+    [this.side, this.holding, this.half] = [other.side, other.holding, other.half];
+  }
+
   /** Metres right of the lane, in halves of the piste's width */
   private aside(x: number, z: number): number {
     let best: { d: number; half: number; over: number } | null = null;

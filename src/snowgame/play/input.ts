@@ -29,6 +29,9 @@ export const MOVE_KEYS: Record<string, Move> = {
   KeyX: "switch",
 };
 
+/** Something that can be held down: an arrow, or a move */
+export type Name = "left" | "right" | "up" | "down" | Move;
+
 /** Seconds that a tap on the edge change keeps steering */
 const LATCH = 1.1;
 
@@ -57,6 +60,9 @@ export class Hands {
   onMove: ((move: Move) => void) | null = null;
   /** Any key or touch at all: for the chair, and for hurrying on */
   onAny: ((code: string | null) => void) | null = null;
+  /** Held since before the last `drop`: codes of arrows, moves, thumbs; and which thumb is which */
+  private readonly old = new Set<string>();
+  private readonly lifts = new Map<number, string>();
   private latch = { side: 0, left: 0 };
   private order = 0;
   private left: Thumb | null = null;
@@ -78,7 +84,7 @@ export class Hands {
   }
 
   /** What is held down now, as one would name it: the arrows, the brake, the leaf */
-  get names(): readonly ("left" | "right" | "up" | "down" | "slip" | "leaf")[] {
+  get names(): readonly Name[] {
     const { steer, crouch, tall } = this.read(0);
     const arrow = this.latched ? 0 : steer;
     const slip = this.held.has("slip");
@@ -94,6 +100,16 @@ export class Hands {
     return !this.script && this.latch.left > 0 && !this.left && !this.latest("left") && !this.latest("right");
   }
 
+  /** Seconds it goes on */
+  get tapped(): number {
+    return this.latch.left;
+  }
+
+  /** Keys that count no more until they have been let go */
+  get stale(): readonly Name[] {
+    return [...this.old].map((what) => KEYS[what] ?? (what as Name));
+  }
+
   /** Whether anything at all is pressed */
   get busy(): boolean {
     return this.down.size > 0 || this.held.size > 0 || this.left !== null || this.right !== null;
@@ -103,7 +119,26 @@ export class Hands {
     this.off.abort();
   }
 
+  /** What is held now is over: it counts again once it has been let go and taken up anew */
+  drop(): void {
+    for (const code of this.down.keys()) this.old.add(code);
+    for (const move of this.held) this.old.add(move);
+    for (const [thumb, name] of [["left", "left"], ["right", "down"]] as const) {
+      // A thumb that only rests there holds nothing
+      const at = this[thumb];
+      if (!at || Math.max(Math.abs(at.dx), Math.abs(at.dy)) < REST) continue;
+      this.old.add(name);
+      this.lifts.set(at.id, name);
+      this[thumb] = null;
+    }
+    this.down.clear();
+    this.held.clear();
+    this.latch.left = 0;
+  }
+
   release(): void {
+    this.old.clear();
+    this.lifts.clear();
     this.down.clear();
     this.held.clear();
     this.latch.left = 0;
@@ -116,7 +151,8 @@ export class Hands {
     const move = MOVE_KEYS[e.code];
     if (!on) {
       this.down.delete(e.code);
-      if (move) this.held.delete(move);
+      this.old.delete(e.code);
+      if (move) this.move(move, false);
       return;
     }
     if (this.away || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -140,12 +176,15 @@ export class Hands {
       return;
     }
     e.preventDefault();
+    if (!e.repeat) this.old.delete(e.code);
+    if (this.old.has(e.code)) return;
     if (!this.down.has(e.code)) this.down.set(e.code, ++this.order);
     this.first();
   }
 
   /** A move begun or ended, by key or by one of the page's round buttons */
   move(move: Move, on: boolean): void {
+    this.old.delete(move);
     if (!on) {
       this.held.delete(move);
       return;
@@ -188,6 +227,8 @@ export class Hands {
   }
 
   private lift(e: PointerEvent): void {
+    this.old.delete(this.lifts.get(e.pointerId) ?? "");
+    this.lifts.delete(e.pointerId);
     if (this.left?.id === e.pointerId) this.left = null;
     if (this.right?.id === e.pointerId) this.right = null;
   }

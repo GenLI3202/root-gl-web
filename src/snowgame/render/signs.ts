@@ -1,6 +1,6 @@
 /**
- * The signs on the snow: one language for what is good now and what makes one fall, drawn where
- * one looks anyway. Coloured pencil under and round the board, a ring round somebody ahead, a
+ * The signs on the snow: one language for what is good now, what makes one fall and what is about
+ * to go wrong, drawn where one looks anyway. Coloured pencil under and round the board, a ring round somebody ahead, a
  * strip before the ice. They lie on the snow, and nothing is drawn while nothing is at stake.
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, GLSL3, Mesh, RawShaderMaterial } from "three";
@@ -27,6 +27,8 @@ const SIZE = {
 
 const SHAPE = { glow: 0, arc: 1, arrow: 2, ring: 3, band: 4 } as const;
 
+const TONE = { bad: 0, good: 1, warn: 2 } as const;
+
 const VERTEX = /* glsl */ `
 precision highp float;
 in vec3 position;
@@ -51,7 +53,7 @@ ${STROKES}
 in vec3 vP, vWhat;
 in vec2 vAt, vSize;
 out vec4 colour;
-// vAt: metres right of the middle and along it; vWhat: which shape, good 1 or bad 0, how far grown
+// vAt: metres right of the middle and along it; vWhat: which shape, red 0, green 1 or amber 2, how far grown
 void main() {
   float d = distance(uEye, vP), foot = uPix * d;
   float shape = vWhat.x, level = vWhat.z;
@@ -77,7 +79,10 @@ void main() {
     a = max(one, two) * (1.0 - smoothstep(0.8, 0.94, u + loose)) * (0.75 + 0.25 * h);
   } else if (shape < 3.5) {
     float r = length(vAt), wide = 0.11 + 0.004 * d;
+    // It fills to both sides like the arc, from where one comes
     float line = 1.0 - smoothstep(wide * 0.6, wide, abs(r - vSize.x + 0.35 + loose));
+    float round = abs(atan(vAt.x, -vAt.y)) / 3.14159;
+    line *= vWhat.y > 1.5 ? 0.3 + 0.7 * (1.0 - smoothstep(level - 0.015, level + 0.015, round)) : 1.0;
     a = max(line, 0.24 * h * (1.0 - smoothstep(vSize.x - 0.45, vSize.x - 0.35, r)));
   } else {
     // A strip across the piste: its outline and loose hatching
@@ -86,9 +91,10 @@ void main() {
     float rim = smoothstep(0.0, 0.05, in_) * (1.0 - smoothstep(0.16, 0.26, in_));
     a = max(rim * 0.8, smoothstep(0.1, 0.3, in_) * 0.5 * hatchAt(vP.xz, foot, 0.5, 0.5));
   }
-  a *= shape > 0.5 && shape < 1.5 ? smoothstep(0.0, 0.3, level) : level;
+  a *= (shape > 0.5 && shape < 1.5) || vWhat.y > 1.5 ? smoothstep(0.0, 0.3, level) : level;
   if (a < 0.01) discard;
-  colour = vec4(airy(mix(${glsl(SIGN.bad)}, ${glsl(SIGN.good)}, vWhat.y), d), a * 0.92);
+  vec3 tone = vWhat.y > 1.5 ? ${glsl(SIGN.warn)} : vWhat.y > 0.5 ? ${glsl(SIGN.good)} : ${glsl(SIGN.bad)};
+  colour = vec4(airy(tone, d), a * 0.92);
 }
 `;
 
@@ -184,7 +190,7 @@ export class Signs {
     for (const mark of seen) {
       const { x, z, yaw, half, shape } = Signs.lay(mark, who);
       const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-      const good = mark.tone === "good" ? 1 : 0;
+      const tone = TONE[mark.tone];
       for (let j = 0; j <= LONG; j++) {
         const v = half[1] * ((2 * j) / LONG - 1);
         for (let i = 0; i <= WIDE; i++, k++) {
@@ -194,7 +200,7 @@ export class Signs {
           position.setXYZ(k, px, this.mountain.height(px, pz) + 0.012, pz);
           at.setXY(k, u, v);
           size.setXY(k, half[0], half[1]);
-          what.setXYZ(k, shape, good, mark.level);
+          what.setXYZ(k, shape, tone, mark.level);
         }
       }
     }

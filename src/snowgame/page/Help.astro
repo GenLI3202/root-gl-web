@@ -7,7 +7,7 @@ import { WORDS } from "../play/words";
 const KEYS = [
   { keys: ["←", "→"], touch: "helpLeft", does: "helpTurn", skill: null },
   { keys: ["keySpace"], touch: "helpBrake", does: "keySlip", skill: null },
-  { keys: ["↑"], touch: "helpUp", does: "helpFast", skill: null },
+  { keys: ["↑"], touch: "helpUp", does: "helpFast", skill: null, drifts: true },
   { keys: ["Q"], touch: "keyLeaf", does: "helpDrift", skill: "leaf" },
   { keys: ["E"], touch: "keyTurn", does: "helpEdge", skill: "turn" },
   { keys: ["F"], touch: "keyFall", does: "helpRoll", skill: "fall" },
@@ -21,8 +21,8 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
   <div class="sheet">
     <dl>
       {
-        KEYS.map(({ keys, touch, does, skill }) => (
-          <div data-knows={skill} hidden={skill !== null}>
+        KEYS.map(({ keys, touch, does, skill, ...key }) => (
+          <div data-knows={skill} data-drifts={"drifts" in key ? "" : undefined} hidden={skill !== null}>
             <dt>
               <span class="fine">
                 {keys.map((key) => (

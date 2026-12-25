@@ -2,7 +2,7 @@
 import SNOW from "@/training/snow.json";
 import type { Caption } from "./drawing/paper";
 import { LETTERING } from "./page/title/lettering";
-import { DRAWING } from "./render/tones";
+import { DRAWING, PENCILS } from "./render/tones";
 import { Hud } from "./play/hud";
 import type { SnowGame } from "./play/game";
 import { MOST } from "./play/coaching";
@@ -146,10 +146,26 @@ function caption(day: Day): Caption {
     const line = was ? `${say("best")}: ${was} ${say("coins")}` : "";
     best.textContent = record ? say("record") : line;
   }
+  lines(day);
   most();
   const clean = day.perfect > 0 ? ` · ${day.perfect} ${say("clean")}` : "";
   const got = `${day.coins} ${say("coins")}${clean}`;
   return { title: say("title"), line: `${date} · ${got}`, brush: brushed };
+}
+
+/** Which line in the picture is which run, and what a tangle in it is */
+function lines(day: Day): void {
+  const box = document.querySelector<HTMLElement>("[data-lines]");
+  if (!box) return;
+  const runs = (["line0", "line1", "line2", "line3"] as const).slice(0, day.run + 1).map((word, i) => {
+    const [one, line] = [document.createElement("span"), document.createElement("i")];
+    line.style.background = PENCILS[i];
+    one.append(line, say(word));
+    return one;
+  });
+  const tangle = document.createElement("span");
+  tangle.textContent = current?.coach.fell.size ? say("tangle") : "";
+  box.replaceChildren(...runs, tangle);
 }
 
 /** What one fell by most today, and the ground where that is practised away */
@@ -183,6 +199,8 @@ function moves(root: HTMLElement, book: SkillBook): void {
     root.querySelector(`[data-has="${skill}"]`)?.classList.toggle("known", known);
     root.querySelector(`[data-knows="${skill}"]`)?.toggleAttribute("hidden", !known);
   }
+  // Letting it run is quicker only for whoever drifts
+  root.querySelector("[data-drifts]")?.toggleAttribute("hidden", has(book, "turn"));
   const count = owned(book);
   root.querySelectorAll("[data-count]").forEach((box) => (box.textContent = `${count}/${SKILLS.length}`));
   root.querySelector("[data-leafing] .book")?.classList.toggle("full", count === SKILLS.length);
@@ -228,6 +246,7 @@ function wire(root: HTMLElement, game: SnowGame, over: Overlay): void {
     (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(game.shadow.on));
   });
   slows(root, game.coach.on);
+  below(root);
   const help = (on: boolean): void => {
     game.help(on);
     slows(root, on);
@@ -301,6 +320,19 @@ function wire(root: HTMLElement, game: SnowGame, over: Overlay): void {
     if (game.phase === "paused") game.resume();
     else game.pause();
   });
+}
+
+/** The book says when there is more below its lower edge */
+function below(root: HTMLElement): void {
+  const list = root.querySelector<HTMLElement>("[data-leafing] .tiers");
+  const book = list?.closest(".book");
+  if (!list || !book) return;
+  const look = (): void => {
+    book.classList.toggle("goes-on", list.scrollTop + list.clientHeight < list.scrollHeight - 24);
+  };
+  list.addEventListener("scroll", look, { passive: true });
+  new ResizeObserver(look).observe(list);
+  root.querySelector("[data-more]")?.addEventListener("click", () => list.scrollBy({ top: list.clientHeight * 0.8, behavior: "smooth" }));
 }
 
 /** The lesson of a move. Several share one ground: then the one the visitor came from */

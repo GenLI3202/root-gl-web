@@ -7,6 +7,7 @@ import { Guide, WAYS } from "./guide";
 import type { Mountain } from "./mountain";
 import { random } from "./noise";
 import { Ride } from "./ride";
+import type { Controls } from "./ride";
 
 export const PEOPLE = {
   /** They move only while the player is this near, metres */
@@ -82,6 +83,21 @@ export function part(a: Ride, b: Ride, share = 0.5): void {
   b.vz += nz * closing * (1 - share);
 }
 
+/** What somebody on the mountain does now; the player close behind them makes them give way */
+export function handsOf({ ride, guide }: Pick<Person, "ride" | "guide">, player: Ride): Controls {
+  const behind = player.z - ride.z;
+  let hands = { steer: 0, crouch: 0, tall: 0, ...guide.steer(ride) };
+  if (behind > 0 && behind < PEOPLE.yields && Math.abs(player.x - ride.x) < 2.4) {
+    const away = ride.x >= player.x ? 1 : -1;
+    const past = ride.mountain.past(ride.x + away * 2.5, ride.z);
+    hands = { steer: past > -0.5 ? -away : away, crouch: 0, tall: 0 };
+  }
+  // Going slowly is their way: the quicker it gets, the harder they brake
+  const quick = (ride.speed - PEOPLE.easy) / 2.5;
+  if (quick > 0) hands.crouch = Math.max(hands.crouch, Math.min(1, quick));
+  return hands;
+}
+
 export class People {
   readonly all: Person[] = [];
 
@@ -122,17 +138,7 @@ export class People {
         continue;
       }
       p.awake = true;
-      const behind = player.z - ride.z;
-      let hands = { steer: 0, crouch: 0, tall: 0, ...p.guide.steer(ride) };
-      if (behind > 0 && behind < PEOPLE.yields && Math.abs(player.x - ride.x) < 2.4) {
-        const away = ride.x >= player.x ? 1 : -1;
-        const past = this.mountain.past(ride.x + away * 2.5, ride.z);
-        hands = { steer: past > -0.5 ? -away : away, crouch: 0, tall: 0 };
-      }
-      // Going slowly is their way: the quicker it gets, the harder they brake
-      const quick = (ride.speed - PEOPLE.easy) / 2.5;
-      if (quick > 0) hands.crouch = Math.max(hands.crouch, Math.min(1, quick));
-      ride.step(hands);
+      ride.step(handsOf(p, player));
       ride.events.length = 0;
       // Until somebody has met the player for the first time that is left for `meet` to judge
       if (p.passed || player.mode !== "ride" || player.safe > 0) part(player, ride);

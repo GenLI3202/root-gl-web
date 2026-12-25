@@ -3,12 +3,14 @@ import type { Day } from "../sim/day";
 import type { Gift } from "../cave/gifts";
 import type { Skill, SkillBook } from "../sim/skills";
 import type { Fall, Line } from "./coach";
-import type { Encounter, Mark, Meeting, Press } from "./encounter";
+import type { Encounter, Mark, Meeting } from "./encounter";
 import type { Hint } from "./hints";
 import type { Move } from "./input";
+import type { Tone } from "./moments";
 import type { Key } from "./moves";
 import type { Caption } from "../drawing/paper";
 import type { Shelf } from "./shadow";
+import type { Text } from "./tips";
 import type { Word } from "./words";
 
 export type Phase =
@@ -27,14 +29,21 @@ export type Phase =
   | "above"
   | "drawn";
 
-/** What to do at a place in the picture, 0 … 1 */
+/** The name of a place in the picture, 0 … 1: what is done there. The key for it is said once one is there */
 export interface Tag {
   /** Which of the steps it is, from 0 */
   step: number;
   x: number;
   y: number;
-  press: Press;
+  name: Text;
   state: Mark;
+}
+
+/** The name of a way at the place where it begins, 0 … 1 */
+export interface Signpost {
+  word: "wayRed" | "wayBlue";
+  x: number;
+  y: number;
 }
 
 /** What the page shows of the game, new with every picture */
@@ -50,10 +59,14 @@ export interface State {
   lying: boolean;
   /** What is explained now, beside its key */
   hint: Hint | null;
-  /** What a slowed moment says; what one has fallen by; what is to be done at places ahead */
-  slowed: Line | null;
+  /** The one thing that is asked for in words, and whether time goes slowly for it; what a colour
+   *  means that is new; what one has fallen by; what is to be done at places ahead; which way is which */
+  asks: Line | null;
+  slow: boolean;
+  means: Tone | null;
   fall: Fall | null;
   tags: readonly Tag[];
+  ways: readonly Signpost[];
   /** On the chair, with nothing to do but look or hurry on */
   idle: boolean;
   /** The ring round the seat of the chair that comes, 1 … 0 */

@@ -182,6 +182,19 @@ export class Ride {
     if (!this.can.carve) this.charge = 0;
   }
 
+  /** Becomes the ride that another one is just now, to be ridden on from there by itself */
+  follow(other: Ride): void {
+    const { events, ground, wedged, mountain } = this;
+    Object.assign(this, other);
+    Object.assign(this, {
+      ...{ events, mountain },
+      ground: Object.assign(ground, other.ground),
+      wedged: Object.assign(wedged, other.wedged),
+      change: other.change && { ...other.change },
+    });
+    events.length = 0;
+  }
+
   /** The right foot is in front */
   get goofy(): boolean {
     return this.foot !== this.switched;

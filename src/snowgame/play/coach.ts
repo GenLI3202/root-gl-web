@@ -7,8 +7,8 @@
 import type { Side, Why } from "../sim/ride";
 import { ENOUGH, timesRight } from "../sim/skills";
 import type { SkillBook } from "../sim/skills";
-import { CAUSE, answered, culprit, moments, resolved } from "./moments";
-import type { Mark, Moment, MomentId, Sight } from "./moments";
+import { CAUSE, FREE, answered, asked, culprit, free, moments, resolved, signs } from "./moments";
+import type { Mark, Moment, MomentId, Sight, Tone } from "./moments";
 import type { Press } from "./encounter";
 
 export const COACH = {
@@ -36,14 +36,24 @@ export const COACH = {
   heavy: 0.14,
   /** Anything pressed goes on at once, except what was on its way already as one fell */
   reflex: 0.25,
-  /** The same cause is told in full so many times a day */
+  /** The same cause is told in full so many times a day; afterwards only what to do about it */
   told: 3,
+  /** Seconds after a fall has hurt in which the key for rolling it off was meant for that */
+  late: 0.45,
+  /** Seconds one stands there with a key held until it is said that one does */
+  stands: 1.5,
+  /** Seconds what a colour means can be read, and the days it is said on */
+  means: 2.2,
+  days: 2,
   /** Seconds one can read a fall's two lines once nothing is left to press, and on one's feet
    *  again; how quickly a sign comes and goes */
   reads: 3.4,
   lingers: 1.2,
   fades: 0.14,
 } as const;
+
+/** The ride itself says whether an edge was changed well, and a fall rolled off */
+const JUDGED: readonly MomentId[] = ["change", "save", "early", "stands"];
 
 /** What a slowed moment says */
 export interface Line {
@@ -52,13 +62,20 @@ export interface Line {
   left?: number;
 }
 
-/** What a fall came from; `short`: told often enough today, a word will do */
+/** What a fall has cost: rolled off for coins, a life, or nothing, for one of three reasons */
+export type Cost = "saved" | "heart" | "first" | "soft" | "helmet";
+
+/** What a fall came from; `short`: told often enough today, what to do is enough */
 export interface Fall {
   why: Why;
   heel: boolean;
   short: boolean;
   /** It can still be rolled off: that comes first */
   roll: boolean;
+  /** Known once it can be rolled off no more */
+  cost: Cost | null;
+  /** The key for it came too late, or is not the player's yet */
+  vain: "late" | "locked" | null;
 }
 
 interface Slowed {
@@ -83,6 +100,8 @@ export class Coach {
   private readonly owed = new Set<MomentId>();
   /** Moments whose time has come, whether they were answered or let pass already */
   private readonly met = new Map<MomentId, "open" | "done">();
+  /** What each of them asked for last: a danger is gone as soon as the right key is down */
+  private readonly told = new Map<MomentId, Moment>();
   /** On ice since it began: whether a key was pressed there */
   private crossing: { slipped: boolean } | null = null;
   private rest = 0;
@@ -96,11 +115,20 @@ export class Coach {
   private time = 0;
   private readonly signs = new Map<string, { mark: Mark; level: number }>();
   private causes: readonly Mark[] = [];
+  /** Seconds since the fall under way has cost something, as the ride counts them */
+  private costs = 0;
+  /** Seconds one has been standing there with a key held */
+  private stood = 0;
+  /** Colours that have been explained today, the one that is being explained, and for how long */
+  private readonly explained = new Set<Tone>();
+  private explains: { tone: Tone; left: number } | null = null;
 
   constructor(
     private readonly book: () => SkillBook,
     /** Something was done at the right moment; `slowed`: with the help */
     private readonly did: (id: MomentId, slowed: boolean) => void,
+    /** A colour has been explained to the end */
+    private readonly known: (tone: Tone) => void = () => undefined,
   ) {}
 
   /** A new day */
@@ -108,6 +136,7 @@ export class Coach {
     this.fell.clear();
     this.owed.clear();
     this.passed.clear();
+    this.explained.clear();
     this.count = 0;
     this.time = 0;
     this.rest = 0;
@@ -117,7 +146,7 @@ export class Coach {
   /** The picture jumps to another place */
   cut(): void {
     [this.pace, this.slowed, this.fall, this.now, this.causes] = [1, null, null, [], []];
-    [this.hold, this.stays, this.crossing] = [0, 0, null];
+    [this.hold, this.stays, this.crossing, this.stood, this.explains] = [0, 0, null, 0, null];
     this.met.clear();
     this.signs.clear();
   }
@@ -156,12 +185,25 @@ export class Coach {
     this.causes = culprit(why, sight, edge);
     const { ride } = sight;
     const side = edge ?? ride.side;
-    this.fall = { why, heel: side === ride.heel, short: often > COACH.told, roll: false };
+    this.fall = { why, heel: side === ride.heel, short: often > COACH.told, roll: false, cost: null, vain: null };
     for (const id of CAUSE[why]) this.owed.add(id);
     const full = this.on && !this.fall.short;
     this.hold = full ? COACH.hold : COACH.held;
     this.heldFor = 0;
     this.stays = COACH.reads;
+  }
+
+  /** What the fall has come to */
+  paid(cost: Cost): void {
+    if (this.fall) this.fall = { ...this.fall, cost, vain: null };
+    this.costs = 0;
+  }
+
+  /** The key for rolling it off, pressed when that does nothing any more */
+  vain(why: "late" | "locked"): void {
+    const { fall } = this;
+    if (!fall || fall.cost === "saved" || (why === "late" && (!fall.cost || this.costs > COACH.late))) return;
+    this.fall = { ...fall, vain: why };
   }
 
   /** A key or a touch: nobody is kept waiting */
@@ -195,11 +237,56 @@ export class Coach {
     if (!roll) this.stays = Math.max(0, this.stays - dt);
     if (this.fall && this.fall.roll !== roll) this.fall = { ...this.fall, roll };
     if (this.stays === 0 && this.hold === 0) [this.fall, this.causes] = [null, []];
+    this.costs += dt * this.pace;
     this.now = moments(sight);
+    this.stand(dt, sight);
     this.watch(sight);
     this.choose(dt);
     this.flow(dt);
     this.fade(dt);
+    this.explain(dt);
+  }
+
+  /** The one thing that is asked for now */
+  get ask(): Moment | null {
+    return asked(this.now);
+  }
+
+  /** What is said about it: while time goes slowly, and without that where saying nothing would
+   *  leave one standing or falling */
+  get line(): Line | null {
+    if (this.slowed) return this.slowed.line;
+    const { ask } = this;
+    if (!ask || this.fall || !["flat", "stands"].includes(ask.id) || this.met.get(ask.id) === "done") return null;
+    return { id: ask.id, press: ask.press };
+  }
+
+  /** What a colour means, said once a day while it is new */
+  get means(): Tone | null {
+    return this.fall ? null : (this.explains?.tone ?? null);
+  }
+
+  private explain(dt: number): void {
+    const { explains } = this;
+    // The one that is asked for comes first
+    const [seen] = this.marks.filter((mark) => mark.level > 0.4 && !this.explained.has(mark.tone) && (this.book().used?.[`sign-${mark.tone}`] ?? 0) < COACH.days);
+    if (explains) {
+      explains.left -= dt;
+      const other = seen && seen.tone !== explains.tone && this.ask !== null && explains.tone === "bad";
+      if (explains.left > 0 && !other) return;
+      this.explains = null;
+      if (explains.left > 0) return;
+      this.explained.add(explains.tone);
+      this.known(explains.tone);
+      return;
+    }
+    if (seen && !this.fall) this.explains = { tone: seen.tone, left: COACH.means };
+  }
+
+  /** On the snow and not moving, because a key is held: that has to be said */
+  private stand(dt: number, { ride, controls }: Sight): void {
+    this.stood = ride.mode === "ride" && ride.speed < 0.6 && !free(controls) ? this.stood + dt : 0;
+    if (this.stood > COACH.stands && !this.ask) this.now = [...this.now, { id: "stands", tone: "good", ripe: true, press: FREE, marks: [] }];
   }
 
   /** What is due, and whether it is being done */
@@ -207,13 +294,15 @@ export class Coach {
     const ripe = new Map(this.now.filter((m) => m.ripe).map((m) => [m.id, m]));
     for (const id of this.met.keys()) {
       if (ripe.has(id)) continue;
-      if (this.met.get(id) === "open" && resolved(id, sight)) this.right(id);
+      const told = this.told.get(id);
+      const does = told && !JUDGED.includes(id) && answered(told, sight);
+      if (this.met.get(id) === "open" && (does || resolved(id, sight))) this.right(id);
       this.met.delete(id);
     }
     for (const [id, moment] of ripe) {
       if (!this.met.has(id)) this.met.set(id, "open");
-      // The ride itself says whether an edge was changed well, and a fall rolled off
-      if (["change", "save", "early"].includes(id) || this.met.get(id) === "done") continue;
+      this.told.set(id, moment);
+      if (JUDGED.includes(id) || this.met.get(id) === "done") continue;
       if (answered(moment, sight)) this.right(id);
     }
     // Over the ice with no key down is right without a word
@@ -237,8 +326,8 @@ export class Coach {
     }
     if (this.hold === 0) this.rest = Math.max(0, this.rest - dt);
     if (!this.on) return;
-    const due = this.now.find((m) => m.ripe);
-    if (!due || this.met.get(due.id) === "done") return;
+    const due = this.ask;
+    if (!due || due.id === "stands" || this.met.get(due.id) === "done") return;
     const { id, press, left } = due;
     if (id === "save" && this.hold > 0) return;
     // A fall is slowed every time: that is how one gets to its key at all
@@ -271,14 +360,12 @@ export class Coach {
   private fade(dt: number): void {
     const by = dt / COACH.fades;
     const seen = new Set<string>();
-    for (const { marks } of this.fall ? [] : this.now) {
-      for (const mark of marks) {
-        const key = `${mark.kind}${mark.tone}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const before = this.signs.get(key)?.level ?? 0;
-        this.signs.set(key, { mark, level: before + Math.max(-by, Math.min(by, mark.level - before)) });
-      }
+    for (const mark of this.fall ? [] : signs(this.now)) {
+      const key = `${mark.kind}${mark.tone}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const before = this.signs.get(key)?.level ?? 0;
+      this.signs.set(key, { mark, level: before + Math.max(-by, Math.min(by, mark.level - before)) });
     }
     for (const [key, sign] of this.signs) {
       if (seen.has(key)) continue;
@@ -302,6 +389,6 @@ export class Coach {
 
   /** Something pressing is on: other hints keep quiet */
   get busy(): boolean {
-    return this.slowed !== null || this.fall !== null || this.now.some((m) => m.tone === "bad" && m.ripe);
+    return this.slowed !== null || this.fall !== null || (this.ask !== null && this.ask.tone !== "good");
   }
 }

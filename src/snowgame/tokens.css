@@ -9,6 +9,10 @@
   --sg-line: rgba(43, 45, 91, 0.2);
   --sg-coral: #c8432f;
   --sg-leaf: #1f7a60;
+  /* What is asked for now, and only that; and what is about to go wrong */
+  --sg-now: #1f9a6e;
+  --sg-now-soft: #cdeedd;
+  --sg-amber: #f28a0a;
   --sg-gold: #e8a63c;
   --sg-gold-soft: #ffe9bd;
   --sg-sky: #dfe8f6;

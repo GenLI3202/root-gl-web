@@ -3,8 +3,9 @@ import SnowText from "@/components/snow/SnowText.astro";
 import { WORDS } from "@/snowgame/play/words";
 
 /**
- * Over the ride: the one line of a slowed moment with its key and the way to do without such help;
- * what one has just fallen by and what to do next time; what is to be done at places in the picture
+ * Over the ride: the one thing that is asked for with its key, and the way to do without slow
+ * motion; what a new colour means; what one has just fallen by, what it has cost and what to do next
+ * time; the names of places in the picture
  */
 ---
 
@@ -12,18 +13,27 @@ import { WORDS } from "@/snowgame/play/words";
   {[1, 2, 3].map((n) => <p data-tag hidden><i>{n}</i><span></span></p>)}
 </div>
 
+<div class="tags ways" aria-hidden="true">
+  <p data-way="wayRed" hidden><i></i><span><SnowText text={WORDS.wayRed} /></span></p>
+  <p data-way="wayBlue" hidden><i></i><span><SnowText text={WORDS.wayBlue} /></span></p>
+</div>
+
 <div class="coach" data-coach>
   <p class="line" aria-live="polite">
+    <i class="sign" aria-hidden="true"></i>
     <span data-coach-say></span>
     <b class="key" data-coach-key></b>
     <small data-coach-left aria-hidden="true" hidden></small>
+    <small class="why" data-coach-why></small>
   </p>
+  <p class="means" data-means aria-live="polite"><i aria-hidden="true"></i><span></span></p>
   <button type="button" class="off" data-slow-off><SnowText text={WORDS.slowOff} /></button>
 </div>
 
 <div class="fell" data-fell aria-live="polite">
   <p class="what" data-fell-what></p>
   <p class="next"><i><SnowText text={WORDS.nextTime} /></i><span data-fell-next></span></p>
+  <p class="cost" data-fell-cost></p>
 </div>
 
 <style>
@@ -52,13 +62,19 @@ import { WORDS } from "@/snowgame/play/words";
     z-index: 4;
   }
 
-  :global(.stage[data-phase="riding"]) :is(.coach, .fell):global(.on) {
+  :global(.stage[data-phase="riding"]) :is(.coach, .fell):global(.on),
+  :global(.stage[data-phase="riding"]) .coach:global(.explains) {
     opacity: 1;
     visibility: visible;
   }
 
-  .line {
+  /* Nothing is asked for: then only the colour is explained */
+  .coach:global(.on) .line {
     display: flex;
+  }
+
+  .line {
+    display: none;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
@@ -72,19 +88,100 @@ import { WORDS } from "@/snowgame/play/words";
     text-align: center;
   }
 
-  .key {
+  /* Something is about to go wrong: a disc of its own colour. Pressing is the mistake: a red one */
+  .sign {
+    display: none;
+    place-items: center;
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--sg-amber);
+    color: var(--sg-ink);
+    font-style: normal;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .sign::before {
+    content: "!";
+  }
+
+  :is([data-tone="warn"], [data-tone="bad"]) .sign {
+    display: grid;
+  }
+
+  [data-tone="bad"] .sign {
+    background: var(--sg-coral);
+    color: var(--sg-paper);
+  }
+
+  [data-tone="bad"] .sign::before {
+    content: "×";
+  }
+
+  /* A line of its own that does not make the others longer */
+  .why {
+    flex: 0 0 100%;
+    width: 0;
+    min-width: 100%;
+    margin-top: -0.2rem;
+    font-weight: 400;
+  }
+
+  .why:empty {
+    display: none;
+  }
+
+  /* Green: this key, now. Nothing else on the way is */
+  .key,
+  .next :global(b) {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     padding: 0.2rem 0.8rem;
     border-radius: 0.8rem;
-    background: var(--sg-gold-soft);
+    background: var(--sg-now-soft);
+    box-shadow: inset 0 0 0 2px var(--sg-now);
     white-space: nowrap;
   }
 
+  /* What a colour means, said once */
+  .means {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: min(92vw, 30rem);
+    padding: 0.25rem 0.9rem 0.3rem 0.6rem;
+    border-radius: 99px;
+    background: var(--sg-paper);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .means:global(.on) {
+    display: flex;
+  }
+
+  .means i {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    background: var(--sg-now);
+  }
+
+  .means[data-tone="warn"] i {
+    background: var(--sg-amber);
+  }
+
+  .means[data-tone="bad"] i {
+    background: var(--sg-coral);
+  }
+
   .key :global(kbd),
-  .next :global(kbd),
-  [data-tag] :global(kbd) {
+  .next :global(kbd) {
     min-width: 2.1rem;
     padding: 0 0.5rem 0.1rem;
     border: 1.5px solid var(--sg-line);
@@ -130,7 +227,12 @@ import { WORDS } from "@/snowgame/play/words";
     z-index: -1;
   }
 
-  .coach:global(.on) .off {
+  .coach .off {
+    display: none;
+  }
+
+  .coach:global(.on.slow) .off {
+    display: block;
     pointer-events: auto;
   }
 
@@ -160,25 +262,36 @@ import { WORDS } from "@/snowgame/play/words";
 
   /* There is still something to press */
   .next :global(b) {
-    display: inline-flex;
-    gap: 0.4rem;
     margin-left: 0.6rem;
-    padding: 0.1rem 0.7rem;
-    border-radius: 0.8rem;
-    background: var(--sg-gold-soft);
+    padding-block: 0.1rem;
+  }
+
+  .what:empty,
+  .cost:empty {
+    display: none;
+  }
+
+  .cost {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cost[data-cost="heart"] {
+    color: var(--sg-coral);
+    font-size: 1.15rem;
   }
 
   .next i {
     margin-right: 0.35em;
     font-style: normal;
-    color: var(--sg-leaf);
+    color: var(--sg-ink-soft);
   }
 
   .fell:global(.roll) .next i {
     display: none;
   }
 
-  [data-tag] {
+  :is([data-tag], [data-way]) {
     position: absolute;
     transform: translate(-50%, -50%);
     display: flex;
@@ -194,12 +307,12 @@ import { WORDS } from "@/snowgame/play/words";
     z-index: 1;
   }
 
-  [data-tag][hidden],
+  :is([data-tag], [data-way])[hidden],
   :global(.stage:not([data-phase="riding"], [data-phase="learning"])) .tags {
     display: none;
   }
 
-  [data-tag] i {
+  :is([data-tag], [data-way]) i {
     display: grid;
     place-items: center;
     width: 1.55rem;
@@ -211,18 +324,29 @@ import { WORDS } from "@/snowgame/play/words";
     font-size: 0.85rem;
   }
 
-  [data-tag] span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+  /* The colours of the pistes, as on the arrows of their signs */
+  [data-way] {
+    padding-left: 0.6rem;
+    transform: translate(-50%, -100%);
+  }
+
+  [data-way] i {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 0.2rem;
+    background: #a34343;
+  }
+
+  [data-way="wayBlue"] i {
+    background: #4f7fbf;
   }
 
   [data-tag][data-state="now"] {
-    background: var(--sg-gold-soft);
+    box-shadow: inset 0 0 0 2px var(--sg-ink);
   }
 
-  [data-tag][data-state="right"] i {
-    background: var(--sg-leaf);
+  [data-tag][data-state="right"] {
+    opacity: 0.6;
   }
 
   [data-tag][data-state="wrong"] {
@@ -264,6 +388,34 @@ import { WORDS } from "@/snowgame/play/words";
     }
 
     .coach {
+      gap: 0;
+    }
+
+    /* Two lines at most: the head of the rider is right below */
+    .why {
+      display: none;
+    }
+
+    .coach {
+      grid-template-columns: auto auto;
+      justify-content: center;
+      column-gap: 0.4rem;
+      align-items: center;
+    }
+
+    .line {
+      grid-column: 1 / -1;
+    }
+
+    .means {
+      font-size: 0.92rem;
+    }
+
+    .coach:global(.on:not(.explains)) .off {
+      grid-column: 1 / -1;
+    }
+
+    .fell {
       gap: 0;
     }
   }
