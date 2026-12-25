@@ -211,7 +211,7 @@ const copy = COPY[locale];
     const comma = locale === "zh" ? "，" : ", ";
 
     const weatherPart = weather
-      ? `${comma}${Math.round(weather.temp)}${locale === "de" ? " °C" : "°C"}` +
+      ? `${comma}${Math.round(weather.temp)}${locale === "de" ? "\u00a0°C" : "°C"}` +
         `${comma}${copy.conditions[weather.condition]}`
       : "";
 
