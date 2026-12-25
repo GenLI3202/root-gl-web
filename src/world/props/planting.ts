@@ -3,7 +3,9 @@ import { Color, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 import type { BufferGeometry, Material } from "three";
 import { rng } from "../noise";
 import type { RGB } from "../palette";
-import { PADS, ROAD_HALF_WIDTH, nearestRoad } from "../terrain";
+import { CABIN_ANCHORS, STORE_FOOTPRINT } from "../anchors";
+import { PLACE } from "../layout";
+import { PADS, ROAD_HALF_WIDTH, nearestRoad, seenFrom } from "../terrain";
 
 /** Height of the ground at a place; for what stands on it, as it is drawn there */
 export type Height = (x: number, z: number) => number;
@@ -12,6 +14,22 @@ export interface Spot {
   x: number;
   z: number;
   scale: number;
+}
+
+/** How far before the hoop the court reaches, and half its width */
+const COURT = { long: 4.6, half: 1.5 } as const;
+
+/**
+ * Whether a place lies where the store stands, on the way to its door, or on the court before the
+ * hoop: nothing grows there, within `margin` metres. Asked of what has been set out already, so
+ * that everything else in the valley stays where it was
+ */
+export function byTheStore(x: number, z: number, margin: number): boolean {
+  const [cx, cz] = seenFrom(PLACE.cabin, x, z);
+  const { minX, maxX, minZ, maxZ } = STORE_FOOTPRINT;
+  if (cx > minX - margin && cx < maxX + margin && cz > minZ - margin && cz < maxZ + 2.6 + margin) return true;
+  const [rimX, , rimZ] = CABIN_ANCHORS.hoopRim;
+  return Math.abs(cx - rimX) < COURT.half + margin && cz > rimZ - 1.2 - margin && cz < rimZ + COURT.long + margin;
 }
 
 /** Whether a place is off the road and off every pad, by `margin` metres */

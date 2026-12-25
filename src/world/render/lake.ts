@@ -9,7 +9,7 @@
 import { GLSL3, Matrix4, NoBlending, RawShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import type { Texture } from "three";
 import { MAT } from "../kit";
-import { COSMOS_PALETTE, LAKE_DEEP, LAKE_DEEP_NIGHT, LAKE_TINT, PAPER } from "../palette";
+import { C, COSMOS_PALETTE, LAKE_DEEP, LAKE_DEEP_NIGHT, LAKE_TINT, PAPER } from "../palette";
 import {
   COMMON,
   DRAWN_SKY,
@@ -46,6 +46,7 @@ uniform mat4 uInvViewProj;
 uniform vec3 uEye;
 uniform vec2 uShear;
 uniform vec3 uAhead;
+uniform vec4 uFarLight;
 uniform vec2 uRes;
 uniform float uPx;
 uniform vec3 uPaper;
@@ -188,7 +189,19 @@ void main() {
       float aside = to.x * lamp.y - to.y * lamp.x;
       float broad = 0.008 + 0.018 * smoothstep(reach, reach * 0.35, away);
       float gold = exp(-aside * aside / (broad * broad)) * smoothstep(reach * 0.3, reach * 0.85, away);
+      // Out of the study's window its own lamp stands at one's side: no path runs on behind it
+      gold *= 1.0 - smoothstep(reach, reach * 1.3, away) * (1.0 - smoothstep(9.0, 14.0, reach));
       col += uLampCol[i].rgb * gold * uLampOn * over * 0.2;
+    }
+    // So does the light on the hills, from its image in the water on toward the eye
+    vec2 far = uFarLight.xz - uEye.xz;
+    float farOff = max(length(far), 0.001);
+    far /= farOff;
+    if (uFarLight.w > 0.0 && dot(to, far) > 0.0) {
+      float below = -dir.y / flat1 * farOff / (uEye.y + uFarLight.y);
+      float aside = to.x * far.y - to.y * far.x;
+      float gold = exp(-aside * aside / 0.00007) * smoothstep(0.62, 0.98, below) * (1.0 - smoothstep(1.1, 2.6, below));
+      col += vec3(${C.lampWarm.join(", ")}) * gold * uLampOn * over * uFarLight.w;
     }
   }
 
@@ -280,6 +293,8 @@ export interface LakeUniforms extends LightUniforms, SkyUniforms {
   uShear: { value: Vector2 };
   /** Which way the eye looks over the ground */
   uAhead: { value: Vector3 };
+  /** A light on the hills over the lake, its place; w is 0 until it is there */
+  uFarLight: { value: Vector4 };
   uRes: { value: Vector2 };
   /** Pixels of the picture to one of the page */
   uPx: { value: number };
@@ -311,7 +326,7 @@ export type LakeMaterial = RawShaderMaterial & { uniforms: LakeUniforms };
 export function createLakeMaterial(
   shared: LightUniforms &
     SkyUniforms &
-    Pick<LakeUniforms, "uShear" | "uAhead" | "tNoise" | "tHatch" | "uTime">
+    Pick<LakeUniforms, "uShear" | "uAhead" | "uFarLight" | "tNoise" | "tHatch" | "uTime">
 ): LakeMaterial {
   const uniforms: LakeUniforms = {
     ...shared,

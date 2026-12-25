@@ -3,7 +3,9 @@
  * that falls on it, the lamps, the mist between the peaks and which bank a point belongs to.
  * One sky and one light for the whole valley: whatever draws a pixel asks here.
  */
+import study from "../../../tools/models/lib/cabin-study.json" with { type: "json" };
 import { GUST_CROSSING, GUST_FROM, GUST_LASTS } from "../drift";
+import { SURFACE } from "../kit";
 import { EAST_END, SEAM, VIEWPOINT } from "../terrain";
 
 const float = (value: number): string => (Number.isInteger(value) ? `${value}.0` : `${value}`);
@@ -20,20 +22,52 @@ vec4 cellHash(vec2 id) {
 }
 `;
 
+/** The veranda beside the room, in the same frame: its deck, and its roof's underside at the wall and at the edge */
+const DECK = (() => {
+  const { inner, outer, ridge, roof, veranda } = study;
+  const under = (x: number): number =>
+    ridge - roof.pitch * inner.x - roof.pitch * (1 - roof.sag) * (x - inner.x) + roof.ease * (x - inner.x) ** 2;
+  const [x0, x1] = veranda.x;
+  return { x0, x1, high: under(x0), low: under(x1), gable: outer.z };
+})();
+/** And the store with its open door: under its walls' top it is dry */
+const STORE = (() => {
+  const { x: [x0, x1], z: [z0, z1] } = study.shed;
+  return { x0, x1, z0, z1, floor: 0.08, high: 2.4 };
+})();
+
 /**
  * A room one can walk into: whether a point lies under its roof, `more` metres beyond its walls
  * too. `uRoom` leads into the room's own frame; `uRoomSize` is half its width, half its length, the
- * height under its ridge and what the roof loses for each metre aside, all zero while there is none
+ * height under its ridge and what a straight roof would lose for each metre aside, all zero while
+ * there is none; `uRoomSag` is how far the real roof hangs under that line, as a share of its fall
+ * (most half way down, nothing at the ridge and over the walls)
  */
 export const ROOFED = /* glsl */ `
 uniform mat4 uRoom;
 uniform vec4 uRoomSize;
+uniform float uRoomSag;
 uniform float uIndoors;
 bool roofed(vec3 p, float more) {
   if (uRoomSize.x <= 0.0) return false;
   vec3 q = (uRoom * vec4(p, 1.0)).xyz;
-  return abs(q.x) < uRoomSize.x + more && abs(q.z) < uRoomSize.y + more && q.y > 0.3 - more &&
-         q.y < uRoomSize.z - abs(q.x) * uRoomSize.w + more;
+  float aside = abs(q.x);
+  float under = uRoomSize.z - aside * uRoomSize.w * (1.0 + uRoomSag * (1.0 - aside / uRoomSize.x));
+  return aside < uRoomSize.x + more && abs(q.z) < uRoomSize.y + more && q.y > 0.3 - more && q.y < under + more;
+}
+// The same for what stands open beside that room, the veranda and the store, 0..1: snow drifts in a
+// little way over their open edges
+float covered(vec3 p, float more) {
+  if (uRoomSize.x <= 0.0) return 0.0;
+  vec3 q = (uRoom * vec4(p, 1.0)).xyz;
+  if (q.y < ${float(STORE.floor)} - more) return 0.0;
+  if (q.x > ${float(DECK.x0)} - 0.4 - more && abs(q.z) < ${float(DECK.gable)} + more) {
+    float eave = mix(${float(DECK.high)}, ${float(DECK.low)}, (q.x - ${float(DECK.x0)}) * ${float(1 / (DECK.x1 - DECK.x0))});
+    if (q.y < 0.3 - more || q.y > eave - 0.04 + more) return 0.0;
+    return 1.0 - smoothstep(${float(DECK.x1)} - 0.45, ${float(DECK.x1)} + 0.02, q.x - more);
+  }
+  if (q.x < ${float(STORE.x0)} - more || q.x > ${float(STORE.x1)} + more || q.z < ${float(STORE.z0)} - more || q.y > ${float(STORE.high)} + more) return 0.0;
+  return 1.0 - smoothstep(${float(STORE.z1)} - 0.35, ${float(STORE.z1)}, q.z - more);
 }
 `;
 
@@ -120,6 +154,27 @@ uniform vec4 uLampCol[${LAMPS}];
 uniform vec3 uLampDir[${LAMPS}];
 `;
 
+/** Needs LIGHT_UNIFORMS and COMMON */
+export const SHADE_ON = /* glsl */ `
+// What the shade does to a colour. The sky's blue lies in it, but not on lime plaster, fired
+// tiles and what stands in a lamplit room: they take their light in the shade from the dry grass and
+// the larch boards before them and stay warm and pale. By night the blue is over everything
+vec3 shadeOn(int surface) {
+  if (surface != ${SURFACE.lime}) return uShadeTint;
+  return mix(luma(uShadeTint) * vec3(2.12, 2.03, 1.9), uShadeTint, uNight * 0.7);
+}
+
+// Lamplight on a drawn colour: it is added to what is there. On lime amber over the night's lilac
+// would come out pink; there it takes the lilac's place, by degrees, on the wall's own colour. By day
+// it only ever makes the wall brighter
+vec3 lampOn(int surface, vec3 there, vec3 drawn, vec3 own, vec3 lamp) {
+  if (surface != ${SURFACE.lime}) return there + drawn * lamp;
+  vec3 hue = lamp / max(max(lamp.r, max(lamp.g, lamp.b)), 0.0001);
+  vec3 lit = own * mix(vec3(1.0), hue, mix(0.25, 0.66, uNight)) * mix(1.16, 1.26, uNight);
+  return mix(there, mix(max(there, lit), lit, uNight), 1.0 - exp(-5.0 * luma(lamp)));
+}
+`;
+
 export const LAMP_LIGHT = /* glsl */ `
 // Warm light of the windows and lanterns on a point: near, and only on the side they face
 vec3 lampLight(vec3 p, vec3 n) {
@@ -152,7 +207,15 @@ vec3 lampHalo(vec3 eye, vec3 dir, float dist) {
     if (uLampAt[i].w <= 0.0 || halo <= 0.0) continue;
     vec3 to = uLampAt[i].xyz - eye;
     float along = dot(to, dir);
-    if (along < 0.0 || along > dist + 1.5) continue;
+    // It ends a little before the lamp. A window's, which lies on the wide wall about it, fades out
+    // there instead of ending in a line, and is gone two steps before the window: what stands there is
+    // seen dark against the light
+    bool window = dot(uLampDir[i], uLampDir[i]) > 0.1;
+    if (along < 0.0 || along > dist + (window ? 3.5 : 1.5)) continue;
+    if (window) {
+      halo *= (1.0 - smoothstep(1.2, 3.5, along - dist)) * (1.0 - smoothstep(0.5, 1.5, dot(uLampDir[i], dir * dist - to)));
+      if (halo <= 0.0) continue;
+    }
     float off = length(to - dir * along) / (uLampAt[i].w * 0.62);
     // Right beside the eye it fades toward what lies behind: cut off there it would end in a line
     // across the whole picture

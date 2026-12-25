@@ -15,6 +15,7 @@ import { ALPS, BUILDINGS, EAST_PEAKS, LONGMEN, PEAKS, SIGNS, loadCabin, loadLong
   loadModels, many, once, placeRocks, placeSingles, shapeOf, together } from "./models";
 import { createRoom } from "./cabin/room";
 import type { CabinRoom } from "./cabin/room";
+import type { BooksOptions } from "./cabin/books";
 import type { Setting } from "./models";
 import { unpaced } from "./pace";
 import { createPass } from "./pass/scene";
@@ -61,7 +62,7 @@ import type { Lamp } from "./render/light";
 import { LAYER_LAKE, LAYER_MAIN_ONLY, LAYER_MIRROR_ONLY } from "./render/pipeline";
 import { LAYER_CAST, LAYER_CAST_MOVING } from "./render/shadows";
 import type { GrassStrip } from "./shores/build";
-import { FLAME } from "./shores/spots";
+import { FLAME, PAGODA_LIGHT } from "./shores/spots";
 import { climbDrawing, rideAt, shotAt, walkAt } from "./residents";
 import type { ShotPoints } from "./residents";
 import type { Pastime } from "./residents";
@@ -195,6 +196,8 @@ const STONES_WITHIN = 58;
  * views are farther off
  */
 const KNOLLS_WITHIN = { in: 49, out: 56 } as const;
+/** How clearly the lake holds the light in the pagoda on the southern hills, 0..1 */
+const FAR_LIGHT = 0.5;
 /** Metres within which a small device draws a building in full */
 const CLOSE = 24;
 /** The same with a walker or a rider in the picture, who cost something themselves */
@@ -278,26 +281,28 @@ function steppingStones(): Geo {
   return geo;
 }
 
-/** What burns after dark: the cabin's window and porch, the pavilion's lantern, the chapel */
+/** What burns after dark: the study's moon window and veranda, the pavilion's lantern, the chapel */
 const LAMPS: readonly Lamp[] = [
   {
+    // Behind the window's ring, so that its light lies along the wall
     at: toWorld(PLACE.cabin, [
-      CABIN_ANCHORS.frontWindow[0],
-      CABIN_ANCHORS.frontWindow[1],
-      CABIN_ANCHORS.frontWindow[2] + 0.35,
+      CABIN_ANCHORS.moonWindow[0],
+      CABIN_ANCHORS.moonWindow[1],
+      CABIN_ANCHORS.moonWindow[2] - 0.35,
     ]),
     reach: 10.5,
     color: C.lampWarm,
-    strength: 1.35,
+    strength: 1.2,
     facing: toWorld({ x: 0, y: 0, z: 0, yaw: PLACE.cabin.yaw }, [0, 0, 1]),
-    halo: 0.42,
+    halo: 0.47,
   },
   {
+    // It burns by day too: the long roof keeps the sun off the veranda
     at: toWorld(PLACE.cabin, CABIN_ANCHORS.lantern),
     reach: 6.5,
     color: C.lampWarm,
-    strength: 0.9,
-    halo: 0.3,
+    strength: 0.75,
+    halo: 2.3,
   },
   {
     at: toWorld(PLACE.pavilion, PAVILION_ANCHORS.lantern),
@@ -325,11 +330,12 @@ const LAMPS: readonly Lamp[] = [
     halo: 0.2,
   })),
   {
-    // Sun on the porch's boards, thrown back up at the wall behind them
-    at: toWorld(PLACE.cabin, [5.5, 0.75, 1.1]),
-    reach: 5.4,
+    // The house keeps the afternoon sun off the store and the garden wall: day thrown back at them
+    // from the grass before the store's door, and in through it
+    at: toWorld(PLACE.cabin, [CABIN_ANCHORS.storeDoor[0] + 0.9, 1.3, CABIN_ANCHORS.storeDoor[2] + 1.5]),
+    reach: 6,
     color: C.boardGlow,
-    strength: 0.62,
+    strength: 0.7,
     halo: -1,
   },
   {
@@ -367,6 +373,9 @@ export interface ValleyOptions {
   pace?: Pace;
   /** What is painted over the summit hut's door, and beside the boards on its wall */
   hut?: Signs;
+  /** The page's part of the books in the cabin's room, and whether they may fly */
+  books?: BooksOptions;
+  motion?: boolean;
 }
 
 export async function buildValley(
@@ -675,12 +684,14 @@ export async function buildValley(
     const near = await rest();
     BUILDINGS.forEach(({ model }, index) => (buildings[index].geometry = shapeOf(near, model)));
     bike.geometry = shapeOf(near, "bike");
-    cabin.refine(shapeOf(near, "cabin-door"));
+    cabin.refine(shapeOf(near, "cabin-door"), shapeOf(near, "cabin-within"));
   });
   const cabin = createRoom({
-    scene, material, small, solids, pace,
+    scene, material, small, solids, pace, books: options.books, motion: options.motion ?? true,
     leaf: shapeOf(full, "cabin-door"),
     mirrored: shapeOf(rough, "cabin-door"),
+    within: shapeOf(full, "cabin-within"),
+    withinMirrored: shapeOf(rough, "cabin-within"),
     fetch: () => loadCabin(small),
   });
 
@@ -724,12 +735,14 @@ export async function buildValley(
       mesh.updateMatrixWorld();
       mesh.layers.set(LAYER_MAIN_ONLY);
       if (made.solids.includes(mesh)) mesh.layers.enable(LAYER_CAST);
+      if (made.mirrored.includes(mesh)) mesh.layers.enable(LAYER_MIRROR_ONLY);
       scene.add(mesh);
       if (mesh instanceof InstancedMesh) crowds.push(mesh);
     }
     // Nobody walks through the trees of the south wood, and no camera stands in them
     solids.push(...made.solids, ...made.soft.filter(({ name }) => name.startsWith("wood-")));
     geometries.push(...made.geometries);
+    materials.plain.uniforms.uFarLight.value.set(...PAGODA_LIGHT, FAR_LIGHT);
     // Their shadows are due
     scene.userData.standing = Number(scene.userData.standing ?? 0) + 1;
   };

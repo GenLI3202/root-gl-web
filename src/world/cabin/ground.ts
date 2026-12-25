@@ -12,7 +12,7 @@ import type { Pace } from "../pace";
 import { gatherAbout } from "../pass/solids";
 import { CELL, WalkGrid } from "../walk";
 import type { Kind, Step, Triangle, WalkBounds } from "../walk";
-import { DOOR, EAST_FACE, ROOM, SOLIDS, THRESHOLD, WALL, fromDoor, inCabin, inValley, underRoof } from "./plan";
+import { DOOR, EAST_FACE, ROOM, SOLIDS, THRESHOLD, WALL, fromDoor, inCabin, inValley, roofUnder, underRoof } from "./plan";
 
 /** Metres about the cabin's middle whose things are read */
 const ABOUT = 11;
@@ -20,24 +20,31 @@ const ABOUT = 11;
 const HOUSE = "cabin-house";
 const PORCH = "cabin-porch";
 /**
- * What of the porch stands in the doorway, in the cabin's frame: the frame's two posts. Nobody
- * runs into them: the way through is as wide as the room's own walls leave it
+ * What of the veranda stands in the entrance, in the cabin's frame: its threshold and whatever is
+ * fixed to the ring. Nobody runs into that: the way through is as wide as the room's own walls
+ * leave it
  */
 const IN_DOORWAY = {
-  x0: ROOM.halfX - 0.3, x1: EAST_FACE + 0.3, z0: DOOR.from - 0.14, z1: DOOR.to + 0.2,
+  x0: ROOM.halfX - 0.3, x1: EAST_FACE + 0.3, z0: DOOR.from - 0.14, z1: DOOR.to + 0.14,
   y0: ROOM.floor + 0.12, y1: DOOR.top - 0.05,
 } as const;
 /**
- * Beside the doorway the walls stand back by so much, on the room's ground only: the grid counts in
- * cells of thirty centimetres, and with the posts where they are no cell in the doorway would be
- * free. The body keeps to the middle of what is seen all the same (`RoomGrid.move`)
+ * The entrance is round: at the floor it is at its narrowest, and that is how wide the way through
+ * is told all the way up. Beside it the walls stand back by a finger's breadth, on the room's
+ * ground only. The body keeps to the middle of what is seen all the same (`RoomGrid.move`)
  */
-const BESIDE = { latch: 0.02, hinge: 0.16 } as const;
+const BESIDE = 0.02;
+/**
+ * The entrance's ring stands out of the wall by so much, and reaches so far past the opening to
+ * either side: nobody stands hard against it, on either ground
+ */
+const RING = { out: 0.08, wide: 0.62 } as const;
 /**
  * What stands in the room counts as at least so high above the floor: a leap clears a fence, and
  * nobody is to be offered one over a chair
  */
 const STANDS = 1.35;
+const LOW = Object.values(SOLIDS).filter(([, , , , top]) => top < ROOM.floor + STANDS);
 /** Nor a step up on to it: shelves, hearth, table and chairs are in the way and no more */
 const STOOD_ON_BY_NOBODY: Kind = "soft";
 /** How far before and behind the wall a step is drawn toward the middle of the doorway */
@@ -64,6 +71,15 @@ export class RoomGrid extends WalkGrid {
       outside: { x: this.wallX + 0.75, z: this.middleZ },
       inside: { x: this.wallX - WALL - 0.75, z: this.middleZ },
     };
+  }
+
+  /** What stands in the room is told higher to whoever walks than it is: the camera looks over it */
+  override solidAt(x: number, y: number, z: number): boolean {
+    if (!super.solidAt(x, y, z)) return false;
+    const [cx, cz] = inCabin(x, z);
+    const up = y - PLACE.cabin.y;
+    if (up > ROOM.floor + STANDS + 0.3 || Math.abs(cx) > ROOM.halfX - 0.1 || Math.abs(cz) > ROOM.halfZ - 0.1) return true;
+    return !LOW.some(([x0, z0, x1, z1, top]) => up > top + 0.05 && cx > x0 - 0.2 && cx < x1 + 0.2 && cz > z0 - 0.2 && cz < z1 + 0.2);
   }
 
   override move(from: Step, dx: number, dz: number, open?: (x: number, z: number) => boolean): Step {
@@ -99,26 +115,35 @@ function* boxed(
 
 /** The house as the room's plan has it: floor, walls with the doorway, roof, and what stands inside */
 export function* houseTriangles(): Generator<Triangle> {
-  const { floor, halfX, halfZ, plate, ridge, pitch, beams } = ROOM;
+  const { floor, halfX, halfZ, plate, beams } = ROOM;
   const [outX, outZ] = [halfX + WALL, halfZ + WALL];
   // The floor, a hand thick, so that nothing below it is taken for one
   yield* boxed(-halfX, floor - 0.1, -halfZ, halfX, floor, halfZ);
   yield* boxed(-outX, 0, -outZ, -halfX, plate, outZ, STOOD_ON_BY_NOBODY);
   yield* boxed(-outX, 0, -outZ, outX, plate, -halfZ, STOOD_ON_BY_NOBODY);
   yield* boxed(-outX, 0, halfZ, outX, plate, outZ, STOOD_ON_BY_NOBODY);
-  // The east wall on either side of the door, and over it; under the door its top is the threshold
-  yield* boxed(halfX, 0, -outZ, outX, plate, DOOR.from - BESIDE.latch, STOOD_ON_BY_NOBODY);
-  yield* boxed(halfX, 0, DOOR.to + BESIDE.hinge, outX, plate, outZ, STOOD_ON_BY_NOBODY);
-  yield* boxed(halfX, DOOR.top, DOOR.from - BESIDE.latch, outX, plate, DOOR.to + BESIDE.hinge, STOOD_ON_BY_NOBODY);
-  yield* boxed(halfX, 0, DOOR.from - BESIDE.latch, outX, floor, DOOR.to + BESIDE.hinge);
-  // The roof's two sides, and the gables under them
+  // The east wall on either side of the entrance, and over it; under it its top is the threshold
+  yield* boxed(halfX, 0, -outZ, outX, plate, DOOR.from - BESIDE, STOOD_ON_BY_NOBODY);
+  yield* boxed(halfX, 0, DOOR.to + BESIDE, outX, plate, outZ, STOOD_ON_BY_NOBODY);
+  yield* boxed(halfX, DOOR.top, DOOR.from - BESIDE, outX, plate, DOOR.to + BESIDE, STOOD_ON_BY_NOBODY);
+  yield* boxed(halfX, 0, DOOR.from - BESIDE, outX, floor, DOOR.to + BESIDE);
+  yield* boxed(outX, 0, DOOR.from - RING.wide, outX + RING.out, plate, DOOR.from - BESIDE, STOOD_ON_BY_NOBODY);
+  yield* boxed(outX, 0, DOOR.to + BESIDE, outX + RING.out, plate, DOOR.to + RING.wide, STOOD_ON_BY_NOBODY);
+  // The roof's two sides along their curve, and the gables under them
   const at = (x: number, y: number, z: number): Vec3 => inValley([x, y, z]);
-  const eave = ridge - outX * pitch;
+  const aside = [0, halfX * 0.25, halfX * 0.5, halfX * 0.75, halfX, outX];
+  const eave = roofUnder(outX);
   for (const side of [-1, 1]) {
-    const [a, b, c, d] = [at(0, ridge, -outZ), at(0, ridge, outZ), at(side * outX, eave, outZ), at(side * outX, eave, -outZ)];
-    yield [a, b, c, STOOD_ON_BY_NOBODY];
-    yield [a, c, d, STOOD_ON_BY_NOBODY];
-    for (const z of [-halfZ, halfZ]) yield [at(0, ridge, z), at(side * outX, eave, z), at(0, eave, z), STOOD_ON_BY_NOBODY];
+    for (let i = 0; i + 1 < aside.length; i += 1) {
+      const [x0, x1] = [side * aside[i], side * aside[i + 1]];
+      const [y0, y1] = [roofUnder(x0), roofUnder(x1)];
+      yield [at(x0, y0, -outZ), at(x0, y0, outZ), at(x1, y1, outZ), STOOD_ON_BY_NOBODY];
+      yield [at(x0, y0, -outZ), at(x1, y1, outZ), at(x1, y1, -outZ), STOOD_ON_BY_NOBODY];
+      for (const z of [-halfZ, halfZ]) {
+        yield [at(x0, eave, z), at(x1, eave, z), at(x1, y1, z), STOOD_ON_BY_NOBODY];
+        yield [at(x0, eave, z), at(x1, y1, z), at(x0, y0, z), STOOD_ON_BY_NOBODY];
+      }
+    }
   }
   for (const z of beams) yield* boxed(-halfX, plate, z - 0.11, halfX, plate + 0.22, z + 0.11, STOOD_ON_BY_NOBODY);
   for (const [x0, z0, x1, z1, top] of Object.values(SOLIDS)) {
@@ -126,7 +151,7 @@ export function* houseTriangles(): Generator<Triangle> {
   }
 }
 
-/** Whether a triangle of the porch stands in the doorway */
+/** Whether a triangle of the veranda stands in the entrance */
 function inDoorway([a, b, c]: Triangle): boolean {
   const { x0, x1, z0, z1, y0, y1 } = IN_DOORWAY;
   const points = [a, b, c].map(([x, y, z]) => [...inCabin(x, z), y - PLACE.cabin.y] as const);

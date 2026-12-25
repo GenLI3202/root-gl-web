@@ -7,9 +7,10 @@
  * keeps clear of what its eye sees before its feet.
  */
 import type { Vec3 } from "../camera";
+import { PLACE, toWorld } from "../layout";
 import { rng } from "../noise";
 import { PATHS, alongPath, offPath } from "../paths";
-import { lakeSdf, terrainHeight } from "../terrain";
+import { lakeSdf, seenFrom, terrainHeight } from "../terrain";
 
 export interface Spot {
   model: string;
@@ -56,9 +57,44 @@ export const SOUTH: readonly Spot[] = [
   { model: "spruce-2", x: 39.4, z: 34.8, scale: 0.86, yaw: 4.1 },
   { model: "larch-far", x: 44.2, z: 36.2, scale: 0.74, yaw: 1 },
   { model: "larch-far", x: 60.4, z: 31.6, scale: 0.8, yaw: 3.3 },
-  { model: "spruce-far", x: -36.4, z: 31.2, scale: 0.84, yaw: 5 },
-  { model: "larch-far", x: -40.2, z: 34.6, scale: 0.8, yaw: 2.7 },
 ];
+
+/**
+ * What stands across the water from the study's round window, for whoever looks out of it: an old
+ * pine on rocks that leans out toward the lake's middle, and golden larches at either side. The
+ * middle stays free. West is to the right there.
+ */
+export const ACROSS: readonly Spot[] = [
+  { model: "ink-pine-2", x: -38.2, z: 22.9, scale: 0.74, yaw: 4.61, sink: 0.1 },
+  { model: "ink-rock-2", x: -37.7, z: 22.75, scale: 0.72, yaw: 0.3, sink: 0.3 },
+  { model: "ink-rock-3", x: -39.4, z: 22.95, scale: 0.95, yaw: 2.6, sink: 0.25 },
+  { model: "larch", x: -40.8, z: 31.5, scale: 0.6, yaw: 0.8 },
+  { model: "larch", x: -31.2, z: 32.2, scale: 0.56, yaw: 2.9 },
+  { model: "larch", x: -29.6, z: 35, scale: 0.42, yaw: 4.4 },
+  { model: "spruce-2", x: -43.4, z: 35.4, scale: 0.5, yaw: 1.2 },
+];
+
+/**
+ * The old pagoda at the foot of the southern hills, over the water from the study's window: so low
+ * there that all of it stands in the ring, its finial under the sky, for whoever comes in
+ */
+export const PAGODA = { x: -38.8, z: 48.4, yaw: 2.98, scale: 0.85 } as const;
+/** Two of its storeys are lit after dark; the light's middle */
+export const PAGODA_LIGHT: Vec3 = [PAGODA.x, terrainHeight(PAGODA.x, PAGODA.z) + 3.4, PAGODA.z];
+
+/** From where the study is seen on coming in, in the cabin's own frame: the camera behind the walker */
+const COME_IN: Vec3 = [0.5, 2.1, -1.8];
+const EYE = toWorld(PLACE.cabin, COME_IN);
+const degrees = (radians: number): number => (radians * 180) / Math.PI;
+
+/** Where a point lies for them: degrees to the left of the window's middle, and over the horizon */
+export function fromStudy([x, y, z]: Vec3): { left: number; up: number } {
+  const [across, out] = seenFrom(PLACE.cabin, x, z);
+  return {
+    left: degrees(Math.atan2(across - COME_IN[0], out - COME_IN[2])),
+    up: degrees(Math.atan2(y - EYE[1], Math.hypot(x - EYE[0], z - EYE[2]))),
+  };
+}
 
 /** The table with its board, and which way one sees the Buddha from it */
 export const TABLE = { x: 27.4, z: -33.2, yaw: 0.36 } as const;
@@ -136,6 +172,9 @@ export interface ForestTree {
   whole: boolean;
 }
 
+/** One goes up to the pagoda from the path: the trees about it are seen from near */
+const byPagoda = (x: number, z: number): boolean => Math.hypot(x - PAGODA.x, z - PAGODA.z) < 17;
+
 /** The autumn wood on the hills in the south, in stands with meadows between them */
 export function southWood(noise: (x: number, z: number) => number, thin: boolean): ForestTree[] {
   const random = rng(4111);
@@ -149,7 +188,24 @@ export function southWood(noise: (x: number, z: number) => number, thin: boolean
     if (Math.hypot(x + 17, z - 37) < 13 || offPath(x, z, 4) < 3) continue;
     if (thin && trees.length % 2 === 1 && hue < 0.5) continue;
     const golden = noise(x / 17 + 40, z / 17 + 9) + (hue - 0.5) * 0.3 > 0.5;
-    trees.push({ kind: golden ? "larch" : "spruce", x, z, scale, whole: !thin && z < 43 });
+    trees.push({ kind: golden ? "larch" : "spruce", x, z, scale, whole: !thin && (z < 43 || byPagoda(x, z)) });
   }
-  return trees;
+  return trees.filter(leavesTheView);
+}
+
+/**
+ * What the wood keeps free before the study's window, in degrees: to either side, and how high it may
+ * stand; beside the pagoda, behind it and before it; and metres of meadow about its foot
+ */
+const VIEW = { half: 9, trees: 6.4, byPagoda: 2.6, behind: 3.4, before: 0.2, about: 6 } as const;
+/** Metres a tree of scale 1 stands high */
+const TREE_HIGH = { larch: 9.5, spruce: 11.5 } as const;
+
+/** Before the window the wood stays low under the sky, and it leaves the pagoda to itself */
+function leavesTheView({ kind, x, z, scale }: ForestTree): boolean {
+  const { left, up } = fromStudy([x, terrainHeight(x, z) + TREE_HIGH[kind] * scale, z]);
+  if (Math.abs(left) > VIEW.half) return true;
+  const beside = Math.abs(left - fromStudy([PAGODA.x, 0, PAGODA.z]).left);
+  if (beside >= VIEW.byPagoda) return up < VIEW.trees;
+  return Math.hypot(x - PAGODA.x, z - PAGODA.z) > VIEW.about && up < (z < PAGODA.z ? VIEW.before : VIEW.behind);
 }

@@ -149,6 +149,7 @@ export class Pipeline {
   private readonly room: RoomUniforms = {
     uRoom: { value: new Matrix4() },
     uRoomSize: { value: new Vector4(0, 0, 0, 0) },
+    uRoomSag: { value: 0 },
     uIndoors: { value: 0 },
   };
   private readonly clock = { value: 0 };
@@ -230,6 +231,7 @@ export class Pipeline {
       ...light,
       uShear: this.shear,
       uAhead: this.materials.plain.uniforms.uAhead,
+      uFarLight: this.materials.plain.uniforms.uFarLight,
       tNoise: this.noiseSlot,
       tHatch: this.hatchSlot,
       uTime: this.clock,
@@ -359,12 +361,14 @@ export class Pipeline {
 
   /**
    * The room under a roof that is walked into: the way from the world into its own frame, half its
-   * width and length, the height under its ridge and what the roof loses for each metre aside. No
-   * snow lies in it, and its windows' lit panes keep no sun out
+   * width and length, the height under its ridge, what a straight roof would lose for each metre
+   * aside, and how far the real one sags under that line. No snow lies in it, and its windows' lit
+   * panes keep no sun out
    */
-  setRoom(toRoom: Matrix4, halfWide: number, halfLong: number, ridge: number, pitch: number): void {
+  setRoom(toRoom: Matrix4, halfWide: number, halfLong: number, ridge: number, pitch: number, sag = 0): void {
     this.room.uRoom.value.copy(toRoom);
     this.room.uRoomSize.value.set(halfWide, halfLong, ridge, pitch);
+    this.room.uRoomSag.value = sag;
     this.shadows.invalidate();
     this.mirrorAge = MIRROR_REST;
   }

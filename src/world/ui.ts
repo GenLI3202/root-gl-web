@@ -5,6 +5,7 @@
  * own script, the scene arrives as a separate chunk.
  */
 import { fetchAhead, wideFiles } from "./ahead";
+import type { BooksOptions } from "./cabin/books";
 import type { DiveEnd, MarkerState, SummitMark, World } from "./app";
 import { clockFromAddress } from "./daylight";
 import { fetchWeather, weatherFromAddress } from "./weather";
@@ -117,6 +118,13 @@ function doorsOf(root: HTMLElement): Partial<Record<DoorId, string>> {
   );
 }
 
+/** Where the page's part of the study's books goes, and their file in the page's language */
+function booksOf(root: HTMLElement, sound: BooksOptions["sound"]): BooksOptions | undefined {
+  const host = root.querySelector<HTMLElement>("[data-world-books]");
+  const url = host?.dataset.worldBooks;
+  return host && url ? { host, url, sound } : undefined;
+}
+
 /** The names for the signpost, and the hand they are painted in */
 function signsOf(canvas: HTMLCanvasElement): Signs | undefined {
   const words = canvas.dataset.signs?.split("|");
@@ -135,6 +143,8 @@ function hutOf(canvas: HTMLCanvasElement): Signs | undefined {
 const VEIL_MS = 160;
 /** The same for a door into another page: the colour of its threshold */
 const DOOR_MS = 320;
+/** The picture comes out of the paper again after a cut */
+const CUT_MS = 450;
 /** How long the live picture takes to lie whole over whatever the stage showed before */
 const TAKEN_OVER_MS = 900;
 
@@ -217,7 +227,9 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
   /** The door the visitor has just come back through: they stand before it again */
   const jumped = fromPlay && readStore("session", JUMPED_KEY) === "1";
   writeStore("session", JUMPED_KEY, "");
-  let backDoor: DoorId | null = jumped ? "lake" : doorFrom(location.search);
+  // The books are looked at in their room: whoever is sent to them sets out there
+  let backDoor: DoorId | null = jumped ? "lake"
+    : doorFrom(location.search) ?? (placeFromHash(location.hash) === "reading" ? "cabin" : null);
   const stored = readStore("local", STYLE_KEY);
   let style: StyleId = isStyleId(stored) ? stored : "shanye";
   let place: Place = placeFromHash(location.hash) ?? (fromPlay ? "lake" : (backDoor ? DOOR_NAMES[backDoor].place : "overview"));
@@ -378,6 +390,11 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
   const nameStage = (name: string): void => {
     const was = root.dataset.stage;
     root.dataset.stage = name;
+    // Out of the wide view into the room it is a cut: the paper shows for a moment, not a leap
+    if (name === "cabin" && bound === "reading") {
+      flag("data-cut", true);
+      window.setTimeout(() => flag("data-cut", false), CUT_MS);
+    }
     if (name !== "cabin") {
       if (was === "cabin") writeAddress();
       return;
@@ -425,7 +442,14 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
       writeAddress();
       openPaper(null);
     },
-    onFail: () => go("overview"),
+    onFail: () => {
+      const wanted = bound === "reading" || backDoor === "cabin";
+      bound = null;
+      backDoor = null;
+      // The room did not come: the books have their sheet, as on a still picture
+      if (wanted) go("reading", false, false);
+      else go("overview");
+    },
   });
 
   /**
@@ -442,8 +466,26 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     }, ARRIVE_TIMEOUT_MS);
   };
 
-  /** Go to a place: move the camera, then open that place's sheet */
-  const go = (next: Place, instant = false): void => {
+  /** The place one is on the way to on foot: into the room where the books stand */
+  let bound: Place | null = null;
+  const toBooks = (): void => {
+    bound = "reading";
+    void stroll.begin("cabin").then(() => {
+      bound = null;
+    });
+  };
+
+  /** Go to a place: move the camera, then open that place's sheet; to the books one goes `inside` */
+  const go = (next: Place, instant = false, inside = true): void => {
+    if (next === "reading" && inside && world && !owed && !surfacing && settings.live) {
+      stroll.end();
+      if (!entered) {
+        markEntered();
+        void world.enter(true);
+      }
+      toBooks();
+      return;
+    }
     stroll.end();
     moves += 1;
     wake();
@@ -596,11 +638,8 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
       marker.toggleAttribute("data-tied", away > MARKER_TIE);
       marker.style.setProperty("--tie", `${away.toFixed(1)}px`);
       marker.style.setProperty("--turn", `${turn.toFixed(3)}rad`);
-      // The board behind the cabin is out of sight from the signpost, and its number would cover
-      // one of the names painted there
-      const behind = place === "signpost" && state.id === "credits";
       const housed = cabin !== undefined && IN_CABIN.includes(state.id);
-      marker.toggleAttribute("data-off", !state.visible || state.id === place || behind || housed);
+      marker.toggleAttribute("data-off", !state.visible || state.id === place || housed);
       marker.toggleAttribute("data-flip", labelSide(spot.x, frame.width) === "left");
     }
   };
@@ -976,6 +1015,9 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
         verse: verseOf(canvas),
         signs: signsOf(canvas),
         hut: hutOf(canvas),
+        books: booksOf(root, (what) => {
+          if (soundOn) sounds?.rustle(what);
+        }),
         now: clockFromAddress(location.search),
         weather: askedWeather,
         returning: fromPlay && !jumped,
@@ -1401,7 +1443,8 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     hoverFrame = requestAnimationFrame(() => {
       hoverFrame = 0;
       const over = entered ? world?.pick(clientX, clientY) : null;
-      canvas.style.cursor = world?.onOrb(clientX, clientY) ? "grab" : over ? "pointer" : "";
+      const leads = Boolean(over) || (entered && world?.atWindow(clientX, clientY));
+      canvas.style.cursor = world?.onOrb(clientX, clientY) ? "grab" : leads ? "pointer" : "";
       // While the valley is quiet a thing says its name only to whoever points at it
       if (quiet) markers.forEach((one, id) => one.toggleAttribute("data-hovered", id === over));
     });
@@ -1421,7 +1464,7 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     const hit = world.pick(event.clientX, event.clientY);
     byKeyboard = false;
     if (stroll.walking()) {
-      if (hit ? world.visit(hit) : !onLake && world.walkTo(event.clientX, event.clientY)) stroll.underWay();
+      if (hit ? world.visit(hit, event.clientX, event.clientY) : !onLake && world.walkTo(event.clientX, event.clientY)) stroll.underWay();
       return;
     }
     // The pavilion's guitar answers a click: always from its own station, and from anywhere

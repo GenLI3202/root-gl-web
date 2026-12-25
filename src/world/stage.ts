@@ -6,8 +6,9 @@
  * Everything is in the stage's own coordinates: x east, y up, z south, metres. A heading is 0 to
  * the north (-z) and grows to the right.
  */
-import type { Vec3 } from "./camera";
+import type { Pose, Vec3 } from "./camera";
 import type { DoorId } from "./door-names";
+import type { Stance } from "./stance";
 import type { StationId } from "./stations";
 import type { Step, WalkGrid } from "./walk";
 
@@ -28,6 +29,8 @@ export interface Door {
   /** Which way one looks when standing before it, and again on coming back */
   heading: number;
   back: Vec3;
+  /** Which way the camera looks on coming back, where that is another one than the walker's */
+  view?: number;
   /** A hand is laid on what stands there, and the look goes up it; other doors are walked through */
   up?: boolean;
 }
@@ -90,12 +93,60 @@ export interface Sight {
   stand: number;
 }
 
+/**
+ * Something on a stage that is looked at from close by, a case of books for one: whoever stops before
+ * it is taken to their place at it, and the picture goes up to it until they go on
+ */
+export interface Nook {
+  id: string;
+  /** Where one stands at it, and the heading of whoever looks at it squarely */
+  at: Vec3;
+  heading: number;
+  /** The middle of its front, and how near one has to have stopped before that */
+  front: Vec3;
+  within: number;
+  /** How far off one's nose it may lie then, in radians, from so many metres; as with a station's thing when left out */
+  facing?(away: number): number;
+  /** What one's own camera turns to meanwhile, for the way back; its front when left out */
+  beyond?: Vec3;
+  /** How it is looked at now */
+  look(): Pose;
+}
+
+/** Somebody busy with their hands at a nook: where they stand there, which way, and how */
+export interface Handling {
+  at: Step;
+  heading: number;
+  stance: Stance;
+}
+
 /** Something worth a look that lies aside of the way: how far to turn to it, and how much of that */
 export interface Glance {
   /** Radians to the right of the way one rides */
   turn: number;
   /** 0..1: all of it on the stretches where it lies open before one */
   share: number;
+}
+
+/**
+ * How the camera rests behind whoever goes about in a room: lower than outdoors, nearer and to their
+ * right, so that they do not stand before what they walk towards
+ */
+export interface Rest {
+  /** 0..1 how much of it holds here: none outdoors, all of it well inside */
+  share: number;
+  /** Height over the soles of the point it turns about, and how far it looks over the horizon */
+  high: number;
+  level: number;
+  /** How far back it stands, as a part of what the visitor wants outdoors; the same on a tall screen; no nearer than `least` */
+  near: number;
+  nearNarrow: number;
+  least: number;
+  /** Metres to the walker's right, and the same on a tall screen */
+  aside: number;
+  asideNarrow: number;
+  /** Where the camera may be at all, whatever stands open there; anywhere when left out */
+  keeps?(x: number, z: number): boolean;
 }
 
 export interface Stage extends Road {
@@ -116,11 +167,15 @@ export interface Stage extends Road {
   uphill?: number;
   /** Where the camera of whoever rides here looks aside, and stands higher to look over the wall */
   glance?(x: number, z: number, heading: number): Glance | null;
+  /** How the camera of whoever is on foot rests here, where that is another way than outdoors */
+  rest?(x: number, z: number): Rest | null;
   /** Doors to other pages, and the stations whose sheets open here */
   doors: readonly Door[];
   stations: readonly StationId[];
   /** Where this stage has those things itself: then no others are met here */
   sights?: Partial<Record<StationId, Sight>>;
+  /** What is looked at from close by here */
+  nooks?: readonly Nook[];
   gates: readonly Gate[];
 }
 

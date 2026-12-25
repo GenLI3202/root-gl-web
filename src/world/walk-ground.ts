@@ -5,7 +5,7 @@
  */
 import { InstancedMesh, Matrix4, Mesh, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
-import { CABIN_ANCHORS } from "./anchors";
+import { CABIN_ANCHORS, STORE_FOOTPRINT } from "./anchors";
 import type { Vec3 } from "./camera";
 import { WALL as CABIN_WALL, underRoof } from "./cabin/plan";
 import { DOORS } from "./doors";
@@ -15,8 +15,9 @@ import { SHORE_PATHS, offPath } from "./paths";
 import type { Beyond, Road, Stage } from "./stage";
 import { STATION_IDS } from "./stations";
 import { CLIFF, JETTY, PADS, nearestRoad, roadAt, roadPath, seenFrom, terrainHeight } from "./terrain";
-import { WalkGrid, kindOf } from "./walk";
-import type { Closed, Costs, Kind, Passage, Step, Triangle, WalkBounds } from "./walk";
+import { kindAt } from "./underfoot";
+import { WalkGrid } from "./walk";
+import type { Closed, Costs, Passage, Step, Triangle, WalkBounds } from "./walk";
 
 /** The part of the valley that is open besides the paths round the lake: from the cabin to the cliff */
 export const OPEN_GROUND: WalkBounds = { minX: -48, maxX: 25, minZ: -74, maxZ: 7 };
@@ -47,9 +48,17 @@ const CABIN_DOORWAY: Passage = (() => {
 /** On the road before the cabin: from here everything else is reached */
 const START = { x: -20.6, z: -8.6 } as const;
 
-/** Where the bike waits before the cabin: by the porch's corner, pointing to the road */
-export const BIKE_AT = toWorld(PLACE.cabin, [5.2, 0, 6.35]);
+/**
+ * Where the bike waits before the house: at the beginning of the path, pointing to the road, clear
+ * of the stepping stones and of the way up to the moon gate
+ */
+export const BIKE_AT = toWorld(PLACE.cabin, [3.7, 0, 6.8]);
 export const BIKE_HEADING = 1.2;
+/** From a stone on the bank one looks at it from the side, the house behind it, and only the lake is at one's back */
+const BIKE_FROM = toWorld(PLACE.cabin, [3, 0, 8.7]);
+/** Where somebody at `from` comes up to the bike from; elsewhere than here that is the nearest way */
+export const towardBike = ({ at }: { at: Step }, from: Step): Step =>
+  Math.hypot(at.x - BIKE_AT[0], at.z - BIKE_AT[2]) < 1 ? { x: BIKE_FROM[0], z: BIKE_FROM[2] } : from;
 
 const inValley = (x: number, z: number, more = 0): boolean =>
   x > OPEN_GROUND.minX - more && x < OPEN_GROUND.maxX + more &&
@@ -79,9 +88,18 @@ export function shutTo(x: number, z: number, y: number): boolean {
   return before < CLIFF_KEEP || y > CLIFF_LEDGE;
 }
 
+/** The house with its veranda, a step beyond the deck's edge; and the store with its doorway */
+const UNDER_ROOF = { minX: -5, maxX: 6.4, minZ: -5.3, maxZ: 5.3 } as const;
+const AT_STORE = {
+  minX: STORE_FOOTPRINT.minX - 0.3, maxX: STORE_FOOTPRINT.maxX + 0.3,
+  minZ: STORE_FOOTPRINT.minZ - 0.3, maxZ: STORE_FOOTPRINT.maxZ + 0.5,
+} as const;
+const within = (x: number, z: number, box: { minX: number; maxX: number; minZ: number; maxZ: number }): boolean =>
+  x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ;
+
 /**
- * Whether bikes are let in: not on the jetty, not on the porch, and not on the grass before the
- * Buddha, where one goes on foot
+ * Whether bikes are let in: not on the jetty, not under the house's roof or into the store, and
+ * not on the grass before the Buddha, where one goes on foot
  */
 export function letsBikesIn(x: number, z: number): boolean {
   const [across, before] = seenFrom(CLIFF, x, z);
@@ -89,7 +107,7 @@ export function letsBikesIn(x: number, z: number): boolean {
   const [aside, out] = seenFrom(JETTY, x, z);
   if (Math.abs(aside) < 1.6 && out > -2.2) return false;
   const [cx, cz] = seenFrom(PLACE.cabin, x, z);
-  return !(cx > -5 && cx < 6.4 && Math.abs(cz) < 5.3);
+  return !within(cx, cz, UNDER_ROOF) && !within(cx, cz, AT_STORE);
 }
 
 const a = new Vector3();
@@ -108,7 +126,7 @@ const BOUGHS = 1.5;
 function* trianglesOf(
   geometry: BufferGeometry,
   matrix: Matrix4,
-  kind: Kind | undefined,
+  name: string,
   most = Infinity,
   above = false
 ): Generator<Triangle> {
@@ -122,7 +140,8 @@ function* trianglesOf(
     b.fromBufferAttribute(place, corner(n + 1)).applyMatrix4(matrix);
     c.fromBufferAttribute(place, corner(n + 2)).applyMatrix4(matrix);
     if (Math.min(a.y, b.y, c.y) > most !== above) continue;
-    yield [at(a), at(b), at(c), kind];
+    const [p, q, r] = [at(a), at(b), at(c)];
+    yield [p, q, r, kindAt(name, p, q, r)];
   }
 }
 
@@ -139,7 +158,6 @@ function* everyTriangle(
   for (const thing of solids) {
     if (!(thing instanceof Mesh)) continue;
     const geometry = thing.geometry as BufferGeometry;
-    const kind = kindOf(thing.name);
     if (boughs && !ROUGH.test(thing.name)) continue;
     if (thing instanceof InstancedMesh) {
       // What stands on the knolls is told as it stands there, laid or not
@@ -150,10 +168,10 @@ function* everyTriangle(
         else thing.getMatrixAt(n, one);
         const [x, z] = [one.elements[12], one.elements[14]];
         const most = ROUGH.test(thing.name) ? terrainHeight(x, z) + BOUGHS : Infinity;
-        if (near(x, z)) yield* trianglesOf(geometry, one, kind, most, boughs);
+        if (near(x, z)) yield* trianglesOf(geometry, one, thing.name, most, boughs);
       }
     } else {
-      yield* trianglesOf(geometry, thing.matrix, kind);
+      yield* trianglesOf(geometry, thing.matrix, thing.name);
     }
   }
 }

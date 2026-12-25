@@ -32,6 +32,8 @@ export interface Soundscape {
   setWeather(weather: SoundWeather): void;
   /** Pluck one string of the pavilion's guitar, 0 the low E to 5 the high e */
   pluckString(index: number): void;
+  /** A book: along its board, open, a leaf that goes over, back on to the board. Heard with the valley only */
+  rustle(what: "slide" | "open" | "leaf" | "back"): void;
   /** Run a thumb down the strings: the next chord of the round */
   strum(): void;
   dispose(): void;
@@ -55,6 +57,20 @@ const DROPS = { seconds: 5.3, seed: 37, bright: true, crumbs: 130, ring: 0.0012,
 const WIND = { calm: 0.19, gale: 0.24 } as const;
 /** Bubbles a second along the shore */
 const BUBBLES = 9;
+
+/** Paper and cloth in short soft breaths: how long after the press, for how long, how high and how loud */
+interface Breath {
+  after: number;
+  long: number;
+  hertz: number;
+  loud: number;
+}
+const PAPER: Readonly<Record<"slide" | "open" | "leaf" | "back", readonly Breath[]>> = {
+  slide: [{ after: 0.08, long: 0.24, hertz: 620, loud: 0.22 }],
+  open: [{ after: 0, long: 0.2, hertz: 1900, loud: 0.13 }, { after: 0.1, long: 0.12, hertz: 3000, loud: 0.07 }],
+  leaf: [{ after: 0.02, long: 0.3, hertz: 2500, loud: 0.13 }, { after: 0.24, long: 0.12, hertz: 1300, loud: 0.09 }],
+  back: [{ after: 0.32, long: 0.22, hertz: 560, loud: 0.2 }, { after: 0.52, long: 0.06, hertz: 210, loud: 0.5 }],
+};
 
 const between = ([low, high]: readonly [number, number]): number =>
   low + Math.random() * (high - low);
@@ -256,6 +272,20 @@ export function createSoundscape(): Soundscape | null {
       const string = Math.min(STANDARD_TUNING.length - 1, Math.max(0, Math.floor(index)));
       const fret = Math.max(0, chordOf(bar)[string]);
       sound(fretFrequency(STANDARD_TUNING[string], fret), now() + 0.01, 0.55, master);
+    },
+    rustle(what): void {
+      if (!on) return;
+      for (const { after, long, hertz, loud } of PAPER[what]) {
+        const at = now() + 0.005 + after;
+        const breath = ctx.createBufferSource();
+        breath.buffer = drops.buffer;
+        const shape = ctx.createGain();
+        shape.gain.setValueAtTime(0.0001, at);
+        shape.gain.exponentialRampToValueAtTime(loud, at + long * 0.35);
+        shape.gain.exponentialRampToValueAtTime(0.0001, at + long);
+        breath.connect(band("bandpass", hertz * (0.94 + Math.random() * 0.12), 0.8)).connect(shape).connect(master);
+        breath.start(at, Math.random() * 4, long + 0.02);
+      }
     },
     strum(): void {
       wake();

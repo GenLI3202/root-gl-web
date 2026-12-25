@@ -79,6 +79,8 @@ export const SURFACE = {
   needles: 19,
   limestone: 20,
   weathered: 21,
+  /** Plain, and warm in the shade: see `SHADE_ON` in `render/chunks.ts` */
+  lime: 22,
 } as const;
 
 export type SurfaceId = (typeof SURFACE)[keyof typeof SURFACE];

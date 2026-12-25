@@ -151,6 +151,8 @@ const bridge: Setting = {
 export const BUILDINGS: readonly Setting[] = [
   setting("cabin-house", PLACE.cabin),
   setting("cabin-porch", PLACE.cabin),
+  // The store, the garden wall and what grows and stands about the house: in the cabin's own frame
+  setting("cabin-shed", PLACE.cabin),
   setting("pavilion", PLACE.pavilion),
   bridge,
   setting("jetty", PLACE.jetty),

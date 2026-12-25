@@ -7,7 +7,7 @@ import { Matrix4, Vector3 } from "three";
 import type { Pose, Vec3 } from "./camera";
 import { LEAP_TIP, RING_BURN } from "./dive";
 import type { DoorId } from "./door-names";
-import { TOO_NEAR, followFrom, followPose, reachFollow, sameFollow, stepFollow, turnFollow } from "./follow";
+import { TOO_NEAR, betweenPoses, followFrom, followPose, reachFollow, sameFollow, samePose, stepFollow, turnFollow } from "./follow";
 import type { Follow, Regard } from "./follow";
 import { clamp, lerp, smoothstep } from "./noise";
 import { FIT, STEER_AXIS, WHEELBASE } from "./props/ridden-bike";
@@ -33,7 +33,7 @@ import {
 import type { RideReading, Rover, Steering } from "./rover";
 import type { Climb, Setting } from "./step-up";
 import { recover } from "./ride-power";
-import type { Door, Shift, Stage } from "./stage";
+import type { Door, Handling, Nook, Shift, Stage } from "./stage";
 import {
   BODY,
   OPEN,
@@ -54,7 +54,9 @@ import {
 import type { Footing, Room, Stance } from "./stance";
 import type { StationId } from "./stations";
 import { CLIFF } from "./terrain";
-import { STATION_VIEWS } from "./views";
+import { towardBike } from "./walk-ground";
+import { ALSO_AT, STATION_VIEWS } from "./views";
+import type { SecondPlace } from "./views";
 import { roundsFor } from "./bystanders";
 import { climbing, setOut } from "./step-up";
 import { HIP, KNEE } from "./walk";
@@ -81,14 +83,14 @@ const MANNERS: Partial<Record<StationId, Manners>> = {
   energy: { within: 14, stand: 10, beyond: 6.5 },
   // On the porch's boards, inside its posts
   reading: { within: 4.2, stand: 1.6 },
-  ride: { within: 5, stand: 2.6 },
+  ride: { within: 5, stand: 2 },
   train: { within: 8, stand: 5 },
   guitar: { within: 6, stand: 3.4 },
   lake: { within: 8, stand: 4 },
   longmen: { within: 26, stand: 16 },
 };
 /** A thing a stage has at a place of its own is read as that stage says */
-const mannersAt = (id: StationId, { sights }: Stage): Manners => sights?.[id] ?? MANNERS[id] ?? USUAL;
+const mannersOn = (id: StationId, { sights }: Stage): Manners => sights?.[id] ?? MANNERS[id] ?? USUAL;
 
 /** Radians off the walker's nose within which a thing is looked at, and is left again */
 const FACING = 0.5;
@@ -121,6 +123,9 @@ const GETS_OFF = 1;
  */
 const ROCK = 0.17;
 const ROCK_LATE = 0.6;
+/** Seconds in which the picture goes up to a nook, or away from it, and one takes one's place there */
+const CLOSES = 0.85;
+const TAKES_PLACE = 0.35;
 /** From the jetty's end to where one goes in, and how far to the side away from the boat */
 const DIVE_FAR = 4.4;
 const DIVE_ASIDE = 0.35;
@@ -151,6 +156,8 @@ export interface StrollEvents {
   onDoor(door: DoorId): void;
   /** On another stage from now on */
   onStage(stage: Stage): void;
+  /** Before something that is looked at from close by, or gone on from it */
+  onNook?(id: string | null): void;
   /** Off the end of the jetty: the lake takes over, and moves the walker with `plunge` */
   onPlunge(splash: Vec3): void;
 }
@@ -193,6 +200,16 @@ export class Stroll {
   private shut: { id: StationId; x: number; z: number } | null = null;
   /** The door one is going through, and for how long already */
   private passing: { door: Door; t: number } | null = null;
+  /** What is looked at from close by, how far the picture is there (0..1), and how far one has taken one's place */
+  private nook: Nook | null = null;
+  private left: Nook | null = null;
+  private close = 0;
+  private placed = 0;
+  private looked: Pose | null = null;
+  private handling: Handling | null = null;
+  /** One was sent to something else: no nook that lies by it is gone up to until one goes on by oneself */
+  private sent = false;
+  private shutNook: { id: string; x: number; z: number } | null = null;
   private plunging: { from: Vec3; splash: Vec3; heading: number; t: number } | null = null;
   private fresh = true;
   /** How one was seen last on foot: from there a step up or down sets out */
@@ -223,11 +240,12 @@ export class Stroll {
     const bike = parkedBike(grid, parked.at, parked.heading, stage.heightOf(parked.at.x, parked.at.z));
     let at: Step | null;
     let heading = LANDING_HEADING;
+    let view: number | undefined;
     if (from === null) {
       at = null;
     } else if ("back" in from) {
       at = grid.nearest(from.back[0], from.back[2], 4);
-      heading = from.heading;
+      ({ heading, view } = from);
     } else {
       const [x, , z] = from.position;
       const [tx, , tz] = from.target;
@@ -237,12 +255,12 @@ export class Stroll {
     }
     at ??= grid.nearest(LANDING.x, LANDING.z) ?? LANDING;
     this.rover = roverAt(grid, at, heading, bike);
-    this.follow = followFrom(heading, [at.x, this.rover.y, at.z]);
+    this.follow = followFrom(view ?? heading, [at.x, this.rover.y, at.z], stage.rest?.(at.x, at.z));
     // Let the camera find its room before it is first asked for
     for (let n = 0; n < 40; n += 1) this.moveCamera(0.1);
     // Back through a door: the sheet that lies by it does not open of itself
     if (from && "back" in from) {
-      const by = stage.stations.find((id) => this.away(id) <= mannersAt(id, stage).within);
+      const by = stage.stations.find((id) => this.away(id) <= this.mannersAt(id).within);
       if (by) this.shut = { id: by, ...this.rover.at };
     }
     this.dress(0);
@@ -268,7 +286,51 @@ export class Stroll {
 
   pose(): Pose {
     const { at, y } = this.rover;
-    return followPose(this.follow, [at.x, y, at.z]);
+    const own = followPose(this.follow, [at.x, y, at.z]);
+    const by = this.nook ?? this.left;
+    return by && this.close > 0 ? betweenPoses(own, by.look(), smoothstep(0, 1, this.close)) : own;
+  }
+
+  /** What one looks at from close by, and how near the picture has come to it, 0..1 */
+  get closeBy(): { nook: string | null; close: number } {
+    return { nook: this.nook?.id ?? null, close: this.close };
+  }
+
+  /** What the hands are at there */
+  handle(handling: Handling | null): void {
+    if (handling === this.handling) return;
+    this.handling = handling;
+    this.fresh = true;
+  }
+
+  /** Go up to a nook of this stage and look at it from close by; false when there is none of that name */
+  approach(id: string): boolean {
+    const nook = this.stage.nooks?.find((one) => one.id === id);
+    if (!nook || this.passing || this.plunging) return false;
+    this.errand = null;
+    if (this.nook === nook) return true;
+    this.closeSheetFor(nook);
+    const goal = this.stage.grid.nearest(nook.at[0], nook.at[2], 1.5);
+    if (goal) this.send({ goal, face: nook.front, mount: false, tries: 0 });
+    return true;
+  }
+
+  private closeSheetFor(nook: Nook): void {
+    if (this.before) this.events.onNear(null);
+    this.before = null;
+    this.shutNook = null;
+    this.left = null;
+    this.nook = nook;
+    this.events.onNook?.(nook.id);
+  }
+
+  /** Away from it again; it is not gone up to of itself until one has gone on a little */
+  stepBack(): void {
+    if (!this.nook) return;
+    this.shutNook = { id: this.nook.id, ...this.rover.at };
+    this.left = this.nook;
+    this.nook = null;
+    this.events.onNook?.(null);
   }
 
   get inValley(): boolean {
@@ -283,6 +345,8 @@ export class Stroll {
   steer(steering: Steering): void {
     this.steering = steering;
     if (steering.forward === 0 && steering.side === 0) return;
+    this.sent = false;
+    this.stepBack();
     this.errand = null;
     this.bound = null;
   }
@@ -300,14 +364,14 @@ export class Stroll {
 
   /** The doors about, in the order the stage has them: on foot or in the saddle, wherever one looks */
   doors(): readonly DoorId[] {
-    if (this.passing || this.plunging || this.bound || this.errand?.door) return [];
+    if (this.passing || this.plunging || this.nook || this.bound || this.errand?.door) return [];
     return this.stage.doors.filter((door) => this.open.has(door.id) && this.off(door) < door.near).map(({ id }) => id);
   }
 
   /** What the one key does here, and where it is; `far` when one has to go there first */
   offer(): { what: Offer; at: Vec3; far?: boolean } | null {
     const { rover } = this;
-    if (rover.seat > 0 || rover.riding || this.passing || this.plunging || this.errand) return null;
+    if (rover.seat > 0 || rover.riding || this.passing || this.plunging || this.nook || this.errand) return null;
     const about = this.stage.doors.filter((one) => this.open.has(one.id) && this.off(one) < one.near);
     const told = (door: Door): { what: Offer; at: Vec3 } => ({ what: door.id, at: [door.at[0], door.at[1] + 1.9, door.at[2]] });
     const before = about.find((one) => this.at(one));
@@ -342,7 +406,7 @@ export class Stroll {
 
   /** Jump; at the end of the jetty that is into the lake */
   jump(): void {
-    if (this.passing || this.plunging) return;
+    if (this.passing || this.plunging || this.nook) return;
     this.errand = null;
     const lake = this.doorOf("lake");
     if (lake && !this.rover.riding && this.at(lake)) {
@@ -455,24 +519,34 @@ export class Stroll {
 
   /** Go where a look meets the ground; false when it meets none that can be reached */
   toward(origin: Vec3, direction: Vec3): boolean {
+    this.stepBack();
+    this.sent = false;
     const goal = this.stage.grid.lookedAt(origin, direction, this.stage.heightOf);
     return goal !== null && this.send({ goal, face: null, mount: false, tries: 0 });
   }
 
-  /** Go up to a station's thing and turn to it; false when there is no way there */
-  visit(id: StationId): boolean {
+  /**
+   * Go up to a station's thing and turn to it; false when there is no way there. `second` means
+   * its second place in the valley, as a click on the gear in the store does
+   */
+  visit(id: StationId, second = false): boolean {
     const { grid } = this.stage;
     if (!this.meets(id)) return false;
-    const from = this.stage.sights?.[id]?.from ?? STATION_VIEWS[id].pose.position;
-    const anchor = this.anchorOf(id);
+    this.stepBack();
+    const also = second && !this.stage.sights ? ALSO_AT[id] : undefined;
+    // The bike's own view is over the water
+    const { x, z } = towardBike(this.rover.bike, this.rover.at);
+    const from = id === "ride" ? [x, 0, z] : this.stage.sights?.[id]?.from ?? also?.from ?? STATION_VIEWS[id].pose.position;
+    const anchor = id === "ride" ? this.anchorOf(id) : this.stage.sights?.[id]?.at ?? also?.anchor ?? STATION_VIEWS[id].anchor;
     const [dx, dz] = [from[0] - anchor[0], from[2] - anchor[2]];
-    const { stand, within } = mannersAt(id, this.stage);
+    const { stand, within } = also ?? mannersOn(id, this.stage);
     const off = stand / (Math.hypot(dx, dz) || 1);
     // Before the thing, as its own view sees it; over water or rock, from whichever side one can
     const before = grid.nearest(anchor[0] + dx * off, anchor[2] + dz * off, 8);
     const seen = before && Math.hypot(before.x - anchor[0], before.z - anchor[2]) < within;
     const goal = seen ? before : grid.nearest(anchor[0], anchor[2], within + 4);
     if (!goal || !this.send({ goal, face: anchor, mount: false, tries: 0 })) return false;
+    this.sent = true;
     this.shut = null;
     return true;
   }
@@ -485,6 +559,7 @@ export class Stroll {
 
   private leave(): void {
     if (this.before) this.events.onNear(null);
+    this.stepBack();
     this.before = null;
     this.errand = null;
   }
@@ -522,11 +597,34 @@ export class Stroll {
     this.air = Math.abs(air - airborneNow) < 0.01 ? airborneNow : air;
     this.stillFor = atRest(this.rover) && !asked ? this.stillFor + dt : 0;
     this.notice();
-    const moved = this.moveCamera(dt);
+    const moved = this.nook || this.left ? this.closeIn(dt) : this.moveCamera(dt);
     if (busy || moved || this.fresh) this.dress(dt);
     const changed = busy || moved || this.fresh;
     this.fresh = false;
     return changed;
+  }
+
+  /** Up to what is looked at from close by, or away from it; whether the picture has changed by it */
+  private closeIn(dt: number): boolean {
+    const by = this.nook ?? this.left;
+    if (!by) return false;
+    const [close, placed] = [this.close, this.placed];
+    const goes = (from: number, on: boolean, seconds: number): number =>
+      clamp(from + (on ? dt : -dt) / (this.rocks ? seconds : 1e-3), 0, 1);
+    this.close = goes(close, this.nook !== null, CLOSES);
+    this.placed = goes(placed, this.nook !== null && !this.errand && atRest(this.rover), TAKES_PLACE);
+    if (this.close === 0 && this.placed === 0) {
+      this.left = null;
+      this.looked = null;
+      this.handling = null;
+      return true;
+    }
+    const looks = by.look();
+    const moved = close !== this.close || placed !== this.placed || !this.looked || !samePose(looks, this.looked);
+    this.looked = looks;
+    // Behind the picture one's own eye turns to the same thing, for the way back
+    this.moveCamera(dt);
+    return moved;
   }
 
   /** Standing still or on foot one gets one's breath back; nothing of the picture changes by it */
@@ -656,7 +754,7 @@ export class Stroll {
   private moveCamera(dt: number): boolean {
     const { rover } = this;
     const { bike } = rover;
-    const regard = this.before ? this.regardOf(this.before.id) : this.doorRegard();
+    const regard = this.nook ? { at: this.nook.beyond ?? this.nook.front, sheet: null } : this.before ? this.regardOf(this.before.id) : this.doorRegard();
     const next = stepFollow(this.follow, this.stage.grid, {
       at: [rover.at.x, rover.y, rover.at.z],
       // Where motion is to be reduced the eye does not turn with a step on to something
@@ -666,6 +764,7 @@ export class Stroll {
       riding: rover.riding,
       slope: rover.riding ? bike.slope : 0,
       glance: rover.riding ? this.stage.glance?.(rover.at.x, rover.at.z, rover.heading) : null,
+      rest: this.stage.rest?.(rover.at.x, rover.at.z),
     }, regard, this.stage.heightOf, dt, this.narrow());
     const moved = !sameFollow(this.follow, next);
     this.follow = next;
@@ -681,11 +780,28 @@ export class Stroll {
     return { at: [x + Math.sin(door.heading) * 4, y + 1.6, z - Math.cos(door.heading) * 4], sheet: null };
   }
 
+  /**
+   * The second place of a station's thing in the valley, where it has one and that is the nearer
+   * one for whoever walks here: the gear in the store beside the house, not the boulder at the cliff
+   */
+  private second(id: StationId): SecondPlace | null {
+    const also = ALSO_AT[id];
+    if (!also || this.stage.sights) return null;
+    const { x, z } = this.rover.at;
+    const [first, other] = [STATION_VIEWS[id].anchor, also.anchor];
+    return Math.hypot(other[0] - x, other[2] - z) < Math.hypot(first[0] - x, first[2] - z) ? also : null;
+  }
+
+  /** How near one reads a thing's sheet and how far off one stands, at the place it is met at */
+  private mannersAt(id: StationId): Manners {
+    return this.second(id) ?? mannersOn(id, this.stage);
+  }
+
   /** Where a station's thing is; the bike is wherever it was left, and a stage may have its own */
   anchorOf(id: StationId): Vec3 {
     const { bike } = this.rover;
     if (id === "ride") return [bike.at.x, bike.y + 0.7, bike.at.z];
-    return this.stage.sights?.[id]?.at ?? STATION_VIEWS[id].anchor;
+    return this.stage.sights?.[id]?.at ?? this.second(id)?.anchor ?? STATION_VIEWS[id].anchor;
   }
 
   /** Whether a station's thing is met on the stage one is on */
@@ -714,7 +830,23 @@ export class Stroll {
     return Math.hypot(x - this.rover.at.x, z - this.rover.at.z);
   }
 
+  /** Whoever has stopped before a nook, looking at it, is taken up to it */
+  private noticeNook(): boolean {
+    if (this.nook) return true;
+    const { at, heading, riding: on, seat } = this.rover;
+    if (this.shutNook && Math.hypot(at.x - this.shutNook.x, at.z - this.shutNook.z) > SHIFT * 0.6) this.shutNook = null;
+    if (this.sent || on || seat > 0 || this.stillFor < PAUSE || this.passing || this.errand) return false;
+    const off = ({ front: [x, , z] }: Nook): number => Math.abs(turnBetween(heading, headingTo(at, { x, z })));
+    const near = (this.stage.nooks ?? []).filter((one) => {
+      const away = Math.hypot(one.front[0] - at.x, one.front[2] - at.z);
+      return one.id !== this.shutNook?.id && away < one.within && off(one) < (one.facing?.(away) ?? FACING);
+    });
+    const best = near.sort((a, b) => off(a) - off(b))[0];
+    return best !== undefined && this.approach(best.id);
+  }
+
   private notice(): void {
+    if (this.noticeNook()) return;
     if (this.before) {
       const { id, x, z } = this.before;
       const shifted = Math.hypot(this.rover.at.x - x, this.rover.at.z - z);
@@ -724,7 +856,7 @@ export class Stroll {
     }
     if (this.shut) {
       if (Math.hypot(this.rover.at.x - this.shut.x, this.rover.at.z - this.shut.z) < SHIFT) return;
-      if (this.away(this.shut.id) > mannersAt(this.shut.id, this.stage).within + 1) this.shut = null;
+      if (this.away(this.shut.id) > this.mannersAt(this.shut.id).within + 1) this.shut = null;
     }
     // Nobody reads in the saddle: whoever has just got on wants to be off
     if (this.rover.riding || this.rover.seat > 0) return;
@@ -734,7 +866,7 @@ export class Stroll {
     let best: StationId | null = null;
     let bestScore = Infinity;
     for (const id of this.stage.stations) {
-      const { within, beyond = 0 } = mannersAt(id, this.stage);
+      const { within, beyond = 0 } = this.mannersAt(id);
       const away = this.away(id);
       const off = this.offNose(id);
       if (id === this.shut?.id || away > within || away < beyond || off > FACING) continue;
@@ -913,7 +1045,17 @@ export class Stroll {
         stance = blendStances(stance, legOver(this.inSaddle(), Math.sin(Math.PI * seat), rover.beside), seat);
       }
     }
-    this.body.mesh.visible = this.follow.far > TOO_NEAR;
+    if (this.handling && this.placed > 0) {
+      const { at, heading, stance: busy } = this.handling;
+      const k = smoothstep(0, 1, this.placed);
+      const own = rover.at;
+      this.standAt({
+        ...rover, speed: { x: 0, z: 0 }, heading: rover.heading + turnBetween(rover.heading, heading) * k,
+        at: { x: lerp(own.x, at.x, k), z: lerp(own.z, at.z, k) },
+      });
+      stance = blendStances(stance, busy, k);
+    }
+    this.body.mesh.visible = this.follow.far > TOO_NEAR || this.close > 0.3;
     this.body.pose(stance, FRAME, rover.seat > 0.5);
   }
 

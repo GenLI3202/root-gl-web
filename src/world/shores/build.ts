@@ -20,10 +20,10 @@ import { buildMeadow } from "../props/meadow";
 import type { MeadowStrip } from "../props/meadow";
 import { buildPaths } from "../props/paths";
 import type { GBufferMaterials } from "../render/gbuffer";
-import { APPLE, BENCH, EAST, LANTERN, SOUTH, SOUTH_STONES, TABLE, brookStones, hillTrees,
+import { ACROSS, APPLE, BENCH, EAST, LANTERN, PAGODA, SOUTH, SOUTH_STONES, TABLE, brookStones, hillTrees,
   southWood, wallPieces } from "./spots";
 import type { Spot } from "./spots";
-import { buildBench, buildLantern, buildTable } from "./things";
+import { buildBench, buildLantern, buildPagoda, buildTable } from "./things";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -47,6 +47,8 @@ export interface ShoresMade {
   solids: readonly Object3D[];
   /** Trees too far off to walk to */
   soft: readonly Object3D[];
+  /** Those of all of them that the lake shows as well: what the study's window looks at */
+  mirrored: readonly Object3D[];
   /** Grass, strip by strip: from afar it is not worth its drawing */
   grass: readonly GrassStrip[];
   geometries: readonly BufferGeometry[];
@@ -101,6 +103,9 @@ function planted(
 }
 
 const AGAINST_LIGHT: RGB = [1.5, 1.46, 1.3];
+/** Of what the study looks at, the larches are to be as golden as the wood, and the rocks no hole in it */
+const ACROSS_THE_LAKE = (name: string): RGB =>
+  /larch/.test(name) ? [3.8, 1.65, 0.8] : /rock/.test(name) ? [2.6, 1.95, 1.25] : AGAINST_LIGHT;
 
 /** The same things in a lighter paint */
 function lighter(mesh: InstancedMesh, [r, g, b]: RGB): InstancedMesh {
@@ -149,12 +154,15 @@ export async function buildShores({ models, materials, small, height, pace }: Sh
   single(buildTable().build(), "table", standing(TABLE));
   single(buildLantern().build(), "lantern", standing(LANTERN));
   single(buildBench().build(), "bench", standing(BENCH));
+  single(buildPagoda().build(), "pagoda", standing(PAGODA, 0.35));
   await pace();
   const plant = (spots: readonly Spot[], rough: boolean): InstancedMesh[] =>
     planted(spots, models, materials.crowd, rough, onGround);
   for (const group of EAST) solids.push(...plant(group, small));
   // Seen from over the lake they stand against the light: held up to the drawn wood behind them
   solids.push(...plant(SOUTH, small).map((mesh) => lighter(mesh, AGAINST_LIGHT)));
+  const across = plant(ACROSS, small).map((mesh) => lighter(mesh, ACROSS_THE_LAKE(mesh.name)));
+  solids.push(...across);
   await pace();
   if (own) {
     single(shapeOf(own, "apple"), "apple", standing(APPLE, 0.05));
@@ -182,5 +190,6 @@ export async function buildShores({ models, materials, small, height, pace }: Sh
     const meshes = await buildMeadow(materials.crowd, small, pace, height, [strip], 611 + 53 * n);
     grass.push({ meshes, box: [minX, maxX, minZ, maxZ] });
   }
-  return { solids, soft, grass, geometries };
+  const mirrored = [...across, ...solids.filter(({ name }) => name === "pagoda")];
+  return { solids, soft, mirrored, grass, geometries };
 }

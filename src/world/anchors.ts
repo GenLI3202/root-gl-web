@@ -5,35 +5,46 @@
  */
 import type { Vec3 } from "./camera";
 
-/** Front is the gable with the window and the hoop (+z); the porch is on the east side (+x) */
+/**
+ * The study by the water: front is the gable with the moon window (+z), the veranda and the round
+ * entrance are on the east side (+x), the store and the hoop on its post stand to the west (-x)
+ */
 export const CABIN_ANCHORS = {
   bikeLean: [1.1, 0, 5.05],
-  hoopRim: [1.25, 4.26, 5.125],
-  frontWindow: [-1.7, 2.35, 4.67],
-  door: [3.77, 1.6, -0.875],
-  /** The lantern beside the door */
-  lantern: [4.005, 2.02, -1.655],
+  hoopRim: [-9.55, 3.05, 2.775],
+  /** The middle of the moon window, on the wall's face */
+  moonWindow: [0.05, 2.05, 4.67],
+  /** The middle of the round entrance */
+  door: [3.77, 1.5, -0.7],
+  /** The lantern that hangs over the veranda's table */
+  lantern: [4.8, 2.5, 2.35],
   porchTable: [4.8, 1.26, 2.45],
   notebook: [4.74, 1.29, 2.42],
   dialPencils: [4.6, 1.4, 2.95],
   dialInkstone: [4.82, 1.3, 1.98],
   dialConsole: [4.98, 1.37, 2.98],
-  chalkboard: [3.82, 1.85, 0.45],
-  solar: [1.912, 5.436, 0.48],
+  chalkboard: [3.82, 1.85, 1.2],
+  solar: [1.9332, 5.314, 0.48],
   battery: [4.34, 0.765, -3.4],
-  /** Where the wire from the poles meets the wall */
-  wire: [4.34, 3.7, -3.4],
+  /** Where the wire from the poles arrives, under the back gable's verge */
+  wire: [3.05, 4.62, -5.52],
   creditsPlaque: [1.45, 1.62, -4.73],
-  chimneyTop: [-4.08, 7.58, 2.6],
+  chimneyTop: [-4.08, 7.58, 0.4],
+  /** The gear on the store's back wall, and the middle of its doorway on the ground */
+  store: [-6.85, 1.35, 1.54],
+  storeDoor: [-6.85, 0, 3.9],
 } as const satisfies Record<string, Vec3>;
 
-/** The box the cabin fills, chimney, eaves and porch included: lowest and highest corner */
+/** The box the house fills, chimney, eaves and veranda included: lowest and highest corner */
 export const CABIN_BOX: readonly [Vec3, Vec3] = [
-  [-4.7, 0, -5.4],
-  [6.3, 7.6, 5.4],
+  [-5, 0, -5.5],
+  [6.7, 7.7, 5.5],
 ];
 
-/** The porch's deck above the ground, and where one sits on its bench */
+/** The store's walls on the ground, in the cabin's frame: lowest and highest x and z */
+export const STORE_FOOTPRINT = { minX: -8.1, maxX: -5.5, minZ: 1.3, maxZ: 3.9 } as const;
+
+/** The veranda's deck above the ground, and where one sits on its bench */
 export const PORCH = { deck: 0.5, seat: [4.01, 0.975, 2.05] } as const;
 
 /**

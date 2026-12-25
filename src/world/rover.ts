@@ -137,6 +137,9 @@ const EVEN_GROUND = 0.12;
 const STRAIGHT = 0.35;
 /** Radians aside in which a step is looked for that does not lie straight ahead */
 const ASIDES = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9] as const;
+/** A step of a way is done this near its end, in metres, if one is as high as it but for so much */
+const BESIDE_LEG = 0.5;
+const LEVEL = 0.12;
 /** So much of what was meant has to be made ahead, or one is held up */
 const HELD_UP = 0.5;
 /** Metres a second at which the body rises and sinks at most over a kerb or a low step */
@@ -456,8 +459,11 @@ export function stepOnFoot(terrain: Terrain, r: Rover, steering: Steering, view:
     const [{ x, z, steps }, ...rest] = r.way;
     if (steps) {
       const over = grid.ledge(r.at, r.y, x - r.at.x, z - r.at.z, HIP);
-      const near = between(r.at, { x, z }) + 0.3;
-      if (over && between(r.at, over.to) < near) {
+      const left = between(r.at, { x, z });
+      // The last step came down beside it: what is left is walked, or one would stride to and fro over it
+      const there = left < BESIDE_LEG && over && Math.abs(over.y - r.y) < LEVEL &&
+        over.lip < Math.max(over.y, r.y) + LEVEL && Math.abs(grid.heightAt(x, z) - r.y) < LEVEL;
+      if (over && !there && between(r.at, over.to) < left + 0.3) {
         return stepOver(grid, r, over, Math.hypot(r.speed.x, r.speed.z), rest.length > 0, dt);
       }
     }

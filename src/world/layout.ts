@@ -32,7 +32,10 @@ const bendPoint = roadAt(118);
 export const PLACE = {
   cabin: CABIN,
   signpost: onGround(-22.6, -3.1, 0.3),
-  /** The board that says that the bike is there to be ridden: beside it, pointing up the road */
+  /**
+   * The board that says that the bike is there to be ridden: by the path, a few steps from where it
+   * waits, pointing up the road. Whoever rides down to the house turns round before it
+   */
   bikeSign: onGround(-26.35, -1.05, 0.3),
   /** What hangs about the credits board, on the cabin's back wall: the ground below the board */
   creditsCorner: atCabin([CABIN_ANCHORS.creditsPlaque[0], 0, CABIN_ANCHORS.creditsPlaque[2] + 0.068], Math.PI),
@@ -78,7 +81,7 @@ export const SHRINE: Shrine = {
 };
 
 /** Where the bike stands before the cabin, in the cabin's frame; it is drawn larger than life */
-export const BIKE_PARKED = { at: [2.7, 0, 6.3] as Vec3, scale: 1.42 } as const;
+export const BIKE_PARKED = { at: [1.25, 0, 6.05] as Vec3, scale: 1.42 } as const;
 
 /** The arch bridge spans these two abutments on the ink bank */
 export const BRIDGE = {

@@ -27,6 +27,7 @@ import {
   MIST,
   NOISE,
   ROOFED,
+  SHADE_ON,
   SKY,
   SKY_UNIFORMS,
 } from "./chunks";
@@ -110,6 +111,7 @@ const int M_WOOD = ${MAT.wood};
 const int M_CLOTH = ${MAT.cloth};
 const int SURFACE_NEEDLES = ${SURFACE.needles};
 const int SURFACE_WEATHERED = ${SURFACE.weathered};
+const int SURFACE_LIME = ${SURFACE.lime};
 // The way he looks out of the cliff
 const vec3 OUTWARD = vec3(${Math.sin(CLIFF.yaw).toFixed(5)}, 0.0, ${Math.cos(CLIFF.yaw).toFixed(5)});
 // The middle of the valley as it lies at the mountain's foot, and that of the climb
@@ -124,6 +126,7 @@ const int M_SKIN = ${MAT.skin};
 ${COMMON}
 ${NOISE}
 ${SHADOW_LOOKUP}
+${SHADE_ON}
 ${LAMP_LIGHT}
 ${ROOFED}
 ${SKY}
@@ -216,19 +219,23 @@ vec3 pencil(Hand h, vec3 paper) {
   vec3 warm = mix(pig, uSunTint, 0.12) * mix(vec3(1.14), uSunTint * 1.18, 0.6);
   // Near the eye the shade is open: light comes back from the ground and the sky
   float near = 1.0 - smoothstep(9.0, 30.0, h.dist);
-  vec3 cool = pig * mix(uShadeTint, vec3(luma(uShadeTint)) * vec3(1.12, 1.04, 1.0), near * 0.55) * (1.04 + 0.34 * near) +
-              vec3(0.012, 0.016, 0.045);
+  bool lime = h.surface == SURFACE_LIME;
+  vec3 shaded = shadeOn(h.surface);
+  vec3 cool = lime ? pig * shaded * (1.0 + 0.08 * near) + vec3(0.012, 0.014, 0.02)
+                   : pig * mix(shaded, vec3(luma(shaded)) * vec3(1.12, 1.04, 1.0), near * 0.55) * (1.04 + 0.34 * near) +
+                     vec3(0.012, 0.016, 0.045);
   float cut = smoothstep(0.12, 0.54, h.light + (h.tooth - 0.5) * mix(0.42, 0.24, near));
   vec3 col = mix(cool, warm, cut);
   // Corners the sky does not reach go darker and bluer
   float open = h.open * h.open * (3.0 - 2.0 * h.open);
-  col *= mix(vec3(0.44, 0.45, 0.6), vec3(1.0), clamp(open * 1.15 - 0.02, 0.0, 1.0));
+  col *= mix(lime ? vec3(0.86, 0.81, 0.76) : vec3(0.44, 0.45, 0.6), vec3(1.0), clamp(open * 1.15 - 0.02, 0.0, 1.0));
   vec2 q = h.page / 430.0;
   float lean = h.kind == M_GROUND ? 0.32 : (h.kind == M_FOLIAGE ? 1.05 : 0.74);
   float shade = clamp(1.0 - cut * 0.85 + (1.0 - open) * 0.35, 0.0, 1.0);
   float h1 = strokes(q, lean, 0.18 + shade * 0.72);
   float h2 = strokes(q * 1.31, lean - 1.1, clamp(shade * 1.3 - 0.55, 0.0, 1.0));
-  col *= 1.0 - h1 * (0.1 + 0.12 * shade) - h2 * 0.16;
+  // The strokes that make the shade elsewhere only pass over lime, or the wall would go brown under them
+  col *= lime ? 1.0 - h1 * (0.07 + 0.03 * shade) - h2 * 0.045 : 1.0 - h1 * (0.1 + 0.12 * shade) - h2 * 0.16;
   // Bare paper shows through on the light side and along ridges
   float bare = (1.0 - strokes(q * 0.9, lean, 0.66)) * cut * (0.35 + 0.65 * h.tooth);
   float far = smoothstep(60.0, 420.0, h.dist);
@@ -516,7 +523,7 @@ void main() {
       dusky *= 1.0 + within * mix(mix(0.05, 0.085, afar), 0.05, uNight) * him * facing;
       dusky *= 1.0 - within * mix(0.09, 0.15, afar) * (1.0 - him);
     }
-    col = dusky + mix(col, C.rgb, 0.35) * lamp;
+    col = lampOn(surface, dusky, mix(col, C.rgb, 0.35), C.rgb, lamp);
     if (wet > 0.02) col = wetSheen(col, p, n, dir, dist, wet);
     // A dozen niches hold a small amber light, as on the evenings when Longmen is open
     if (cliff > 0.0 && uNight > 0.02) {
@@ -605,8 +612,9 @@ void main() {
     float cloud = valleyCloud(uEye, dir, dist);
     col = mix(col, mix(vec3(0.995, 0.975, 0.95), uMistCol * 1.05, max(uNight, 0.25)), cloud * 0.8);
   }
-  // The air about a lamp glows out of doors; a room's own walls stand before no such glow
-  if (uLampOn > 0.3 && (sky || !roofed(p, 0.2))) col += lampHalo(uEye, dir, dist) * smoothstep(0.3, 1.0, uLampOn) * uNight;
+  // The air about a lamp glows out of doors; a room's own walls stand before no such glow, nor does
+  // lime, on whose wide pale walls its limit would show as an edge
+  if (uLampOn > 0.3 && (sky || (surface != SURFACE_LIME && !roofed(p, 0.2)))) col += lampHalo(uEye, dir, dist) * smoothstep(0.3, 1.0, uLampOn) * uNight;
   col = mix(col, lakeCol, lakeIn);
   // Smoke: a thin plume on an upright plane through the chimney, leaning with the wind and
   // coming apart as it rises, smudged rather than drawn
@@ -676,8 +684,8 @@ void main() {
     col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0) * seen);
   }
   // No snow falls in a room, whoever stands in it; through its windows it is seen falling outside
-  bool sheltered = uIndoors > 0.5 && !sky && roofed(p, 0.3);
-  if (uWeather.y > 0.001 && !sheltered) {
+  // The same for an eye on the veranda or in the store, but not for one that looks in from the snow
+  if (uWeather.y > 0.001 && !(!sky && (uIndoors > 0.5 ? roofed(p, 0.3) : covered(uEye, 0.0) > 0.5 && covered(p, 0.3) > 0.5))) {
     float share = uWeather.y * 0.75;
     vec2 flakes = snowLayer(frag, 40.0, 1.5, 1.0, share) + snowLayer(frag, 27.0, 1.1, 7.0, share) * 0.85 +
                   snowLayer(frag, 18.0, 0.8, 13.0, share) * 0.7;

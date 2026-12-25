@@ -1,0 +1,197 @@
+/* The case one stands before, and the book one has taken from it (`src/world/cabin/books`). It comes
+   with the study's room and is not part of the page before that */
+.world[data-shelf] :is(.world-bar, .world-dial, .world-pad, .world-ways, .world-offer, .world-markers, .world-seal, .world-exit, .world-paper, .world-hint),
+html:has(.world[data-shelf]) .home-views {
+  visibility: hidden !important;
+}
+.study-books[hidden], .study-book[hidden] { display: none; }
+.study-books { position: absolute; inset: 0; z-index: 4; color: var(--fg); }
+.study-books :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── The case ── */
+.case-spines { position: absolute; inset: 0; padding: 0; margin: 0; list-style: none; overflow: clip; touch-action: none; cursor: default; }
+.case-spines[data-wide] { cursor: grab; }
+.case-spines li { position: static; }
+.case-spine {
+  position: absolute; top: 0; left: 0; padding: 0; background: none; border: 0; cursor: pointer;
+  touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.study-books .case-spine:focus-visible { outline: none; }
+.case-name {
+  position: absolute; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(20rem, calc(100% - 1.5rem));
+  padding: 0.3rem 0.8rem 0.35rem; font-size: var(--text-sm); line-height: 1.35; text-align: center; pointer-events: none;
+  background: var(--bg); border: 1px solid var(--border-dark); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgb(0 0 0 / 0.2);
+}
+.case-name[hidden] { display: none; }
+.case-name[data-ring] { border-color: var(--accent); }
+.case-name small { display: block; font-size: var(--text-xs); color: var(--fg-muted); }
+.case-bar {
+  position: absolute; top: max(0.9rem, env(safe-area-inset-top, 0px)); right: max(1rem, env(safe-area-inset-right, 0px)); left: max(1rem, env(safe-area-inset-left, 0px));
+  z-index: 2; display: flex; gap: 0.5rem; align-items: center; pointer-events: none;
+}
+.case-bar > * { pointer-events: auto; }
+[data-quiet] .case-bar { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0.2s; }
+.case-bar h2 {
+  padding: 0.35rem 1rem; margin: 0 auto 0 0; font-family: var(--font-heading); font-size: 1.05rem; line-height: 1.4;
+  background: var(--bg); border: 1px solid var(--border-dark); border-radius: var(--radius-pill);
+}
+.case-bar h2 small { margin-left: 0.5rem; font-family: var(--font-body); font-size: var(--text-xs); color: var(--fg-muted); }
+.case-bar :is(a, button) {
+  display: inline-grid; min-height: 2.75rem; padding: 0.3rem 1rem; font: inherit; font-size: var(--text-sm); color: var(--fg); text-decoration: none;
+  cursor: pointer; background: var(--bg); border: 1px solid var(--border-dark); border-radius: var(--radius-pill); place-items: center;
+}
+.case-bar a { color: var(--fg-muted); }
+/* Before the round window there is the way back alone, and a press anywhere takes it */
+.study-books .study-window { position: absolute; inset: 0; touch-action: none; outline: none; }
+.study-window .case-back { margin-left: auto; }
+.case-bar :is(a, button):is(:hover, :focus-visible) { color: var(--accent-text); border-color: var(--accent); }
+
+/* ── The open book ── */
+.study-book { position: absolute; inset: 0; z-index: 3; touch-action: pan-y pinch-zoom; background: rgb(20 14 8 / 0); transition: background 0.25s; }
+.study-book[data-shown] { background: rgb(20 14 8 / 0.34); }
+.study-book > * { opacity: 0; transition: opacity 0.11s linear; }
+.study-book[data-warm] > * { opacity: 0.002; }
+.study-book[data-shown] > * { opacity: 1; }
+/* The boards of its cover look out behind the leaves, whose edges lie stepped at either side; the
+   paper has a grain, and goes into the shade where it is bound */
+.book-leaves {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+  --strokes: repeating-linear-gradient(118deg, rgb(120 84 44 / 0.05) 0 1px, transparent 1px 5px, rgb(120 84 44 / 0.035) 5px 6px, transparent 6px 13px);
+  --fold: rgb(70 44 22 / 0.42);
+  --edge: 7px;
+  position: absolute; top: var(--top); left: var(--left); width: var(--page); height: var(--high); color: var(--card-ink);
+  border-radius: 1px 4px 4px 1px;
+  perspective: 2200px;
+}
+.book-leaves::before, .book-leaves::after { position: absolute; z-index: -1; content: ""; }
+.book-leaves::before {
+  inset: calc(var(--rim) * -1) calc(var(--rim) * -1 - var(--edge)) calc(var(--rim) * -1) 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.35), transparent 6%), var(--grain), var(--cloth);
+  border-radius: 1px 6px 6px 1px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22), inset 0 1px 0 1px rgb(255 255 255 / 0.14), 0 18px 44px rgb(20 10 4 / 0.5);
+}
+.book-leaves::after {
+  inset: 1px calc(var(--edge) * -1) 1px 0;
+  background: repeating-linear-gradient(to right, rgb(96 66 34 / 0.55) 0 1px, var(--card-paper-edge) 1px 2.4px), var(--card-paper-edge);
+  border-radius: 1px 4px 4px 1px;
+}
+[data-two] .book-leaves {
+  width: calc(var(--page) * 2);
+  border-radius: 4px;
+}
+[data-two] .book-leaves::before { left: calc(var(--rim) * -1 - var(--edge)); background: linear-gradient(to right, transparent 47%, rgb(0 0 0 / 0.4) 50%, transparent 53%), var(--grain), var(--cloth); border-radius: 6px; }
+[data-two] .book-leaves::after { left: calc(var(--edge) * -1); border-radius: 4px; }
+.book-glass {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit;
+  background:
+    linear-gradient(to right, var(--fold), rgb(74 48 24 / 0.16) 3.5%, rgb(74 48 24 / 0.05) 10%, transparent 20%),
+    radial-gradient(ellipse at 55% 45%, transparent 55%, rgb(120 84 44 / 0.13) 118%),
+    var(--strokes), var(--grain), var(--card-paper);
+}
+[data-two] .book-glass {
+  background:
+    linear-gradient(to right, transparent 40%, rgb(74 48 24 / 0.05) 45%, rgb(74 48 24 / 0.17) 48.4%, var(--fold) 50%, rgb(74 48 24 / 0.17) 51.6%, rgb(74 48 24 / 0.05) 55%, transparent 60%),
+    radial-gradient(ellipse at 50% 45%, transparent 60%, rgb(120 84 44 / 0.13) 115%),
+    var(--strokes), var(--grain), var(--card-paper);
+}
+.book-flow {
+  position: absolute; top: var(--margin); left: 0; box-sizing: border-box; width: calc(var(--page) * var(--pages, 1)); height: calc(var(--high) - 2 * var(--margin) - 0.6rem);
+  padding: 0 var(--margin); font-size: 1.05rem; line-height: 1.7; columns: calc(var(--page) - 2 * var(--margin)) auto; column-gap: calc(2 * var(--margin)); column-fill: auto;
+}
+[data-two] .book-flow { --pages: 2; }
+.book-flow :is(p, h2, h3, h4, blockquote, figure) { margin: 0; color: inherit; }
+.book-flow > :not(:first-child) { margin-top: 1rem; }
+.book-flow :is(h2, h3, h4) { break-after: avoid; }
+.book-flow :focus-visible { outline-color: var(--card-red); }
+.book-flow .book-title:focus { outline: none; }
+
+.book-cover { position: relative; display: none; }
+[data-two] .book-cover {
+  display: flex; box-sizing: border-box; height: 100%; padding: 1.4rem 1.3rem; overflow: hidden; break-after: column; justify-content: flex-end;
+  background: radial-gradient(ellipse at 60% 35%, var(--card-cover-paper), var(--card-cover-shade) 125%); box-shadow: inset 0 0 0 1px var(--card-rule);
+}
+[data-two] .book-cover + * { margin-top: 0; }
+.book-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--card-ink); }
+.book-cover .wash { fill: var(--closeup-ink-wash); }
+.book-cover :is(.ink, .thin) { fill: none; stroke: var(--card-ink); stroke-width: 2.6; stroke-linecap: round; }
+.book-cover .thin { stroke-width: 1.1; opacity: 0.75; }
+.book-cover .blossom { fill: var(--closeup-blossom); }
+.book-cover .moon { fill: var(--card-paper); stroke: var(--card-ink); }
+.book-cover span {
+  position: relative; max-block-size: 78%; font-family: var(--closeup-spine-font); font-size: clamp(1.3rem, calc(var(--high) * 0.062), 2.1rem); font-weight: 700;
+  line-height: 1.2; letter-spacing: 0.12em; writing-mode: vertical-rl;
+}
+.book-cover[data-latin] span { max-width: 80%; font-family: var(--font-heading); letter-spacing: 0; text-align: right; writing-mode: horizontal-tb; }
+
+.book-flow .book-title { font-family: var(--font-heading); font-size: 1.8rem; line-height: 1.25; color: var(--card-ink); }
+.book-alt { font-weight: 500; }
+.book-flow :is(.book-full, .book-author, .book-alt, .book-small) { font-size: 1rem; color: var(--card-ink-muted); }
+.book-head > * + * { margin-top: 0.4rem !important; }
+.book-head[data-alone] { padding-top: max(0px, calc(var(--high) * 0.24 - 80px)); }
+.book-flow .book-recent { width: fit-content; padding: 0.1rem 0.6rem; font-size: var(--text-xs); font-weight: 600; color: var(--card-red); background: var(--card-red-soft); border-radius: var(--radius-sm); }
+.book-facts { padding-top: 0.7rem; border-top: 1px solid var(--card-rule); break-inside: avoid; }
+.book-lead, .book-small { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; }
+.book-lead { font-size: 1.05rem; font-weight: 600; }
+.book-meter { height: 4px; margin: 0.5rem 0; overflow: hidden; background: var(--card-rule); border-radius: var(--radius-pill); }
+.book-meter span { display: block; height: 100%; background: var(--card-red); }
+.book-flow h3 { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; color: var(--card-ink-muted); }
+.book-flow h3 + * { margin-top: 0.4rem !important; }
+.book-flow .book-notes p, .book-flow .book-about { font-size: 1.2rem; line-height: 1.65; }
+.book-notes p + p { margin-top: 0.6rem; }
+.book-kept { padding: 0.8rem 1rem; background: var(--card-red-soft); border-left: 3px solid var(--card-red); break-inside: avoid; }
+.book-flow .book-kept blockquote { font-family: var(--closeup-spine-font); font-size: 1.45rem; font-weight: 600; line-height: 1.5; color: var(--card-red); }
+.book-flow .book-kept figcaption { margin-top: 0.4rem; font-size: 1rem; color: var(--card-ink-muted); }
+.book-kept figcaption > * { display: block; }
+.book-figure { display: flex; gap: 0.9rem; align-items: flex-start; margin-top: 1rem; break-inside: avoid; }
+.book-figure img { flex: none; width: 64px; height: 80px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--card-rule); }
+.book-figure h4 { font-family: var(--font-heading); font-size: 1.05rem; line-height: 1.3; }
+.book-figure h4 small { margin-left: 0.5rem; font-family: var(--font-body); font-size: var(--text-xs); font-weight: 500; color: var(--card-ink-muted); }
+.book-figure > div > * + * { margin-top: 0.25rem; }
+.book-flow :is(.book-work, .book-meaning) { font-size: 0.9rem; line-height: 1.5; color: var(--card-ink-muted); }
+.book-flow .book-meaning { font-style: italic; }
+.book-flow .book-own { font-family: var(--font-hand); font-size: 1.1rem; line-height: 1.35; color: var(--card-red); }
+.book-flow .book-own:lang(zh) { font-family: var(--font-cjk-heading); font-size: 0.95rem; line-height: 1.6; }
+.book-own small { display: block; font-family: var(--font-body); font-size: var(--text-xs); color: var(--card-ink-muted); }
+.book-link { display: inline-block; font-size: 1rem; font-weight: 600; color: var(--card-red); text-underline-offset: 3px; }
+.book-link:hover { color: var(--card-red-hover); }
+
+.book-folio { position: absolute; right: calc(var(--margin) - 0.6rem); bottom: 0.3rem; z-index: 2; display: flex; gap: 0.2rem; align-items: center; font-size: var(--text-xs); color: var(--card-ink-muted); }
+.book-folio[hidden] { display: none; }
+.book-leaf { position: relative; display: grid; width: 2rem; height: 2rem; padding: 0; color: var(--card-ink); cursor: pointer; background: none; border: 0; border-radius: 50%; place-items: center; }
+.book-leaf::after { position: absolute; inset: -6px; content: ""; }
+.book-leaf:hover { color: var(--card-red); }
+.book-leaf:disabled { cursor: default; opacity: 0.3; }
+.study-book svg path { stroke-linecap: round; }
+:is(.book-leaf, .book-side) svg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+
+/* A leaf that goes over */
+.book-turning { position: absolute; inset: 0; z-index: 1; pointer-events: none; transform-style: preserve-3d; }
+.book-copy { position: absolute; top: 0; left: 0; width: var(--page); height: var(--high); overflow: hidden; background: linear-gradient(to left, rgb(74 48 24 / 0.26), rgb(74 48 24 / 0.05) 9%, transparent 20%), var(--strokes), var(--grain), var(--card-paper); }
+.book-copy:is(.front, .lies-right) { background: linear-gradient(to right, rgb(74 48 24 / 0.26), rgb(74 48 24 / 0.05) 9%, transparent 20%), var(--strokes), var(--grain), var(--card-paper); }
+.book-copy.lies-right { left: var(--page); }
+.book-sheet { position: absolute; top: 0; left: 0; width: var(--page); height: var(--high); transform-origin: 0 50%; transform-style: preserve-3d; animation: leaf-on 0.42s cubic-bezier(0.45, 0.05, 0.35, 1) both; }
+[data-two] .book-sheet { left: var(--page); }
+.book-sheet.goes-back { animation-direction: reverse; }
+.book-sheet .book-copy { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.book-sheet .rear { transform: rotateY(180deg); }
+@keyframes leaf-on { to { transform: rotateY(-180deg); } }
+
+.book-tools { position: absolute; right: 0; bottom: max(0.8rem, env(safe-area-inset-bottom, 0px)); left: 0; display: flex; gap: 0.6rem; justify-content: center; pointer-events: none; }
+.book-tools button {
+  display: grid; min-width: 2.75rem; height: 2.75rem; padding: 0 0.8rem; font: inherit; font-size: var(--text-sm); font-weight: 600; color: var(--fg); pointer-events: auto;
+  cursor: pointer; background: var(--bg); border: 1px solid var(--border-dark); border-radius: var(--radius-pill); place-items: center; touch-action: manipulation;
+}
+.book-tools .book-put { padding: 0 1.5rem; color: var(--on-accent); background: var(--accent-fill); border-color: transparent; }
+.book-tools .book-side:hover { color: var(--accent-text); border-color: var(--accent); }
+.book-tools button:active { transform: scale(0.97); }
+.book-tools button:disabled { cursor: default; opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+  .study-book, .study-book > * { transition-duration: 0.12s; }
+}
+/* On a low screen the pages are low as well */
+@media (max-height: 500px) {
+  .book-flow { font-size: 0.95rem; line-height: 1.55; }
+  .book-flow .book-title { font-size: 1.5rem; }
+  .book-flow > :not(:first-child) { margin-top: 0.7rem; }
+  .book-flow .book-notes p, .book-flow .book-about { font-size: 1.05rem; }
+  .book-flow .book-kept blockquote { font-size: 1.2rem; }
+}

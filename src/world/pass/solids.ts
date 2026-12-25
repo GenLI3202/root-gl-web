@@ -1,8 +1,9 @@
 /** The triangles of what stands in the scene, for reading the ground of a stage off them */
 import { InstancedMesh, Matrix4, Mesh, Sphere, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
+import type { Vec3 } from "../camera";
 import type { Pace } from "../pace";
-import { kindOf } from "../walk";
+import { kindAt } from "../underfoot";
 import type { Triangle } from "../walk";
 
 export interface Selection {
@@ -82,7 +83,8 @@ function* trianglesAbout(things: readonly Object3D[], chosen: Selection): Genera
           yield null;
           continue;
         }
-        yield [[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z], kindOf(thing.name)];
+        const [p, q, r]: Vec3[] = [[a.x, a.y, a.z], [b.x, b.y, b.z], [c.x, c.y, c.z]];
+        yield [p, q, r, kindAt(thing.name, p, q, r)];
       }
     }
   }

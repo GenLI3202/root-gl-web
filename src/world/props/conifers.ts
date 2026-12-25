@@ -12,7 +12,7 @@ import type { RGB } from "../palette";
 import { VIEWPOINT, lakeSdf, roadPath, terrainHeight, terrainNormal } from "../terrain";
 import { clumpShape } from "./meadow";
 import type { Clump } from "./meadow";
-import { clearOfThings, crowd } from "./planting";
+import { byTheStore, clearOfThings, crowd } from "./planting";
 import type { Height, Spot } from "./planting";
 
 export type TreeKind = "larch" | "spruce";
@@ -101,7 +101,8 @@ export async function treeSpots(thin = false, pace: Pace = unpaced): Promise<Tre
     const golden = fbm(x / 20 + 90.1, z / 20 + 33.3, 2) + (random() - 0.5) * 0.3 > 0.53;
     spots.push({ kind: golden ? "larch" : "spruce", x, z, scale: small });
   }
-  return spots;
+  // The store and the court before the hoop came later: what stood there has been felled
+  return spots.filter(({ x, z, scale }) => !byTheStore(x, z, 1 + scale * 2.5));
 }
 
 /** From this scale on a tree is tall */

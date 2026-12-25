@@ -53,6 +53,7 @@ import {
 } from "./daylight";
 import type { Hour, Light } from "./daylight";
 import { LAKE_MIDDLE, MOORING, PLACE, SHRINE, toWorld } from "./layout";
+import { behindHouse } from "./behind-house";
 import { edgeSpot } from "./markers";
 import type { Box } from "./markers";
 import { clamp, lerp, smoothstep } from "./noise";
@@ -82,6 +83,7 @@ import { BY_THE_CLIFF, Stroll } from "./stroll";
 import type { Offer } from "./stroll";
 import { roomFrame } from "./cabin/room";
 import { ROOM } from "./cabin/plan";
+import type { BooksOptions } from "./cabin/books";
 import { pickSight } from "./cabin/stage";
 import { blendStyles, styleWeights } from "./style";
 import type { StyleId } from "./style";
@@ -106,7 +108,7 @@ import {
   SUMMIT_AFAR,
   foldAt,
   fovForAspect,
-  pickStation,
+  pickPlace,
   poseFor,
 } from "./views";
 
@@ -177,6 +179,8 @@ export interface WorldOptions {
   signs?: Signs;
   /** What is painted over the summit hut's door, and beside the boards on its wall */
   hut?: Signs;
+  /** The page's part of the books in the cabin's room: without it they cannot be taken */
+  books?: BooksOptions;
   /** Called when the camera has moved, with every station marker's place on the canvas */
   /**
    * Where the stations' numbers stand. `cabin` is the cabin's place on the picture, given
@@ -238,8 +242,13 @@ export interface World {
   steer(steering: Steering): void;
   /** On a walk: go to the ground under a point of the canvas; false when it cannot be reached */
   walkTo(clientX: number, clientY: number): boolean;
-  /** On a walk: go up to a station's thing and turn to it; false when there is no way */
-  visit(id: StationId): boolean;
+  /** Whether a point of the canvas shows the study's round window to whoever is in there: a press goes up to it */
+  atWindow(clientX: number, clientY: number): boolean;
+  /**
+   * On a walk: go up to a station's thing and turn to it; false when there is no way. In the cabin's
+   * room the books are in several cases: the one under a point of the canvas, or else the widest
+   */
+  visit(id: StationId, clientX?: number, clientY?: number): boolean;
   /** On a walk: a leap; at the end of the jetty, into the lake */
   jump(): void;
   /** On a walk: on the bike or off it, going to it first when it is farther away */
@@ -428,6 +437,8 @@ const RING_PIXELS = 28;
 /** The flash of all the cracks: how long it swells, and how fast it dies, in seconds */
 const FLASH_UP = 0.09;
 const FLASH_DOWN = 0.2;
+/** Nobody is about, and so nobody before a case of books */
+const NOWHERE = { nook: null, close: 0 } as const;
 /** Seconds between two rings about the boat while it is rowed */
 const WAKE_EVERY = 2.6;
 
@@ -514,7 +525,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     const cards = loadCards(options.lean ?? false);
     cards.catch(() => undefined);
     const sheets = loadSheets(options.lean ?? false, pace);
-    valley = await buildValley(pipeline.materials, { lean: options.lean, pace, hut: options.hut });
+    valley = await buildValley(pipeline.materials, { lean: options.lean, pace, hut: options.hut, books: options.books, motion });
     pipeline.setCards(await cards.catch(() => null));
     if (options.place === "train" || options.place === "longmen") {
       await Promise.all([valley.bringLongmen(), bringCarving()]);
@@ -546,6 +557,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
   let rowing = false;
   /** The walk the visitor is on, and the ground for it, read the first time it is needed */
   let stroll: Stroll | null = null;
+  /** The station whose thing the pointer last met at its second place in the valley, if it did */
+  let pickedSecond: StationId | null = null;
   let ground: Promise<WalkGrid> | null = null;
   /** Stops the looking for the ways beside the cabin, once it has begun */
   let stopWays: (() => void) | null = null;
@@ -602,7 +615,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     syncResidents();
   };
   pipeline.setLamps(valley.lamps);
-  pipeline.setRoom(roomFrame().invert(), ROOM.halfX, ROOM.halfZ, ROOM.ridge, ROOM.pitch);
+  pipeline.setRoom(roomFrame().invert(), ROOM.halfX, ROOM.halfZ, ROOM.ridge, ROOM.pitch, ROOM.sag);
   pipeline.setGlows(valley.glows);
   pipeline.setShrine(SHRINE);
   readClock(true);
@@ -852,14 +865,19 @@ export async function createWorld(options: WorldOptions): Promise<World> {
         if (stroll) {
           const [x, y, z] = stroll.anchorOf(id);
           scratch.set(x, y, z).project(camera);
-          const seen = scratch.z < 1 && Math.abs(scratch.x) < 0.96 && Math.abs(scratch.y) < 0.94;
+          const { x: ex, y: ey, z: ez } = camera.position;
+          const seen = scratch.z < 1 && Math.abs(scratch.x) < 0.96 && Math.abs(scratch.y) < 0.94 &&
+            !(stroll.inValley && behindHouse([ex, ey, ez], [x, y, z]));
           const near = Math.hypot(x - camera.position.x, z - camera.position.z) < NUMBERS_WITHIN;
           const under = id === "ride" && stroll.onBike;
           const met = stroll.meets(id);
           return { id, ...at(scratch.x, scratch.y), visible: seen && near && !hidden && !under && met };
         }
         if (inside || hidden || current !== "overview") {
-          return { id, ...at(scratch.x, scratch.y), visible: inside && !hidden };
+          // The whole valley's numbers lead everywhere; at a place only what is seen from there has one
+          const { x, y, z } = camera.position;
+          const seen = inside && !hidden && (current === "overview" || !behindHouse([x, y, z], STATION_VIEWS[id].anchor));
+          return { id, ...at(scratch.x, scratch.y), visible: seen };
         }
         // From the whole valley every station can be reached: one out of the picture keeps
         // its number at the edge, on the side it lies
@@ -1243,7 +1261,9 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     valley.meet(stroll.position);
     stroll.goRound(stroll.inValley || stroll.on === "cabin" ? valley.bystanders() : []);
     const moved = stroll.step(delta);
-    if (moved) strolledAt = now;
+    // Before a case of books the picture rests whatever the hands do: it keeps all its pixels, as
+    // to change them holds everything up for a quarter of a second
+    if (moved && stroll.closeBy.close < 1) strolledAt = now;
     const swift = now - strolledAt < SETTLED_MS;
     // Standing again: one more picture, as fine as it gets. A canvas that changes its size is
     // empty until it is drawn on, so this frame has to draw
@@ -1297,6 +1317,11 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     cracks.gather([splash[0], splash[2]], RING_RADIUS, RING_BURN, crackClock());
     play = { kind: "dive", t: 0, berth, target: splash, from: rigPose(rig), splashed: false, own: true };
   };
+
+  const stepBack = (): void => stroll?.stepBack();
+  /** The nook of the study's round window, when somebody in there looks at that */
+  const windowAt = (origin: Vec3, direction: Vec3): string | null =>
+    stroll?.on === "cabin" ? valley.cabin.books()?.pickWindow(origin, direction) ?? null : null;
 
   /** Whether nothing that is watched needs the processor: no first pictures, no flight */
   const calm = (): boolean =>
@@ -1411,7 +1436,16 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (valley.cabin.drawn()) canvas.dataset.room = "";
       else delete canvas.dataset.room;
     }
+    const books = valley.cabin.books();
+    if (books) {
+      books.onBack(stepBack);
+      if (books.step({ camera, ...(stroll?.closeBy ?? NOWHERE) }, Math.min(passed, SLOWEST_STEP))) changed = true;
+      stroll?.handle(books.handling());
+    }
     pipeline.setIndoors(valley.cabin.indoors());
+    // By day and in clear weather sunlight lies in the room
+    const fair = lookTo.rain === 0 && lookTo.snow === 0 && lookTo.fog < 0.2;
+    if (valley.cabin.daylight(shown(), fair)) changed = true;
     const burning = valley.cabin.lamps(valley.lamps);
     if (burning) pipeline.setLamps(burning);
     if (changed) stirred = false;
@@ -1526,6 +1560,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
         (await valley.cabin.arrive(door)) ?? (await valley.beyond?.arrive?.(door)) ?? null;
       const landing = back && !own ? await arrive(back).catch(() => null) : null;
       const door = own ?? landing?.door;
+      // To the books one goes into their room or not at all: elsewhere their sheet serves
+      if (back === "cabin" && !landing) throw new Error("The cabin's room did not come");
       await there;
       if (disposed || mine !== asked || play.kind !== "none" || stroll) return;
       inscription?.end();
@@ -1587,9 +1623,21 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     walkTo(clientX: number, clientY: number): boolean {
       if (!stroll || play.kind !== "none") return false;
       const { origin, direction } = rayFrom(clientX, clientY);
-      return stroll.toward(origin, direction);
+      const window = windowAt(origin, direction);
+      return window ? stroll.approach(window) : stroll.toward(origin, direction);
     },
-    visit: (id: StationId) => stroll?.visit(id) ?? false,
+    atWindow(clientX: number, clientY: number): boolean {
+      const { origin, direction } = rayFrom(clientX, clientY);
+      return play.kind === "none" && windowAt(origin, direction) !== null;
+    },
+    // In the study a click on the books means the case under it; in the valley one on the gear in the
+    // store means the store, not the boulder the station's number hangs on
+    visit(id: StationId, clientX?: number, clientY?: number): boolean {
+      const books = stroll?.on === "cabin" && id === "reading" ? valley.cabin.books() : null;
+      if (!stroll || !books) return stroll?.visit(id, pickedSecond === id) ?? false;
+      const ray = clientX === undefined || clientY === undefined ? null : rayFrom(clientX, clientY);
+      return stroll.approach((ray && books.pick(ray.origin, ray.direction)) ?? "literature");
+    },
     closeSheet(): void {
       stroll?.closeSheet();
     },
@@ -1686,7 +1734,12 @@ export async function createWorld(options: WorldOptions): Promise<World> {
       if (play.kind !== "none") return null;
       const { origin, direction } = rayFrom(clientX, clientY);
       // In the cabin's room its own things answer, and nothing of the valley's through a wall
-      return stroll?.on === "cabin" ? pickSight(origin, direction) : pickStation(origin, direction);
+      if (stroll?.on === "cabin") {
+        return valley.cabin.books()?.pick(origin, direction) ? "reading" : pickSight(origin, direction);
+      }
+      const found = pickPlace(origin, direction);
+      pickedSecond = found?.second ? found.id : null;
+      return found?.id ?? null;
     },
     onLake(clientX: number, clientY: number): boolean {
       return lakePoint(clientX, clientY) !== null;

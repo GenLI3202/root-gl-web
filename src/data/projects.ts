@@ -249,9 +249,9 @@ export const PROJECTS: Project[] = [
   {
     id: "genli-dev",
     coverAlt: {
-      en: "Screenshot of the home page: a drawn valley with a log cabin, a lake and a great Buddha carved into the cliff.",
-      zh: "首页截图：一座画出来的山谷，有木屋、湖和崖壁上的大佛。",
-      de: "Bildschirmfoto der Startseite: ein gezeichnetes Tal mit Blockhütte, See und einem großen Buddha im Fels.",
+      en: "Screenshot of the home page: a drawn valley with a white house by the water, a lake and a great Buddha carved into the cliff.",
+      zh: "首页截图：一座画出来的山谷，有临水的白墙小屋、湖和崖壁上的大佛。",
+      de: "Bildschirmfoto der Startseite: ein gezeichnetes Tal mit weißem Haus am Wasser, See und einem großen Buddha im Fels.",
     },
     title: { en: "This Website", zh: "这个网站", de: "Diese Website" },
     status: { en: "Open source", zh: "开源", de: "Open Source" },
@@ -399,9 +399,9 @@ export const CASE_STUDIES: CaseStudy[] = [
       de: "Kannst du dich auf meiner Website zurechtfinden, indem du durch ein Tal spazierst?",
     },
     built: {
-      en: "The home page is a valley drawn in coloured pencil and ink. You can walk through it, or ride a bike up to the snowy summit. The cabin leads to my books, the guitar in the pavilion to the guitar page. The models are built in code, and the shaders were written for this site.",
-      zh: "首页是一座用彩铅和水墨画的山谷。你可以在谷里散步，也可以骑车上雪山顶。推开木屋的门是我的书房，亭子里那把吉他通往吉他页。山谷里的模型是用代码搭的，着色器也是专门为这个网站写的。",
-      de: "Die Startseite ist ein Tal in Buntstift und Tusche. Du kannst hindurchspazieren oder mit dem Rad bis zum verschneiten Gipfel fahren. In der Hütte stehen meine Bücher, die Gitarre im Pavillon führt zur Gitarrenseite. Die Modelle sind in Code gebaut, die Shader eigens für diese Website geschrieben.",
+      en: "The home page is a valley drawn in coloured pencil and ink. You can walk through it, or ride a bike up to the snowy summit. The house by the lake holds my books, the guitar in the pavilion leads to the guitar page. The models are built in code, and the shaders were written for this site.",
+      zh: "首页是一座用彩铅和水墨画的山谷。你可以在谷里散步，也可以骑车上雪山顶。推开湖边小屋的格扇就是我的书房，亭子里那把吉他通往吉他页。山谷里的模型是用代码搭的，着色器也是专门为这个网站写的。",
+      de: "Die Startseite ist ein Tal in Buntstift und Tusche. Du kannst hindurchspazieren oder mit dem Rad bis zum verschneiten Gipfel fahren. Im Haus am See stehen meine Bücher, die Gitarre im Pavillon führt zur Gitarrenseite. Die Modelle sind in Code gebaut, die Shader eigens für diese Website geschrieben.",
     },
     caveat: {
       en: "If your device can't draw the valley, you see a still picture and a list of links. The notes never load it.",

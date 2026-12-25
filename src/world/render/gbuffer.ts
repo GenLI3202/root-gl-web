@@ -10,7 +10,7 @@
 import { DoubleSide, GLSL3, NoBlending, RawShaderMaterial, Vector3, Vector4 } from "three";
 import type { DataArrayTexture, Matrix4, Texture, Vector2 } from "three";
 import { MAT, SURFACE } from "../kit";
-import { COMMON, FOLD, GUST, LAMP_LIGHT, LIGHT_UNIFORMS, ROOFED } from "./chunks";
+import { COMMON, FOLD, GUST, LAMP_LIGHT, LIGHT_UNIFORMS, ROOFED, SHADE_ON } from "./chunks";
 import { CARD_ROWS } from "./sheets";
 import type { LightUniforms } from "./light";
 import { SHADOW_LOOKUP, SHADOW_UNIFORMS } from "./shadows";
@@ -146,6 +146,7 @@ layout(location = 1) out vec4 gNormal;
 layout(location = 2) out vec4 gExtra;
 
 ${COMMON}
+${SHADE_ON}
 ${LAMP_LIGHT}
 ${SHADOW_LOOKUP}
 ${ROOFED}
@@ -256,14 +257,14 @@ void main() {
   }
 
   // Snow lies on what faces the sky: the ground, roofs, the tops of trees and rocks
-  // No snow in a room, nor in the joints of its walls
+  // No snow in a room, nor in the joints of its walls, and next to none under the roofs beside it
   if (uSnowCover > 0.001 && kind != ${MAT.water} && kind != ${MAT.glow} && kind != ${MAT.accent} && !roofed(vWorld, 0.12)) {
     float up = kind == ${MAT.foliage} ? smoothstep(0.05, 0.5, n.y) : smoothstep(0.42, 0.72, n.y);
-    col = mix(col, vec3(0.95, 0.96, 0.99), up * uSnowCover);
+    col = mix(col, vec3(0.95, 0.96, 0.99), up * uSnowCover * (1.0 - covered(vWorld, 0.0)));
   }
 
   // Figure and niche carry the sheet of the cliff they are cut out of, laid on in the same frame
-  int sheet = surface == ${SURFACE.weathered} ? ${SURFACE.limestone} : surface;
+  int sheet = surface == ${SURFACE.weathered} ? ${SURFACE.limestone} : surface == ${SURFACE.lime} ? ${SURFACE.plain} : surface;
   float size = sheet < ${SHEETS} ? uSheet[sheet] : 0.0;
   if (size > 0.0 && surface != ${SURFACE.needles} && uPass < 1.5) {
     // The sheet carries strokes and grain about a mean of one half; the paint is the thing's own
@@ -319,12 +320,12 @@ void main() {
                  : surface == ${SURFACE.limestone} ? 1.0 - smoothstep(5.0, 6.5, distance(vWorld, uShrine.xyz)) : 0.0;
     bool wall = surface != ${SURFACE.weathered} || vUv.y > ${CARVED_BODY.toFixed(6)};
     vec3 bright = clamp(mix(vec3(luma(col)), col, kind == ${MAT.foliage} ? 1.0 : 1.16) * (kind == ${MAT.foliage} ? 0.98 : 1.08) + 0.02, 0.0, 1.0);
-    vec3 drawn = bright * mix(uShadeTint * 1.16, uSunTint * 1.08, lit) * mix(0.8, 1.0, vColor.a);
+    vec3 drawn = bright * mix(shadeOn(surface) * (surface == ${SURFACE.lime} ? 0.87 : 1.16), uSunTint * 1.08, lit) * mix(0.8, 1.0, vColor.a);
     vec3 dusky = drawn * uGrade;
     // The cliff lies as blue in the water by night as it stands above it
     float rock = 1.0 - smoothstep(uShrine.w, uShrine.w * 1.25, distance(vWorld, uShrine.xyz));
     if (kind == ${MAT.rock} || kind == ${MAT.skin}) dusky = mix(dusky, luma(bright) * mix(vec3(0.15, 0.21, 0.4), vec3(0.36, 0.46, 0.72), lit), rock * uNight * 0.85);
-    drawn = dusky + col * lampLight(vWorld, n);
+    drawn = lampOn(surface, dusky, col, col, lampLight(vWorld, n));
     drawn *= 1.0 - (wall ? 0.22 : 0.08) * figure;
     gColor = vec4(mix(drawn, vColor.rgb, vRidgeGlow.y * (0.4 + 0.6 * uLampOn)), 1.0);
     return;
@@ -342,6 +343,7 @@ void main() {
 export interface RoomUniforms {
   uRoom: { value: Matrix4 };
   uRoomSize: { value: Vector4 };
+  uRoomSag: { value: number };
   /** Whether the eye is in it */
   uIndoors: { value: number };
 }
@@ -355,6 +357,8 @@ export interface GBufferUniforms extends LightUniforms, ShadowUniforms, RoomUnif
   /** Where the eye is and which way it looks over the ground, for folding the reflection */
   uEye: { value: Vector3 };
   uAhead: { value: Vector3 };
+  /** A light on the hills over the lake, for the water to hold: its place, and in w whether it is there */
+  uFarLight: { value: Vector4 };
   /** x: how much further each metre lowers the reflection, y: from how far on */
   uShear: { value: Vector2 };
   uSnowCover: { value: number };
@@ -392,6 +396,7 @@ export function createGBufferMaterials(
     uGust: { value: -1 },
     uEye: { value: new Vector3() },
     uAhead: { value: new Vector3(0, 0, -1) },
+    uFarLight: { value: new Vector4(0, 0, 0, 0) },
     uSnowCover: { value: 0 },
     uRub: { value: 0 },
     tSurfaces: { value: null },

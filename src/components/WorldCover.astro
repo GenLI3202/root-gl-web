@@ -298,6 +298,8 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
     <WorldRideBoard locale={locale} />
 
+    <div class="study-books" data-world-books={`/world/books-${locale}.json`} hidden></div>
+
     <div class="world-dial" data-world-dial>
       <div class="dial-styles" role="group" aria-label={copy.styleLabel}>
         {
@@ -426,6 +428,16 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
   .world[data-live] .world-poster {
     opacity: 0;
+  }
+
+  .world[data-cut] .world-canvas {
+    animation: out-of-paper 0.45s ease-out both;
+  }
+
+  @keyframes out-of-paper {
+    from {
+      opacity: 0;
+    }
   }
 
   /* On the way down into the lake there is nothing left to press */

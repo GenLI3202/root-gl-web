@@ -1,0 +1,63 @@
+{
+  "about": "The study by the water: one plan for the house (world/cabin-house, -porch, -shed, -door), its room (world/cabin-room) and the books in it (src/world/cabin). The cabin's own frame as in lib/cabin-plan.mjs: metres, Y up, the gable with the moon window faces the lake at +z, the veranda and the way in lie at +x, the chimney at -x. Left and right of a bookcase are those of somebody who stands before it.",
+  "floor": 0.55,
+  "deck": 0.5,
+  "inner": { "x": 3.43, "z": 4.33 },
+  "outer": { "x": 3.77, "z": 4.67 },
+  "plate": 3.85,
+  "ridge": 6.55,
+  "roof": {
+    "about": "The roof's underside, the same along the whole of z. Between the walls' inner faces (|x| <= inner.x) it is y = ridge - pitch * |x| * (1 + sag * (1 - |x| / inner.x)): 3.9775 at the inner face, falling 0.5625 a metre there. Outside the inner faces it runs on with that fall, eased by `ease` times the square of the metres beyond the face: east down over the veranda to veranda.eave, west as far as x = eaveWest. The room's boards hang 6 cm below it; upturned corners lie outside the walls.",
+    "pitch": 0.75,
+    "sag": 0.25,
+    "ease": 0.0404,
+    "eaveWest": -4.45
+  },
+  "moonWindow": { "wall": "+z", "x": 0.05, "y": 2.05, "radius": 1.0, "ring": 0.12, "clear": 0.7 },
+  "entrance": { "wall": "+x", "z": -0.7, "y": 1.5, "radius": 1.2, "ring": 0.14, "leaf": "one lattice panel inside the wall that slides toward -z", "slides": [-4.32, -1.92], "panel": { "x": [3.33, 3.38], "y": [0.55, 2.78], "rail": "above it along the wall, x 3.31..3.41, y 2.78..2.88, z -4.33..0.55; the house builds panel and rail" } },
+  "gate": { "wall": "the veranda's end toward the lake", "x": 5.0, "z": 4.25, "y": 1.5, "radius": 1.2, "ring": 0.16 },
+  "westWindow": { "z": [-2.3, -1.3], "y": [1.75, 2.65] },
+  "veranda": { "x": [3.77, 6.2], "z": [-2.0, 4.25], "eave": [6.6, 2.6], "openToRoad": [-1.5, 0.1] },
+  "chimney": { "z": 0.4 },
+  "shed": { "x": [-8.1, -5.5], "z": [1.3, 3.9], "ridge": 3.3, "door": "+z" },
+  "gardenWall": { "from": [-3.77, 3.6], "to": [-5.5, 3.6], "high": 1.9, "window": "octagonal, lattice" },
+  "cases": {
+    "board": 0.03,
+    "side": 0.04,
+    "deep": 0.34,
+    "cupboard": 0.62,
+    "ideas": { "back": [3.31, 3.6], "faces": [-0.966, -0.259], "wide": 0.9, "high": 2.35, "stand": [2.06, 3.27], "shelves": [0.66, 1.1, 1.54, 1.96], "books": [{ "shelf": 1.1, "from": -0.41, "to": 0.12 }, { "shelf": 1.54, "from": -0.41, "to": 0.05 }] },
+    "literature": { "back": [2.08, 4.33], "faces": [0, -1], "wide": 1.5, "high": 2.35, "stand": [2.08, 2.95], "shelves": [0.66, 1.1, 1.54, 1.96], "books": [{ "shelf": 1.54, "from": -0.71, "to": 0.45 }, { "shelf": 1.1, "from": -0.71, "to": 0.45 }, { "shelf": 0.66, "from": -0.71, "to": 0.1 }] },
+    "polecon": { "back": [-1.605, 4.33], "faces": [0, -1], "wide": 0.75, "high": 2.35, "stand": [-1.6, 2.95], "shelves": [0.66, 1.1, 1.54, 1.96], "books": [{ "shelf": 1.54, "from": -0.335, "to": 0.06 }, { "shelf": 1.1, "from": -0.335, "to": 0.06 }] },
+    "wuxia": { "back": [-2.485, 4.33], "faces": [0, -1], "wide": 0.85, "high": 1.75, "stand": [-2.45, 2.95], "shelves": [0.66, 1.1, 1.42], "books": [{ "shelf": 1.1, "from": -0.385, "to": 0.12 }, { "shelf": 0.66, "from": -0.385, "to": 0.0 }] },
+    "scifi": { "back": [-3.31, 3.6], "faces": [0.966, -0.259], "wide": 0.9, "high": 1.6, "stand": [-2.06, 3.27], "shelves": [0.66, 1.1], "books": [{ "shelf": 1.1, "from": -0.41, "to": 0.05 }, { "shelf": 0.66, "from": -0.41, "to": 0.0 }] }
+  },
+  "teaTable": { "at": [0.05, 1.75], "wide": 1.1, "deep": 0.6, "high": 0.36, "rug": [2.9, 2.1], "cushion": [0.95, 1.45] },
+  "scroll": { "wall": "-x", "z": 2.45 },
+  "guitar": { "wall": "-x", "z": 1.85 },
+  "hearth": { "wall": "-x", "z": [-0.3, 1.1] },
+  "desk": { "wall": "-x", "z": [-2.6, -1.0], "deep": 0.7, "note": "under the west window: brushes, inkstone, open notebook, lamp" },
+  "map": { "wall": "-z", "x": 0.6, "note": "the valley as a hanging scroll" },
+  "lamp": { "at": [2.95, 1.1] },
+  "room": {
+    "about": "What the room keeps for itself, in the cabin's frame: the frames that carry the roof (z of each tie beam), the rail under the lattice (its middle, y), what stands on the floor besides the plan's things (a place is x, z; heights are above the floor), and what leads somewhere (`at` the thing, `from` the side it is looked at from).",
+    "frames": [-2.6, -0.575, 1.45],
+    "rail": 3.36,
+    "hearth": { "deep": 0.64, "high": 1.02, "slab": 0.34 },
+    "fire": [-3.03, 0.93, 0.4],
+    "basket": [-3.14, 1.42],
+    "desk": { "high": 0.76, "lamp": [-3.12, -1.2], "stool": [-2.3, -1.72] },
+    "lampHigh": 1.78,
+    "daybed": { "x": [-3.33, -1.33], "deep": 0.84, "high": 0.4 },
+    "stand": [-0.95, -4.02],
+    "vase": [3.02, -4.0],
+    "jar": [3.08, -2.5],
+    "sights": {
+      "reading": { "at": [2.08, 2.65, 4.1], "from": [2.08, 1.7, 2.3] },
+      "notes": { "at": [-3.02, 1.35, -1.9], "from": [-1.5, 1.7, -1.9] },
+      "guitar": { "at": [-3.3, 1.8, 1.85], "from": [-1.6, 1.7, 1.85] }
+    },
+    "map": { "at": [0.6, 2.15, -4.3], "stand": [0.6, 0.55, -3.1] },
+    "books": { "stand": [1.55, 0.55, 0.8], "looks": [0.05, 2.05, 4.33] }
+  }
+}

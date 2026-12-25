@@ -7,10 +7,13 @@
 import type { Vec3 } from "../camera";
 import type { DoorId } from "../door-names";
 import { PLACE } from "../layout";
-import type { Door, Gate, Shift, Sight, Stage } from "../stage";
+import { smoothstep } from "../noise";
+import type { Door, Gate, Nook, Rest, Shift, Sight, Stage } from "../stage";
 import type { StationId } from "../stations";
 import type { RoomGrid } from "./ground";
-import { BEFORE_BOOKS, MAP, ROOM, SIGHTS, THRESHOLD, fromDoor, headingIn, inValley, underRoof } from "./plan";
+import {
+  BEFORE_BOOKS, DOOR, LOOKS_TO, MAP, ROOM, SIGHTS, THRESHOLD, fromDoor, headingIn, inCabin, inValley, underRoof,
+} from "./plan";
 
 const NO_SHIFT: Shift = { turn: 0, move: [0, 0, 0] };
 
@@ -27,7 +30,7 @@ export const ROOM_SIGHTS: Readonly<Partial<Record<StationId, Sight>>> = Object.f
 export const ROOM_STATIONS = Object.keys(ROOM_SIGHTS) as StationId[];
 
 /** How far from the middle of each thing a click still means it: a wall of books is wide, a notebook is not */
-const REACHED: Readonly<Partial<Record<StationId, number>>> = { reading: 1.25, notes: 0.42, guitar: 0.5, train: 0.85 };
+const REACHED: Readonly<Partial<Record<StationId, number>>> = { reading: 1.25, notes: 0.42, guitar: 0.5 };
 
 /**
  * The thing of the room a ray passes closest to, within its reach; the nearest wins. In the room
@@ -76,9 +79,30 @@ export const BOOKS_DOOR: Door = {
   within: 0,
   facing: 0,
   near: 0,
-  heading: headingIn(BEFORE_BOOKS, [BEFORE_BOOKS[0], 0, -ROOM.halfZ]),
+  heading: headingIn(BEFORE_BOOKS, LOOKS_TO),
+  view: headingIn(BEFORE_BOOKS, [BEFORE_BOOKS[0], 0, ROOM.halfZ]),
   back: inValley(BEFORE_BOOKS),
 };
+
+/** The camera in the room: about as high as the eyes of whoever walks there, and beside them */
+const RESTS = { high: 1.5, level: -0.02, near: 0.64, nearNarrow: 0.82, least: 2, aside: 1.05, asideNarrow: 1 } as const;
+/** Metres from the middle of the doorway into the room over which it comes to that */
+const COMES_TO_REST = 2.2;
+
+/** So far beside the entrance's middle the camera no longer looks in through it at whoever is inside */
+const PAST_ENTRANCE = 1.2;
+const indoors = (x: number, z: number): boolean => underRoof(x, z);
+
+/** How much of it holds at a place: nothing before the entrance, and all of it a few steps inside */
+export function restIn(x: number, z: number): Rest | null {
+  const [cx, cz] = inCabin(x, z);
+  const inward = DOOR.mouth[0] - cx;
+  if (inward <= 0) return null;
+  const along = cz - DOOR.mouth[2];
+  const share = smoothstep(0, COMES_TO_REST, Math.hypot(inward, along));
+  // Who has gone on from the entrance is not seen from the veranda: to turn there would throw it in
+  return { share, ...RESTS, keeps: share === 1 && Math.abs(along) > PAST_ENTRANCE ? indoors : undefined };
+}
 
 /** Whether a door is one of the room's */
 export const isRoomDoor = (door: DoorId): door is RoomDoor => door === "map" || door === "cabin";
@@ -95,8 +119,11 @@ export function gateIn(room: () => Stage | null): Gate {
   };
 }
 
-/** The room and the porch before its door, for whoever walks; `valley` is where its door leads back */
-export function roomStage(grid: RoomGrid, valley: Stage): Stage {
+/**
+ * The room and the porch before its door, for whoever walks; `valley` is where its door leads back.
+ * With `nooks`, the bookcases one steps up to, the books have no sheet there
+ */
+export function roomStage(grid: RoomGrid, valley: Stage, nooks: readonly Nook[] = []): Stage {
   const out: Gate = {
     passed: (_from, to) => {
       const away = fromDoor(to);
@@ -111,12 +138,14 @@ export function roomStage(grid: RoomGrid, valley: Stage): Stage {
     heightOf: (x, z) => (underRoof(x, z) ? PLACE.cabin.y + ROOM.floor : valley.heightOf(x, z)),
     // Nobody rides in
     rideable: () => false,
+    rest: restIn,
     nearestRoad: valley.nearestRoad,
     roadAt: valley.roadAt,
     roadLength: valley.roadLength,
     doors: [MAP_DOOR],
-    stations: ROOM_STATIONS,
+    stations: nooks.length > 0 ? ROOM_STATIONS.filter((id) => id !== "reading") : ROOM_STATIONS,
     sights: ROOM_SIGHTS,
+    nooks,
     gates: [out],
   };
 }

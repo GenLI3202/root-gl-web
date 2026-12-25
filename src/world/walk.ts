@@ -121,8 +121,8 @@ export interface Costs {
 }
 
 const LAND = /^(ground|knolls|road|paths|shore-paths|pass-land|pass-road)$/;
-/** Trees, and what is too thin or too light to carry anybody */
-const SOFT = /larch|spruce|pine|peach|apple|wood-|fence|sign|mailbox|lantern|power|pole|corner|losana/;
+/** Trees, what is too thin or too light to carry anybody, and the house, whose foot and sills are no steps */
+const SOFT = /cabin-house|larch|spruce|pine|peach|apple|wood-|fence|sign|mailbox|lantern|power|pole|corner|losana/;
 
 /** What a thing is to the feet, by its name in the scene */
 export const kindOf = (name: string): Kind | undefined =>

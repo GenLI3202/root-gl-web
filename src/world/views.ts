@@ -54,11 +54,15 @@ export function foldAt([, y, z]: Vec3): Fold {
   return { ...LOW, amount: LOW.amount * (1 - smoothstep(7, 13, y)) * near };
 }
 
-/** The whole valley, the picture on the cover */
+/**
+ * The whole valley, the picture on the cover. It looks a little to the left of straight across the
+ * lake, so that the store and the garden wall west of the study are in it, and the house does not
+ * stand against the paper's edge
+ */
 export const OVERVIEW: Pose = {
   position: [VIEWPOINT.x, VIEWPOINT.y, VIEWPOINT.z],
-  target: [VIEWPOINT.x, 1.44, 0],
-  fov: 30,
+  target: [VIEWPOINT.x - 1.5, 1.44, 0],
+  fov: 33,
 };
 
 /**
@@ -145,19 +149,22 @@ export const STATION_VIEWS: Record<StationId, StationView> = {
     paper: "left",
   },
   lately: {
-    pose: look(cabin, [6.5, 2.05, 1.5], at.chalkboard, 36),
+    // A little to the right of the board, so that it stands free of its sheet
+    pose: look(cabin, [6.5, 2.05, 1.5], [at.chalkboard[0], at.chalkboard[1], at.chalkboard[2] - 0.15], 36),
     anchor: toWorld(cabin, at.chalkboard),
     reach: 0.6,
     paper: "right",
   },
   energy: {
-    pose: look(cabin, [12.6, 7.4, 3.2], [2.9, 3.3, -1.6], 31),
+    // From the road: the panels on the long slope, and under its eave the battery they feed
+    pose: look(cabin, [15, 4.9, -3.4], [3, 2.95, 0.25], 33),
     anchor: toWorld(cabin, at.solar),
     reach: 1.8,
     paper: "left",
   },
   reading: {
-    pose: look(cabin, [6.05, 1.72, -2.0], [3.77, 1.62, -1.12], 33),
+    // From the road's side, where the bench rail leaves the veranda open: the round entrance and its lattice
+    pose: look(cabin, [8.6, 1.95, -1], [3.77, 1.62, -1.15], 36),
     anchor: toWorld(cabin, at.door),
     reach: 0.7,
     paper: "right",
@@ -211,6 +218,28 @@ export const STATION_VIEWS: Record<StationId, StationView> = {
   },
 };
 
+/** Where a station's thing stands in the valley a second time, and how it is come up to there */
+export interface SecondPlace {
+  anchor: Vec3;
+  /** The side it is looked at from */
+  from: Vec3;
+  /** Click radius about the anchor, and on foot: how near one reads its sheet, how far off one stands */
+  reach: number;
+  within: number;
+  stand: number;
+}
+
+/** The gear in the store beside the house leads to the training room too, as the boulder does */
+export const ALSO_AT: Readonly<Partial<Record<StationId, SecondPlace>>> = {
+  train: {
+    anchor: toWorld(cabin, at.store),
+    from: toWorld(cabin, [at.storeDoor[0], 1.7, at.storeDoor[2] + 2.4]),
+    reach: 0.8,
+    within: 4.4,
+    stand: 3.1,
+  },
+};
+
 export function poseFor(place: Place, aspect = 16 / 9, ashore = false): Pose {
   if (place !== "overview") return STATION_VIEWS[place].pose;
   if (ashore && aspect < SHORE_ASPECT) return OVERVIEW_SHORE;
@@ -229,21 +258,38 @@ export function fovForAspect(fov: number, aspect: number, widest = WIDEST_LENS):
   return Math.min(widest, (half * 360) / Math.PI);
 }
 
+/** A station's thing that a ray meets, and whether it is met at its second place in the valley */
+export interface Picked {
+  id: StationId;
+  second: boolean;
+}
+
 /** The station whose anchor a ray passes closest to, within its reach; nearest wins */
 export function pickStation(origin: Vec3, direction: Vec3, skip?: Place): StationId | null {
-  let best: StationId | null = null;
+  return pickPlace(origin, direction, skip)?.id ?? null;
+}
+
+/** The same, and at which of its places the station's thing was met */
+export function pickPlace(origin: Vec3, direction: Vec3, skip?: Place): Picked | null {
+  let best: Picked | null = null;
   let bestAlong = Infinity;
-  for (const [id, view] of Object.entries(STATION_VIEWS) as [StationId, StationView][]) {
-    if (id === skip || view.reach === 0) continue;
-    const ox = view.anchor[0] - origin[0];
-    const oy = view.anchor[1] - origin[1];
-    const oz = view.anchor[2] - origin[2];
+  const things = (Object.entries(STATION_VIEWS) as [StationId, StationView][]).map(
+    ([id, { anchor, reach }]) => [id, anchor, reach, false] as const
+  );
+  const seconds = (Object.entries(ALSO_AT) as [StationId, SecondPlace][]).map(
+    ([id, { anchor, reach }]) => [id, anchor, reach, true] as const
+  );
+  for (const [id, anchor, reach, second] of [...things, ...seconds]) {
+    if (id === skip || reach === 0) continue;
+    const ox = anchor[0] - origin[0];
+    const oy = anchor[1] - origin[1];
+    const oz = anchor[2] - origin[2];
     const along = ox * direction[0] + oy * direction[1] + oz * direction[2];
     if (along <= 0) continue;
     const off = Math.sqrt(Math.max(0, ox * ox + oy * oy + oz * oz - along * along));
     // Far things are small on screen: be a little generous with distance
-    if (off <= view.reach + along * 0.006 && along < bestAlong) {
-      best = id;
+    if (off <= reach + along * 0.006 && along < bestAlong) {
+      best = { id, second };
       bestAlong = along;
     }
   }

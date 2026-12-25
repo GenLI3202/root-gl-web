@@ -74,6 +74,16 @@ export interface WorldCopy {
   handOn: string;
   /** Before the map on the cabin's wall: up to where the whole valley lies below */
   seeValley: string;
+  /** Before the bookcases of the study, and in the book one has taken out (`cabin/books`) */
+  books: {
+    plain: string;
+    stepBack: string;
+    putBack: string;
+    before: string;
+    after: string;
+    leafOn: string;
+    leafBack: string;
+  };
   /** The two doors on the summit: into the hut, and the board that leans beside it */
   goIn: string;
   takeBoard: string;
@@ -135,7 +145,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     subtitle: "A valley in two pens, coloured pencil and ink. Under the lake, a sky of stars.",
     coverAlt:
       "A drawn valley around a lake. The west bank is an Alpine meadow in coloured pencil with " +
-      "a log cabin, a burgundy road bike and a pass road; the east bank is a painted Chinese " +
+      "a small white house under a tiled roof, its round window looking out on the water, a " +
+      "burgundy road bike and a pass road; the east bank is a painted Chinese " +
       "landscape with a great seated Buddha in a honey-coloured cliff, pines, an arch bridge " +
       "and a pavilion. The lake between them lies still and holds it all upside down; a rowing " +
       "boat is moored at a jetty.",
@@ -155,11 +166,11 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     toValley: "See the valley",
     doors: { summit: "Summit", ride: "Ride", train: "Climb", lake: "Stars" },
     allPlaces: "All places",
-    inCabin: "In the cabin",
+    inCabin: "In the house",
     summit: "Summit hut",
     rideInvite: "You can ride this bike",
-    strollInvite: "Press F to ride the bike by the cabin",
-    strollInviteTouch: "Tap Ride to hop on the bike by the cabin",
+    strollInvite: "Press F to ride the bike by the house",
+    strollInviteTouch: "Tap Ride to hop on the bike by the house",
     rideNow: "Get on the bike",
     ride: {
       board: "Bike computer", grade: "Grade", percent: "%", power: "Power", watts: "W", cadence: "Cadence",
@@ -173,6 +184,15 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpOver: "Jump over",
     handOn: "Onto the wall",
     seeValley: "See the whole valley",
+    books: {
+      plain: "The plain reading page",
+      stepBack: "Step back",
+      putBack: "Put it back",
+      before: "The book to the left",
+      after: "The book to the right",
+      leafOn: "Turn the page",
+      leafBack: "Turn back a page",
+    },
     goIn: "Go in, to the slopes",
     takeBoard: "Take the board for a run",
     onTop: "You made it to the top",
@@ -246,7 +266,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       reading: {
         label: "The study",
         title: "Inside: the study",
-        lead: "Push the door and you are in the reading room, with every bookcase.",
+        lead:
+          "Slide the lattice door aside and you are in a study with five bookcases. Take a book down and open it.",
         open: "Open the reading room",
       },
       ride: {
@@ -258,7 +279,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       train: {
         label: "Boulder and hoop",
         title: "The wall and the training room",
-        lead: "A limestone boulder with holds at the foot of the cliff, a hoop on the cabin's gable, a bag of chalk and a pair of climbing shoes.",
+        lead:
+          "A limestone boulder with holds at the foot of the cliff. By the house, a store with snowboard, rope and climbing shoes, and a hoop beside it.",
         open: "Open the training room",
       },
       guitar: {
@@ -286,7 +308,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       credits: {
         label: "Credits",
         title: "Who made what",
-        lead: "A small board on the back wall of the cabin, between a pencil drawing and an ink one.",
+        lead: "A small board on the back wall of the house, between a pencil drawing and an ink one.",
         open: "Source code of this site",
       },
       longmen: {
@@ -321,8 +343,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     title: "在模型与山野之间",
     subtitle: "一个山谷，两支笔：彩铅和水墨。湖底是一片星空。",
     coverAlt:
-      "一幅画出来的山谷，中间是湖。西岸是彩铅画的阿尔卑斯草甸，有木屋、一辆酒红色公路车和" +
-      "盘山公路；东岸是青绿山水，蜜黄的崖壁里坐着一尊大佛，还有松树、拱桥和亭子。中间的湖" +
+      "一幅画出来的山谷，中间是湖。西岸是彩铅画的阿尔卑斯草甸，有一座白墙灰瓦、开着圆窗的临水小屋，" +
+      "一辆酒红色公路车和盘山公路；东岸是青绿山水，蜜黄的崖壁里坐着一尊大佛，还有松树、拱桥和亭子。中间的湖" +
       "纹丝不动，把两岸整个倒映在水里，栈桥边系着一条小船。",
     enter: "进入山野",
     exit: "回到页面",
@@ -340,11 +362,11 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     toValley: "看山野",
     doors: { summit: "雪山", ride: "骑车", train: "攀岩", lake: "摘星" },
     allPlaces: "全部地点",
-    inCabin: "木屋里",
+    inCabin: "小屋里",
     summit: "雪山顶的小屋",
     rideInvite: "这辆车可以骑",
-    strollInvite: "按 F 就能骑木屋前那辆车",
-    strollInviteTouch: "木屋前有辆车，点“骑车”就能上车",
+    strollInvite: "按 F 就能骑小屋前那辆车",
+    strollInviteTouch: "小屋前有辆车，点“骑车”就能上车",
     rideNow: "骑上车",
     ride: {
       board: "骑行码表", grade: "坡度", percent: "%", power: "功率", watts: "W", cadence: "踏频",
@@ -358,6 +380,15 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpOver: "跳过去",
     handOn: "上岩壁",
     seeValley: "看看整个山谷",
+    books: {
+      plain: "平面书房",
+      stepBack: "退后一步",
+      putBack: "放回去",
+      before: "左边那本",
+      after: "右边那本",
+      leafOn: "往后翻",
+      leafBack: "往前翻",
+    },
     goIn: "进屋，去雪场",
     takeBoard: "拿起雪板，滑一趟",
     onTop: "到山顶了",
@@ -411,7 +442,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
         open: "全部文章",
       },
       lately: {
-        label: "门廊黑板",
+        label: "廊下黑板",
         title: "最近",
         lead: "门边黑板上用粉笔写的。",
         open: "关于我",
@@ -425,7 +456,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       reading: {
         label: "书房",
         title: "屋里：书房",
-        lead: "推门进去就是书房，所有书架都在里面。",
+        lead: "推开格扇就是书房，五个书柜都在，书可以拿下来翻开看。",
         open: "走进书房",
       },
       ride: {
@@ -437,7 +468,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       train: {
         label: "石头与篮筐",
         title: "岩壁和训练室",
-        lead: "崖脚一块带岩点的石灰岩，木屋山墙上的篮筐，粉袋和一双攀岩鞋。",
+        lead: "崖脚一块带岩点的石灰岩；小屋旁的储藏间里放着雪板、绳子和攀岩鞋，外面立着篮筐。",
         open: "走进训练室",
       },
       guitar: {
@@ -461,7 +492,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       credits: {
         label: "致谢牌",
         title: "谁做了什么",
-        lead: "木屋背面墙上的一块小木牌，两边钉着一张彩铅、一张水墨。",
+        lead: "小屋背面墙上的一块小木牌，两边钉着一张彩铅、一张水墨。",
         open: "这个网站的源码",
       },
       longmen: {
@@ -493,7 +524,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     subtitle: "Ein Tal, gezeichnet mit Buntstift und Tusche. Unter dem See ein Sternenhimmel.",
     coverAlt:
       "Ein gezeichnetes Tal um einen See. Das Westufer ist eine Almwiese in Buntstift mit " +
-      "Blockhütte, weinrotem Rennrad und Passstraße; das Ostufer eine gemalte chinesische " +
+      "einem kleinen weißen Haus unter Ziegeln, dessen rundes Fenster aufs Wasser geht, " +
+      "weinrotem Rennrad und Passstraße; das Ostufer eine gemalte chinesische " +
       "Landschaft mit einem großen sitzenden Buddha in honigfarbenem Fels, Kiefern, Bogenbrücke " +
       "und Pavillon. Der See dazwischen liegt still und spiegelt alles; am Steg liegt ein Ruderboot.",
     enter: "Ins Tal",
@@ -512,11 +544,11 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     toValley: "Ins Tal",
     doors: { summit: "Gipfel", ride: "Rad", train: "Klettern", lake: "Sterne" },
     allPlaces: "Alle Orte",
-    inCabin: "In der Hütte",
+    inCabin: "Im Haus",
     summit: "Gipfelhütte",
     rideInvite: "Das Rad kannst du nehmen",
-    strollInvite: "Mit F steigst du aufs Rad vor der Hütte",
-    strollInviteTouch: "Vor der Hütte steht ein Rad. Tipp auf „Rad fahren“.",
+    strollInvite: "Mit F steigst du aufs Rad vor dem Haus",
+    strollInviteTouch: "Vor dem Haus steht ein Rad. Tipp auf „Rad fahren“.",
     rideNow: "Aufs Rad steigen",
     ride: {
       board: "Fahrradcomputer", grade: "Steigung", percent: "\u202f%", power: "Leistung", watts: "W", cadence: "Trittfrequenz",
@@ -530,6 +562,15 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpOver: "Hinüberspringen",
     handOn: "An die Wand",
     seeValley: "Das ganze Tal sehen",
+    books: {
+      plain: "Zur Leseseite",
+      stepBack: "Schritt zurück",
+      putBack: "Zurückstellen",
+      before: "Das Buch links daneben",
+      after: "Das Buch rechts daneben",
+      leafOn: "Weiterblättern",
+      leafBack: "Zurückblättern",
+    },
     goIn: "Hinein, zur Piste",
     takeBoard: "Brett nehmen und los",
     onTop: "Oben angekommen",
@@ -603,7 +644,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       reading: {
         label: "Lesezimmer",
         title: "Drinnen: das Lesezimmer",
-        lead: "Hinter der Tür liegt das Lesezimmer mit allen Bücherschränken.",
+        lead:
+          "Hinter der Gittertür liegt das Lesezimmer mit fünf Bücherschränken. Nimm ein Buch heraus und schlag es auf.",
         open: "Ins Lesezimmer",
       },
       ride: {
@@ -615,7 +657,8 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       train: {
         label: "Fels und Korb",
         title: "Wand und Trainingsraum",
-        lead: "Ein Kalksteinblock mit Griffen am Fuß der Felswand, ein Korb am Giebel der Hütte, ein Beutel Chalk und ein Paar Kletterschuhe.",
+        lead:
+          "Ein Kalksteinblock mit Griffen am Fuß der Felswand; am Haus ein Schuppen mit Snowboard, Seil und Kletterschuhen, daneben ein Korb.",
         open: "In den Trainingsraum",
       },
       guitar: {
@@ -643,7 +686,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
       credits: {
         label: "Danktafel",
         title: "Wer was gemacht hat",
-        lead: "Ein kleines Brett an der Rückwand der Hütte, zwischen einer Buntstift- und einer Tuschezeichnung.",
+        lead: "Ein kleines Brett an der Rückwand des Hauses, zwischen einer Buntstift- und einer Tuschezeichnung.",
         open: "Quellcode dieser Seite",
       },
       longmen: {

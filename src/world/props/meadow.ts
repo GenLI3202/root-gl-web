@@ -12,7 +12,7 @@ import type { Pace } from "../pace";
 import table from "../render/drawn.json";
 import { PATHS, offPath } from "../paths";
 import { eastness, lakeSdf, terrainHeight } from "../terrain";
-import { byRoadEdge, clearOfThings, crowd } from "./planting";
+import { byRoadEdge, byTheStore, clearOfThings, crowd } from "./planting";
 import type { Height, Spot } from "./planting";
 import { PEONIES } from "./peonies";
 
@@ -157,7 +157,8 @@ export async function tuftSpots(
       const add = (kind: ClumpKind, size = 1): void => {
         // A shrub is broad, about as far to every side as it is tall
         const broad = (kind === "red" || kind === "bush") && byRoadEdge(x, z, scale * size * 0.8);
-        spots.push({ kind, x, z, scale: trodden || broad ? 0 : scale * size });
+        // Nor in the store, before its door and on the court before the hoop
+        spots.push({ kind, x, z, scale: trodden || broad || byTheStore(x, z, 0.25) ? 0 : scale * size });
       };
       if (eastness(x, z) > 0.5) {
         // Where one walks: reeds by the brook, flowers in drifts, short grass, hardly a shrub. On

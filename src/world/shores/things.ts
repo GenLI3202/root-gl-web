@@ -1,6 +1,7 @@
 /**
- * What was made by hand for the two banks: the stone table with its board of go, the lantern, and
- * the bench under the apple tree. Each stands on the origin and faces +z.
+ * What was made by hand for the two banks: the stone table with its board of go, the lantern,
+ * the bench under the apple tree, and the old pagoda on the hills. Each stands on the origin and
+ * faces +z.
  */
 import { Geo, MAT, SURFACE } from "../kit";
 import type { PartOptions } from "../kit";
@@ -81,5 +82,56 @@ export function buildBench(): Geo {
   for (const [n, y] of [0.6, 0.76, 0.9].entries()) {
     geo.box(1.8 - 0.03 * (n % 2), 0.12, 0.035, { ...wood, color: mix(pale, C.woodLight, 0.15 * n), at: [0, y, -0.23 - (y - 0.4) * 0.13], rot: [-0.13, 0, 0] });
   }
+  return geo;
+}
+
+/** The pagoda's storeys, from the ground up: how high each is, eave and all, and half how wide */
+const STOREYS: readonly (readonly [high: number, half: number])[] = [
+  [1.5, 1.42], [1.08, 1.36], [1.02, 1.28], [0.96, 1.18], [0.9, 1.06], [0.84, 0.92], [0.78, 0.76],
+];
+/** The storeys in which somebody has left a light, counted from the ground */
+const LIT: readonly number[] = [2, 3];
+
+/**
+ * Seven low storeys of weathered brick on eight sides, each with an eave that swings up a little,
+ * drawn in toward the top. It is only ever seen from far off, and mostly against the light
+ */
+export function buildPagoda(): Geo {
+  const geo = new Geo();
+  const eight = { seg: 8, flat: true } as const;
+  const face = Math.PI / 8;
+  // Lighter than they are: what is seen of them lies in the shade
+  const brick = mix(C.honeyLight, rgb("#ffdca0"), 0.8);
+  const tile = mix(C.honeyDeep, C.stoneOchre, 0.3);
+  const lamplight = mix(C.lampWarm, C.glass, 0.4);
+  geo.cyl(2.15, 2.3, 0.9, { ...STONE, ...eight, at: [0, -0.05, 0], rot: [0, face, 0], color: mix(PALE, C.rockDark, 0.2) });
+  let foot = 0.4;
+  STOREYS.forEach(([high, half], n) => {
+    const eave = foot + high - 0.34;
+    const lit = LIT.includes(n);
+    const over = half + 0.62 - 0.03 * n;
+    geo.cyl(half * 0.97, half, eave - foot + 0.1, {
+      ...eight, at: [0, (foot + eave) / 2, 0], rot: [0, face, 0], mat: MAT.hard,
+      color: lit ? mix(brick, C.lampWarm, 0.35) : brick, glow: lit ? 0.34 : 0,
+    });
+    geo.lathe([[half * 0.9, eave - 0.1], [over, eave + 0.06], [over + 0.02, eave + 0.12], [half + 0.24, eave + 0.17], [half * 0.86, eave + 0.36]], {
+      ...eight, rot: [0, face, 0], mat: MAT.hard, color: tile,
+    });
+    // Dark doorways to the four quarters; of the lit storeys every side has one
+    const tall = (eave - foot) * 0.62;
+    const sides = lit ? 8 : 4;
+    for (let side = 0; side < sides; side += 1) {
+      const turn = (side * 2 * Math.PI) / sides;
+      const out = half * Math.cos(face);
+      geo.box(lit ? 0.5 : 0.42, tall, 0.08, {
+        at: [Math.sin(turn) * out, foot + tall / 2 + 0.08, Math.cos(turn) * out], rot: [0, turn, 0], flat: true,
+        ...(lit ? { mat: MAT.glow, glow: 1, color: lamplight } : { mat: MAT.hard, color: mix(C.chapelRoof, C.rockDark, 0.4) }),
+      });
+    }
+    foot += high;
+  });
+  geo.lathe([[0.42, foot - 0.02], [0.3, foot + 0.2], [0.12, foot + 0.3], [0.22, foot + 0.48], [0.1, foot + 0.62], [0.17, foot + 0.78], [0.05, foot + 0.94], [0.005, foot + 1.5]], {
+    mat: MAT.hard, color: tile, seg: 6, flat: true,
+  });
   return geo;
 }
