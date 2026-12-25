@@ -11,8 +11,10 @@ import { Geo, MAT, composeMatrix } from "./kit";
 import { BIKE_PARKED, PLACE, POLES, toWorld } from "./layout";
 import type { Placement } from "./layout";
 import type { ModelPack } from "../models/load";
-import { ALPS, BUILDINGS, EAST_PEAKS, LONGMEN, PEAKS, SIGNS, loadLongmen, loadWanderer,
+import { ALPS, BUILDINGS, EAST_PEAKS, LONGMEN, PEAKS, SIGNS, loadCabin, loadLongmen, loadWanderer,
   loadModels, many, once, placeRocks, placeSingles, shapeOf, together } from "./models";
+import { createRoom } from "./cabin/room";
+import type { CabinRoom } from "./cabin/room";
 import type { Setting } from "./models";
 import { unpaced } from "./pace";
 import { createPass } from "./pass/scene";
@@ -152,6 +154,8 @@ export interface Valley {
   solids: readonly Object3D[];
   /** The tunnel at the pass, and the mountain beyond it */
   pass: Pass;
+  /** The cabin's door and the room behind it */
+  cabin: CabinRoom;
   dispose(): void;
 }
 
@@ -272,19 +276,6 @@ function steppingStones(): Geo {
     });
   });
   return geo;
-}
-
-/** Where the door's free edge is, along the porch wall */
-const DOOR_EDGE = -1.36;
-
-/** The door stands a hand's breadth open: light falls out along its edge */
-function doorLight(): Geo {
-  return new Geo().box(0.03, 1.94, 0.034, {
-    at: [CABIN_ANCHORS.door[0] + 0.085, 1.54, DOOR_EDGE],
-    color: C.glass,
-    mat: MAT.glow,
-    glow: 1,
-  });
 }
 
 /** What burns after dark: the cabin's window and porch, the pavilion's lantern, the chapel */
@@ -520,7 +511,7 @@ export async function buildValley(
   corner.matrix.copy(composeMatrix(frame(PLACE.creditsCorner)));
   corner.updateMatrixWorld();
   onlySeen(solid([corner]));
-  const details = add(powerLine().merge(doorLight(), frame(PLACE.cabin)).build(), "details");
+  const details = add(powerLine().build(), "details");
   details.layers.set(LAYER_MAIN_ONLY);
   details.layers.enable(LAYER_CAST);
   onlySeen(solid(single(full, SIGNS)));
@@ -684,6 +675,13 @@ export async function buildValley(
     const near = await rest();
     BUILDINGS.forEach(({ model }, index) => (buildings[index].geometry = shapeOf(near, model)));
     bike.geometry = shapeOf(near, "bike");
+    cabin.refine(shapeOf(near, "cabin-door"));
+  });
+  const cabin = createRoom({
+    scene, material, small, solids, pace,
+    leaf: shapeOf(full, "cabin-door"),
+    mirrored: shapeOf(rough, "cabin-door"),
+    fetch: () => loadCabin(small),
   });
 
   const pass = createPass({
@@ -833,6 +831,7 @@ export async function buildValley(
     actors: { boat, rower, diver, star },
     solids,
     pass,
+    cabin,
     beyond: pass.beyond,
     lamps: LAMPS,
     glows: drifting.glows,
@@ -1010,6 +1009,7 @@ export async function buildValley(
     },
     dispose(): void {
       pass.dispose();
+      cabin.dispose();
       plucked?.geometry.dispose();
       for (const geometry of geometries) geometry.dispose();
       for (const mesh of crowds) {

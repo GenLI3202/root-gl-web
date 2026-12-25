@@ -178,6 +178,11 @@ export function loadLongmen(): Promise<ModelPack> {
   return loadPack(`${base}/models/world-longmen.glb`);
 }
 
+/** The room inside the cabin, for whoever comes up to its door on foot */
+export function loadCabin(small: boolean): Promise<ModelPack> {
+  return loadPack(`${base}/models/world-cabin${small ? "-lite" : ""}.glb`);
+}
+
 /** The walker and the bike in its moving pieces, for whoever sets out on foot */
 export function loadWanderer(small: boolean): Promise<ModelPack> {
   return loadPack(`${base}/models/world-wanderer${small ? "-lite" : ""}.glb`);

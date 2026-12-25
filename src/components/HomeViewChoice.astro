@@ -27,7 +27,7 @@
       var calm =
         window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         Boolean(navigator.connection && navigator.connection.saveData);
-      var back = /[?&]from=(snow|snowgame|climb|play)(?:&|$)/.test(search);
+      var back = /[?&]from=(snow|snowgame|climb|cabin|play)(?:&|$)/.test(search);
       var valley = asked ? asked[1] === "valley" : back || (stored ? stored === "valley" : !calm);
       root.classList.toggle("can-valley", home && able);
       root.classList.toggle("in-valley", home && (/[?&]tier=/.test(search) || (able && valley)));

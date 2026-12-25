@@ -7,6 +7,7 @@ import { InstancedMesh, Matrix4, Mesh, Vector3 } from "three";
 import type { BufferGeometry, Object3D } from "three";
 import { CABIN_ANCHORS } from "./anchors";
 import type { Vec3 } from "./camera";
+import { WALL as CABIN_WALL, underRoof } from "./cabin/plan";
 import { DOORS } from "./doors";
 import { PLACE, toWorld } from "./layout";
 import type { Pace } from "./pace";
@@ -33,7 +34,8 @@ const CLIFF_LEDGE = 1.7;
 
 /**
  * Through the cabin's door, from the porch's boards to well inside: as long as something shuts the
- * opening it leads nowhere
+ * opening it leads nowhere. The valley's own ground is shut under the cabin's roof (`shutTo`), so
+ * it ends in the doorway; the room behind it has ground of its own (`cabin/ground.ts`)
  */
 const CABIN_DOORWAY: Passage = (() => {
   const [, , z] = CABIN_ANCHORS.door;
@@ -69,6 +71,8 @@ const offBoards = (x: number, z: number, y: number): boolean => {
 /** Whether a place stays shut: off the open ground and the road, and the cliff with its niches */
 export function shutTo(x: number, z: number, y: number): boolean {
   if (!inValley(x, z) && !onShores(x, z) && nearestRoad(x, z).distance > ROADSIDE) return true;
+  // The cabin's room has ground of its own (`cabin/ground.ts`): the valley's ends at its walls
+  if (underRoof(x, z, CABIN_WALL)) return true;
   if (offBoards(x, z, y)) return true;
   const [across, before] = seenFrom(CLIFF, x, z);
   if (Math.abs(across) > CLIFF_HALF || before > 16 || before < -14) return false;
@@ -369,8 +373,11 @@ const VALLEY_ROAD: Road = {
   },
 };
 
-/** The valley as a stage; what lies beyond it brings its gate and the road that leads there */
-export function valleyStage(grid: WalkGrid, beyond?: Beyond): Stage {
+/**
+ * The valley as a stage; what lies beyond it brings its gate and the road that leads there, and
+ * what one walks into from it (`indoors`) its own gate
+ */
+export function valleyStage(grid: WalkGrid, beyond?: Beyond, indoors?: Pick<Beyond, "gate" | "from">): Stage {
   const stage: Stage = {
     name: "valley",
     grid,
@@ -380,8 +387,9 @@ export function valleyStage(grid: WalkGrid, beyond?: Beyond): Stage {
     ...(beyond?.road ?? VALLEY_ROAD),
     doors: Object.values(DOORS),
     stations: STATION_IDS,
-    gates: beyond ? [beyond.gate] : [],
+    gates: [...(beyond ? [beyond.gate] : []), ...(indoors ? [indoors.gate] : [])],
   };
   beyond?.from?.(stage);
+  indoors?.from?.(stage);
   return stage;
 }

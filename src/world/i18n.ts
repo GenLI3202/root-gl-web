@@ -72,6 +72,8 @@ export interface WorldCopy {
   jumpIn: string;
   jumpOver: string;
   handOn: string;
+  /** Before the map on the cabin's wall: up to where the whole valley lies below */
+  seeValley: string;
   /** The two doors on the summit: into the hut, and the board that leans beside it */
   goIn: string;
   takeBoard: string;
@@ -170,6 +172,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpIn: "Jump in, to the stars",
     jumpOver: "Jump over",
     handOn: "Onto the wall",
+    seeValley: "See the whole valley",
     goIn: "Go in, to the slopes",
     takeBoard: "Take the board for a run",
     onTop: "You made it to the top",
@@ -354,6 +357,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpIn: "跳进湖里，去摘星",
     jumpOver: "跳过去",
     handOn: "上岩壁",
+    seeValley: "看看整个山谷",
     goIn: "进屋，去雪场",
     takeBoard: "拿起雪板，滑一趟",
     onTop: "到山顶了",
@@ -525,6 +529,7 @@ export const WORLD_COPY: Record<WorldLocale, WorldCopy> = {
     jumpIn: "Hinein, zu den Sternen",
     jumpOver: "Hinüberspringen",
     handOn: "An die Wand",
+    seeValley: "Das ganze Tal sehen",
     goIn: "Hinein, zur Piste",
     takeBoard: "Brett nehmen und los",
     onTop: "Oben angekommen",

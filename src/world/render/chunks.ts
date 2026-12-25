@@ -20,6 +20,23 @@ vec4 cellHash(vec2 id) {
 }
 `;
 
+/**
+ * A room one can walk into: whether a point lies under its roof, `more` metres beyond its walls
+ * too. `uRoom` leads into the room's own frame; `uRoomSize` is half its width, half its length, the
+ * height under its ridge and what the roof loses for each metre aside, all zero while there is none
+ */
+export const ROOFED = /* glsl */ `
+uniform mat4 uRoom;
+uniform vec4 uRoomSize;
+uniform float uIndoors;
+bool roofed(vec3 p, float more) {
+  if (uRoomSize.x <= 0.0) return false;
+  vec3 q = (uRoom * vec4(p, 1.0)).xyz;
+  return abs(q.x) < uRoomSize.x + more && abs(q.z) < uRoomSize.y + more && q.y > 0.3 - more &&
+         q.y < uRoomSize.z - abs(q.x) * uRoomSize.w + more;
+}
+`;
+
 export const GUST = /* glsl */ `
 // How hard a gust that came in since seconds ago blows over a place, 0..1: it walks from the
 // west bank to the east and is over any one place in a few seconds

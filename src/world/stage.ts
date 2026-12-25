@@ -78,6 +78,18 @@ export interface Beyond {
   arrive?(door: DoorId): Promise<Landing | null>;
 }
 
+/**
+ * A station's thing as one stage has it, where that is another place than the valley's: where it
+ * is, from which side it is looked at, how near one stands to read its sheet, and how far off a
+ * click walks up to it
+ */
+export interface Sight {
+  at: Vec3;
+  from: Vec3;
+  within: number;
+  stand: number;
+}
+
 /** Something worth a look that lies aside of the way: how far to turn to it, and how much of that */
 export interface Glance {
   /** Radians to the right of the way one rides */
@@ -107,6 +119,8 @@ export interface Stage extends Road {
   /** Doors to other pages, and the stations whose sheets open here */
   doors: readonly Door[];
   stations: readonly StationId[];
+  /** Where this stage has those things itself: then no others are met here */
+  sights?: Partial<Record<StationId, Sight>>;
   gates: readonly Gate[];
 }
 

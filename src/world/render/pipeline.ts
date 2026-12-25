@@ -14,6 +14,7 @@ import {
   UnsignedByteType,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
@@ -23,13 +24,12 @@ import type {
   PerspectiveCamera,
   RawShaderMaterial,
   Texture,
-  Vector4,
 } from "three";
 import { createCompositeMaterial } from "./composite";
 import type { CompositeMaterial } from "./composite";
 import { fullscreenTriangle } from "./fullscreen";
 import { PASS, createGBufferMaterials } from "./gbuffer";
-import type { GBufferMaterials } from "./gbuffer";
+import type { GBufferMaterials, RoomUniforms } from "./gbuffer";
 import type { VerseState } from "./inscription";
 import { CrackPicture } from "./cracks";
 import { RINGS, createLakeMaterial } from "./lake";
@@ -145,6 +145,12 @@ export class Pipeline {
   private readonly shadows: Shadows;
   private readonly lights = { ...createLightUniforms(), ...createSkyUniforms() };
   private readonly shear = createShear();
+  /** The room one walks into, for what is drawn otherwise under its roof */
+  private readonly room: RoomUniforms = {
+    uRoom: { value: new Matrix4() },
+    uRoomSize: { value: new Vector4(0, 0, 0, 0) },
+    uIndoors: { value: 0 },
+  };
   private readonly clock = { value: 0 };
   private readonly noiseSlot: { value: Texture | null } = { value: null };
   private readonly gbuffer: WebGLRenderTarget;
@@ -206,11 +212,13 @@ export class Pipeline {
     this.shadows = new Shadows(options.small ?? false);
     const light = this.lights;
     const shade = this.shadows.uniforms;
-    this.materials = createGBufferMaterials({ ...light, ...shade, uShear: this.shear });
+    const room = this.room;
+    this.materials = createGBufferMaterials({ ...light, ...shade, ...room, uShear: this.shear });
     this.composite = createCompositeMaterial(
       {
         ...light,
         ...shade,
+        ...room,
         tNoise: this.noiseSlot,
         tHatch: this.hatchSlot,
         uTime: this.clock,
@@ -347,6 +355,23 @@ export class Pipeline {
     u.uWaterSide.value.set(...waterFrom).normalize();
     u.uKindly.value.set(...kindly).normalize();
     u.uNiche.value.forEach((light, i) => light.set(...(niches[i] ?? [0, 0, 0, 0])));
+  }
+
+  /**
+   * The room under a roof that is walked into: the way from the world into its own frame, half its
+   * width and length, the height under its ridge and what the roof loses for each metre aside. No
+   * snow lies in it, and its windows' lit panes keep no sun out
+   */
+  setRoom(toRoom: Matrix4, halfWide: number, halfLong: number, ridge: number, pitch: number): void {
+    this.room.uRoom.value.copy(toRoom);
+    this.room.uRoomSize.value.set(halfWide, halfLong, ridge, pitch);
+    this.shadows.invalidate();
+    this.mirrorAge = MIRROR_REST;
+  }
+
+  /** Whether the eye is in that room: it then looks out through the panes, and no snow falls before it */
+  setIndoors(indoors: boolean): void {
+    this.room.uIndoors.value = indoors ? 1 : 0;
   }
 
   /** The names painted on the signpost */

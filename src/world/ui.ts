@@ -371,6 +371,23 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
     history.replaceState(history.state, "", url);
   };
 
+  /**
+   * In the cabin's room the address says so, as it does on the way back through a door: whoever
+   * leaves from there for one of the site's pages and comes back stands in the room again
+   */
+  const nameStage = (name: string): void => {
+    const was = root.dataset.stage;
+    root.dataset.stage = name;
+    if (name !== "cabin") {
+      if (was === "cabin") writeAddress();
+      return;
+    }
+    const url = new URL(location.href);
+    url.hash = hashForPlace(DOOR_NAMES.cabin.place);
+    url.searchParams.set("from", DOOR_NAMES.cabin.from);
+    history.replaceState(history.state, "", url);
+  };
+
   /** The first thing somebody does: numbers, pens and what else helps to get about come out */
   const wake = (): void => {
     begun = true;
@@ -751,6 +768,11 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
   /** The door the visitor went through, for coming back by the browser's own button */
   let through: DoorId | null = null;
   const goThrough = (door: DoorId): void => {
+    // Behind the map on the cabin's wall there is no page: the whole valley, from above
+    if (door === "map") {
+      go("overview");
+      return;
+    }
     const href = doors[door];
     if (!href) {
       world?.comeAway();
@@ -964,14 +986,15 @@ function mountWorld(root: HTMLElement, { onNone }: CoverHooks = {}): () => void 
         onOffer: stroll.offer,
         onDoors: stroll.doors,
         onRiding: stroll.riding,
-        onStage: ({ name }) => (root.dataset.stage = name),
+        onStage: ({ name }) => nameStage(name),
         ridden: stroll.ridden(),
         onDoor: goThrough,
         onPlunge: () => {
           flag("data-plunging", true);
           writeStore("session", JUMPED_KEY, "1");
         },
-        doors: DOOR_IDS.filter((id) => (id === "lake" ? Boolean(root.dataset.play) : Boolean(doors[id]))),
+        doors: DOOR_IDS.filter((id) =>
+          id === "lake" ? Boolean(root.dataset.play) : id === "map" || Boolean(doors[id])),
         onArrive: (arrivedAt) => {
           if (arrivedAt !== place) return;
           window.clearTimeout(arriveTimer);

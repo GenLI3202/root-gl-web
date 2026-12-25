@@ -80,12 +80,15 @@ import { STATION_IDS } from "./stations";
 import type { Place, StationId } from "./stations";
 import { BY_THE_CLIFF, Stroll } from "./stroll";
 import type { Offer } from "./stroll";
+import { roomFrame } from "./cabin/room";
+import { ROOM } from "./cabin/plan";
+import { pickSight } from "./cabin/stage";
 import { blendStyles, styleWeights } from "./style";
 import type { StyleId } from "./style";
 import { bankOf, lakeSdf } from "./terrain";
 import type { RideReading, Steering } from "./rover";
 import type { WalkGrid } from "./walk";
-import type { Stage } from "./stage";
+import type { Landing, Stage } from "./stage";
 import {
   BIKE_AT,
   BIKE_HEADING,
@@ -599,6 +602,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     syncResidents();
   };
   pipeline.setLamps(valley.lamps);
+  pipeline.setRoom(roomFrame().invert(), ROOM.halfX, ROOM.halfZ, ROOM.ridge, ROOM.pitch);
   pipeline.setGlows(valley.glows);
   pipeline.setShrine(SHRINE);
   readClock(true);
@@ -851,7 +855,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
           const seen = scratch.z < 1 && Math.abs(scratch.x) < 0.96 && Math.abs(scratch.y) < 0.94;
           const near = Math.hypot(x - camera.position.x, z - camera.position.z) < NUMBERS_WITHIN;
           const under = id === "ride" && stroll.onBike;
-          return { id, ...at(scratch.x, scratch.y), visible: seen && near && !hidden && !under };
+          const met = stroll.meets(id);
+          return { id, ...at(scratch.x, scratch.y), visible: seen && near && !hidden && !under && met };
         }
         if (inside || hidden || current !== "overview") {
           return { id, ...at(scratch.x, scratch.y), visible: inside && !hidden };
@@ -1236,7 +1241,7 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     if (!stroll) return false;
     const now = performance.now();
     valley.meet(stroll.position);
-    stroll.goRound(stroll.inValley ? valley.bystanders() : []);
+    stroll.goRound(stroll.inValley || stroll.on === "cabin" ? valley.bystanders() : []);
     const moved = stroll.step(delta);
     if (moved) strolledAt = now;
     const swift = now - strolledAt < SETTLED_MS;
@@ -1398,6 +1403,17 @@ export async function createWorld(options: WorldOptions): Promise<World> {
         ring(boat.position.x, boat.position.z, 1.2);
       }
     }
+    // The cabin's door opens before whoever comes up to it, and its room is lit for who is in it
+    const { x: eyeX, y: eyeY, z: eyeZ } = camera.position;
+    const visitor = stroll && play.kind === "none" ? { at: stroll.position, stage: stroll.on } : null;
+    if (valley.cabin.step(visitor, [eyeX, eyeY, eyeZ], time, delta)) changed = true;
+    if ((canvas.dataset.room !== undefined) !== valley.cabin.drawn()) {
+      if (valley.cabin.drawn()) canvas.dataset.room = "";
+      else delete canvas.dataset.room;
+    }
+    pipeline.setIndoors(valley.cabin.indoors());
+    const burning = valley.cabin.lamps(valley.lamps);
+    if (burning) pipeline.setLamps(burning);
     if (changed) stirred = false;
     const measured = drew;
     drew = changed || over || (live && now - drawnAt >= CALM_MS);
@@ -1502,12 +1518,13 @@ export async function createWorld(options: WorldOptions): Promise<World> {
           throw error;
         });
       const [read, { body, wheels }] = await Promise.all([ground, valley.bringWanderer()]);
-      const stage = valleyStage(read, valley.beyond);
+      const stage = valleyStage(read, valley.beyond, valley.cabin);
       // Back through a door that stands on another stage: the picture waits as it is until that
       // stage is there. If it does not come one sets out in the valley
       const own = back && ownDoor(back);
-      const landing =
-        back && !own ? await (valley.beyond?.arrive?.(back) ?? null)?.catch(() => null) : null;
+      const arrive = async (door: DoorId): Promise<Landing | null> =>
+        (await valley.cabin.arrive(door)) ?? (await valley.beyond?.arrive?.(door)) ?? null;
+      const landing = back && !own ? await arrive(back).catch(() => null) : null;
       const door = own ?? landing?.door;
       await there;
       if (disposed || mine !== asked || play.kind !== "none" || stroll) return;
@@ -1668,7 +1685,8 @@ export async function createWorld(options: WorldOptions): Promise<World> {
     pick(clientX: number, clientY: number): StationId | null {
       if (play.kind !== "none") return null;
       const { origin, direction } = rayFrom(clientX, clientY);
-      return pickStation(origin, direction);
+      // In the cabin's room its own things answer, and nothing of the valley's through a wall
+      return stroll?.on === "cabin" ? pickSight(origin, direction) : pickStation(origin, direction);
     },
     onLake(clientX: number, clientY: number): boolean {
       return lakePoint(clientX, clientY) !== null;

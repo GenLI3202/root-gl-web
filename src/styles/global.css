@@ -119,6 +119,7 @@
   /* The tone of the picture behind a door of the valley, until the picture itself has come */
   --world-summit: #c7a686;
   --world-rock: #c6ac77;
+  --world-cabin: #c99561;
   /* Core — warm paper and ink */
   --bg:           #FBF9F4;
   --fg:           #1F1D1A;
@@ -373,6 +374,7 @@
 .theme-dark {
   --world-summit: #a78b7e;
   --world-rock: #4c4e61;
+  --world-cabin: #b98a52;
   --bg:           #161C2E;
   --fg:           #ECE8DC;
   --fg-muted:     #A7ACBC;

@@ -8,9 +8,9 @@
  * Plants are drawn many at a time with a second material that shares every uniform.
  */
 import { DoubleSide, GLSL3, NoBlending, RawShaderMaterial, Vector3, Vector4 } from "three";
-import type { DataArrayTexture, Texture, Vector2 } from "three";
+import type { DataArrayTexture, Matrix4, Texture, Vector2 } from "three";
 import { MAT, SURFACE } from "../kit";
-import { COMMON, FOLD, GUST, LAMP_LIGHT, LIGHT_UNIFORMS } from "./chunks";
+import { COMMON, FOLD, GUST, LAMP_LIGHT, LIGHT_UNIFORMS, ROOFED } from "./chunks";
 import { CARD_ROWS } from "./sheets";
 import type { LightUniforms } from "./light";
 import { SHADOW_LOOKUP, SHADOW_UNIFORMS } from "./shadows";
@@ -148,6 +148,7 @@ layout(location = 2) out vec4 gExtra;
 ${COMMON}
 ${LAMP_LIGHT}
 ${SHADOW_LOOKUP}
+${ROOFED}
 
 // A smooth number in 0..1 wandering through space
 float nz3(vec3 p) {
@@ -233,7 +234,15 @@ void main() {
     col = texture(tCarvedColour, vUv).rgb;
     open *= mix(1.0, form.b, 0.7);
   }
-  if (uPass > 2.5) { gColor = vec4(1.0); return; }
+  // Lit panes throw no shadow into the room behind them: the sun comes in through its windows.
+  // And seen from inside they are no panes at all: one looks out
+  bool pane = kind == ${MAT.glow} && roofed(vWorld, 0.45);
+  if (uPass > 2.5) {
+    if (pane) discard;
+    gColor = vec4(1.0);
+    return;
+  }
+  if (pane && uPass < 0.5 && uIndoors > 0.5 && !gl_FrontFacing) discard;
 
   // All stone of Longmen is one rock: where figure, wall and cliff meet, nothing changes
   bool longmen = surface == ${SURFACE.limestone} || surface == ${SURFACE.weathered};
@@ -247,7 +256,8 @@ void main() {
   }
 
   // Snow lies on what faces the sky: the ground, roofs, the tops of trees and rocks
-  if (uSnowCover > 0.001 && kind != ${MAT.water} && kind != ${MAT.glow} && kind != ${MAT.accent}) {
+  // No snow in a room, nor in the joints of its walls
+  if (uSnowCover > 0.001 && kind != ${MAT.water} && kind != ${MAT.glow} && kind != ${MAT.accent} && !roofed(vWorld, 0.12)) {
     float up = kind == ${MAT.foliage} ? smoothstep(0.05, 0.5, n.y) : smoothstep(0.42, 0.72, n.y);
     col = mix(col, vec3(0.95, 0.96, 0.99), up * uSnowCover);
   }
@@ -328,7 +338,15 @@ void main() {
 }
 `;
 
-export interface GBufferUniforms extends LightUniforms, ShadowUniforms {
+/** The one room of the valley that is walked into: see `ROOFED` in `chunks.ts` */
+export interface RoomUniforms {
+  uRoom: { value: Matrix4 };
+  uRoomSize: { value: Vector4 };
+  /** Whether the eye is in it */
+  uIndoors: { value: number };
+}
+
+export interface GBufferUniforms extends LightUniforms, ShadowUniforms, RoomUniforms {
   uPass: { value: number };
   uTime: { value: number };
   uSway: { value: number };
@@ -364,7 +382,7 @@ export interface GBufferMaterials {
 }
 
 export function createGBufferMaterials(
-  shared: LightUniforms & ShadowUniforms & { uShear: GBufferUniforms["uShear"] }
+  shared: LightUniforms & ShadowUniforms & RoomUniforms & { uShear: GBufferUniforms["uShear"] }
 ): GBufferMaterials {
   const uniforms: GBufferUniforms = {
     ...shared,

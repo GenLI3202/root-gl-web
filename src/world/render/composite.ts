@@ -26,10 +26,12 @@ import {
   LIGHT_UNIFORMS,
   MIST,
   NOISE,
+  ROOFED,
   SKY,
   SKY_UNIFORMS,
 } from "./chunks";
 import { FULLSCREEN_VERTEX } from "./fullscreen";
+import type { RoomUniforms } from "./gbuffer";
 import type { LightUniforms, SkyUniforms } from "./light";
 import { SHADOW_LOOKUP, SHADOW_UNIFORMS } from "./shadows";
 import type { ShadowUniforms } from "./shadows";
@@ -123,6 +125,7 @@ ${COMMON}
 ${NOISE}
 ${SHADOW_LOOKUP}
 ${LAMP_LIGHT}
+${ROOFED}
 ${SKY}
 ${HAND}
 ${DRAWN_SKY}
@@ -602,7 +605,8 @@ void main() {
     float cloud = valleyCloud(uEye, dir, dist);
     col = mix(col, mix(vec3(0.995, 0.975, 0.95), uMistCol * 1.05, max(uNight, 0.25)), cloud * 0.8);
   }
-  if (uLampOn > 0.3) col += lampHalo(uEye, dir, dist) * smoothstep(0.3, 1.0, uLampOn) * uNight;
+  // The air about a lamp glows out of doors; a room's own walls stand before no such glow
+  if (uLampOn > 0.3 && (sky || !roofed(p, 0.2))) col += lampHalo(uEye, dir, dist) * smoothstep(0.3, 1.0, uLampOn) * uNight;
   col = mix(col, lakeCol, lakeIn);
   // Smoke: a thin plume on an upright plane through the chimney, leaning with the wind and
   // coming apart as it rises, smudged rather than drawn
@@ -671,7 +675,9 @@ void main() {
     col = mix(col, vec3(0.6, 0.67, 0.8), clamp(flakes.y, 0.0, 1.0) * 0.24 * seen);
     col = mix(col, vec3(1.0), clamp(flakes.x, 0.0, 1.0) * seen);
   }
-  if (uWeather.y > 0.001) {
+  // No snow falls in a room, whoever stands in it; through its windows it is seen falling outside
+  bool sheltered = uIndoors > 0.5 && !sky && roofed(p, 0.3);
+  if (uWeather.y > 0.001 && !sheltered) {
     float share = uWeather.y * 0.75;
     vec2 flakes = snowLayer(frag, 40.0, 1.5, 1.0, share) + snowLayer(frag, 27.0, 1.1, 7.0, share) * 0.85 +
                   snowLayer(frag, 18.0, 0.8, 13.0, share) * 0.7;
@@ -735,7 +741,7 @@ void main() {
 }
 `;
 
-export interface CompositeUniforms extends LightUniforms, SkyUniforms, ShadowUniforms {
+export interface CompositeUniforms extends LightUniforms, SkyUniforms, ShadowUniforms, RoomUniforms {
   tColor: { value: Texture | null };
   tNormal: { value: Texture | null };
   tExtra: { value: Texture | null };
@@ -794,7 +800,7 @@ export type CompositeMaterial = RawShaderMaterial & { uniforms: CompositeUniform
 
 /** `taps` is how many looks a soft shadow edge takes */
 export function createCompositeMaterial(
-  shared: LightUniforms & SkyUniforms & ShadowUniforms &
+  shared: LightUniforms & SkyUniforms & ShadowUniforms & RoomUniforms &
     Pick<CompositeUniforms, "tNoise" | "tHatch" | "uTime" | "uGust">,
   taps: number
 ): CompositeMaterial {

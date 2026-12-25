@@ -151,7 +151,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
         const hour = document.documentElement.classList.contains("theme-dark") ? "night" : "day";
         // Back through a door one stands before it at once: a still of just that waits for the
         // live valley, in the full window, as the walk that follows has it
-        const door = /[?&]from=(snow|snowgame|climb)(?:&|$)/.exec(location.search);
+        const door = /[?&]from=(snow|snowgame|climb|cabin)(?:&|$)/.exec(location.search);
         // Who went into the lake off the jetty, on foot, comes out of the deep onto its boards
         let jumped = false;
         try {
@@ -160,7 +160,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
           // Storage is blocked: back to the boat
         }
         if (door || jumped) {
-          const at = jumped ? "jetty" : door[1] === "climb" ? "rock" : "summit";
+          const at = jumped ? "jetty" : door[1] === "climb" ? "rock" : door[1] === "cabin" ? "cabin" : "summit";
           const still = `/world/at-${at}${hour === "night" ? "-night" : ""}`;
           root.setAttribute("data-arriving", at);
           root.setAttribute("data-immersive", "");
@@ -270,7 +270,7 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
     <div class="world-ways" data-world-ways hidden>
       <p class="ways-top hand" role="status">{copy.onTop}</p>
-      {([["snow", copy.goIn], ["snowgame", copy.takeBoard], ["climb", copy.handOn], ["lake", copy.jumpIn]] as const).map(
+      {([["snow", copy.goIn], ["snowgame", copy.takeBoard], ["climb", copy.handOn], ["map", copy.seeValley], ["lake", copy.jumpIn]] as const).map(
         ([way, words]) => (
           <button type="button" data-way={way} hidden>
             <kbd aria-hidden="true">{way === "lake" ? copy.space : "F"}</kbd>
@@ -554,6 +554,10 @@ const STYLE_ICONS: Record<StyleId, string> = {
 
   .world[data-arriving="rock"] .world-stage {
     background: var(--world-rock);
+  }
+
+  .world[data-arriving="cabin"] .world-stage {
+    background: var(--world-cabin);
   }
 
   .world[data-arriving]:not([data-live])

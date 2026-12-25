@@ -24,6 +24,10 @@ export const DOOR_NAMES = {
   // On the summit beyond the pass: into the hut, and the boards that lean on its wall
   snow: { from: "snow", place: "overview", page: "/training/snow/" },
   snowgame: { from: "snowgame", place: "overview", page: "/training/snow/game/" },
+  // In the cabin's room: the map on its wall, behind which the whole valley lies and no page; and
+  // the way back from the reading room's page, to where the books stand
+  map: { from: "map", place: "overview", page: null },
+  cabin: { from: "cabin", place: "reading", page: "/hobbies/reading/" },
 } as const satisfies Record<string, DoorName>;
 
 export type DoorId = keyof typeof DOOR_NAMES;

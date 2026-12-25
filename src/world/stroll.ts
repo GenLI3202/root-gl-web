@@ -87,7 +87,8 @@ const MANNERS: Partial<Record<StationId, Manners>> = {
   lake: { within: 8, stand: 4 },
   longmen: { within: 26, stand: 16 },
 };
-const mannersAt = (id: StationId): Manners => MANNERS[id] ?? USUAL;
+/** A thing a stage has at a place of its own is read as that stage says */
+const mannersAt = (id: StationId, { sights }: Stage): Manners => sights?.[id] ?? MANNERS[id] ?? USUAL;
 
 /** Radians off the walker's nose within which a thing is looked at, and is left again */
 const FACING = 0.5;
@@ -241,7 +242,7 @@ export class Stroll {
     for (let n = 0; n < 40; n += 1) this.moveCamera(0.1);
     // Back through a door: the sheet that lies by it does not open of itself
     if (from && "back" in from) {
-      const by = stage.stations.find((id) => this.away(id) <= mannersAt(id).within);
+      const by = stage.stations.find((id) => this.away(id) <= mannersAt(id, stage).within);
       if (by) this.shut = { id: by, ...this.rover.at };
     }
     this.dress(0);
@@ -312,7 +313,9 @@ export class Stroll {
     const before = about.find((one) => this.at(one));
     if (before) return told(before);
     const { bike } = rover;
-    const away = Math.hypot(bike.at.x - rover.at.x, bike.at.z - rover.at.z);
+    // Under a roof the bike that waits outside is none of one's business
+    const kept = !this.stage.rideable(bike.at.x, bike.at.z);
+    const away = kept ? Infinity : Math.hypot(bike.at.x - rover.at.x, bike.at.z - rover.at.z);
     const ride = { what: "ride", at: [bike.at.x, bike.y + 1.25, bike.at.z] as Vec3 } as const;
     if (away < BIKE_AT_HAND) return ride;
     const nearest = about.sort((a, b) => this.off(a) - this.off(b))[0];
@@ -372,6 +375,8 @@ export class Stroll {
       this.stopping = true;
       return;
     }
+    // Under a roof the bike that waits outside is not within reach, however near the wall it leans
+    if (!this.stage.rideable(rover.bike.at.x, rover.bike.at.z)) return;
     const spot = besideBike(this.stage.grid, rover.bike);
     if (!spot) return;
     if (Math.hypot(rover.bike.at.x - rover.at.x, rover.bike.at.z - rover.at.z) < BIKE_AT_HAND) {
@@ -457,10 +462,11 @@ export class Stroll {
   /** Go up to a station's thing and turn to it; false when there is no way there */
   visit(id: StationId): boolean {
     const { grid } = this.stage;
-    const { pose } = STATION_VIEWS[id];
+    if (!this.meets(id)) return false;
+    const from = this.stage.sights?.[id]?.from ?? STATION_VIEWS[id].pose.position;
     const anchor = this.anchorOf(id);
-    const [dx, dz] = [pose.position[0] - anchor[0], pose.position[2] - anchor[2]];
-    const { stand, within } = mannersAt(id);
+    const [dx, dz] = [from[0] - anchor[0], from[2] - anchor[2]];
+    const { stand, within } = mannersAt(id, this.stage);
     const off = stand / (Math.hypot(dx, dz) || 1);
     // Before the thing, as its own view sees it; over water or rock, from whichever side one can
     const before = grid.nearest(anchor[0] + dx * off, anchor[2] + dz * off, 8);
@@ -675,10 +681,21 @@ export class Stroll {
     return { at: [x + Math.sin(door.heading) * 4, y + 1.6, z - Math.cos(door.heading) * 4], sheet: null };
   }
 
-  /** Where a station's thing is; the bike is wherever it was left */
+  /** Where a station's thing is; the bike is wherever it was left, and a stage may have its own */
   anchorOf(id: StationId): Vec3 {
     const { bike } = this.rover;
-    return id === "ride" ? [bike.at.x, bike.y + 0.7, bike.at.z] : STATION_VIEWS[id].anchor;
+    if (id === "ride") return [bike.at.x, bike.y + 0.7, bike.at.z];
+    return this.stage.sights?.[id]?.at ?? STATION_VIEWS[id].anchor;
+  }
+
+  /** Whether a station's thing is met on the stage one is on */
+  meets(id: StationId): boolean {
+    return !this.stage.sights || id in this.stage.sights;
+  }
+
+  /** The name of the stage one is on */
+  get on(): string {
+    return this.stage.name;
   }
 
   private regardOf(id: StationId): Regard {
@@ -707,7 +724,7 @@ export class Stroll {
     }
     if (this.shut) {
       if (Math.hypot(this.rover.at.x - this.shut.x, this.rover.at.z - this.shut.z) < SHIFT) return;
-      if (this.away(this.shut.id) > mannersAt(this.shut.id).within + 1) this.shut = null;
+      if (this.away(this.shut.id) > mannersAt(this.shut.id, this.stage).within + 1) this.shut = null;
     }
     // Nobody reads in the saddle: whoever has just got on wants to be off
     if (this.rover.riding || this.rover.seat > 0) return;
@@ -717,7 +734,7 @@ export class Stroll {
     let best: StationId | null = null;
     let bestScore = Infinity;
     for (const id of this.stage.stations) {
-      const { within, beyond = 0 } = mannersAt(id);
+      const { within, beyond = 0 } = mannersAt(id, this.stage);
       const away = this.away(id);
       const off = this.offNose(id);
       if (id === this.shut?.id || away > within || away < beyond || off > FACING) continue;
