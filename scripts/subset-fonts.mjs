@@ -78,6 +78,7 @@ function wenkaiText() {
   }
   // Lines written by hand and headings held as { en, zh } pairs, of any length: everything here
   const written = [
+    "src/data/book-card.ts",
     "src/data/cycling-highlights.ts",
     "src/data/characters.ts",
     "src/data/projects.ts",
