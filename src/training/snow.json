@@ -1,6 +1,6 @@
 {
  "runtime": {
-  "js": "/training/runtime/snow-b443380fe1.js",
+  "js": "/training/runtime/snow-af103d93f8.js",
   "css": "/training/runtime/snow-90b8c29d67.css"
  },
  "pictures": {
@@ -32,6 +32,7 @@
   "straight": "/training/runtime/snow-straight-e15b5b7988.svg",
   "tbar": "/training/runtime/snow-tbar-c9e2beea70.svg",
   "chair": "/training/runtime/snow-chair-57b569a4d6.svg",
-  "kit": "/training/runtime/snow-kit-fce6c08042.svg"
+  "kit": "/training/runtime/snow-kit-fce6c08042.svg",
+  "glide": "/training/runtime/snow-glide-a50900df56.svg"
  }
 }

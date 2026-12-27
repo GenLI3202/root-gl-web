@@ -42,6 +42,7 @@ export const RUN_RIDERS: Readonly<Record<string, RunRider>> = {
   traverse: { scene: "dip_heel", yaw: 215 },
   chairlift: { scene: "chair", yaw: 20 },
   draglift: { scene: "tbar", yaw: 20 },
+  glide: { scene: "flats", yaw: 232, slope: 7 },
   "turn-heel": { scene: "turn_heel", yaw: 215 },
   "turn-toe": { scene: "turn_toe", yaw: 310 },
   "edge-catch": { scene: "slip_toe", yaw: 235 },

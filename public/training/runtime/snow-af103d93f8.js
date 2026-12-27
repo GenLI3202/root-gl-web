@@ -1048,6 +1048,32 @@
     beats: [{ t: 0, id: "point", still: 0.4 }, { t: 1, id: "glide", still: 2.8 }, { t: 4.1, id: "drag", still: 5.4 }, { t: 7, id: "stop", still: 7.6 }],
     mistakes: { back: { keys: { w: 0.18, side: -24, lean: 2, knee: 34, th: [[0, 0], [2, 5], [7, 5]], v: [[0, 0], [0.8, 30], [3.4, 270], [7, 420]], sh: 6 }, rear: (t, b) => onPad(b) }, waist: { keys: { lean: 50, knee: 14, down: 58, chin: 34 } } },
   };
+  /* both feet in: from the heel edge the nose is let down, the board runs flat down the fall line, tall and small on it, then
+     the eyes go across and it comes round onto the heel edge */
+  SCENES.glide = {
+    named: true, slope: 5, dur: 11.4, loop: false, cam: [48, 14], thumb: 4, wide: 214,
+    keys: {
+      psi: [[0, -88], [0.8, -84], [1.6, -56], [2.3, -20], [2.9, -2], [3.4, 0], [7.9, 0], [8.5, -16], [9.2, -56], [9.9, -82], [11, -88]],
+      go: [[0, -20], [0.8, -34], [1.6, -36], [2.3, -14], [2.9, -2], [3.4, 0], [7.9, 0], [8.5, -8], [9.2, -32], [9.9, -38], [10.5, -14]],
+      v: [[0, 0], [0.5, 8], [1.2, 50], [2.3, 135], [3.4, 195], [5.6, 260], [7.9, 290], [8.6, 270], [9.3, 175], [10, 55], [10.5, 0], [11.4, 0]],
+      phi: [[0, -22], [0.6, -18], [1.3, -10], [2, -4], [2.6, 0], [8.1, 0], [8.6, -5], [9.2, -15], [9.9, -25], [10.6, -22]],
+      w: [[0, 0.5], [0.8, 0.62], [2, 0.64], [3.2, 0.52], [7.7, 0.52], [8.4, 0.62], [9.4, 0.53], [10.4, 0.5]],
+      knee: [[0, 66], [1.6, 56], [3, 54], [4.4, 54], [5.3, 20], [5.7, 20], [6.7, 88], [7.1, 88], [7.9, 58], [8.8, 66], [9.8, 84], [10.8, 68]],
+      lean: [[0, 17], [2, 14], [3, 12], [5.4, 7], [6.8, 18], [7.9, 12], [9.4, 17]],
+      look: [[0, -60], [1.2, -30], [2.4, 0], [7.5, 0], [8.2, -54], [9.2, -84], [10.6, -60]],
+      sh: [[0, 8], [1.4, 20], [3, 16], [7.5, 16], [8.3, 40], [9.3, 26], [10.4, 8]], hips: [[0, 4], [1.4, 12], [3, 10], [7.6, 10], [8.5, 24], [9.4, 14], [10.4, 4]], down: 3,
+    },
+    beats: [{ t: 0, id: "drop", still: 1.6 }, { t: 2.6, id: "flat", still: 4 }, { t: 4.4, id: "play", still: 6.9 }, { t: 7.5, id: "brake", still: 9.6 }],
+    mistakes: {
+      /* flat, tall, eyes on the board: it swings aside unnoticed, still flat, and the edge down the hill bites */
+      drift: { dur: 6, loop: false, wide: 266, keys: { psi: [[0, 0], [0.8, 4], [1.9, 24], [2.8, 44], [6, 46]], go: 0, phi: [[0, 0], [2.4, 0], [2.8, -5]], v: [[0, 230], [2.4, 260], [2.8, 250], [3, 130], [3.5, 25], [4.1, 0]], w: [[0, 0.5], [1.4, 0.38], [2.8, 0.34]], knee: [[0, 40], [1.2, 18], [2.8, 12]],
+          lean: [[0, 12], [1.4, 20], [2.8, 18]], look: [[0, 0], [2.8, 20]], down: [[0, 10], [1, 56], [2.8, 60]], chin: [[0, 0], [1, 30], [2.8, 32]], sh: 6, hips: 4 },
+        hand: [{ from: 2.8, hold: true, keys: FALLS.slam(2.8) }], alert: [{ t: 2.8, at: ["foot"] }, { t: 3.28, at: ["head"] }] },
+      /* afraid of the speed: away from it, onto the rear foot, on stiff legs. The nose has no weight and wanders; it will not brake */
+      back: { dur: 6.4, loop: false, keys: { psi: [[0, 0], [1.4, -7], [2.6, 7], [3.8, -8], [5, 7], [6.4, -4]], go: [[0, 0], [1.6, -3], [2.8, 3], [4, -3], [5.2, 3], [6.4, 0]], phi: 0, v: [[0, 180], [2, 290], [6.4, 560]], w: [[0, 0.46], [1, 0.24], [6.4, 0.18]], side: [[0, 0], [1, -20], [6.4, -26]],
+          knee: [[0, 44], [1, 22], [6.4, 18]], th: [[0, 0], [1.4, 3], [6.4, 5]], lean: 4, look: 0, down: 12, sh: 4, hips: 2 } },
+    },
+  };
 
   /* ── the lifts ── */
   /* a thing drawn with the scene: a straight tube, a flat panel */
@@ -1683,6 +1709,10 @@
     straight: {
       back: { beat: "glide", from: 1, to: 3.2, ring: ["L.hand", "L.foot"] },
       waist: { beat: "glide", from: 1, to: 3.2, ring: "head" },
+    },
+    glide: {
+      drift: { beat: "flat", from: 2.4, to: 4.3, ring: [[0, "nose"], [3.6, "head"]] },
+      back: { beat: "flat", from: 2.4, to: 4.3, ring: [[0, "knees"], [3.6, "L.foot"]] },
     },
     slip_heel: {
       look: { beat: "ease", from: 1.4, to: 3.8, ring: "head" },

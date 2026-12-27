@@ -144,9 +144,9 @@ export const STRAIGHT_LESSON: SnowLesson = {
     "Erste Fahrt mit einem Fuß und Anhalten",
   ),
   lead: t(
-    "在最缓的小坡上直直滑几米，自己停下来。下缆车的时候用的就是这一招。",
-    "Glide a few metres straight down the gentlest slope and stop by yourself. This is exactly what you do when you leave a chairlift.",
-    "Auf dem sanftesten Hang ein paar Meter geradeaus gleiten und selbst anhalten. Genau das machst du beim Aussteigen aus dem Sessellift.",
+    "在最缓的小坡上直直滑几米，自己停下来。下缆车用的就是这一招，以后换刃也靠它打底。",
+    "Glide a few metres straight down the gentlest slope and stop by yourself. This is how you leave a chairlift, and the groundwork for every turn.",
+    "Auf dem sanftesten Hang ein paar Meter geradeaus gleiten und selbst anhalten. So steigst du aus dem Sessellift aus, und jede Kurve baut darauf auf.",
   ),
   parts: [
     {
@@ -228,6 +228,11 @@ export const STRAIGHT_LESSON: SnowLesson = {
       "Der Hang ist so flach, dass du nach vier, fünf Metern von selbst stehst. Wenn nicht, weiter unten starten.",
     ),
     t(
+      "别急着跳过这一课。滑行练得越多，以后的弯越好学。",
+      "Don't rush through this one. The more you glide now, the easier your turns will be.",
+      "Überspring das nicht. Je mehr du jetzt gleitest, desto leichter werden später die Kurven.",
+    ),
+    t(
       "肩膀不要转向板头，还是和板平行。",
       "Don't turn your shoulders to the nose. Keep them in line with the board.",
       "Schultern nicht zur Nose drehen, sie bleiben parallel zum Brett.",
@@ -249,6 +254,16 @@ export const STRAIGHT_LESSON: SnowLesson = {
       "Then the J-turn: five times toward your heels, then five times toward your toes.",
       "Dann den J-Turn: fünfmal zu den Fersen hin, dann fünfmal zu den Zehen hin.",
     ),
+    t(
+      "滑稳了就加点花样：边滑边站高、蹲低；再把重量移到前脚、后脚，最后回到中间。",
+      "Once it is steady, play: stand tall and get low while gliding, then shift your weight to the front foot, the rear foot and back to the middle.",
+      "Läuft es ruhig, dann spiel: beim Gleiten groß und klein werden, dann das Gewicht nach vorn, nach hinten und zurück zur Mitte verlagern.",
+    ),
+    t(
+      "换成绑另一只脚，从头再来五次。两只脚都绑上的直滑，在“换刃”那一段的第一课。",
+      "Strap in the other foot instead and do five more. The straight run with both feet in is the first lesson of the part on turning.",
+      "Schnall den anderen Fuß an und mach noch fünf. Geradeaus mit beiden Füßen kommt als erste Lektion im Abschnitt Kurven.",
+    ),
   ],
   pass: [
     t(
@@ -263,6 +278,11 @@ export const STRAIGHT_LESSON: SnowLesson = {
     ),
   ],
   safety: [
+    t(
+      "只绑一只脚时慢慢滑，不比谁快，容易受伤。",
+      "With one foot in, go slowly and never race: that is how people get hurt.",
+      "Mit nur einem Fuß in der Bindung langsam fahren und nie um die Wette: Dabei verletzt man sich leicht.",
+    ),
     t(
       "下面必须是平地，或者往上的坡，没有人、没有栏杆。",
       "Below you: flat ground or a rise, no people, no fences.",

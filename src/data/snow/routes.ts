@@ -54,6 +54,7 @@ const FIRST_DAY: RouteStop[] = [
 
 /** For somebody who changes edges already: single turns gone over once more, then what makes them a run */
 const TURNING: RouteStop[] = [
+  stop(t("双脚直滑降", "Straight run, both feet in", "Geradeaus mit beiden Füßen"), "glide"),
   stop(
     t("单个弯，再查一遍", "Single turns, checked again", "Einzelne Kurven, noch mal prüfen"),
     "turn-heel",

@@ -19,6 +19,7 @@ export const SNOW_IDS: readonly string[] = [
   "traverse",
   "chairlift",
   "draglift",
+  "glide",
   "turn-heel",
   "turn-toe",
   "edge-catch",

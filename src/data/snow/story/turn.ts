@@ -3,6 +3,47 @@ import { t } from "../text";
 import type { SnowKindId } from "../types";
 
 export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
+  glide: {
+    why: {
+      kind: "stand",
+      open: { scene: "glide", mistake: "drift" },
+      at: 2,
+      works: { scene: "glide", beat: "flat" },
+      stuck: t("板头一朝下就慌，板歪了也没发觉。", "Nose downhill, you freeze, and miss the board going skew.", "Nose talwärts, du erstarrst, und das Brett läuft schief."),
+      sure: t("放平直滑十米，站高蹲低，板都不歪。", "Ten metres flat and straight, tall or low, and no wobble.", "Zehn Meter flach geradeaus, groß oder klein, ohne Wackeln."),
+      helps: t("每次换刃，中间都是它", "the middle of every turn", "die Mitte jeder Kurve"),
+      when: t(
+        "会用后刃停住以后就可以练。选最缓的一段，下面是平地，最好微微往上，让板自己停。会换刃以后，也值得常回来练。",
+        "Start once you can stop on your heel edge. Take the gentlest stretch with a flat or slightly rising run-out, so the board stops by itself. Come back to it often, even when you can turn.",
+        "Sobald du auf der Fersenkante anhalten kannst. Nimm das sanfteste Stück mit flachem oder leicht ansteigendem Auslauf, damit das Brett von selbst hält. Komm oft darauf zurück, auch wenn du schon Kurven fährst.",
+      ),
+      after: {
+        lesson: "straight",
+        text: t("单脚直滑时，后脚随时能拖雪刹车。这回两只脚都绑上了，要靠立刃停下来。", "On one foot you could always drag the other to brake. Now both are strapped in, and it is the edge that stops you.", "Mit einem Fuß konntest du immer mit dem anderen bremsen. Jetzt sind beide fest, und die Kante hält dich an."),
+      },
+      care: t("只在缓坡上直滑，下面要平", "Gentle slopes only, flat run-out", "Nur sanfter Hang, flacher Auslauf"),
+    },
+    captions: {
+      glide: {
+        steps: {
+          drop: t("髋移到{左|右}脚，脚尖放下，板头朝山下。", "Hips over your {left|right} foot, toes down: the nose drops.", "Hüfte über den {linken|rechten} Fuß, Zehen senken: Nose talwärts."),
+          flat: t("整个鞋底踩平，两脚一样重，看远处。", "Soles flat, weight even, eyes far ahead.", "Sohlen flach, Gewicht gleich verteilt, Blick weit voraus."),
+          play: t("慢慢站高，再蹲低，板一直平着走。", "Slowly tall, then low. The board stays flat and straight.", "Langsam groß, dann klein. Das Brett bleibt flach und gerade."),
+          brake: t("看向脚跟那侧，板横过来就勾脚尖，停。", "Look to your heel side. As it comes across, toes up and stop.", "Blick zur Fersenseite. Kommt es quer, Zehen hoch, anhalten."),
+        },
+        slips: {
+          drift: [
+            t("低头看板，板歪了没发觉，后刃卡住。", "Eyes down, you miss the board going skew. The heel edge bites.", "Blick nach unten, das Brett läuft schief, die Ferse verkantet."),
+            t("板头对准去的方向才放平，眼睛看前面。", "Flat only while the nose points where you go. Eyes ahead.", "Nur flach, wenn die Nose in Fahrtrichtung zeigt. Blick voraus."),
+          ],
+          back: [
+            t("怕快往后躲，板头乱晃，越滑越快。", "You lean away from the speed: the nose wanders, you speed up.", "Du weichst zurück: Die Nose schlingert, du wirst schneller."),
+            t("膝盖松开，{左|右}脚踩实，回到板中间。", "Loosen your knees, press your {left|right} foot, back to centre.", "Knie locker, {linken|rechten} Fuß belasten, zurück zur Mitte."),
+          ],
+        },
+      },
+    },
+  },
   "turn-heel": {
     why: {
       kind: "steer",

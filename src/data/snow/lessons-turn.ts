@@ -1,8 +1,238 @@
 import type { SnowLesson } from "./types";
 import { t } from "./text";
 
-/** Changing edges: one turn each way, the caught edge, then one turn into the next */
+/** Changing edges: the straight run in the middle of it, one turn each way, the caught edge, then one turn into the next */
 export const TURN_LESSONS: SnowLesson[] = [
+  {
+    id: "glide",
+    level: "turn",
+    title: t("双脚直滑降", "Straight run, both feet in", "Geradeaus mit beiden Füßen"),
+    lead: t(
+      "两只脚都绑上，板放平，板头朝山下，稳稳滑一段再停。每次换刃，中间都要经过这一下。",
+      "Both feet strapped in, base flat, nose downhill: glide quietly for a stretch, then stop. Every edge change passes through this moment.",
+      "Beide Füße fest, Belag flach, Nose talwärts: ein Stück ruhig gleiten, dann anhalten. Durch diesen Moment geht jeder Kantenwechsel.",
+    ),
+    parts: [
+      {
+        scene: "glide",
+        steps: [
+          {
+            id: "drop",
+            name: t("放下板头", "Let the nose drop", "Nose talwärts lassen"),
+            text: t(
+              "后刃站稳，先看山上没人。髋移到{左|右}脚上方，脚尖慢慢放下，板头自己会转向山下。",
+              "Settle on your heel edge and check uphill first. Move your hips over your {left|right} foot and ease your toes down. The nose turns downhill by itself.",
+              "Ruhig auf der Fersenkante stehen, erst bergauf schauen. Hüfte über den {linken|rechten} Fuß, Zehen langsam senken. Die Nose dreht von selbst talwärts.",
+            ),
+          },
+          {
+            id: "flat",
+            name: t("放平，站中间", "Flat and centred", "Flach und mittig"),
+            text: t(
+              "板头朝正下方，整个鞋底踩平，两脚一样重。膝盖松，眼睛看要去的地方。",
+              "Nose straight down, soles flat in your boots, weight even on both feet. Soft knees, eyes on where you are going.",
+              "Nose genau talwärts, Sohlen flach im Schuh, beide Füße gleich belastet. Knie locker, Blick dorthin, wo du hinfährst.",
+            ),
+          },
+          {
+            id: "play",
+            name: t("站高，再蹲低", "Stand tall, then get low", "Groß werden, dann klein"),
+            text: t(
+              "慢慢站高，再慢慢蹲低，像从一根横杆下面钻过去。板一直平、一直直，就说明你站在中间。",
+              "Slowly stand tall, then get low as if ducking under a bar. If the board stays flat and straight, you are standing in the middle.",
+              "Langsam aufrichten, dann klein werden, als müsstest du unter einer Stange durch. Bleibt das Brett flach und gerade, stehst du in der Mitte.",
+            ),
+          },
+          {
+            id: "brake",
+            name: t("看过去，停住", "Look across and stop", "Hinüberschauen und anhalten"),
+            text: t(
+              "髋先移到{左|右}脚上方，头和肩转向脚跟那一侧，膝盖和髋跟过去。板横过来，两脚一起勾脚尖，往下坐一点，停住。",
+              "Hips over your {left|right} foot, turn head and shoulders toward your heel side, and let knees and hips follow. As the board comes across, lift both sets of toes, sit down a little and stop.",
+              "Hüfte über den {linken|rechten} Fuß, Kopf und Schultern zur Fersenseite drehen, Knie und Hüfte folgen. Kommt das Brett quer, beide Fußspitzen hoch, etwas setzen, anhalten.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "drift",
+            name: t("板歪了，还放平", "Flat on a board gone skew", "Flach auf schrägem Brett"),
+            look: t(
+              "低头看板，重心留在后脚，板慢慢歪了也没发觉。山下那条刃一咬，板停住，人往山下拍。这就是反刃，缓坡上一样会发生。",
+              "Eyes on the board, weight on the rear foot, and you miss it swinging off line. The edge on the downhill side bites, the board stops and you are thrown downhill. That is a caught edge, and it happens on gentle slopes too.",
+              "Blick aufs Brett, Gewicht auf dem hinteren Fuß, und du merkst nicht, wie es schräg läuft. Die Talkante greift, das Brett steht, und es wirft dich talwärts. Das ist Verkanten, und es passiert auch am sanften Hang.",
+            ),
+            fix: t(
+              "只有板头对准滑的方向，才放平。一歪，就轻轻立起靠山上的那条刃，再把板头带回来，或者干脆停下。",
+              "Stay flat only while the nose points where you are going. When it swings off, tip gently onto the uphill edge, then bring the nose back or simply stop.",
+              "Nur flach bleiben, solange die Nose in Fahrtrichtung zeigt. Läuft sie weg, sanft auf die Bergkante kippen, dann die Nose zurückholen oder einfach anhalten.",
+            ),
+          },
+          {
+            id: "back",
+            name: t("躲到后脚上", "Hiding on the rear foot", "Flucht auf den hinteren Fuß"),
+            look: t(
+              "怕快，人往后躲，腿也绷直了。板头上没有重量，左右乱晃；越滑越快，想转也转不动。",
+              "The speed scares you, so you lean away on stiff legs. With no weight on it the nose wanders, you go faster and faster, and the board will not turn.",
+              "Das Tempo macht dir Angst, du weichst mit steifen Beinen zurück. Ohne Gewicht schlingert die Nose, du wirst immer schneller, und das Brett dreht nicht.",
+            ),
+            fix: t(
+              "膝盖松开，髋回到板中间，{左|右}脚踩实。还是怕，就换更缓、更短的坡，别硬撑。",
+              "Loosen your knees, bring your hips back to the middle and stand firmly on your {left|right} foot. Still scared? Take a gentler, shorter slope.",
+              "Knie locker, Hüfte zurück über die Brettmitte, den {linken|rechten} Fuß fest belasten. Immer noch Angst? Nimm einen sanfteren, kürzeren Hang.",
+            ),
+          },
+        ],
+      },
+    ],
+    points: [
+      t(
+        "先会用后刃推坡、停住，再学这一课。",
+        "Learn to sideslip and stop on your heel edge before this lesson.",
+        "Vorher solltest du auf der Fersenkante rutschen und anhalten können.",
+      ),
+      t(
+        "选很缓的坡，下面是一大片平地，最好再微微往上。板自己会停，心里才不慌。",
+        "Choose a very gentle slope with a wide flat run-out, best of all one that rises a little at the end. The board stops by itself, and that takes the fear away.",
+        "Nimm einen sehr sanften Hang mit großem, flachem Auslauf, am besten mit leichtem Gegenhang. Das Brett hält von selbst, das nimmt die Angst.",
+      ),
+      t(
+        "肩膀和板平行，别拧着上身。上身一拧，板就走不直。",
+        "Keep your shoulders in line with the board. Twist your upper body and the board will not run straight.",
+        "Schultern parallel zum Brett. Verdrehst du den Oberkörper, fährt das Brett nicht geradeaus.",
+      ),
+      t(
+        "长平路，或者速度快起来，就别一直放平，轻轻压着一条刃更稳。后面有一课专门讲平路。",
+        "On a long flat, or once you pick up speed, do not stay flat for long: lightly on one edge is steadier. A later lesson is all about the flats.",
+        "Auf langen Flachstücken oder bei mehr Tempo nicht lange flach bleiben: leicht auf einer Kante ist es ruhiger. Dazu kommt später eine eigene Lektion.",
+      ),
+    ],
+    blocks: [
+      {
+        title: t("为什么值得多练", "Why it is worth the time", "Warum sich das Üben lohnt"),
+        rows: [
+          {
+            head: t("换刃的中间就是它", "It is the middle of every turn", "Es ist die Mitte jeder Kurve"),
+            body: t(
+              "从一条刃到另一条刃，板都要先放平，朝山下滑一小段。这一小段站不稳，人就会急着立刃，弯也就乱了。",
+              "Between one edge and the other the board lies flat and runs downhill for a moment. If you cannot stand still in that moment, you rush the new edge and the turn falls apart.",
+              "Zwischen der einen und der anderen Kante liegt das Brett flach und läuft kurz talwärts. Stehst du da nicht ruhig, kantest du zu hastig, und die Kurve misslingt.",
+            ),
+          },
+          {
+            head: t("教材也这么说", "The manuals agree", "Das sagt auch der Lehrplan"),
+            body: t(
+              "德国滑雪教练协会的教材写着：滑行练得越多，以后的弯就越好。",
+              "The German instructors' manual puts it plainly: the more time you spend on gliding, the better your turns will be later.",
+              "Der DSLV-Lehrplan schreibt: Je mehr Übungszeit ins Gleiten fließt, desto besser klappt später das Kurvenfahren.",
+            ),
+          },
+          {
+            head: t("不再怕板头朝下", "The fall line stops being scary", "Die Falllinie verliert ihren Schrecken"),
+            body: t(
+              "朝山下的距离一次加长一点，慢慢就习惯了，不会一朝下就往后躲。",
+              "Make the stretch downhill a little longer each time. You get used to it and no longer lean away as soon as the nose drops.",
+              "Verlängere das Stück talwärts jedes Mal ein wenig. Du gewöhnst dich daran und weichst nicht mehr zurück, sobald die Nose sinkt.",
+            ),
+          },
+          {
+            head: t("别处也用得上", "You need it elsewhere too", "Du brauchst es auch anderswo"),
+            body: t(
+              "过平路、小跳、滑箱子，都从平板站稳开始。",
+              "Crossing flats, small jumps and boxes all begin with standing quietly on a flat board.",
+              "Flachstücke, kleine Sprünge und Boxen: Alles beginnt mit ruhigem Stehen auf dem flachen Brett.",
+            ),
+          },
+        ],
+      },
+      {
+        title: t("滑稳了，玩这几样", "Once it is steady, play", "Wenn es ruhig läuft: spielen"),
+        text: t(
+          "一次只玩一样，都在滑得慢的坡上。目的是找到“中间”在哪里。",
+          "One at a time, always at low speed. The point is to find out where the middle is.",
+          "Immer nur eins, immer langsam. Es geht darum, die Mitte zu finden.",
+        ),
+        rows: [
+          {
+            head: t("前和后", "Front and back", "Vorn und hinten"),
+            body: t(
+              "重量慢慢移到前脚，再移到后脚，最后回到中间。",
+              "Shift your weight slowly to the front foot, then to the rear, and back to the middle.",
+              "Gewicht langsam auf den vorderen Fuß, dann auf den hinteren, dann zurück zur Mitte.",
+            ),
+          },
+          {
+            head: t("看左，看右", "Look left, look right", "Nach links und rechts schauen"),
+            body: t(
+              "只慢慢转头。板会跟着画出很浅的蛇形，你就知道眼睛能带方向。",
+              "Turn only your head, slowly. The board draws a very shallow snake: your eyes do steer.",
+              "Nur den Kopf langsam drehen. Das Brett fährt ganz leichte Schlangenlinien: Der Blick lenkt mit.",
+            ),
+          },
+          {
+            head: t("轻轻一跳", "A tiny hop", "Ein kleiner Hüpfer"),
+            body: t(
+              "两脚一起跳起一点点，落下时膝盖弯，板还是平的、直的。",
+              "Hop a little off both feet. Land on soft knees with the board still flat and straight.",
+              "Mit beiden Füßen ein wenig abspringen. Weich in den Knien landen, das Brett bleibt flach und gerade.",
+            ),
+          },
+        ],
+      },
+    ],
+    drill: [
+      t(
+        "缓坡上放平直滑五米，后刃停住。五次都稳，再加到十米、二十米。",
+        "On a gentle slope run flat for five metres and stop on your heel edge. Steady five times? Go on to ten metres, then twenty.",
+        "Am sanften Hang fünf Meter flach geradeaus, auf der Fersenkante anhalten. Fünfmal sicher? Dann zehn Meter, dann zwanzig.",
+      ),
+      t(
+        "同样的距离，改成前刃停住，五次。",
+        "The same distance, but stop on your toe edge. Five times.",
+        "Dieselbe Strecke, aber auf der Zehenkante anhalten. Fünfmal.",
+      ),
+      t(
+        "换另一只脚在前，从头再来一遍。两边练得一样多。",
+        "Put the other foot in front and start again. Practise both sides equally.",
+        "Den anderen Fuß nach vorn und von vorn beginnen. Beide Seiten gleich viel üben.",
+      ),
+      t(
+        "会换刃以后也别丢：每天先在缓坡上直滑三次，再开始转弯。",
+        "Keep it once you can turn: three straight runs on a gentle slope each day before the first turn.",
+        "Behalte es bei, wenn du Kurven fährst: jeden Tag drei Mal am sanften Hang geradeaus, dann erst die erste Kurve.",
+      ),
+    ],
+    pass: [
+      t(
+        "放平直滑十米，站高、蹲低，板都不歪",
+        "Ten metres flat and straight, standing tall and getting low, and the board does not swing off",
+        "Zehn Meter flach geradeaus, groß und klein, und das Brett läuft nicht weg",
+      ),
+      t(
+        "滑起来以后，后刃、前刃都能停在想停的地方",
+        "Once gliding, you can stop where you want on either edge",
+        "Aus dem Gleiten hältst du auf beiden Kanten dort an, wo du willst",
+      ),
+    ],
+    safety: [
+      t(
+        "出发前看山上。下面没有人、没有栏杆，才放直。",
+        "Look uphill before you start. Point it down only when there are no people and no fences below.",
+        "Vor dem Start bergauf schauen. Erst geradeaus stellen, wenn unten keine Leute und keine Zäune sind.",
+      ),
+      t(
+        "只在缓坡上直滑，不比快。停不住，就是坡太陡，或者放得太长。",
+        "Gentle slopes only, and no racing. If you cannot stop, the slope is too steep or the run too long.",
+        "Nur am sanften Hang, kein Wettrennen. Kannst du nicht anhalten, ist der Hang zu steil oder die Strecke zu lang.",
+      ),
+      t(
+        "失控就按“怎么摔”做：蹲低、握拳、坐下去，别伸手撑。",
+        "Out of control? Do what you learned about falling: low, fists, sit. Never reach out to catch yourself.",
+        "Kontrolle verloren? Mach es wie beim Falltraining: tief, Fäuste, hinsetzen. Nie mit den Händen abstützen.",
+      ),
+    ],
+    src: ["CASI", "DSLV-green", "DSLV-blue"],
+  },
   {
     id: "turn-heel",
     level: "turn",
@@ -152,6 +382,11 @@ export const TURN_LESSONS: SnowLesson[] = [
         "先脱了板，在平地上把整个弯走一遍，嘴里念步骤。",
         "Without the board, walk the whole turn on the flat and say the steps aloud.",
         "Geh die ganze Kurve ohne Brett im Flachen ab und sprich die Schritte mit.",
+      ),
+      t(
+        "板头朝下就慌，先回“双脚直滑降”滑几趟，再来转弯。",
+        "If you panic when the nose points down, go back to the straight run on both feet for a few goes first.",
+        "Wirst du nervös, sobald die Nose talwärts zeigt, fahr erst ein paar Mal mit beiden Füßen geradeaus.",
       ),
       t(
         "一次只做一个弯，停稳，再想下一个。这一边先做十个。",
