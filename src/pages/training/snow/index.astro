@@ -1,5 +1,5 @@
 ---
-import SnowDayOne from "@/components/snow/SnowDayOne.astro";
+import SnowRoutes from "@/components/snow/SnowRoutes.astro";
 import SnowJump from "@/components/snow/SnowJump.astro";
 import SnowMap from "@/components/snow/SnowMap.astro";
 import SnowOffline from "@/components/snow/SnowOffline.astro";
@@ -43,7 +43,7 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     </header>
     <div class="notice" data-notice data-pin>
       <div class="sheet" data-card>
-        <SnowDayOne />
+        <SnowRoutes />
         <div class="care">
           <p class="coach">
             <SnowText

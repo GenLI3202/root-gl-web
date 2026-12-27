@@ -147,6 +147,7 @@ function caption(day: Day): Caption {
     best.textContent = record ? say("record") : line;
   }
   lines(day);
+  rode(day);
   most();
   const clean = day.perfect > 0 ? ` · ${day.perfect} ${say("clean")}` : "";
   const got = `${day.coins} ${say("coins")}${clean}`;
@@ -166,6 +167,26 @@ function lines(day: Day): void {
   const tangle = document.createElement("span");
   tangle.textContent = current?.coach.fell.size ? say("tangle") : "";
   box.replaceChildren(...runs, tangle);
+}
+
+/** How one has ridden: the two edges, the longest row of turns, and the other foot if it led */
+function rode(day: Day): void {
+  const box = document.querySelector<HTMLElement>("[data-rode]");
+  if (!box) return;
+  const { heels, row, other } = day.tally;
+  const percent = (share: number): string => `${Math.round(share * 100)}%`;
+  const said = [
+    ...(heels === null ? [] : [`${say("heelEdge")} ${percent(heels)}, ${say("toeEdge")} ${percent(1 - heels)}`]),
+    ...(row > 1 ? [`${say("inRow")} ${row}`] : []),
+    ...(other ? [`${say(other.foot === "left" ? "leftLed" : "rightLed")} ${percent(other.share)}`] : []),
+  ];
+  box.replaceChildren(
+    ...said.map((words) => {
+      const one = document.createElement("span");
+      one.textContent = words;
+      return one;
+    }),
+  );
 }
 
 /** What one fell by most today, and the ground where that is practised away */

@@ -677,7 +677,55 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "Üb auf dem Hang, vor dem du am wenigsten Respekt hast.",
       ),
     ],
+    blocks: [
+      {
+        title: t(
+          "两只脚轮着练，还是先定一只？",
+          "Both feet in turn, or settle on one?",
+          "Beide Füße im Wechsel oder erst einer?",
+        ),
+        rows: [
+          {
+            head: t("好处", "What you gain", "Was es bringt"),
+            body: t(
+              "两只脚都能带路，停下和躲人都更容易。德国滑雪教练协会的教材让初学者两边各滑一半，直到第一次真正转弯；有了顺脚以后，也建议两个方向接着练。",
+              "Either foot can lead, so stopping and keeping clear get easier. The German instructors' manual has beginners ride half and half until their first real turns, and tells them to keep practising both ways once a favourite foot shows.",
+              "Jeder Fuß kann führen, Anhalten und Ausweichen fallen leichter. Der DSLV-Lehrplan lässt Anfänger bis zu den ersten Kurven zu gleichen Teilen in beide Richtungen fahren und rät auch danach, wenn sich eine Schokoladenseite zeigt, beide zu üben.",
+            ),
+          },
+          {
+            head: t("代价", "What it costs", "Was es kostet"),
+            body: t(
+              "每只脚分到的时间只有一半，连弯会来得慢一些。弱的那边更容易反刃，盲区也换了边。",
+              "Each foot gets half the time, so linked turns come later. The weaker side catches an edge more easily, and your blind side changes.",
+              "Jeder Fuß bekommt nur die halbe Zeit, verbundene Kurven kommen später. Die schwächere Seite verkantet leichter, und der tote Winkel wechselt.",
+            ),
+          },
+          {
+            head: t("怎么分", "How to share it out", "Wie aufteilen"),
+            body: t(
+              "一趟只用一只脚带路，下一趟再换，别每个弯都换。学新动作、上更陡的坡、人多的时候，用更稳的那只。",
+              "One foot leads for a whole run, then change; not every turn. For a new move, a steeper slope or a busy piste, take the steadier one.",
+              "Eine ganze Abfahrt führt derselbe Fuß, dann wechseln, nicht bei jeder Kurve. Für neue Bewegungen, steilere Hänge und volle Pisten den sichereren nehmen.",
+            ),
+          },
+          {
+            head: t("固定器", "Bindings", "Bindung"),
+            body: t(
+              "两边角度一样（比如各朝外 12 度），往哪边滑都顺。等定了一只主脚、想练刻滑，再试更朝前的角度。",
+              "Equal angles (say 12° outward each) suit both directions. Try angles that point further forward once you have a main foot and want to carve.",
+              "Gleiche Winkel (etwa je 12° nach außen) passen für beide Richtungen. Weiter nach vorn gedrehte lohnen sich, wenn ein Fuß feststeht und du carven willst.",
+            ),
+          },
+        ],
+      },
+    ],
     drill: [
+      t(
+        "两边都练的话，左脚带、右脚带各拍一段同样的弯，放在一起比。差的那边下次多滑一趟。",
+        "Riding both ways? Film the same turns with each foot leading and compare. The weaker side gets one more run next time.",
+        "Du übst beide Seiten? Filme dieselben Kurven mit jedem Fuß vorn und vergleiche. Die schwächere bekommt beim nächsten Mal eine Abfahrt mehr.",
+      ),
       t(
         "每天第一趟和最后一趟之间，挑一趟全程反脚。",
         "Pick one easy run a day and ride all of it switch.",

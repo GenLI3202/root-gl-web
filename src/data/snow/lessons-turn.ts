@@ -292,6 +292,20 @@ export const TURN_LESSONS: SnowLesson[] = [
             ),
           },
           {
+            id: "waist",
+            name: t("弯腰去够雪", "Folding at the waist", "In der Hüfte abknicken"),
+            look: t(
+              "想压前刃，压下去的却是上身：腿是直的，头朝着雪。前刃吃不住，也看不见弯往哪走。",
+              "You mean to press the toe edge, but it is your chest that goes down: legs straight, face to the snow. The edge doesn't hold and you can't see where the turn leads.",
+              "Du willst die Zehenkante drücken, aber nach unten geht der Oberkörper: Beine gestreckt, Gesicht zum Schnee. Die Kante hält nicht, und du siehst nicht, wohin die Kurve führt.",
+            ),
+            fix: t(
+              "上身直起来，小腿顶住鞋舌，髋往前送。眼睛看弯的出口，别看板。",
+              "Chest up, shins into the tongues, hips forward. Look at the end of the turn, not at the board.",
+              "Brust hoch, Schienbeine an die Zunge, Hüfte nach vorn. Schau zum Ende der Kurve, nicht aufs Brett.",
+            ),
+          },
+          {
             id: "twist",
             name: t("扭上身硬拧", "Wrenching with the shoulders", "Mit dem Oberkörper reißen"),
             look: t(
@@ -335,6 +349,11 @@ export const TURN_LESSONS: SnowLesson[] = [
         "哪边更差，就多练哪边，别只滑顺的那边。",
         "Practise your weaker side more, not the one that feels good.",
         "Übe die schwächere Seite mehr, nicht die, die sich gut anfühlt.",
+      ),
+      t(
+        "请人从侧面拍一个前刃弯。脚踝、髋、肩连起来接近一条斜线，就对了；在腰上折成两段，先回去练前刃推坡。",
+        "Have someone film one toe-side turn from the side. Ankles, hips and shoulders close to one slanting line: good. A fold at the waist: go back to the toe-edge sideslip first.",
+        "Lass eine Zehenkurve von der Seite filmen. Knöchel, Hüfte und Schultern fast auf einer schrägen Linie: gut. Ein Knick in der Hüfte: erst zurück zum Seitrutschen auf der Zehenkante.",
       ),
     ],
     pass: [

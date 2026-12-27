@@ -214,6 +214,7 @@ const MOVES = [
       <h2 data-end></h2>
       <p class="best" data-best></p>
       <p class="lines" data-lines></p>
+      <p class="lines rode" data-rode></p>
       {/* What one fell by most, and where that is practised away */}
       <p class="fell-most" data-most hidden>
         <span><SnowText text={word("most")} />: <b data-most-by></b></span>
@@ -939,7 +940,8 @@ const MOVES = [
     display: none;
   }
 
-  .best:empty {
+  .best:empty,
+  .card.done .rode:empty {
     display: none;
   }
 

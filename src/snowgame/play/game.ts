@@ -729,6 +729,7 @@ export class SnowGame {
       this.controls = this.hands.read(this.time, STEP);
       ride.leafing = this.hands.held.has("leaf") && has(this.book, "leaf");
       ride.step(this.controls);
+      this.day.tally.step(STEP, ride);
       this.tip();
       this.shadow.step(ride);
       caving?.pull(ride);
@@ -868,6 +869,7 @@ export class SnowGame {
   private hear(event: RideEvent): void {
     const { onWord } = this.options;
     const { ride, view } = this;
+    this.day.tally.hear(event);
     if (event.kind === "change") {
       this.done("steer");
       if (event.verdict === "perfect") {

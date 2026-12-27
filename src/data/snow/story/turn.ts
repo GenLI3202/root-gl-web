@@ -89,6 +89,10 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
             t("人往后坐，前刃压不住，弯转不完。", "Sitting back, you cannot press the edge or end the turn.", "Du sitzt hinten, die Kante greift nicht, die Kurve endet nie."),
             t("先把髋移到前脚上方，再放平。", "Move your hips over the front foot, then go flat.", "Erst die Hüfte über den vorderen Fuß, dann flach stellen."),
           ],
+          waist: [
+            t("弯腰去够雪，腿却是直的，前刃吃不住。", "You fold down with straight legs, and the edge does not hold.", "Du knickst mit geraden Beinen ab, und die Kante hält nicht."),
+            t("上身直起来，小腿压鞋舌，髋往前送。", "Chest up, shins into the tongues, hips forward.", "Brust hoch, Schienbeine an die Zunge, Hüfte vor."),
+          ],
           twist: [
             t("肩膀先往反方向蓄力，再一下甩过去。", "You wind your shoulders up, then fling them round.", "Du holst mit den Schultern aus und schleuderst sie herum."),
             t("手放在板的两头上方别动，用前膝带。", "Hands still above the board. Lead with the front knee.", "Hände ruhig über dem Brett. Das vordere Knie führt."),

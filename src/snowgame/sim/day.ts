@@ -3,6 +3,7 @@
  * lift that closes. Only counts and rules, no picture and no input.
  */
 import { RUNS } from "./prints";
+import { Tally } from "./tally";
 
 export const HOURS = ["dawn", "noon", "dusk", "night"] as const;
 
@@ -41,6 +42,7 @@ export class Day {
   clock = 0;
   called = false;
   perfect = 0;
+  readonly tally = new Tally();
   end: End | null = null;
 
   get hour(): (typeof HOURS)[number] {
