@@ -2,17 +2,28 @@
 import ClimbJump from "@/components/climb/ClimbJump.astro";
 import ClimbMap from "@/components/climb/ClimbMap.astro";
 import ClimbPage from "@/components/climb/ClimbPage.astro";
+import ClimbSides from "@/components/climb/ClimbSides.astro";
 import ClimbStand from "@/components/climb/ClimbStand.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
+import ClimbTree from "@/components/climb/ClimbTree.astro";
+import TreeCredit from "@/components/tree/TreeCredit.astro";
 import { CLIMB_LESSONS, lessonHref } from "@/data/climb/course";
 import { CLIMB_CARE, CLIMB_LEAD, CLIMB_VALLEY } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
+import { CLIMB_TREE } from "@/data/tree/climb";
+import { plainName } from "@/lib/tree/names";
 
 /**
- * The climbing course's front page: a beginner's way from the foot of the wall to the top, laid
- * out as one orange route (ClimbMap.astro). ClimbStand.astro stands the same page up as a wall to
- * climb; without it, everything here is a flat page.
+ * The climbing course's front page: a beginner's way from the foot of the wall to the top, laid out
+ * as a skill tree (ClimbTree.astro). ClimbStand.astro stands the page up as a wall to climb, with
+ * the signs of ClimbMap.astro on it; the two never show together.
  */
+/** a lesson's name on the big button: whole on the wall, and as short as on its sign on the tree */
+const names = CLIMB_LESSONS.map(({ id, title }) => {
+  const { zh, en, de } = CLIMB_TREE.skills.find((s) => s.id === id)!.name;
+  return { id, title, short: t(plainName(zh), plainName(en), plainName(de)) };
+});
+const count = CLIMB_LESSONS.length;
 ---
 
 <ClimbPage
@@ -23,24 +34,39 @@ import { t } from "@/data/climb/text";
   <main class="course" data-course>
     <ClimbStand />
     <header>
-      <h1 data-title><ClimbText text={t("攀岩\u200b入门", "Climbing from zero", "Klettern von null an")} /></h1>
+      <h1 data-title>
+        <span class="whole"><ClimbText text={t("攀岩\u200b入门", "Climbing from zero", "Klettern von null an")} /></span>
+        <span class="short"><ClimbText text={t("岩壁", "The wall", "Die Wand")} /></span>
+      </h1>
       <div class="start" data-first>
         <p class="lead">
           <ClimbText text={CLIMB_LEAD} />
+        </p>
+        <p class="say">
+          <ClimbText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><ClimbText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><ClimbText text={t(" 课", " learned", " geschafft")} /></span><ClimbText text={t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.")} />
+        </p>
+        <p class="all-done" data-all hidden>
+          <ClimbText text={t("开着的课都会了。", "You have learned every open lesson.", "Alle offenen Lektionen sind geschafft.")} />
         </p>
         <a class="go" href={lessonHref(CLIMB_LESSONS[0].id)} data-go>
           <span class="go-to">
             <span data-again hidden><ClimbText text={t("接着爬", "Carry on", "Weiter")} /></span>
             <span data-begin><ClimbText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
+            <span class="colon" aria-hidden="true"><ClimbText text={t("：", ":", ":")} /></span>
           </span>
-          {CLIMB_LESSONS.map((l, i) => <strong data-name={l.id} hidden={i > 0}><ClimbText text={l.title} /></strong>)}
-          <span class="arrow" aria-hidden="true">↑</span>
+          {names.map(({ id, title, short }, i) => <strong data-name={id} hidden={i > 0}><span class="whole"><ClimbText text={title} /></span><span class="short"><ClimbText text={short} /></span></strong>)}
+          <span class="arrow" aria-hidden="true"><span class="whole">↑</span><span class="short">→</span></span>
         </a>
-        <p class="care">
-          <ClimbText text={CLIMB_CARE} />
-        </p>
       </div>
     </header>
+    <ClimbTree />
+    <div class="below">
+      <ClimbSides />
+      <p class="care">
+        <ClimbText text={CLIMB_CARE} />
+      </p>
+      <TreeCredit />
+    </div>
     <ClimbMap />
     <ClimbJump />
   </main>
@@ -57,6 +83,9 @@ import { t } from "@/data/climb/text";
     const p = readProgress(CLIMB_IDS);
     const next = nextLesson(p, CLIMB_IDS);
     go.hidden = !next;
+    document.querySelector<HTMLElement>("[data-all]")!.hidden = !!next;
+    document.querySelector<HTMLElement>("[data-learned]")!.hidden = p.done.length === 0;
+    document.querySelector<HTMLElement>("[data-learned-n]")!.textContent = String(p.done.length);
     if (!next) return;
     go.href = lessonHref(next);
     go.querySelectorAll<HTMLElement>("[data-name]").forEach((n) => (n.hidden = n.dataset.name !== next));
@@ -66,6 +95,7 @@ import { t } from "@/data/climb/text";
   }
   paint();
   window.addEventListener("pageshow", paint);
+  window.addEventListener("course-ticked", paint);
 </script>
 
 <style>
@@ -87,20 +117,115 @@ import { t } from "@/data/climb/text";
     margin: 0 auto;
   }
 
-  /* flat and wide: the head stands on the same edges as the parts below it */
-  @media (min-width: 900px) {
-    :global(html:not(.stood)) :is(header, .start) {
-      max-width: 1120px;
+  /* flat: the head is a few lines above the tree's wall, the tree goes from edge to edge, and the
+     rest of the page stands below it */
+  :global(html:not(.stood)) .course {
+    --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+
+    gap: 0.6rem;
+    max-width: none;
+    padding-top: 0;
+    padding-inline: 0;
+  }
+
+  :global(html:not(.stood)) .course > :is(header, .below) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto;
+    padding-inline: var(--side);
+  }
+
+  .below {
+    display: grid;
+    gap: 1rem;
+    margin-top: 0.6rem;
+  }
+
+  :global(html:not(.stood)) :is(header, .start) {
+    gap: 0.5rem;
+    max-width: none;
+  }
+
+  :global(html:not(.stood)) :is(.lead, .whole),
+  :global(html.stood) :is(.below, .short, .say, .all-done, .colon) {
+    display: none;
+  }
+
+  :global(html:not(.stood)) h1 {
+    font-size: 2.5rem;
+    letter-spacing: 0;
+    line-height: 1.1;
+  }
+
+  :global(html:not(.stood)) .go {
+    position: relative;
+    min-height: 54px;
+    padding: 0.4rem 1.1rem;
+    border-width: 2px;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 #1b1330;
+  }
+
+  :global(html:not(.stood)) .go-to {
+    display: flex;
+  }
+
+  :global(html:not(.stood)) :is(.go-to, .go strong) {
+    grid-column: auto;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  :global(html:not(.stood)) .go:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 0.3em;
+    padding-right: 3rem;
+  }
+
+  :global(html:not(.stood)) .arrow {
+    position: absolute;
+    top: 50%;
+    right: 1.1rem;
+    transform: translateY(-50%);
+  }
+
+  @media (min-width: 700px) {
+    :global(html:not(.stood)) .course > header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 1.4rem;
+      padding-top: 0.5rem;
+    }
+
+    :global(html:not(.stood)) h1 {
+      flex: none;
     }
 
     :global(html:not(.stood)) .start {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 1.3rem;
+      display: flex;
+      flex: 1;
       align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1.4rem;
     }
 
-    :global(html:not(.stood)) .lead {
-      grid-column: 1 / -1;
+    :global(html:not(.stood)) .go {
+      flex: none;
+      min-width: 280px;
+      max-width: 26rem;
+    }
+  }
+
+  /* as wide as the tree */
+  @media (min-width: 1100px) {
+    :global(html:not(.stood)) .course > header:first-of-type,
+    :global(html:not(.stood) .climb-top) {
+      max-width: 1472px;
+      padding-inline: 24px;
     }
   }
 
@@ -135,7 +260,7 @@ import { t } from "@/data/climb/text";
     text-decoration: none;
   }
 
-  .go[hidden],
+  .start [hidden],
   .go [hidden] {
     display: none;
   }
@@ -167,7 +292,16 @@ import { t } from "@/data/climb/text";
     box-shadow: 0 2px 0 #1b1330;
   }
 
-  .care {
+  .say {
+    line-height: 1.45;
+  }
+
+  .all-done {
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .course .care {
     color: var(--climb-muted);
     font-size: 0.92rem;
     font-weight: 600;

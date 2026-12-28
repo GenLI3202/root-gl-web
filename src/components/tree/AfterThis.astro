@@ -1,0 +1,227 @@
+---
+import type { SkillTree } from "@/data/tree/types";
+import type { TrainingText } from "@/data/training-sessions";
+import { afterLesson } from "@/lib/tree/after";
+import { plainName } from "@/lib/tree/names";
+import "@/styles/skill-tree.css";
+
+/**
+ * The end of a lesson: what it leads to on the course's skill tree, beside the lesson that the button
+ * above names already, and the way to the whole tree. The signs are the tree's own (skill-tree.css,
+ * and the course's colours, which the page brings along). They stand small and pale until the lesson is
+ * ticked off; then they come forward once. Without a script they are all there from the start.
+ *
+ * It belongs in the `after` slot of LessonActs.astro, which holds the button they listen to.
+ */
+interface Props {
+  tree: SkillTree;
+  /** the lesson one is in */
+  id: string;
+  /** the course's lessons in their order */
+  course: readonly string[];
+  /** the picture of a lesson's sign, by the lesson's id */
+  pictureOf: (id: string) => string | undefined;
+  /** the course's text component; `any` because Astro has no public type for a component that takes given props */
+  Words: any;
+}
+
+const { tree, id, course, pictureOf, Words } = Astro.props;
+const { ways, besides } = afterLesson(id, tree, course);
+const home = `/training/${tree.course}/`;
+const signs = ways.map(({ skill, written }) => {
+  const picture = written ? pictureOf(skill.id) : undefined;
+  if (written && !picture) throw new Error(`${skill.id}: no picture for its sign`);
+  return { ...skill, picture, href: written ? `${home}${skill.id}/` : `${home}?tree#${skill.id}` };
+});
+
+const t = (zh: string, en: string, de: string): TrainingText => ({ zh, en, de });
+/** in one piece, but still knowing where a long word may break */
+const whole = ({ zh, en, de }: TrainingText): TrainingText => t(plainName(zh), en.replaceAll("\n", " "), de.replaceAll("\n", " "));
+const words = {
+  leads: besides
+    ? t("学会这一课，还能去", "This also leads on to", "Danach geht es auch zu")
+    : t("学会这一课，就能去", "This leads on to", "Danach geht es zu"),
+  shut: t("（还没开课）", " (not written yet)", " (gibt es noch nicht)"),
+  tree: t("看整棵技能树", "See the whole skill tree", "Zum ganzen Technikbaum"),
+};
+---
+
+<div class:list={["after", `tree-${tree.course}`, { bare: !signs.length }]} data-after>
+  {signs.length > 0 && (
+    <Fragment>
+      <h3><Words text={words.leads} /></h3>
+      <ul>
+        {signs.map((s, i) => (
+          <li style={`--i:${i}`}>
+            <a class="tree-sign" href={s.href} data-way={s.id} data-branch={s.branch} data-state={s.picture ? "open" : "locked"}>
+              <span class="tree-disc">
+                {s.picture ? (
+                  <img src={s.picture} alt="" width="200" height="200" loading="lazy" decoding="async" />
+                ) : (
+                  <svg class="tree-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" /><rect x="5" y="10.5" width="14" height="10" rx="2.6" /><path d="M12 14.4v2.4" /></svg>
+                )}
+              </span>
+              {s.picture && <svg class="tree-tick" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.9" /><path d="M5.3 9.3L8 12L12.8 6.6" /></svg>}
+              <span class="tree-name"><Words text={whole(s.name)} /></span>
+              {!s.picture && <span class="tree-said"><Words text={words.shut} /></span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Fragment>
+  )}
+  <a class="whole" href={`${home}?tree#${id}`}><Words text={words.tree} /></a>
+</div>
+
+<script>
+  import { startAfter } from "./after";
+  document.querySelectorAll<HTMLElement>("[data-after]").forEach(startAfter);
+</script>
+
+<style>
+  .after {
+    --u: 1px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 1rem;
+    margin-top: 0.7rem;
+    color: var(--tree-ink);
+  }
+
+  h3 {
+    flex: 1 0 100%;
+    margin: 0 0 0.6rem;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  ul {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* the tree's sign, in a line of words instead of on a map */
+  .after .tree-sign {
+    position: relative;
+    top: auto;
+    left: auto;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    width: 72px;
+    height: auto;
+    min-height: 64px;
+    margin: 0;
+  }
+
+  .after .tree-disc {
+    position: static;
+  }
+
+  .after .tree-name {
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: 72px;
+    margin-top: -4px;
+    white-space: normal;
+    text-wrap: balance;
+    transform: none;
+  }
+
+  .after .tree-tick {
+    right: 9px;
+  }
+
+  .whole {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--tree-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+
+  .whole:hover {
+    color: var(--tree-ink);
+  }
+
+  /* not ticked off yet: one quiet line */
+  :global(.live .ends:has([data-done][aria-pressed="false"])) ~ .after:not(.bare) {
+    justify-content: flex-start;
+    margin-top: 0.2rem;
+
+    & h3 {
+      margin: 0;
+      color: var(--tree-muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    & ul {
+      flex: 0 1 auto;
+      justify-content: flex-start;
+      gap: 0 1rem;
+    }
+
+    & .tree-sign {
+      --u: 0.6px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      width: auto;
+      min-height: 44px;
+    }
+
+    & .tree-disc {
+      opacity: 0.8;
+    }
+
+    & .tree-name {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--tree-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    & .tree-tick {
+      top: 5px;
+      right: auto;
+      left: 18px;
+    }
+  }
+
+  /* ticked off just now */
+  .fresh :is(h3, li) {
+    animation: after-in 0.4s calc(var(--i, 0) * 0.09s) ease-out backwards;
+  }
+
+  @keyframes after-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.86);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fresh :is(h3, li) {
+      animation: none;
+    }
+  }
+</style>

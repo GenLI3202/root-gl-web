@@ -20,7 +20,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
 <div data-spans={JSON.stringify(allSpans(way))} hidden></div>
 
 <Stand store="climb-view" screens={way.length}>
-  <ClimbText slot="flat" text={t("看平面图", "Flat route card", "Flache Routenkarte")} />
+  <ClimbText slot="flat" text={t("看技能树", "Skill tree", "Technikbaum")} />
   <ClimbText slot="stood" text={t("看立体岩壁", "Climb the wall in 3D", "Wand in 3D")} />
 </Stand>
 
@@ -33,7 +33,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-course]"),
     store: "climb-view",
-    places: "[data-stop], #top",
+    places: "[data-place]",
     raise: async (parts) => (await import("@/route/climb/main")).standClimb(parts),
   });
 
@@ -66,7 +66,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     background: var(--climb-soft);
   }
 
-  /* the flat card ends above the button in the corner */
+  /* the flat page ends above the button in the corner */
   html.can-stand:not(.stood) .course {
     padding-bottom: 5.5rem;
   }
@@ -123,9 +123,8 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     font-size: 0.82rem;
   }
 
-  /* what only the flat page draws */
-  html.stood .course :is(.end, .care, .stop:not(.is-now) .ask, .card img),
-  html.stood .course .map::before {
+  /* the question is only said where one stands */
+  html.stood .course .stop:not(.is-now) .ask {
     display: none;
   }
 
@@ -390,7 +389,7 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     min-height: 44px;
   }
 
-  /* the caution of the flat page's head, where one is about to leave the ground */
+  /* the caution of the flat page, where one is about to leave the ground */
   html.stood .map .aside small {
     display: block;
     padding: 0.4rem 0.8rem;

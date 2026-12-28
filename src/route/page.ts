@@ -32,7 +32,10 @@ export interface StandPage {
   page: HTMLElement | null;
   /** localStorage key of the choice between flat and standing, the same as Stand.astro's */
   store: string;
-  /** finds what stands for the route's stops on the flat page; each has its stop's id */
+  /**
+   * finds what stands for the route's stops on the flat page. Its `data-place` names the stop, or its
+   * id does; `data-here` marks the one the visitor has picked out
+   */
   places: string;
   /** loads the world and raises it */
   raise: (parts: StandParts) => Promise<StandingRoute>;
@@ -58,8 +61,11 @@ export function standPage({ page, store, places, raise }: StandPage): Standing {
   let route: StandingRoute | null = null;
   /** counts the times the page stood up or lay down, so that a world which comes late knows it is no longer wanted */
   let turn = 0;
-  /** where the page was last laid flat: the place in the world, and how far the flat page was scrolled then */
-  let left: { at: number; y: number } | null = null;
+  /** where the page was last laid flat: the place in the world, its stop, and how far the flat page was scrolled then */
+  let left: { at: number; here: string | null; y: number } | null = null;
+
+  const nameOf = (el: HTMLElement): string => el.dataset.place ?? el.id;
+  const stopOf = (id: string): HTMLElement | null => page?.querySelector<HTMLElement>(`[data-place="${CSS.escape(id)}"]`) ?? document.getElementById(id);
 
   const corner = (): Box | null => {
     const box = views?.getBoundingClientRect();
@@ -81,22 +87,29 @@ export function standPage({ page, store, places, raise }: StandPage): Standing {
     root.classList.remove("stood", "is-up", "is-elsewhere");
     renew();
     if (!stood) return;
-    const stop = stood.here ? document.getElementById(stood.here) : null;
+    const stop = stood.here ? stopOf(stood.here) : null;
     if (stop) stop.scrollIntoView({ block: "center", behavior: "instant" });
     else window.scrollTo({ top: 0, behavior: "instant" });
-    left = { at: stood.at, y: window.scrollY };
+    stop?.dispatchEvent(new CustomEvent("route-flat", { bubbles: true }));
+    left = { at: stood.at, here: stood.here, y: window.scrollY };
   }
 
-  /** the place in the world for what the flat page shows: just where one left it, or the stop in the middle */
+  /** the place in the world for what the flat page shows: just where one left it, the stop one has picked out, or the one in the middle */
   function place(): string | number {
-    if (left && Math.abs(window.scrollY - left.y) < STAYED) return left.at;
+    const all = [...(page?.querySelectorAll<HTMLElement>(places) ?? [])];
+    const picked = all.find((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return el.hasAttribute("data-here") && top < window.innerHeight && bottom > 0;
+    });
+    if (left && Math.abs(window.scrollY - left.y) < STAYED && (!picked || nameOf(picked) === left.here)) return left.at;
+    if (picked) return nameOf(picked);
     if (window.scrollY < window.innerHeight / 3) return 0;
     const off = (el: HTMLElement): number => {
-      const { top, height } = el.getBoundingClientRect();
-      return Math.abs(top + height / 2 - window.innerHeight / 2);
+      const { top, left: x, width, height } = el.getBoundingClientRect();
+      return Math.hypot(top + height / 2 - window.innerHeight / 2, x + width / 2 - window.innerWidth / 2);
     };
-    const all = [...(page?.querySelectorAll<HTMLElement>(places) ?? [])];
-    return all.reduce<HTMLElement | null>((near, el) => (near && off(near) <= off(el) ? near : el), null)?.id ?? 0;
+    const near = all.reduce<HTMLElement | null>((a, el) => (a && off(a) <= off(el) ? a : el), null);
+    return near ? nameOf(near) : 0;
   }
 
   /** `to` is where the eye begins; without it, at the stop in the address, or where the browser has scrolled to */
@@ -150,6 +163,11 @@ export function standPage({ page, store, places, raise }: StandPage): Standing {
     } catch {
       /* private mode: the choice lasts until the page closes */
     }
+    /* what the address asked for was for that once */
+    const address = new URL(location.href);
+    if (!address.searchParams.has("tree")) return;
+    address.searchParams.delete("tree");
+    history.replaceState(history.state, "", address);
   };
   /* the button that was pressed goes: whoever is on it with a keyboard goes on from the other one */
   const [down, up] = [buttonTo("flat"), buttonTo("stood")];

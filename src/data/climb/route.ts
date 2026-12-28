@@ -60,9 +60,24 @@ export const CLIMB_LEAD: ClimbText = t(
   "Noch nie an der Wand? Fang unten an, schau hoch und folge der orangen Route, Griff für Griff.",
 );
 
+const [prep, stretch] = [session("ROCK_PREP"), session("STRETCH")];
 /** Before every climb, and after it */
-export const CLIMB_WARMUP = session("ROCK_PREP");
-export const CLIMB_AFTER = session("STRETCH");
+export const CLIMB_WARMUP = {
+  href: prep.href,
+  text: t(
+    `每次上墙前：热身 ${prep.minutes} 分钟`,
+    `Every time before you climb: ${prep.minutes} min warm-up`,
+    `Vor jedem Klettern: ${prep.minutes} min Aufwärmen`,
+  ),
+};
+export const CLIMB_AFTER = {
+  href: stretch.href,
+  text: t(
+    `下来以后：拉伸 ${stretch.minutes} 分钟`,
+    `Once you are down: ${stretch.minutes} min stretching`,
+    `Wenn du unten bist: ${stretch.minutes} min Dehnen`,
+  ),
+};
 
 /** Whoever comes from the climbers' boulder in the valley (`?from=valley`) finds the way back to it */
 export const CLIMB_VALLEY = {

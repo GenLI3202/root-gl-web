@@ -19,6 +19,7 @@ export const SNOW_LEAD: SnowText = t(
 export const SNOW_GAME = {
   open: has(import.meta.glob("/src/pages/training/snow/game.astro")),
   href: "/training/snow/game/",
+  text: t("坐缆车上去，自己滑一趟", "Take the lift up and ride it yourself", "Mit dem Lift hinauf und selbst fahren"),
 } as const;
 
 /** The star game behind the ice: without it there are no caves on the mountain, and no word of them */

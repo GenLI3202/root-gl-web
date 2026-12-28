@@ -3,11 +3,15 @@ import ClimbPage from "@/components/climb/ClimbPage.astro";
 import ClimbPlayer from "@/components/climb/ClimbPlayer.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
 import LessonActs from "@/components/lesson/LessonActs.astro";
+import AfterThis from "@/components/tree/AfterThis.astro";
 import { CLIMB_IDS, CLIMB_KINDS, CLIMB_LESSONS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
 import { CLIMB_REFS } from "@/data/climb/refs";
 import { ORIGINS, t } from "@/data/climb/text";
 import type { ClimbTold } from "@/data/climb/types";
 import { ALL_SESSIONS } from "@/data/training-sessions";
+import { CLIMB_TREE } from "@/data/tree/climb";
+import CLIMB from "@/training/climb.json";
+import "@/styles/tree-climb.css";
 
 /**
  * One lesson of the climbing course, in three acts (LessonActs.astro). Here: its player, the strength
@@ -45,6 +49,8 @@ const onward = next && { ...named(next), name: opens ? t(`${opens.name.zh}：${n
 /** the lesson this one builds on */
 const base = CLIMB_LESSONS.findIndex((l) => l.id === lesson.why.after?.lesson);
 if (lesson.why.after && base < 0) throw new Error(`${lesson.id}: no lesson ${lesson.why.after.lesson} to build on`);
+const pictures: Record<string, string> = CLIMB.pictures;
+const pictureOf = (id: string): string | undefined => pictures[CLIMB_LESSONS.find((l) => l.id === id)?.parts?.[0]?.scene ?? ""];
 const coach = t(
   "这套课不能代替岩馆的入场安全讲解。第一次去，先听讲解。",
   "This course does not replace your gym’s safety introduction. Take that first.",
@@ -74,6 +80,7 @@ const title = {
     ids={CLIMB_IDS}
   >
     <ClimbPlayer slot="player" lesson={lesson} />
+    <AfterThis slot="after" tree={CLIMB_TREE} id={lesson.id} course={CLIMB_IDS} pictureOf={pictureOf} Words={ClimbText} />
     <Fragment slot="practice">
       {strength.map((session) => (
         <p class="strength-line">

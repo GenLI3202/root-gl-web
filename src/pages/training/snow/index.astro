@@ -5,17 +5,27 @@ import SnowMap from "@/components/snow/SnowMap.astro";
 import SnowOffline from "@/components/snow/SnowOffline.astro";
 import SnowStand from "@/components/snow/SnowStand.astro";
 import SnowPage from "@/components/snow/SnowPage.astro";
+import SnowSides from "@/components/snow/SnowSides.astro";
 import SnowText from "@/components/snow/SnowText.astro";
+import SnowTree from "@/components/snow/SnowTree.astro";
+import TreeCredit from "@/components/tree/TreeCredit.astro";
 import { SNOW_LESSONS } from "@/data/snow/course";
 import { SNOW_LEAD, SNOW_VALLEY } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
+import { SNOW_TREE } from "@/data/tree/snow";
+import { plainName } from "@/lib/tree/names";
 
 /**
  * The snow school's front page: a snowboard course for people who have never stood on a board, laid
- * out as a run from the lift station to the valley (SnowMap.astro). SnowStand.astro stands the same
- * page up as a hill to walk down; without it, everything here is a flat page.
+ * out as a skill tree (SnowTree.astro). SnowStand.astro stands the page up as a hill to walk down,
+ * with the signs of SnowMap.astro on it; the two never show together.
  */
-const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
+/** a lesson's name on the big button: whole on the run, and as short as on its sign on the tree */
+const names = SNOW_LESSONS.map(({ id, title }) => {
+  const { zh, en, de } = SNOW_TREE.skills.find((s) => s.id === id)!.name;
+  return { id, title, short: t(plainName(zh), plainName(en), plainName(de)) };
+});
+const count = SNOW_LESSONS.length;
 ---
 
 <SnowPage
@@ -31,32 +41,44 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
         <p class="lead">
           <SnowText text={SNOW_LEAD} />
         </p>
+        <p class="say">
+          <SnowText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><SnowText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><SnowText text={t(" 课", " learned", " geschafft")} /></span><SnowText text={t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.")} />
+        </p>
+        <p class="all-done" data-all hidden>
+          <SnowText text={t("开着的课都会了。", "You have learned every open lesson.", "Alle offenen Lektionen sind geschafft.")} />
+        </p>
         <a class="go" href="/training/snow/gear/" data-go hidden>
           <span class="go-to">
             <span data-again><SnowText text={t("接着滑", "Carry on", "Weiter")} /></span>
             <span data-begin><SnowText text={t("从这里开始", "Start here", "Hier anfangen")} /></span>
+            <span class="colon" aria-hidden="true"><SnowText text={t("：", ":", ":")} /></span>
           </span>
-          {Object.entries(names).map(([id, title]) => <strong data-name={id} hidden><SnowText text={title} /></strong>)}
+          {names.map(({ id, title, short }) => <strong data-name={id} hidden><span class="whole"><SnowText text={title} /></span><span class="short"><SnowText text={short} /></span></strong>)}
           <span class="arrow" aria-hidden="true">→</span>
         </a>
       </div>
     </header>
-    <div class="notice" data-notice data-pin>
-      <div class="sheet" data-card>
-        <SnowRoutes />
-        <div class="care">
-          <p class="coach">
-            <SnowText
-              text={t(
-                "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。进度只存在这个浏览器里。",
-                "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach. Your progress stays in this browser.",
-                "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft. Dein Fortschritt bleibt in diesem Browser.",
-              )}
-            />
-          </p>
-          <SnowOffline />
+    <SnowTree />
+    <div class="below">
+      <SnowSides />
+      <div class="notice" data-notice data-pin>
+        <div class="sheet" data-card>
+          <SnowRoutes />
+          <div class="care">
+            <p class="coach">
+              <SnowText
+                text={t(
+                  "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。进度只存在这个浏览器里。",
+                  "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach. Your progress stays in this browser.",
+                  "Nimm am ersten Tag am besten Unterricht. Dieser Kurs hilft beim Verstehen, Merken und Wiederholen, er ersetzt keine Lehrkraft. Dein Fortschritt bleibt in diesem Browser.",
+                )}
+              />
+            </p>
+            <SnowOffline />
+          </div>
         </div>
       </div>
+      <TreeCredit />
     </div>
     <SnowMap />
     <SnowJump />
@@ -73,6 +95,9 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     const p = readProgress(SNOW_IDS);
     const next = nextLesson(p, SNOW_IDS);
     go.hidden = !next;
+    document.querySelector<HTMLElement>("[data-all]")!.hidden = !!next;
+    document.querySelector<HTMLElement>("[data-learned]")!.hidden = p.done.length === 0;
+    document.querySelector<HTMLElement>("[data-learned-n]")!.textContent = String(p.done.length);
     if (!next) return;
     go.href = lessonHref(next);
     go.querySelectorAll<HTMLElement>("[data-name]").forEach((n) => (n.hidden = n.dataset.name !== next));
@@ -82,6 +107,7 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
   }
   paint();
   window.addEventListener("pageshow", paint);
+  window.addEventListener("course-ticked", paint);
 </script>
 
 <style>
@@ -109,29 +135,131 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     gap: 1.2rem;
   }
 
-  /* on the flat page the caution and the save button come before the list, as one reads them */
-  .care {
-    order: -1;
+  /* flat: the head is a few lines on the tree's own sky, the tree goes from edge to edge, and the rest
+     of the page stands below it */
+  :global(html:not(.stood)) .school {
+    --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+
+    gap: 0.8rem;
+    max-width: none;
+    padding-top: 0;
+    padding-inline: 0;
   }
 
-  /* flat and wide: the head and the notice stand on the same edges as the parts below them */
-  @media (min-width: 900px) {
-    :global(html:not(.stood)) :is(header, .start, .sheet) {
-      max-width: 1120px;
-    }
+  :global(html:not(.stood)) .school > :is(header, .below) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto;
+    padding-inline: var(--side);
+  }
 
-    :global(html:not(.stood)) :is(.start, .sheet) {
+  :global(html:not(.stood)) .below {
+    display: grid;
+    gap: 1rem;
+    margin-top: 0.6rem;
+  }
+
+  :global(html:not(.stood)) :is(header, .start) {
+    gap: 0.5rem;
+    max-width: none;
+  }
+
+  :global(html:not(.stood)) :is(.lead, .whole),
+  :global(html.stood) .short {
+    display: none;
+  }
+
+  :global(html:not(.stood)) h1 {
+    font-size: 2.5rem;
+    letter-spacing: 0;
+    line-height: 1.1;
+  }
+
+  /* one long word, on a small phone as well */
+  :global(html[data-train-lang="de"]:not(.stood)) h1 {
+    font-size: min(2.5rem, 8.8vw);
+  }
+
+  :global(html:not(.stood)) .go {
+    min-height: 54px;
+    padding: 0.4rem 1.1rem;
+    border-width: 2px;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 var(--snow-line);
+  }
+
+  :global(html:not(.stood)) .go-to {
+    display: flex;
+  }
+
+  :global(html:not(.stood)) :is(.go-to, .go strong) {
+    grid-column: auto;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  :global(html:not(.stood)) .go:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 0.3em;
+    padding-right: 3rem;
+  }
+
+  :global(html:not(.stood)) .arrow {
+    position: absolute;
+    top: 50%;
+    right: 1.1rem;
+    transform: translateY(-50%);
+  }
+
+  :global(html:not(.stood)) :is(.sheet, .care) {
+    max-width: none;
+  }
+
+  @media (min-width: 900px) {
+    :global(html:not(.stood)) .sheet {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 1.3rem;
       align-items: start;
     }
+  }
 
-    :global(html:not(.stood)) .lead {
-      grid-column: 1 / -1;
+  /* as wide as the tree */
+  @media (min-width: 1100px) {
+    :global(html:not(.stood)) .school > header:first-of-type,
+    :global(html:not(.stood) .snow-top) {
+      max-width: 1472px;
+      padding-inline: 24px;
+    }
+  }
+
+  @media (min-width: 700px) {
+    :global(html:not(.stood)) .school > header {
+      padding-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 1.4rem;
     }
 
-    :global(html:not(.stood)) .care {
-      order: 0;
+    :global(html:not(.stood)) h1 {
+      flex: none;
+    }
+
+    :global(html:not(.stood)) .start {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1.4rem;
+    }
+
+    :global(html:not(.stood)) .go {
+      flex: none;
+      min-width: 280px;
+      max-width: 26rem;
     }
   }
 
@@ -166,7 +294,11 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
     text-decoration: none;
   }
 
-  .go[hidden],
+  .go {
+    position: relative;
+  }
+
+  .start [hidden],
   .go [hidden] {
     display: none;
   }
@@ -196,6 +328,15 @@ const names = Object.fromEntries(SNOW_LESSONS.map((l) => [l.id, l.title]));
   .go:active {
     transform: translateY(3px);
     box-shadow: 0 2px 0 var(--snow-line);
+  }
+
+  .say {
+    line-height: 1.45;
+  }
+
+  .all-done {
+    font-size: 1.1rem;
+    font-weight: 800;
   }
 
   .school .coach {

@@ -20,7 +20,7 @@ interface Props {
 const { Words, section, lessons, now } = Astro.props;
 ---
 
-<nav class:list={["section", { many: lessons.length > 5 }]} aria-labelledby="section-name" data-section>
+<nav class:list={["section", { long: lessons.length > 4, many: lessons.length > 5 }]} aria-labelledby="section-name" data-section>
   <span id="section-name" class="unseen"><Words text={section} /></span>
   {lessons.map(({ id, n, href, name }) => (
     <a href={href} data-tab={id} aria-current={id === now ? "page" : undefined}>
@@ -84,7 +84,7 @@ const { Words, section, lessons, now } = Astro.props;
     top: -0.55em;
     left: 100%;
     color: var(--a-warm-ink);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-style: normal;
   }
 
@@ -125,6 +125,17 @@ const { Words, section, lessons, now } = Astro.props;
     font-size: 0.82rem;
   }
 
+  /* five or more: on a phone the numbers give the name room for two lines */
+  @media (max-width: 430px) {
+    .long a:not([aria-current]) {
+      flex-basis: 35px;
+    }
+
+    :global(html:not([data-train-lang="zh"])) .long [aria-current] .name {
+      font-size: 0.8rem;
+    }
+  }
+
   .unseen,
   a:not([aria-current]) .name {
     position: absolute;
@@ -136,7 +147,7 @@ const { Words, section, lessons, now } = Astro.props;
   }
 
   /* a narrow phone, or one held sideways, where the bar stands over the words only */
-  @media (max-width: 359px), (min-width: 640px) and (max-width: 979px) and (max-height: 500px) {
+  @media (max-width: 374px), (min-width: 640px) and (max-width: 979px) and (max-height: 500px) {
     a:not([aria-current]) {
       flex-basis: 35px;
       font-size: 0.92rem;
@@ -166,7 +177,7 @@ const { Words, section, lessons, now } = Astro.props;
     }
 
     :global(html:not([data-train-lang="zh"])) .many [aria-current] .name {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
     }
   }
 

@@ -1,0 +1,59 @@
+---
+import ClimbText from "@/components/climb/ClimbText.astro";
+import { CLIMB_AFTER, CLIMB_WARMUP } from "@/data/climb/route";
+
+/**
+ * What goes with the course, a line each below the skill tree: the two follow-along sessions. On the
+ * standing wall they have places of their own (ClimbMap.astro). The one for afterwards lies where
+ * the wall ends: `data-place` is what the route calls that.
+ */
+const sides = [
+  { place: undefined, ...CLIMB_WARMUP },
+  { place: "top", ...CLIMB_AFTER },
+];
+---
+
+<ul class="sides">
+  {sides.map(({ place, href, text }) => (
+    <li><a href={href} data-place={place}><ClimbText text={text} /><span aria-hidden="true">→</span></a></li>
+  ))}
+</ul>
+
+<style>
+  .sides {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    box-sizing: border-box;
+    min-height: 50px;
+    height: 100%;
+    padding: 0.4rem 0.9rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 20px;
+    background: var(--climb-card);
+    color: var(--climb-ink);
+    font-weight: 800;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--climb-soft);
+  }
+
+  @media (min-width: 900px) {
+    .sides {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.3rem;
+    }
+  }
+</style>

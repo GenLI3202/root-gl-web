@@ -1,0 +1,66 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { STRETCH, WARMUP } from "@/data/snow/body";
+import { SNOW_GAME } from "@/data/snow/doors";
+
+/**
+ * What goes with the course, a line each below the skill tree: the two follow-along sessions and the
+ * game. On the standing run they have places of their own (SnowMap.astro); `data-place` is the name
+ * they share with those.
+ */
+const sides = [
+  { place: "warmup", ...WARMUP },
+  { place: "valley", ...STRETCH },
+  ...(SNOW_GAME.open ? [{ place: undefined, ...SNOW_GAME }] : []),
+];
+---
+
+<ul class="sides">
+  {sides.map(({ place, href, text }) => (
+    <li><a href={href} data-place={place}><SnowText text={text} /><span aria-hidden="true">→</span></a></li>
+  ))}
+</ul>
+
+<style>
+  .sides {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  :global(html.stood) .sides {
+    display: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    box-sizing: border-box;
+    min-height: 50px;
+    height: 100%;
+    padding: 0.4rem 0.9rem;
+    border: 3px solid var(--snow-line);
+    border-radius: 20px;
+    background: var(--snow-card);
+    color: var(--snow-ink);
+    font-weight: 800;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--snow-ice);
+  }
+
+  @media (min-width: 900px) {
+    .sides {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+      gap: 1.3rem;
+    }
+  }
+</style>

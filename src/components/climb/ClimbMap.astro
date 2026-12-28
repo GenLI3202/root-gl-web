@@ -3,17 +3,14 @@ import ClimbText from "@/components/climb/ClimbText.astro";
 import { CLIMB_DRAFTS, CLIMB_IDS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
 import { CLIMB_AFTER, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
-import CLIMB from "@/training/climb.json";
-import "@/styles/course-map.css";
 
 /**
- * The course as a route card, part after part in the order one climbs them; how it lies flat is in
- * `course-map.css`. A lesson without its animation is named but leads nowhere yet. What is
- * ticked off and the next lesson come from this browser's progress; the script below marks them,
- * so without it the card is a plain list of links. Where the page stands up (ClimbStand.astro),
- * these same signs and lines are pinned to the wall; the `data-` names are how it finds them.
+ * The course as a route up the wall, part after part in the order one climbs them: the signs, lines
+ * and links that ClimbStand.astro pins to the standing wall; the `data-` names are how it finds them.
+ * A lesson without its animation is named but leads nowhere yet. What is ticked off and the next
+ * lesson come from this browser's progress; the script below marks them. While the page lies flat
+ * none of this is there, but the skill tree (ClimbTree.astro).
  */
-const pictures: Record<string, string> = CLIMB.pictures;
 const groups = CLIMB_LEVELS.map((level) => ({
   level,
   lessons: CLIMB_DRAFTS.map((lesson, i) => ({ lesson, i })).filter((x) => x.lesson.level === level.id),
@@ -33,34 +30,15 @@ const words = {
   soon: t("快来了", "Coming soon", "Kommt bald"),
   gate: t("往上之前", "Before you go on", "Bevor es weitergeht"),
   last: t("学完这门课", "At the end of the course", "Am Ende des Kurses"),
-  foot: t("墙脚", "Foot of the wall", "Wandfuß"),
-  top: t("墙顶", "The top", "Oben"),
-  warmup: t(
-    `每次上墙前：热身 ${CLIMB_WARMUP.minutes} 分钟`,
-    `Every time before you climb: ${CLIMB_WARMUP.minutes} min warm-up`,
-    `Vor jedem Klettern: ${CLIMB_WARMUP.minutes} min Aufwärmen`,
-  ),
-  after: t(
-    `下来以后：拉伸 ${CLIMB_AFTER.minutes} 分钟`,
-    `Once you are down: ${CLIMB_AFTER.minutes} min stretching`,
-    `Wenn du unten bist: ${CLIMB_AFTER.minutes} min Dehnen`,
-  ),
 };
 let side = 0;
 ---
 
 <div class="map" data-map>
-  <p class="end" id="foot"><ClimbText text={words.foot} /></p>
   {
     groups.map(({ level, lessons }, l) => (
       <section class="level" aria-labelledby={`cl-${level.id}`} data-level-id={level.id}>
         <h2 id={`cl-${level.id}`} data-level-name>
-          <a class="into" href={lessonHref(lessons[0].lesson.id)} data-into={lessons.map((x) => x.lesson.id).filter((id) => CLIMB_IDS.includes(id)).join(" ")}>
-            <svg viewBox="0 0 40 32" aria-hidden="true"><path d={LEAN[level.id]} /></svg>
-            <ClimbText text={level.name} />
-            <span class="count" data-level={lessons.map((x) => x.lesson.id).join(" ")}><span data-n>0</span>/{lessons.length}</span>
-            <span class="arrow" aria-hidden="true">→</span>
-          </a>
           <button type="button" data-jump-open aria-expanded="false" aria-controls="jump">
             <svg viewBox="0 0 40 32" aria-hidden="true"><path d={LEAN[level.id]} /></svg>
             <ClimbText text={level.name} />
@@ -68,10 +46,9 @@ let side = 0;
             <svg class="more" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
           </button>
         </h2>
-        <ol style={`--wide: ${Math.max(4, lessons.length)}`}>
+        <ol>
           {lessons.map(({ lesson, i }) => {
             const open = CLIMB_IDS.includes(lesson.id);
-            const picture = pictures[lesson.parts[0].scene];
             const Tag = open ? "a" : "div";
             return (
               <li class:list={["stop", side++ % 2 ? "right" : "left", !open && "soon"]} id={lesson.id} data-stop={lesson.id} data-pin>
@@ -83,7 +60,6 @@ let side = 0;
                     <span class="ok">✓</span>
                   </span>
                   <span class="card" data-card>
-                    {picture && open && <img src={picture} alt="" width="200" height="200" loading="lazy" decoding="async" />}
                     <span class="words">
                       <span class="here"><ClimbText text={words.here} /></span>
                       <strong><span class="told"><ClimbText text={words.done} /></span><ClimbText text={lesson.title} /></strong>
@@ -102,7 +78,7 @@ let side = 0;
         {level.id === "ground" && (
           <div class="aside" data-warmup data-pin>
             <p class="board" data-card>
-              <a href={CLIMB_WARMUP.href}><ClimbText text={words.warmup} /> →</a>
+              <a href={CLIMB_WARMUP.href}><ClimbText text={CLIMB_WARMUP.text} /> →</a>
               <small><ClimbText text={CLIMB_CARE} /></small>
             </p>
           </div>
@@ -110,14 +86,13 @@ let side = 0;
       </section>
     ))
   }
-  <p class="end" id="top"><ClimbText text={words.top} /></p>
   <div class="aside" data-after data-pin>
-    <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={words.after} /> →</a></p>
+    <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={CLIMB_AFTER.text} /> →</a></p>
   </div>
 </div>
 
 <script>
-  import { CLIMB_IDS, lessonHref } from "@/data/climb/course";
+  import { CLIMB_IDS } from "@/data/climb/course";
   import { readProgress } from "@/data/climb/progress";
   import { nextLesson } from "@/data/snow/progress";
 
@@ -137,43 +112,21 @@ let side = 0;
       const n = el.querySelector("[data-n]");
       if (n) n.textContent = String(ids.filter((id) => p.done.includes(id)).length);
     });
-    /* a part's name leads to where one is in it */
-    document.querySelectorAll<HTMLAnchorElement>("[data-into]").forEach((a) => {
-      const ids = (a.dataset.into ?? "").split(" ");
-      a.href = lessonHref(ids.find((id) => !p.done.includes(id)) ?? ids[0]);
-    });
   }
 
   paint();
-  document.querySelector<HTMLElement>("[data-map]")?.toggleAttribute("data-painted", true);
   /* the browser's back button brings the page back as it was, and another tab may have ticked something */
   window.addEventListener("pageshow", paint);
   window.addEventListener("storage", paint);
+  window.addEventListener("course-ticked", paint);
 </script>
 
 <style>
   .map {
-    --map-ink: var(--climb-ink);
-    --map-line: var(--climb-line);
-    --map-bar: var(--climb-soft);
-    --map-card: var(--climb-card);
-    --map-warm: var(--climb-warm);
-    --map-warm-ink: var(--climb-warm-ink);
-    --map-muted: var(--climb-muted);
-
     position: relative;
     max-width: 720px;
     margin: 0 auto;
     color: var(--climb-ink);
-  }
-
-  /* the route: a chalk line behind the holds */
-  .map::before {
-    content: "";
-    position: absolute;
-    inset: 1.4rem auto 4.6rem 34px;
-    width: 0;
-    border-left: 4px dashed color-mix(in srgb, var(--climb-warm) 70%, transparent);
   }
 
   ol {
@@ -185,17 +138,6 @@ let side = 0;
   p,
   h2 {
     margin: 0;
-  }
-
-  .end {
-    position: relative;
-    display: inline-block;
-    padding: 0.15rem 1rem;
-    border-radius: 99px;
-    background: var(--climb-press);
-    color: var(--climb-press-ink);
-    font-size: 0.95rem;
-    font-weight: 800;
   }
 
   h2 {
@@ -270,6 +212,7 @@ let side = 0;
     -webkit-tap-highlight-color: transparent;
   }
 
+  :global(html:not(.stood)) .map,
   .reach {
     display: none;
   }
@@ -359,12 +302,6 @@ let side = 0;
     transition: transform 0.15s ease;
   }
 
-  .card:not(:has(img)) {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 64px;
-    padding-left: 1rem;
-  }
-
   .soon .card {
     border: 2.5px dashed color-mix(in srgb, var(--climb-line) 45%, transparent);
     background: transparent;
@@ -372,12 +309,6 @@ let side = 0;
 
   .next .card {
     border-color: var(--climb-warm);
-  }
-
-  .card img {
-    width: 84px;
-    height: 84px;
-    border-radius: 14px;
   }
 
   .words {
@@ -466,18 +397,6 @@ let side = 0;
 
   .aside a:hover {
     background: var(--climb-soft);
-  }
-
-  @media (max-width: 420px) {
-    .card {
-      grid-template-columns: 64px minmax(0, 1fr);
-      gap: 0.6rem;
-    }
-
-    .card img {
-      width: 64px;
-      height: 64px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

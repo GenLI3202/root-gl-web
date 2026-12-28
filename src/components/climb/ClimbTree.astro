@@ -1,0 +1,15 @@
+---
+import SkillTree from "@/components/tree/SkillTree.astro";
+import { CLIMB_LESSONS, lessonHref } from "@/data/climb/course";
+import { PROGRESS_KEY } from "@/data/climb/progress";
+import { CLIMB_TREE } from "@/data/tree/climb";
+import { CLIMB_LOOK } from "@/lib/tree/climb";
+import CLIMB from "@/training/climb.json";
+import "@/styles/tree-climb.css";
+
+/** The climbing course's skill tree: the front page while it lies flat (ClimbMap.astro is the one that stands) */
+const pictures: Record<string, string> = CLIMB.pictures;
+const lessons = CLIMB_LESSONS.map(({ id, title, parts }) => ({ id, title, href: lessonHref(id), picture: pictures[parts[0].scene] }));
+---
+
+<SkillTree tree={CLIMB_TREE} look={CLIMB_LOOK} lessons={lessons} store={PROGRESS_KEY} />

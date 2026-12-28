@@ -1,0 +1,173 @@
+---
+import type { SkillTree } from "@/data/tree/types";
+import type { TrainingText } from "@/data/training-sessions";
+import { drawTree, type Look } from "@/lib/tree/draw";
+import { linesOf, plainName } from "@/lib/tree/names";
+import "@/styles/skill-tree.css";
+
+/**
+ * A course as a tree of skills: every lesson a sign on one picture, and what is not written yet a
+ * sign with a lock. The picture is drawn while the site is built (lib/tree), once tall and once
+ * wide; the signs lie on it in percent. live.ts marks what this browser has ticked off and opens the
+ * card of a sign. Without a script the signs are a list of links, in the order of the course.
+ *
+ * A course gives its tree, its lessons, how its ground looks and a set of colours (`.tree-snow` in
+ * styles/tree-snow.css).
+ */
+interface Props {
+  tree: SkillTree;
+  look: Look;
+  /** what is written, in the order of the course */
+  lessons: { id: string; title: TrainingText; href: string; picture: string }[];
+  /** localStorage key of what is ticked off, the same the lessons write to */
+  store: string;
+}
+
+const { tree, look, lessons, store } = Astro.props;
+const course = lessons.map((l) => l.id);
+const tall = drawTree(tree, course, look, "tall");
+const wide = drawTree(tree, course, look, "wide");
+const lessonOf = new Map(lessons.map((l) => [l.id, l]));
+const rank = (id: string): number => (course.includes(id) ? course.indexOf(id) : course.length);
+const skills = [...tree.skills].sort((a, b) => rank(a.id) - rank(b.id));
+
+const t = (zh: string, en: string, de: string): TrainingText => ({ zh, en, de });
+const LANGS = [["zh", "zh-CN"], ["en", "en"], ["de", "de"]] as const;
+const plain = (name: TrainingText): TrainingText => t(plainName(name.zh), plainName(name.en), plainName(name.de));
+const words = {
+  tree: t("技能树", "Skill tree", "Technikbaum"),
+  done: t("会了", "done", "geschafft"),
+  next: t("接着学", "next", "als Nächstes"),
+  shut: t("还没开课", "Not written yet", "Gibt es noch nicht"),
+  needs: t("先会", "Learn first", "Das kommt vorher"),
+  leads: t("学会以后能去", "Leads on to", "Danach geht es zu"),
+  enter: t("进这一课", "Open the lesson", "Zur Lektion"),
+  did: t("我做到了", "I can do this", "Das kann ich"),
+  undo: t("✓ 做到了", "✓ Done", "✓ Geschafft"),
+  close: t("关上", "Close", "Schließen"),
+};
+type Places = Map<string, [string, string]>;
+const at = (id: string, one: Places, two: Places): string => {
+  const [[tx, ty], [wx, wy]] = [one.get(id)!, two.get(id)!];
+  return `--tx:${tx};--ty:${ty};--wx:${wx};--wy:${wy}`;
+};
+const share = (n: number, of: number): string => `${((n / of) * 100).toFixed(2)}%`;
+const size = `--tall:${tall.shape.W}/${tall.shape.H.toFixed(1)};--wide:${wide.shape.W}/${wide.shape.H.toFixed(1)};--bleed:${share(wide.shape.bleed, wide.shape.W)}`;
+---
+
+<section class={`tree tree-${tree.course}`} aria-labelledby="tree-h" data-tree data-store={store} data-ids={course.join(" ")}>
+  <h2 class="tree-said" id="tree-h">{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.tree[l]}</span>)}</h2>
+  <div class="tree-map" style={size}>
+    <div class="tree-picture tall" set:html={tall.svg} />
+    <div class="tree-picture wide" set:html={wide.svg} />
+    {tree.branches.filter((b) => b.label).map((b) => {
+      const own = tree.skills.filter((s) => s.branch === b.id).map((s) => s.id);
+      return (
+        <p class="tree-label" data-branch={b.id} style={at(b.id, tall.labels, wide.labels)}>
+          <b>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{plainName(b.name[l])}</span>)}</b>
+          <span data-count={own.join(" ")}><span data-n>0</span>/{own.length}</span>
+        </p>
+      );
+    })}
+    {tall.words.map((w, i) => (
+      <p class="tree-word" style={`--tx:${w.at[0]};--ty:${w.at[1]};--wx:${wide.words[i].at[0]};--wy:${wide.words[i].at[1]}`}>
+        {LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{w.text[l]}</span>)}
+      </p>
+    ))}
+    <ol class="tree-signs">
+      {skills.map((s) => {
+        const lesson = lessonOf.get(s.id);
+        const Tag = lesson ? "a" : "button";
+        return (
+          <li>
+            <Tag
+              class="tree-sign"
+              href={lesson?.href}
+              type={lesson ? undefined : "button"}
+              data-skill={s.id}
+              data-place={lesson ? s.id : undefined}
+              data-branch={s.branch}
+              data-needs={s.needs.join(" ")}
+              data-state={lesson ? "open" : "locked"}
+              style={at(s.id, tall.spots, wide.spots)}
+            >
+              <span class="tree-disc">
+                {lesson ? (
+                  <img src={lesson.picture} alt="" width="200" height="200" loading="lazy" decoding="async" draggable="false" />
+                ) : (
+                  <svg class="tree-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" /><rect x="5" y="10.5" width="14" height="10" rx="2.6" /><path d="M12 14.4v2.4" /></svg>
+                )}
+              </span>
+              {lesson && <svg class="tree-tick" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.9" /><path d="M5.3 9.3L8 12L12.8 6.6" /></svg>}
+              <span class="tree-name" aria-hidden="true">
+                {LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{linesOf(s.name[l]).map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</span>)}
+              </span>
+              <span class="tree-said">
+                {LANGS.map(([l, lang]) => (
+                  <span data-l={l} lang={lang}>{plainName(s.name[l])}{lesson ? (["done", "next"] as const).map((k) => <span data-said={k} hidden>, {words[k][l]}</span>) : `, ${words.shut[l]}`}</span>
+                ))}
+              </span>
+            </Tag>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+
+  <div class="tree-card" role="dialog" aria-labelledby="tree-card-h" tabindex="-1" data-tree-card hidden>
+    <button type="button" class="tree-close" data-close>
+      <span aria-hidden="true">×</span><span class="tree-said">{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.close[l]}</span>)}</span>
+    </button>
+    <div class="tree-shown" data-shown></div>
+    <div>
+      <h3 id="tree-card-h" data-title></h3>
+      <p class="tree-shut">{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.shut[l]}</span>)}</p>
+      {(["needs", "leads"] as const).map((k) => (
+        <div class={`tree-row tree-${k}`} data-row={k}>
+          <span>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words[k][l]}</span>)}</span>
+          <div></div>
+        </div>
+      ))}
+    </div>
+    <div class="tree-act">
+      <a class="tree-enter" href={lessons[0].href} data-enter>
+        {LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.enter[l]}</span>)} <span aria-hidden="true">→</span>
+      </a>
+      <button type="button" class="tree-did" data-did aria-pressed="false">
+        <span data-off>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.did[l]}</span>)}</span>
+        <span data-on>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{words.undo[l]}</span>)}</span>
+      </button>
+    </div>
+  </div>
+  {/* what the card says of each: its whole title, and its name as a way to it */}
+  <template data-about>
+    {skills.map((s) => {
+      const lesson = lessonOf.get(s.id);
+      return (
+        <div data-of={s.id}>
+          <h3>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{lesson?.title[l] ?? plain(s.name)[l]}</span>)}</h3>
+          <button type="button" class:list={["tree-chip", { locked: !lesson }]} data-to={s.id}>{LANGS.map(([l, lang]) => <span data-l={l} lang={lang}>{plain(s.name)[l]}</span>)}</button>
+        </div>
+      );
+    })}
+  </template>
+  <noscript>
+    <style is:inline>
+      .tree .tree-map { aspect-ratio: auto; container-type: normal; padding: 0 16px; box-sizing: border-box; }
+      .tree .tree-map > * { --u: 1px; }
+      .tree :is(.tree-picture, .tree-label, .tree-word) { display: none; }
+      .tree .tree-signs li { display: block; }
+      .tree .tree-signs li:has([data-state="locked"]) { display: none; }
+      .tree .tree-sign { position: static; display: flex; align-items: center; gap: 12px; width: auto; height: auto; margin: 0; padding: 6px 2px; }
+      .tree .tree-disc { position: static; }
+      .tree .tree-name { position: static; transform: none; font-size: 1rem; }
+      .tree .tree-name br { display: none; }
+    </style>
+  </noscript>
+</section>
+
+<script>
+  import { growTree } from "./live";
+
+  document.querySelectorAll<HTMLElement>("[data-tree]").forEach(growTree);
+</script>

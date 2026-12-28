@@ -27,6 +27,8 @@ const { store, screens } = Astro.props;
   try {
     flat = localStorage.getItem(store) === "flat";
   } catch (_) {}
+  /* a link to the tree shows it, whatever one has chosen for other times */
+  flat ||= /[?&]tree\b/.test(location.search);
   const root = document.documentElement;
   const able = !matchMedia("(prefers-reduced-motion: reduce)").matches && "WebGL2RenderingContext" in window && !/[?&]flat\b/.test(location.search);
   root.classList.toggle("can-stand", able);

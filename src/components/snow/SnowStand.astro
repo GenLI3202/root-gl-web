@@ -17,7 +17,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
 ---
 
 <Stand store="snow-view" screens={way.length}>
-  <SnowText slot="flat" text={t("看平面图", "Flat map", "Flache Karte")} />
+  <SnowText slot="flat" text={t("看技能树", "Skill tree", "Technikbaum")} />
   <SnowText slot="stood" text={t("看立体雪道", "Walk the run in 3D", "Piste in 3D")} />
 </Stand>
 
@@ -29,7 +29,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-school]"),
     store: "snow-view",
-    places: "[data-stop], #warmup, #valley",
+    places: "[data-place]",
     raise: async (parts) => (await import("@/route/snow/main")).standSnow({ ...parts, done: () => readProgress(SNOW_IDS).done }),
   });
 
@@ -42,7 +42,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
 </script>
 
 <style is:global>
-  /* here the big button leads down the run; on the flat page it opens the lesson at once */
+  /* here the big button leads down the run; on the tree it opens the lesson at once */
   html.stood .go .arrow {
     transform: rotate(90deg);
   }
@@ -63,7 +63,7 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
     background: var(--snow-ice);
   }
 
-  /* the flat map ends above the button in the corner */
+  /* the flat page ends above the button in the corner */
   html.can-stand:not(.stood) .school {
     padding-bottom: 5.5rem;
   }
@@ -125,9 +125,9 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
     font-size: 0.82rem;
   }
 
-  /* what only the flat page draws */
-  html.stood .map :is(.run, .station, .card img, .stop:not(.is-now) .words .lead),
-  html.stood .map .end:not([data-hut]) {
+  /* a card says more only at its own stop; and what only the flat page says */
+  html.stood .map .stop:not(.is-now) .words .lead,
+  html.stood :is(.say, .all-done, .colon) {
     display: none;
   }
 

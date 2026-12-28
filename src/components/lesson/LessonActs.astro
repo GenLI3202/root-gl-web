@@ -17,7 +17,8 @@ import LessonTabs from "./LessonTabs.astro";
  * sentence, and the doors.
  *
  * Slots: `player` the course's player, `marks` what the signs in the picture mean, `try` and
- * `practice` what a course adds to the last act and to the door on practising, `sources`.
+ * `practice` what a course adds to the last act and to the door on practising, `after` what else the
+ * lesson leads to (components/tree/AfterThis.astro), `sources`.
  */
 interface Props {
   course: "climb" | "snow";
@@ -149,6 +150,7 @@ const words = {
           </button>
           {next && <a class="next" href={next.href}><Words text={next.name} /> <span aria-hidden="true">→</span></a>}
         </div>
+        <slot name="after" />
       </div>
     </section>
 
@@ -614,6 +616,27 @@ const words = {
     color: inherit;
     font-weight: 800;
     text-underline-offset: 4px;
+  }
+
+  /* ticked off: now this is the button to press */
+  [aria-pressed="true"] + .next {
+    justify-self: stretch;
+    justify-content: center;
+    min-height: 56px;
+    box-sizing: border-box;
+    border: 3px solid var(--a-line);
+    border-radius: 18px;
+    background: var(--a-warm);
+    color: var(--a-on-warm);
+    font-size: 1.12rem;
+    font-weight: 900;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  [aria-pressed="true"] + .next:hover {
+    filter: brightness(1.05);
   }
 
   .watch {

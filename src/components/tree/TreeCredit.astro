@@ -1,0 +1,31 @@
+---
+import type { TrainingText } from "@/data/training-sessions";
+
+/** Where the idea of drawing a sport as a tree comes from: the last line of either course's front page */
+const LINE: TrainingText = {
+  zh: "技能树的框架受小红书“城北朱公”的帖子《单板滑雪天赋树，你点亮了多少？》启发；技能、先后和画面是这里自己整理、自己画的。",
+  en: "The idea of a skill tree comes from a post on Xiaohongshu by 城北朱公 (Chengbei Zhugong), “A talent tree for snowboarding: how much of yours is lit?” The skills, their order and the pictures were worked out and drawn here.",
+  de: "Die Idee zum Technikbaum stammt aus einem Beitrag von 城北朱公 (Chengbei Zhugong) auf Xiaohongshu: „Der Talentbaum fürs Snowboarden: Wie viel davon leuchtet bei dir?“ Techniken, Reihenfolge und Bilder sind hier selbst zusammengestellt und gezeichnet.",
+};
+---
+
+<p class="tree-credit">
+  <span data-l="zh" lang="zh-CN">{LINE.zh}</span>
+  <span data-l="en" lang="en">{LINE.en}</span>
+  <span data-l="de" lang="de">{LINE.de}</span>
+</p>
+
+<style>
+  /* it speaks of the tree, which is not there while the page stands */
+  :global(html.stood) .tree-credit {
+    display: none;
+  }
+
+  .tree-credit {
+    max-width: 44rem;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    opacity: 0.8;
+  }
+</style>

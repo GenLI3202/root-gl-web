@@ -6,7 +6,7 @@ import { parseProgress, type SnowProgress } from "@/data/snow/progress";
  */
 export type ClimbProgress = SnowProgress;
 
-const PROGRESS_KEY = "climb-progress";
+export const PROGRESS_KEY = "climb-progress";
 
 export function readProgress(lessons: readonly string[]): ClimbProgress {
   try {

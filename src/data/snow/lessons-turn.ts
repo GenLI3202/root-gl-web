@@ -239,7 +239,7 @@ export const TURN_LESSONS: SnowLesson[] = [
     title: t(
       "换刃：前刃到后刃",
       "First turn: toe edge to heel edge",
-      "Erste Kurve: von der Zehen- auf die Fersenkante",
+      "Erste Kurve: Zehen zu Ferse",
     ),
     lead: t(
       "从前刃斜着滑出去，让板头朝山下，再坐到后刃上停住。教练多半先教这一边。",
@@ -431,7 +431,7 @@ export const TURN_LESSONS: SnowLesson[] = [
     title: t(
       "换刃：后刃到前刃",
       "First turn: heel edge to toe edge",
-      "Erste Kurve: von der Fersen- auf die Zehenkante",
+      "Erste Kurve: Ferse zu Zehen",
     ),
     lead: t(
       "从后刃斜滑出去，板头朝下，再压到前刃上，面朝山上停住。",

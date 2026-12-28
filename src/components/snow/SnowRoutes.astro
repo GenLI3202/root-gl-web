@@ -113,6 +113,7 @@ import { t } from "@/data/snow/text";
   paint();
   window.addEventListener("pageshow", paint);
   window.addEventListener("storage", paint);
+  window.addEventListener("course-ticked", paint);
   // The page is stood up and laid flat without being loaded again
   new MutationObserver(tell).observe(page, { attributeFilter: ["class"] });
 </script>
@@ -124,6 +125,10 @@ import { t } from "@/data/snow/text";
     width: 100%;
     max-width: 720px;
     margin: 0 auto;
+  }
+
+  :global(html:not(.stood)) .routes {
+    max-width: none;
   }
 
   .day {

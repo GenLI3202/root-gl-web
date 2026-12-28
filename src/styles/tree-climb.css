@@ -1,0 +1,345 @@
+/*
+ * The climbing course's colours for its skill tree (components/tree/SkillTree.astro) and the parts
+ * of its picture (lib/tree/climb.ts). For each branch: --field its boards, --fill a lock's body and
+ * its volumes, --deep the ink on them, --tape its tape and holds.
+ */
+.tree-climb {
+  --tree-ink: var(--climb-ink);
+  --tree-muted: var(--climb-muted);
+  --tree-line: var(--climb-line);
+  --tree-panel: var(--climb-card);
+  --tree-soft: var(--climb-soft);
+  --tree-warm: var(--climb-warm);
+  --tree-warm-ink: var(--climb-warm-ink);
+  --tree-dark: #1b1330;
+  --tree-plate: #ffffff;
+  --tree-plate-ink: #1b1330;
+  --tree-ring: #1b1330;
+  --tree-halo: #ffffff;
+  --tree-tick: var(--climb-mark);
+  --tree-press: var(--climb-press);
+  --tree-press-ink: var(--climb-press-ink);
+
+  --wood: #fdf0da;
+  --fold-light: rgb(255 255 255 / 0.42);
+  --fold-dark: rgb(150 82 20 / 0.05);
+  --fold-line: rgb(110 60 20 / 0.12);
+  --bore: rgb(80 40 30 / 0.26);
+  --seam: rgb(60 24 60 / 0.2);
+  --seam-light: rgb(255 255 255 / 0.55);
+  --shade: rgb(60 24 50 / 0.17);
+  --lamp: rgb(255 255 255 / 0);
+  --lamp-end: rgb(255 255 255 / 0);
+  /* tape nobody has climbed along yet is thin and pale: this much of its colour, on this */
+  --thin: 34%;
+  --thin-on: #ffffff;
+  --tape-line: #1b1330;
+}
+
+.climb-night .tree-climb {
+  --tree-plate: #21163c;
+  --tree-plate-ink: #f4eeff;
+  --tree-ring: #150c28;
+  --tree-halo: #d9cdf2;
+
+  --wood: #46335f;
+  --fold-light: rgb(255 214 170 / 0.07);
+  --fold-dark: rgb(14 6 34 / 0.15);
+  --fold-line: rgb(12 4 30 / 0.3);
+  --bore: rgb(12 4 30 / 0.5);
+  --seam: rgb(14 5 32 / 0.5);
+  --seam-light: rgb(255 230 200 / 0.12);
+  --shade: rgb(10 4 26 / 0.38);
+  --lamp: rgb(255 207 154 / 0.16);
+  --lamp-end: rgb(255 207 154 / 0);
+  --thin: 45%;
+  --thin-on: #d9cdf2;
+  --tape-line: #150c28;
+}
+
+/* beside a tall tree on a wider window: the plain wall. Only here: the end of a lesson wears the colours too, without the wall */
+.tree.tree-climb {
+  background: linear-gradient(var(--climb-paper), var(--wood) 6rem, var(--wood) calc(100% - 4rem), var(--climb-paper));
+}
+
+.tree-climb [data-branch="trunk"] {
+  --field: var(--wood);
+  --fill: #f3cf9c;
+  --deep: #7a4a1c;
+  --tape: #ff7a2d;
+}
+
+.tree-climb [data-branch="holds"] {
+  --field: #ffc3cf;
+  --fill: #ff8fa6;
+  --deep: #93123c;
+  --tape: #f5406c;
+}
+
+.tree-climb [data-branch="balance"] {
+  --field: #e3f79a;
+  --fill: #c3e84a;
+  --deep: #435a00;
+  --tape: #9fd800;
+}
+
+.tree-climb [data-branch="steep"] {
+  --field: #d5c6ff;
+  --fill: #ac93ff;
+  --deep: #42209c;
+  --tape: #7a4dff;
+}
+
+.tree-climb [data-branch="dynamic"] {
+  --field: #ffd58c;
+  --fill: #ffb53d;
+  --deep: #804000;
+  --tape: #ff9500;
+}
+
+.tree-climb [data-branch="beyond"] {
+  --field: #a9efe2;
+  --fill: #5fd9c7;
+  --deep: #045a52;
+  --tape: #0fb9a5;
+}
+
+.climb-night .tree-climb [data-branch="trunk"] {
+  --fill: #94667a;
+  --deep: #f4eeff;
+  --tape: #ff8a45;
+}
+
+.climb-night .tree-climb [data-branch="holds"] {
+  --field: #8a2a55;
+  --fill: #bd4272;
+  --deep: #ffd0dc;
+  --tape: #ff6e93;
+}
+
+.climb-night .tree-climb [data-branch="balance"] {
+  --field: #376f28;
+  --fill: #5f9e36;
+  --deep: #e4ffac;
+  --tape: #c4f23c;
+}
+
+.climb-night .tree-climb [data-branch="steep"] {
+  --field: #4b35a6;
+  --fill: #6e55d2;
+  --deep: #ded3ff;
+  --tape: #a88cff;
+}
+
+.climb-night .tree-climb [data-branch="dynamic"] {
+  --field: #a06010;
+  --fill: #e6a63c;
+  --deep: #fffaf0;
+  --tape: #ffc247;
+}
+
+.climb-night .tree-climb [data-branch="beyond"] {
+  --field: #106a6c;
+  --fill: #1f9690;
+  --deep: #b5fbf0;
+  --tape: #4fe3cf;
+}
+
+/* what holds and volumes are drawn with: in the dark the ink on the boards is light, their lines are not */
+.tree-climb [data-branch] {
+  --hold: color-mix(in srgb, var(--tape) 78%, var(--field));
+  --hold-line: color-mix(in srgb, var(--deep) 66%, transparent);
+  --face-lit: color-mix(in srgb, var(--fill) 60%, #ffffff);
+  --face-top: color-mix(in srgb, var(--fill) 76%, #ffffff);
+  --face-dim: color-mix(in srgb, var(--fill) 82%, var(--deep));
+}
+
+.climb-night .tree-climb [data-branch] {
+  --hold: color-mix(in srgb, var(--tape) 60%, var(--field));
+  --hold-line: rgb(20 10 40 / 0.7);
+  --face-lit: color-mix(in srgb, var(--fill) 86%, #ffffff);
+  --face-top: color-mix(in srgb, var(--fill) 93%, #ffffff);
+  --face-dim: color-mix(in srgb, var(--fill) 78%, #150c28);
+}
+
+/* ---------- the wall ---------- */
+
+.tree-climb svg .wood {
+  fill: var(--wood);
+}
+
+.tree-climb svg .panels path {
+  fill: var(--field);
+}
+
+.tree-climb svg .fold-light {
+  fill: var(--fold-light);
+}
+
+.tree-climb svg .fold-dark {
+  fill: var(--fold-dark);
+}
+
+.tree-climb svg :is(.fold-line, .seam, .seam-light, .bore) {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.tree-climb svg .fold-line {
+  stroke: var(--fold-line);
+}
+
+.tree-climb svg .seam {
+  stroke: var(--seam);
+  stroke-width: 1.6;
+}
+
+.tree-climb svg .seam-light {
+  stroke: var(--seam-light);
+  stroke-width: 1.4;
+}
+
+.tree-climb svg .bore {
+  stroke: var(--bore);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* the wall comes out of the page above it, and goes back into it below */
+.tree-climb svg .top1 {
+  stop-color: var(--climb-paper);
+}
+
+.tree-climb svg .top2 {
+  stop-color: var(--climb-paper);
+  stop-opacity: 0;
+}
+
+/* a warm light over it in the evening */
+.tree-climb svg .lamp1 {
+  stop-color: var(--lamp);
+}
+
+.tree-climb svg .lamp2 {
+  stop-color: var(--lamp-end);
+}
+
+/* ---------- volumes and holds ---------- */
+
+.tree-climb svg :is(.soft, .under),
+.climb-soft {
+  fill: var(--shade);
+}
+
+.tree-climb svg .volumes .top {
+  fill: var(--face-top);
+}
+
+.tree-climb svg .volumes .lit {
+  fill: var(--face-lit);
+}
+
+.tree-climb svg .volumes .side {
+  fill: var(--fill);
+}
+
+.tree-climb svg .volumes .dim {
+  fill: var(--face-dim);
+}
+
+.tree-climb svg .volumes .rim {
+  fill: none;
+  stroke: var(--hold-line);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.climb-hold {
+  fill: var(--hold);
+  stroke: var(--hold-line);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.climb-lip {
+  fill: var(--hold-line);
+}
+
+.climb-screw {
+  fill: none;
+  stroke: var(--hold-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.climb-gleam {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* ---------- the tape ---------- */
+
+.tree-climb svg .tape {
+  fill: color-mix(in srgb, var(--tape) var(--thin), var(--thin-on));
+  stroke: var(--tape-line);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.tree-climb svg .tape.stuck {
+  fill: var(--tape);
+}
+
+.tree-climb svg .to-come {
+  fill: none;
+  stroke: var(--deep);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4.5;
+  opacity: 0.75;
+}
+
+.tree-climb svg .way {
+  fill: none;
+}
+
+/* a way that has just been climbed: its strips are stuck on one after the other */
+.tree-climb svg .tape.is-fresh {
+  stroke-dasharray: none;
+  animation: none;
+}
+
+.tree-climb svg .tape.is-fresh use {
+  animation: tree-stick 0.3s calc(var(--i) * 0.22s) ease-out both;
+}
+
+@keyframes tree-stick {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+/* ---------- the start tag ---------- */
+
+.tree-climb svg .start path:not(.soft) {
+  fill: var(--climb-mark);
+  stroke: #1b1330;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.tree.tree-climb .tree-word {
+  color: #1b1330;
+  font-size: calc(var(--u) * 14);
+  font-weight: 800;
+  line-height: 1;
+  transform: translate(-50%, -50%) rotate(-3deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-climb svg .tape.is-fresh use {
+    animation: none;
+  }
+}

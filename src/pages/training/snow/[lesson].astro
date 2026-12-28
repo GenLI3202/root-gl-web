@@ -4,12 +4,16 @@ import SnowLegend from "@/components/snow/SnowLegend.astro";
 import SnowPage from "@/components/snow/SnowPage.astro";
 import SnowPlayer from "@/components/snow/SnowPlayer.astro";
 import SnowText from "@/components/snow/SnowText.astro";
+import AfterThis from "@/components/tree/AfterThis.astro";
 import { lessonHref, SNOW_KINDS, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
 import { SNOW_IDS } from "@/data/snow/ids";
 import { SNOW_REFS } from "@/data/snow/refs";
 import { t } from "@/data/snow/text";
 import type { SnowTold } from "@/data/snow/types";
+import { SNOW_TREE } from "@/data/tree/snow";
 import { groundOf } from "@/snowgame/sim/skills";
+import SNOW from "@/training/snow.json";
+import "@/styles/tree-snow.css";
 
 /**
  * One lesson of the snow school, in three acts (LessonActs.astro). Here: its player, what the signs in
@@ -46,6 +50,8 @@ const onward = next && { ...named(next), name: opens ? t(`${opens.name.zh}：${n
 /** the lesson this one builds on */
 const base = SNOW_LESSONS.findIndex((l) => l.id === lesson.why.after?.lesson);
 if (lesson.why.after && base < 0) throw new Error(`${lesson.id}: no lesson ${lesson.why.after.lesson} to build on`);
+const pictures: Record<string, string> = SNOW.pictures;
+const pictureOf = (id: string): string | undefined => pictures[SNOW_LESSONS.find((l) => l.id === id)?.parts?.[0]?.scene ?? ""];
 const coach = t(
   "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。",
   "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach.",
@@ -97,6 +103,7 @@ const title = {
         </a>
       </p>
     )}
+    <AfterThis slot="after" tree={SNOW_TREE} id={lesson.id} course={SNOW_IDS} pictureOf={pictureOf} Words={SnowText} />
     <ul slot="sources" class="refs">{refs.map((r) => <li><a href={r.url} target="_blank" rel="noopener">{r.text}</a></li>)}</ul>
   </LessonActs>
 </SnowPage>
