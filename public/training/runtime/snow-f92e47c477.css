@@ -85,6 +85,8 @@
 @media (hover: hover) { .sn-row button:hover, .sn-speed button:hover, .sn-bar button:hover { filter: brightness(1.05); transform: translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .sn * { transition: none !important; } }
 /* the rows a page asks for by name (data-tools, see player.js) stand open, the others are away */
+/* the why brings the signs it needs: there are none to switch */
+.is-why .sn-layers > button { display: none; }
 [data-tools] .sn-more { display: none; }
 [data-tools]:not([data-tools~="hint"]) .sn-hint { display: none; }
 [data-tools]:not([data-tools~="bar"]) .sn-bar { display: none; }

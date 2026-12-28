@@ -6,19 +6,28 @@ export const LEAF_STORY: Record<string, LessonStory<SnowKindId>> = {
   "leaf-heel": {
     why: {
       kind: "steer",
-      open: { scene: "leaf_heel", mistake: "still" },
-      at: 0.8,
-      stuck: t("想往旁边去，板却直往坡下滑。", "You want to go sideways, but the board slides straight down.", "Du willst zur Seite, aber das Brett rutscht gerade bergab."),
+      text: t(
+        "推坡能停，可前面有人时还得往旁边让。学会左右飘，就能绕开人，停到雪道边上。",
+        "Slipping, you can stop, but not step aside. Drift left and right, and you get round people.",
+        "Beim Rutschen kannst du halten, aber nicht ausweichen. Drift nach links und rechts um andere herum.",
+      ),
+      told: [
+        t("想往旁边去，躲开前面的人", "You want to go sideways, round somebody", "Du willst zur Seite, um jemanden herum"),
+        t("两脚一样重，只会直直往下", "Weight even, and you only go straight down", "Gewicht gleich: Es geht nur geradeaus"),
+        t("重心到{左|右}脚，脚尖放低一点", "Onto your {left|right} foot, toes a little down", "Auf den {linken|rechten} Fuß, Zehen etwas tiefer"),
+        t("板就往这边飘过去", "And the board drifts that way", "Und das Brett driftet dorthin"),
+        t("重心回中间，两脚勾脚尖停住", "Back to centre, both toes up, and stop", "Zurück zur Mitte, beide Zehen hoch: Halt"),
+      ],
       helps: t("还没把握转弯的坡", "slopes you cannot turn on yet", "wenn Kurven noch nicht klappen"),
       when: t(
-        "先在宽、人少的缓坡上练。还不会转弯，也能往左、往右滑，让开前面的人，停到雪道边上。以后碰到一段太陡、没把握转弯的坡，也可以用它慢慢下去。",
+        "先在宽、人少的缓坡上练。以后碰到太陡、没把握转弯的坡，也能用它慢慢下去。",
         "Practise on a wide, quiet, gentle slope. Before you can turn, it already takes you left and right, clear of the people ahead and over to the side to stop. Later, when a stretch is too steep for you to turn on, it gets you down slowly.",
         "Übe auf einem breiten, sanften Hang mit wenig Betrieb. Schon bevor du Kurven fährst, kommst du damit nach links und rechts, an anderen vorbei und zum Anhalten an den Pistenrand. Ist dir später ein Stück zu steil für Kurven, kommst du damit langsam hinunter.",
       ),
       after: {
         lesson: "slip-heel",
         text: t(
-          "后刃推坡能减速、能停，可人一直是直直往下。还是这条刃，这回学往左、往右。",
+          "后刃推坡能减速、能停，可一直是直直往下。",
           "In the sideslip you learnt to slow down and stop, but you always went straight down. Same edge, and now left and right.",
           "Beim Seitrutschen hast du bremsen und anhalten gelernt, aber es ging immer gerade hinunter. Dieselbe Kante, jetzt nach links und rechts.",
         ),
@@ -55,20 +64,28 @@ export const LEAF_STORY: Record<string, LessonStory<SnowKindId>> = {
   "leaf-toe": {
     why: {
       kind: "steer",
-      open: { scene: "leaf_toe", mistake: "swing" },
-      at: 1.6,
       works: { scene: "leaf_toe", beat: "front" },
-      stuck: t("用肩膀一甩，板转过头，冲着山下去了。", "You swing your shoulders, and the board spins round downhill.", "Du schwingst die Schultern, und das Brett dreht sich talwärts."),
+      text: t(
+        "面朝山上，想往旁边滑，一甩肩就容易转过头。想往哪边飘，就把重心移到哪只脚上。",
+        "Facing uphill, a swing of the shoulders turns you too far. Shift onto the foot you want to go to.",
+        "Blick bergauf: Schulterschwung dreht zu weit. Verlager auf den Fuß, zu dem du willst.",
+      ),
+      told: [
+        t("面朝山上，也想往旁边去", "Facing uphill, you want to go sideways", "Blick bergauf, und du willst zur Seite"),
+        t("用肩膀一甩，板头冲下山", "Fling your shoulders: the nose dives", "Schultern schwingen: Die Nose kippt talwärts"),
+        t("别甩肩，髋和膝盖往{左|右}边移", "Shoulders still, hips and knees {left|right}", "Schultern ruhig, Hüfte und Knie {links|rechts}"),
+        t("板斜着飘，膝盖往山上压就停", "You drift across; knees uphill to stop", "Du driftest; Knie zum Berg zum Anhalten"),
+      ],
       sure: t("前刃左右各飘四次，两米内能停住。", "Four drifts each way on your toes, stopping when you choose.", "Vier Mal zu jeder Seite auf den Zehen, Anhalten nach Wunsch."),
       helps: t("前刃也得会左右走", "going sideways on your toes too", "auch auf den Zehen seitwärts"),
       when: t(
-        "两条刃都会左右飘，大多数新手坡就都走得了，想躲开人、想停到边上都行。背对山下，更要慢。",
+        "两条刃都会左右飘，大多数新手坡就都走得了。背对山下，更要慢。",
         "Once you can drift both ways on both edges, you can get about on most beginner slopes, keep clear of people and stop at the side. You have your back to the valley, so go slower.",
         "Wenn du auf beiden Kanten nach beiden Seiten driftest, kommst du auf den meisten Anfängerhängen zurecht, kannst ausweichen und am Rand anhalten. Du hast das Tal im Rücken, fahr also langsamer.",
       ),
       after: {
         lesson: "leaf-heel",
-        text: t("后刃已经会左右飘了。前刃一样的走法，只是背对山下，重心靠膝盖来移。", "You can drift both ways on your heels. On your toes the path is the same, but your back is to the valley and you shift your weight with your knees.", "Auf den Fersen driftest du schon nach beiden Seiten. Auf den Zehen ist der Weg derselbe, nur mit dem Rücken zum Tal, und verlagert wird mit den Knien."),
+        text: t("后刃已经会左右飘了。前刃走法一样，只是背对山下，重心靠膝盖来移。", "You can drift both ways on your heels. On your toes the path is the same, but your back is to the valley and you shift your weight with your knees.", "Auf den Fersen driftest du schon nach beiden Seiten. Auf den Zehen ist der Weg derselbe, nur mit dem Rücken zum Tal, und verlagert wird mit den Knien."),
       },
       care: t("背对山下，慢一点，多回头", "Back to the valley: slow, look round often", "Rücken zum Tal: langsam, oft umschauen"),
     },
@@ -84,7 +101,7 @@ export const LEAF_STORY: Record<string, LessonStory<SnowKindId>> = {
         slips: {
           waist: [
             t("屁股翘出去，前刃吃不住，一飘就滑脱。", "Seat out, the toe edge has no hold, and you slip away.", "Po raus, die Zehenkante hält nicht, und du rutschst weg."),
-            t("髋往山上送，像有人拉你的腰带。", "Hips uphill, as if someone pulled you by the belt.", "Hüfte zum Berg, als zöge dich jemand am Gürtel."),
+            t("髋往山上送，像有人拉着腰带。", "Hips uphill, as if someone pulled you by the belt.", "Hüfte zum Berg, als zöge dich jemand am Gürtel."),
           ],
           swing: [
             t("上身一甩，板像风车一样转过头。", "You throw your upper body, and the board spins too far.", "Du wirfst den Oberkörper herum, das Brett dreht zu weit."),
@@ -101,20 +118,28 @@ export const LEAF_STORY: Record<string, LessonStory<SnowKindId>> = {
   traverse: {
     why: {
       kind: "steer",
-      open: { scene: "dip_heel", mistake: "late" },
-      at: 1.8,
       works: { scene: "dip_heel", beat: "up" },
-      stuck: t("板头一朝山下就太快，拉不回来了。", "The nose drops, you are too fast and cannot bring it back.", "Die Nose sinkt, du wirst schnell und holst sie nicht zurück."),
+      text: t(
+        "板头一朝山下，速度就上来了。先不换刃，只让板头往下探一点，再转回来横着滑。",
+        "Nose down, and you speed up. Don’t change edges yet: let it dip, then bring it back across.",
+        "Nose ins Tal, und es wird schnell. Noch kein Kantenwechsel: eintauchen lassen, zurückholen.",
+      ),
+      told: [
+        t("转弯时，板头总有一会儿朝山下", "In a turn, the nose must face downhill", "In der Kurve muss die Nose ins Tal"),
+        t("重心留在后脚，板头就拉不回来", "Weight on the back foot: it won’t come back", "Gewicht hinten: Die Nose kommt nicht zurück"),
+        t("先让板头往下探一点", "Let the nose dip just a little", "Lass die Nose nur ein wenig sinken"),
+        t("{左|右}脚尖勾起来，板头就回来", "Lift your {left|right} toes, and it comes back", "{Linke|Rechte} Zehen hoch: Sie kommt zurück"),
+      ],
       sure: t("板头探下去，两条刃都能拉回来。", "You let the nose dip and bring it back, on either edge.", "Die Nose sinkt, und du holst sie auf beiden Kanten zurück."),
       helps: t("学转弯前的最后一步", "the last step before turning", "der letzte Schritt vor der Kurve"),
       when: t(
-        "学转弯之前练。转弯时板头总有一会儿直直朝山下，先一点一点习惯它，再拉回来，到时候就不慌。",
+        "学转弯之前练。先一点一点习惯板头朝下，到时候就不慌。",
         "Practise it before your first turn. In every turn the nose points straight downhill for a moment; get used to that bit by bit, always bringing it back, and it will not frighten you.",
         "Übe es vor der ersten Kurve. In jeder Kurve zeigt die Nose kurz gerade ins Tal; gewöhn dich Stück für Stück daran und hol sie immer wieder zurück, dann erschreckt es dich nicht.",
       ),
       after: {
         lesson: "leaf-toe",
-        text: t("落叶飘的板一直是横着的。这回让板头往下探一点，尝尝速度起来再收住的感觉。", "In the falling leaf the board stays across the hill. Now you let the nose dip, feel the speed come up and catch it again.", "Beim fallenden Blatt bleibt das Brett quer. Jetzt lässt du die Nose sinken, spürst, wie es schneller wird, und fängst es wieder ein."),
+        text: t("落叶飘的板一直横着。这回让板头往下探一点，速度起来再收住。", "In the falling leaf the board stays across the hill. Now you let the nose dip, feel the speed come up and catch it again.", "Beim fallenden Blatt bleibt das Brett quer. Jetzt lässt du die Nose sinken, spürst, wie es schneller wird, und fängst es wieder ein."),
       },
       care: t("横穿前看山上，别停在正中", "Look uphill first, never stop mid-run", "Erst bergauf schauen, nie mittig halten"),
     },

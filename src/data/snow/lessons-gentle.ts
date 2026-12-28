@@ -323,7 +323,7 @@ export const GENTLE_LESSONS: SnowLesson[] = [
     ],
     safety: [
       t(
-        "你看不见山下，所以每次开始前都要转头看清楚。",
+        "背后看不见山下，所以每次开始前都要转头看清楚。",
         "You cannot see downhill, so turn and check before every start.",
         "Du siehst nicht ins Tal, also dreh dich vor jedem Start um und schau.",
       ),

@@ -319,7 +319,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
               "Hinteren Fuß lösen, zur Linie rollen",
             ),
             text: t(
-              "排队时就把{右|左}脚松开。轮到你，蹬到等候线，板头朝正前方。背包拿到身前。",
+              "排队时就把{右|左}脚松开。轮到了，蹬到等候线，板头朝正前方。背包拿到身前。",
               "Take your {right|left} foot out in the queue. On your turn, skate to the line with the nose straight ahead. Backpack in front of you.",
               "Schon in der Schlange den {rechten|linken} Fuß lösen. Wenn du dran bist, zur Linie rollen, Nose geradeaus. Rucksack nach vorn.",
             ),
@@ -395,7 +395,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
               "Direkt an der Rampe anhalten",
             ),
             look: t(
-              "后面的椅子一直在来，后下车的人躲不开你。",
+              "后面的椅子一直在来，后下车的人躲不开。",
               "The next chair is already there and its riders cannot avoid you.",
               "Der nächste Sessel kommt schon, und die Leute können dir nicht ausweichen.",
             ),
@@ -420,7 +420,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
         "Sag dem Personal, dass es dein erstes Mal ist. Sie können den Lift verlangsamen.",
       ),
       t(
-        "没坐上就让开，等下一把。没人会怪你。",
+        "没坐上就让开，等下一把，没人会怪。",
         "Missed the chair? Step aside and take the next. Nobody minds.",
         "Verpasst? Zur Seite gehen und den nächsten nehmen. Das stört niemanden.",
       ),
@@ -459,7 +459,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
         "Du gleitest geradeaus weg, ohne dich an jemandem festzuhalten",
       ),
       t(
-        "山上那条道你确定能滑下来",
+        "确定山上那条道滑得下来",
         "You are sure you can ride down the run at the top",
         "Du bist sicher, dass du die Abfahrt oben bewältigst",
       ),
@@ -471,7 +471,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
         "Stürzt du beim Aussteigen: Kopf unten halten, erst aus dem Weg rollen oder kriechen, dann aufstehen.",
       ),
       t(
-        "错过了下车点就坐着别动，别跳。前面那道拦线是急停装置，别抬起脚和板去躲它，碰到它缆车就会停，等工作人员来帮你。",
+        "错过了下车点就坐着别动，别跳。前面那道拦线是急停装置，别抬起脚和板去躲它，碰到它缆车就会停，等工作人员来帮忙。",
         "Missed the exit? Stay seated. Don't jump, and don't lift your feet over the stop gate. The lift will stop; wait for the staff.",
         "Ausstieg verpasst? Sitzen bleiben, nicht springen und die Füße nicht über die Abschaltschranke heben. Der Lift hält an, warte auf das Personal.",
       ),
@@ -526,7 +526,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
             id: "pull",
             name: t("站着，让它拉", "Stand and let it pull", "Stehen und ziehen lassen"),
             text: t(
-              "手扶着杆，腿微弯，身体直着，两脚一起受力，轻轻靠住。它是拉你的，不是给你坐的；也别只用手拽着走。",
+              "手扶着杆，腿微弯，身体直着，两脚一起受力，轻轻靠住。它是拉人的，不是给人坐的；也别只用手拽着走。",
               "Hold the pole, knees soft, body upright, weight on both legs, and lean on it lightly. It pulls you; it is not a seat. Don't hang on with your hands alone.",
               "Die Stange halten, Knie locker, Körper aufrecht, beide Beine belasten, leicht anlehnen. Er zieht dich, er ist kein Sitz. Nicht nur mit den Händen daran hängen.",
             ),
@@ -555,7 +555,7 @@ export const LIFT_LESSONS: SnowLesson[] = [
               "Du setzt dich, das Seil gibt nach, und du landest im Schnee.",
             ),
             fix: t(
-              "腿一直是你自己在站着，杆只从后面推你的大腿。",
+              "腿一直自己站着，杆只从后面推着大腿。",
               "Your own legs do the standing. The bar only pushes against your thigh.",
               "Du stehst auf deinen eigenen Beinen. Der Bügel schiebt nur am Oberschenkel.",
             ),

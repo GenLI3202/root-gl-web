@@ -127,7 +127,7 @@ export const GROUND_LESSONS: ClimbLesson[] = [
       ),
     ],
     pass: [
-      t("你说得出自己的尺码。", "You know your size.", "Du kennst deine Größe."),
+      t("说得出自己的尺码。", "You know your size.", "Du kennst deine Größe."),
       t(
         "穿着站 5 分钟，脚不麻。{practice}",
         "You can stand in them for 5 minutes without your feet going numb. {practice}",
@@ -278,7 +278,7 @@ export const GROUND_LESSONS: ClimbLesson[] = [
     ],
     pass: [
       t(
-        "随便指一条线，你能说出起步、顶点，和能不能翻上去。",
+        "随便指一条线，说得出起步、顶点，和能不能翻上去。",
         "For any problem you can name the start, the top, and whether you may top out (climb over the top).",
         "Bei jedem Boulder kannst du Start und Top nennen und ob man oben aussteigen darf.",
       ),
@@ -506,7 +506,7 @@ export const GROUND_LESSONS: ClimbLesson[] = [
         "Du landest 10-mal hintereinander, ohne dass die Hände die Matte berühren. {practice}",
       ),
       t(
-        "有 3 条线，你能一直下攀到膝盖那么高。{practice}",
+        "有 3 条线，能一直下攀到膝盖那么高。{practice}",
         "On 3 problems you can climb down all the way to knee height. {practice}",
         "Bei 3 Bouldern kannst du bis auf Kniehöhe abklettern. {practice}",
       ),

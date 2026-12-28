@@ -616,7 +616,7 @@ export const TOP_LESSONS: ClimbLesson[] = [
     ],
     pass: [
       t(
-        "四个条件，你都能老实回答。",
+        "四个条件，都能老实回答。",
         "You have gone through all four checks honestly.",
         "Du kannst bei allen vier Bedingungen ehrlich Ja oder Nein sagen.",
       ),

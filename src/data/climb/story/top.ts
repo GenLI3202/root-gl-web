@@ -6,20 +6,29 @@ export const TOP_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "top-deadpoint": {
     why: {
       kind: "reach",
-      open: { scene: "deadpoint", mistake: "late" },
-      at: 2.3,
       works: { scene: "deadpoint", beat: "catch" },
-      stuck: t("抓到点的时候，人已经在往下掉了。", "By the time you catch the hold, you are already falling.", "Wenn du den Griff erwischst, fällst du schon wieder."),
+      text: t(
+        "慢慢够差一点，又用不着跳。借腿蹬的劲往上走，快到最高处就伸手，到顶那一刻抓住。",
+        "Too far to reach, too near to jump. Ride one push of the legs, and catch at the very top.",
+        "Zu weit zum Greifen, zu nah zum Springen. Nimm den Schub der Beine und fass ganz oben zu.",
+      ),
+      told: [
+        t("下一个点，就差一小截", "The next hold is just too far", "Der nächste Griff ist knapp zu weit"),
+        t("光靠胳膊拉，还是差一点", "Pull with your arms only: still short", "Nur mit den Armen gezogen: zu kurz"),
+        t("到顶才伸手，抓住时已在往下掉", "Reach at the top, and you catch it falling", "Erst oben gegriffen: Du fällst schon"),
+        t("先沉一下，腿把人送上去", "Sink first, then the legs send you up", "Erst absinken, dann drücken die Beine"),
+        t("刚到最高处，就抓住", "At the very top, take it", "Genau am höchsten Punkt zufassen"),
+      ],
       sure: t("抓住的时候，身体没有往下坠。", "When you catch it, your body does not drop.", "Wenn du ihn fasst, sackt der Körper nicht ab."),
       helps: t("慢慢伸手差一点，又不用跳", "too far to reach, too near to jump", "zu weit zum Greifen, zu nah zum Springen"),
       when: t(
-        "慢慢伸手差一小截，脚又不用离开墙的那种步子。借腿蹬的一下冲过去，比锁着胳膊硬够省力。",
+        "慢慢伸手差一小截、脚又不用离开墙的步子。比锁着胳膊硬够省力。",
         "For moves that are a little too far when you reach slowly, but where your feet can stay on. Riding one push from the legs costs less than holding a bent arm and straining.",
         "Für Züge, bei denen langsam ein Stück fehlt, die Füße aber stehen bleiben können. Der Schwung aus den Beinen kostet weniger, als am gebeugten Arm zu kämpfen.",
       ),
       after: {
         lesson: "steep-lock",
-        text: t("锁定要弯着胳膊停住，很费力。借腿蹬的力往上走，刚到最高点就抓。", "Holding a lock-off takes effort. Push up with your legs and catch the hold just as you reach the highest point.", "Blockieren kostet Kraft. Drück dich aus den Beinen hoch und greif genau am höchsten Punkt zu."),
+        text: t("锁定要弯着胳膊停住，很费力。这回借腿蹬的力。", "Holding a lock-off takes effort. Push up with your legs and catch the hold just as you reach the highest point.", "Blockieren kostet Kraft. Drück dich aus den Beinen hoch und greif genau am höchsten Punkt zu."),
       },
       care: t("手指会突然受力，用大点练", "Sudden load on fingers: use big holds", "Plötzliche Last für Finger: große Griffe nehmen"),
     },
@@ -48,20 +57,29 @@ export const TOP_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "top-dyno": {
     why: {
       kind: "reach",
-      open: { scene: "dyno", mistake: "arms" },
-      at: 2.4,
       works: { scene: "dyno", beat: "catch" },
-      stuck: t("点太远，光靠手拽，人飞不起来。", "The hold is far, and pulling with your arms gets you nowhere.", "Der Griff ist weit weg. Mit den Armen allein fliegst du nicht."),
+      text: t(
+        "点太远，脚踩着墙怎么也够不到；光靠胳膊拽又飞不起来。这一课用腿把人送出去，再抓住。",
+        "Out of reach with your feet on, and arms alone won’t do. Your legs send you off, then catch.",
+        "Mit Füßen an der Wand zu weit, und Arme allein reichen nicht. Die Beine schicken dich los.",
+      ),
+      told: [
+        t("这个点太远，死点也够不到", "Even a deadpoint won’t reach this one", "Den erreicht auch kein Deadpoint"),
+        t("光靠胳膊拽，飞不起来", "Arms alone don’t get you flying", "Mit den Armen allein fliegst du nicht"),
+        t("先沉下去，让腿来发力", "Sink first, and let your legs work", "Erst tief, dann arbeiten die Beine"),
+        t("腿一蹬，朝那个点跳过去", "Push, and you fly toward the hold", "Abdrücken, und du fliegst zum Griff"),
+        t("还在往上，两手就抓住", "Catch it while you still go up", "Fass zu, solange du noch steigst"),
+      ],
       sure: t("同一个大点，连着三次抓稳。", "The same big hold, caught three times running.", "Denselben großen Griff dreimal hintereinander gefasst."),
       helps: t("站直伸手也够不着", "too far even at full stretch", "auch ganz gestreckt zu weit"),
       when: t(
-        "下一个点太远，脚踩着怎么也够不到；或者手上的点太小，没法慢慢拉过去。",
+        "点太远，脚踩着怎么也够不到；或者手上的点太小，没法慢慢拉过去。",
         "When the next hold is too far to touch with your feet still on, or the one in your hand is too small to pull on slowly.",
         "Wenn der nächste Griff mit den Füßen an der Wand nicht zu erreichen ist, oder wenn der in deiner Hand zu klein ist, um langsam daran zu ziehen.",
       ),
       after: {
         lesson: "top-deadpoint",
-        text: t("死点的脚一直在墙上，够得到的距离就那么长。再远一截，脚也得离开。", "In a deadpoint your feet stay on the wall, and that sets how far you get. For anything further they have to leave it too.", "Beim Toten Punkt bleiben die Füße an der Wand, das begrenzt die Weite. Für alles darüber hinaus müssen auch sie weg."),
+        text: t("死点的脚一直在墙上，能够到的就那么远。再远一截，脚也得离开。", "In a deadpoint your feet stay on the wall, and that sets how far you get. For anything further they have to leave it too.", "Beim Toten Punkt bleiben die Füße an der Wand, das begrenzt die Weite. Für alles darüber hinaus müssen auch sie weg."),
       },
       care: t("先学会落地，再学跳", "Learn to land before you jump", "Erst landen lernen, dann springen"),
     },
@@ -91,20 +109,29 @@ export const TOP_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "top-mantle": {
     why: {
       kind: "reach",
-      open: { scene: "mantle", mistake: "lowfeet" },
-      at: 2.4,
       works: { scene: "mantle", beat: "press" },
-      stuck: t("手到顶了，上面没有点可拉，上不去。", "Your hands are on top, with nothing left to pull on.", "Die Hände sind oben. Zum Ziehen ist nichts mehr da."),
+      text: t(
+        "墙顶上面没有点可拉，得把拉换成撑：先踩高，再用掌根往下撑。只在允许翻顶的墙上做。",
+        "Nothing to pull on at the top, so push. Only on walls where topping out is allowed.",
+        "Oben gibt es nichts zu ziehen, also stützen. Nur an Wänden, wo man aussteigen darf.",
+      ),
+      told: [
+        t("到墙顶了，上面没有点可拉", "At the top, with no more holds above", "Oben angekommen, kein Griff mehr darüber"),
+        t("脚还太低，光靠手撑不上去", "Feet too low, and hands alone won’t do", "Füße zu tief, die Hände allein reichen nicht"),
+        t("脚先踩高", "Bring your feet up first", "Setz erst die Füße hoch"),
+        t("翻过手腕，用掌根往下撑", "Turn your wrists and push with your palms", "Handgelenke drehen, mit dem Ballen drücken"),
+        t("脚踩上来，站起来", "Foot up, and stand", "Fuß hoch und aufstehen"),
+      ],
       sure: t("在低处，不蹬地就能撑上去三次。", "Low down, you press up three times without a push-off.", "Weit unten drückst du dich dreimal hoch, ohne Abstoßen."),
       helps: t("墙顶、大平台的边", "the top of the wall, a big ledge", "Wandoberkante, großer Absatz"),
       when: t(
-        "陡的地方接上平的地方：墙顶、大造型的上沿。上面没有点可以拉，只能往下撑。只在标明可以翻上去的墙上做。",
+        "墙顶、大造型的上沿，上面没有点可以拉。只在标明可以翻上去的墙上做。",
         "Where steep turns to flat: the top of a wall, the upper edge of a big volume. There is nothing to pull on above, so you push down. Only where the gym says you may go over the top.",
         "Wo Steiles flach wird: an der Wandoberkante oder auf einem großen Volumen. Oben gibt es nichts zum Ziehen, also drückst du nach unten. Nur dort, wo Aussteigen erlaubt ist.",
       ),
       after: {
         lesson: "balance-high",
-        text: t("高脚的最后一步要伸手抓点。到了墙顶没有点了，得先把自己撑起来，才放得上脚。", "A high step ends with a reach for a hold. At the top there is none, so you press yourself up before the foot can follow.", "Das hohe Antreten endet mit einem Griff. Oben gibt es keinen, also stützt du dich hoch, bevor der Fuß nachkommt."),
+        text: t("高脚的最后一步要伸手抓点。墙顶没有点，得先把自己撑起来。", "A high step ends with a reach for a hold. At the top there is none, so you press yourself up before the foot can follow.", "Das hohe Antreten endet mit einem Griff. Oben gibt es keinen, also stützt du dich hoch, bevor der Fuß nachkommt."),
       },
       care: t("只在允许翻顶的墙上做", "Only on walls you may top out", "Nur wo Aussteigen erlaubt ist"),
     },
@@ -134,19 +161,29 @@ export const TOP_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "top-recovery": {
     why: {
       kind: "safe",
-      open: { scene: "recovery", mistake: "pain" },
       works: { scene: "recovery", beat: "check" },
-      stuck: t("手指过了一夜还疼，今天还是想去爬。", "Your finger still hurts after a night, yet you want to go.", "Der Finger tut morgens noch weh, und du willst wieder los."),
+      text: t(
+        "小臂不酸了，不等于手指也好了。爬狠了歇一两天；早上按一按，关节或指根还疼就接着歇。",
+        "Fresh forearms don’t mean healed fingers. Check them in the morning; if sore, rest on.",
+        "Frische Unterarme heißen nicht erholte Finger. Prüf sie morgens, bei Schmerz weiter Pause.",
+      ),
+      told: [
+        t("昨天爬狠了，今天还想去", "You climbed hard, and want to go again", "Hart geklettert, und du willst schon wieder"),
+        t("还疼就接着爬，可能更疼", "Climb on sore fingers, it may get worse", "Mit wehen Fingern kann es schlimmer werden"),
+        t("小臂不酸了，手指未必好了", "Forearms feel fine, fingers maybe not", "Unterarme gut, die Finger vielleicht nicht"),
+        t("早上按按指根指节，疼就歇", "Press bases and joints. Sore? Rest", "Ansätze und Gelenke drücken. Weh? Pause"),
+        t("不疼了，歇一两天再爬", "No pain? Rest a day or two, then climb", "Kein Schmerz? Ein, zwei Tage, dann los"),
+      ],
       sure: t("连续四周，隔天早上手指和肘都不疼。", "Four weeks with no pain left overnight in finger or elbow.", "Vier Wochen ohne Schmerz über Nacht in Finger oder Ellbogen."),
       helps: t("爬累了，想知道明天去不去", "tired, and wondering about tomorrow", "müde, und die Frage nach morgen"),
       when: t(
-        "爬得狠的第二天早上。小臂不酸了，不等于手指好了，所以两样都要查。",
+        "爬得狠的第二天早上，小臂和手指两样都查一遍。",
         "The morning after a hard day. Forearms that no longer ache do not mean that your fingers have recovered, so check both.",
         "Am Morgen nach einem harten Tag. Wenn die Unterarme nicht mehr schmerzen, sind die Finger noch nicht unbedingt erholt. Prüf beides.",
       ),
       after: {
         lesson: "ground-warmup",
-        text: t("热身是为上墙做准备。爬完要歇多久，得看第二天手指和关节还疼不疼。", "Warming up looks after the start of the day. How long to rest when it is over is another question.", "Aufwärmen kümmert sich um den Anfang. Wie lange du danach ruhst, ist eine andere Frage."),
+        text: t("热身管的是上墙前。爬完歇多久，得看第二天手指和关节还疼不疼。", "Warming up looks after the start of the day. How long to rest when it is over is another question.", "Aufwärmen kümmert sich um den Anfang. Wie lange du danach ruhst, ist eine andere Frage."),
       },
       care: t("疼好几天或反复疼，去看医生", "Pain for days: see a doctor", "Tagelang Schmerzen: zum Arzt"),
     },
@@ -175,20 +212,29 @@ export const TOP_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "top-fingerboard": {
     why: {
       kind: "safe",
-      open: { scene: "board", mistake: "early" },
-      at: 1.3,
       works: { scene: "board", beat: "gate" },
-      stuck: t("才爬一个月就吊小边，手指跟不上。", "One month in, on small edges: your fingers cannot keep up.", "Nach einem Monat an kleine Leisten: zu viel für die Finger."),
+      text: t(
+        "想快点变强就去吊小边，手指可能跟不上。研究还没给出公认的门槛，这里定了四个保守条件。",
+        "Small edges too soon can be too much for your fingers. Check four cautious conditions first.",
+        "Kleine Leisten zu früh können den Fingern zu viel sein. Prüf erst vier vorsichtige Bedingungen.",
+      ),
+      told: [
+        t("想快点变强，急着去吊小边", "To get strong fast, you hang small edges", "Schnell stark werden? Ab an kleine Leisten"),
+        t("才爬一个月，手指跟不上", "After one month your fingers can’t keep up", "Nach einem Monat sind die Finger nicht so weit"),
+        t("先对一遍这四个条件", "Check these four things first", "Prüf zuerst diese vier Punkte"),
+        t("缺一个，就先别练指力板", "One missing? Then no board yet", "Fehlt einer? Dann noch kein Board"),
+        t("都够了，再从深一点的边开始", "All four? Begin on a deep edge", "Alle vier? Fang an einer tiefen Leiste an"),
+      ],
       sure: t("能逐条判断自己是否符合条件。", "You can say yes or no to each of the four checks.", "Du weißt bei jeder Bedingung, ob du sie erfüllst."),
       helps: t("想快点变强", "wanting to get strong fast", "schnell stärker werden wollen"),
       when: t(
-        "爬了一阵，觉得手指是短板，想靠指力板补上的时候。先对一遍四个条件，缺一个就接着爬。",
+        "爬了一阵，觉得手指是短板，想靠指力板补上的时候。",
         "When you have climbed for a while, feel that your fingers hold you back and think of a fingerboard. Go through the four checks first; if one is missing, go on climbing.",
         "Wenn du eine Weile kletterst, die Finger als Schwachstelle spürst und an ein Griffbrett denkst. Geh erst die vier Bedingungen durch; fehlt eine, klettere weiter.",
       ),
       after: {
         lesson: "top-recovery",
-        text: t("知道怎么歇了。加练指力之前，还要先看手指受不受得住。", "You know how to rest now. Before adding finger training, see whether your fingers can take it.", "Wie du dich erholst, weißt du jetzt. Vor dem Fingertraining schau erst, ob die Finger es aushalten."),
+        text: t("知道怎么歇了。加练之前，先看手指受不受得住。", "You know how to rest now. Before adding finger training, see whether your fingers can take it.", "Wie du dich erholst, weißt du jetzt. Vor dem Fingertraining schau erst, ob die Finger es aushalten."),
       },
       care: t("一疼就踩回箱子上", "Any pain: back onto the box", "Bei Schmerz sofort zurück auf die Box"),
     },

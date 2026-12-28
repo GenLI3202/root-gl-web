@@ -106,7 +106,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
     ],
     pass: [
       t(
-        "整段坡速度不变，弯大小由你决定",
+        "整段坡速度不变，弯的大小自己定",
         "Same speed the whole way, and you choose the size of the turns",
         "Gleiches Tempo auf dem ganzen Hang, die Kurvengröße bestimmst du",
       ),
@@ -344,7 +344,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
             id: "speed",
             name: t("留住一点速度", "Keep a little speed", "Etwas Tempo behalten"),
             text: t(
-              "湿雪一直在替你刹车，太慢就会停住。",
+              "湿雪一直在帮着刹车，太慢就会停住。",
               "Slush brakes you all the time. Go too slowly and you stop.",
               "Sulz bremst ständig. Fährst du zu langsam, bleibst du stehen.",
             ),
@@ -672,7 +672,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "Mit einer Duck Stance fährt es sich Switch viel angenehmer.",
       ),
       t(
-        "用你最不怕的那条坡练。",
+        "挑最不怕的那条坡练。",
         "Practise on the slope that scares you least.",
         "Üb auf dem Hang, vor dem du am wenigsten Respekt hast.",
       ),
@@ -741,7 +741,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
     ],
     safety: [
       t(
-        "反脚时你又变回了新手，盲区也换了边。慢，多看。",
+        "反脚时又变回了新手，盲区也换了边。慢，多看。",
         "Riding switch, you are a beginner again and your blind side has moved. Go slowly and look more.",
         "In Switch bist du wieder Anfänger, und deine blinde Seite hat gewechselt. Langsam fahren, öfter schauen.",
       ),
@@ -781,7 +781,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
           },
           {
             id: "ride",
-            name: t("让它带你转", "Let it take you round", "Dich herumziehen lassen"),
+            name: t("让它带着转", "Let it take you round", "Dich herumziehen lassen"),
             text: t(
               "两脚一样重，安静地站着，板的弧度会自己画弯。",
               "Weight even, stay quiet: the shape of the board draws the turn.",
@@ -854,7 +854,7 @@ export const NEXT_LESSONS: SnowLesson[] = [
     ],
     safety: [
       t(
-        "刻滑快、弯大，别人猜不到你往哪儿去。起步前等上面和下面都空了。",
+        "刻滑快、弯大，别人猜不到会往哪儿去。起步前等上面和下面都空了。",
         "Carving is fast and wide, and others cannot guess your line. Wait until the run is clear above and below.",
         "Beim Schneiden bist du schnell und brauchst Platz, andere erahnen deine Linie nicht. Warten, bis oben und unten frei ist.",
       ),

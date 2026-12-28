@@ -13,7 +13,7 @@ interface Shown {
   id: string | null;
   scene: string;
 }
-type Ask = { scene?: string; beat?: string | null; mistake?: string | null; walk?: string | number; say?: string; near?: boolean };
+type Ask = { why?: number; scene?: string; beat?: string | null; mistake?: string | null; walk?: string | number; say?: string; near?: boolean };
 
 /** as in the styles of LessonActs.astro: one column */
 const NARROW = matchMedia("(max-width: 979px) and (min-height: 501px), (max-width: 639px)");
@@ -41,8 +41,9 @@ export function startActs(main: HTMLElement): void {
     player?.dispatchEvent(new CustomEvent(`${course}-show`, { detail }));
   };
   const picture = (near: boolean): void => {
-    if (act === "how") show({ ...step, near });
-    else show({ ...(JSON.parse((act === "why" ? main.dataset.open : main.dataset.works) ?? "{}") as Ask), near });
+    if (act === "why") show({ why: 0, near });
+    else if (act === "how") show({ ...step, near });
+    else show({ ...(JSON.parse(main.dataset.works ?? "{}") as Ask), near });
   };
   const paint = (): void => {
     acts.forEach((el) => away(el, el.id !== act));

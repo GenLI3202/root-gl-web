@@ -311,7 +311,7 @@ export const HOLDS_LESSONS: ClimbLesson[] = [
     ],
     pass: [
       t(
-        "你能在一个圆点上稳住，另一只手离开墙。",
+        "在一个圆点上稳得住，另一只手能离开墙。",
         "You stay put on a sloper with your other hand off the wall.",
         "Du hältst dich an einem Sloper, während die andere Hand los ist.",
       ),
@@ -414,7 +414,7 @@ export const HOLDS_LESSONS: ClimbLesson[] = [
       t("找一条带侧拉和反提的容易线，站在地上先指出每个点往哪边拉。", "Find an easy problem with sidepulls and underclings. From the ground, point out which way each hold pulls.", "Such einen leichten Boulder mit Seit- und Untergriffen. Zeig vom Boden aus, wohin du an jedem Griff ziehst."),
       t("再爬 5 条，看自己说对了几个。", "Then climb five, and see how many you got right.", "Dann klettere fünf und schau, wie oft du recht hattest."),
     ],
-    pass: [t("随便指一个手点，你能说对往哪边拉、脚往哪边蹬。", "Pick any handhold: you can say which way to pull and where to push with your feet.", "Bei jedem Griff weißt du, wohin du ziehst und wohin die Füße drücken.")],
+    pass: [t("随便指一个手点，说得对往哪边拉、脚往哪边蹬。", "Pick any handhold: you can say which way to pull and where to push with your feet.", "Bei jedem Griff weißt du, wohin du ziehst und wohin die Füße drücken.")],
     safety: [
       t("侧拉全靠脚顶着，脚一滑，人会往旁边甩出去。先在低处练。", "A sidepull depends on your feet: if one slips you swing off sideways. Practise low down.", "Der Seitgriff lebt von den Füßen: Rutscht einer ab, schwingst du seitlich weg. Übe weit unten."),
       t("反撑很吃肩。肩不舒服，就换别的办法。", "Gastons are hard on the shoulder. If yours complains, find another way.", "Gastons belasten die Schulter. Wenn sie sich meldet, such einen anderen Weg."),
@@ -549,7 +549,7 @@ export const HOLDS_LESSONS: ClimbLesson[] = [
     ],
     pass: [
       t(
-        "容易的线，你能按事先说的顺序爬完。",
+        "容易的线，能按事先说的顺序爬完。",
         "You finish an easy problem in the order you announced beforehand.",
         "Du kletterst einen leichten Boulder in der Reihenfolge, die du vorher angesagt hast.",
       ),

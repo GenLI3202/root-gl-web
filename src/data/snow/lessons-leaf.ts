@@ -259,7 +259,7 @@ export const LEAF_LESSONS: SnowLesson[] = [
               "Die Hüfte fällt hinter das Brett, die Zehenkante verliert den Halt und du rutschst weg.",
             ),
             fix: t(
-              "髋往山上送，胸口抬起来，像有人从前面拉你的腰带。",
+              "髋往山上送，胸口抬起来，像有人从前面拉着腰带。",
               "Hips to the hill, chest up, as if someone pulled you by the belt.",
               "Hüfte zum Berg, Brust hoch, als zöge dich jemand am Gürtel.",
             ),
@@ -315,7 +315,7 @@ export const LEAF_LESSONS: SnowLesson[] = [
         "Hüfte und Knie über den Fuß der gewünschten Seite schieben: etwa 60 zu 40.",
       ),
       t(
-        "头要转到肩膀那边去看路，山下在你背后。",
+        "头要转到肩膀那边去看路，山下在背后。",
         "Turn your head over your shoulder to see where you go: the valley is behind you.",
         "Dreh den Kopf über die Schulter, um zu sehen, wohin du fährst: Das Tal liegt hinter dir.",
       ),

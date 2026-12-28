@@ -173,7 +173,7 @@ function lessonShares(): [string, TrainingShare][] {
   return [
     ...SNOW_LESSONS.map((l, i) => {
       const scene = l.why.works?.scene ?? l.parts?.[0].scene;
-      return lesson(`/training/snow/${l.id}/`, regular(l.title), regular(l.why.stuck), {
+      return lesson(`/training/snow/${l.id}/`, regular(l.title), regular(l.why.text), {
         slug: `snow/${l.id}`,
         course: { zh: `雪场 · 第 ${i + 1} 课`, en: `Snow school · Lesson ${i + 1}` },
         ground: "snow",
@@ -182,7 +182,7 @@ function lessonShares(): [string, TrainingShare][] {
       });
     }),
     ...CLIMB_LESSONS.map((l, i) =>
-      lesson(`/training/climb/${l.id}/`, pair(l.title), pair(l.why.stuck), {
+      lesson(`/training/climb/${l.id}/`, pair(l.title), pair(l.why.text), {
         slug: `climb/${l.id}`,
         course: { zh: `岩壁 · 第 ${i + 1} 课`, en: `The wall · Lesson ${i + 1}` },
         ground: "climb",

@@ -6,14 +6,23 @@ export const FEET_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "feet-toes": {
     why: {
       kind: "stay",
-      open: { scene: "toes", mistake: "arch" },
-      at: 1.0,
       works: { scene: "toes", beat: "pivot" },
-      stuck: t("用脚心踩点，胯被顶住，转不动。", "Standing on your arch, your hips are stuck.", "Auf dem Mittelfuß stehst du fest: Die Hüfte dreht nicht."),
+      text: t(
+        "顺脚用脚心踩，胯会被顶住，转不动。改用鞋尖：放上去就不挪，还能原地转、换脚。",
+        "Stand on your arch and your hips are blocked. On the tip of the shoe you can turn and swap feet.",
+        "Auf der Fußmitte ist die Hüfte blockiert. Auf der Spitze kannst du drehen und umtreten.",
+      ),
+      told: [
+        t("下一步，要踩这个小脚点", "Next you have to use this small foothold", "Als Nächstes kommt dieser kleine Tritt"),
+        t("像走路那样，用脚心踩上去", "As if walking, you use the middle of the foot", "Wie beim Gehen nimmst du die Fußmitte"),
+        t("胯被顶住了，转不过去", "Your hips are blocked and cannot turn", "Die Hüfte ist blockiert, nichts dreht"),
+        t("换成鞋尖，放上去就不挪", "Use the tip of the shoe, and leave it there", "Nimm die Schuhspitze und lass sie stehen"),
+        t("鞋尖不挪，胯也能转过去", "The toe stays, and your hips can turn", "Die Spitze bleibt, die Hüfte dreht sich"),
+      ],
       sure: t("每一步都没出声，也没挪第二次。", "One whole climb, no sound from your feet, no second try.", "Ein ganzer Boulder ohne Trittgeräusch und ohne Nachsetzen."),
       helps: t("每一步都在用", "every single step", "bei jedem Schritt"),
       when: t(
-        "每条线的每一步都在用。脚点越小越要踩得准；下一步要用另一只脚站同一个点，就得换脚。",
+        "每一步都用得上，脚点越小越要踩得准。下一步要用另一只脚站同一个点，就得换脚。",
         "You use it at every step of every climb. The smaller the foothold, the more exact you have to be, and when the next move needs the other foot on the same hold, you swap.",
         "Du brauchst es bei jedem Schritt. Je kleiner der Tritt, desto genauer musst du stehen. Und wenn der nächste Zug den anderen Fuß auf demselben Tritt braucht, wechselst du.",
       ),
@@ -45,19 +54,28 @@ export const FEET_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "feet-arms": {
     why: {
       kind: "save",
-      open: { scene: "arms", mistake: "pull" },
       works: { scene: "arms", beat: "long" },
-      stuck: t("弯着胳膊找下一个点，很快就胀了。", "You look for the next hold on bent arms, and they soon burn.", "Mit gebeugten Armen suchst du weiter, bald brennen sie."),
+      text: t(
+        "停下来找点、歇手时，胳膊容易一直弯着，很快就胀。手臂放直，人挂在下面，胳膊就能省力。",
+        "When you stop to look or rest, bent arms soon tire. Hang on long arms and they can ease off.",
+        "Beim Schauen und Rasten ermüden gebeugte Arme schnell. Häng an langen Armen, das entlastet.",
+      ),
+      told: [
+        t("停下来，找下一个点", "You stop to look for the next hold", "Du hältst an und suchst den nächsten Griff"),
+        t("胳膊一直弯着，很快就胀了", "Arms bent all the while: soon pumped", "Die Arme bleiben gebeugt: bald sind sie dick"),
+        t("手臂放直，人往下沉", "Let your arms go long and sink down", "Arme lang lassen und absinken"),
+        t("胳膊省力了，再慢慢找点", "Arms at ease, now take your time to look", "Die Arme ruhen, jetzt in Ruhe schauen"),
+      ],
       sure: t("除了伸手那一下，肘基本是直的。", "Except when you reach, your elbows are nearly straight.", "Außer beim Greifen sind die Ellbogen fast gestreckt."),
       helps: t("停下来看路的时候", "whenever you stop to look", "immer wenn du anhältst und schaust"),
       when: t(
-        "凡是停住的时候都用得上：找点、换脚、歇手。前提是脚站得住，胯也放对。",
+        "停住的时候都用得上：找点、换脚、歇手。前提是脚站得住，胯也放对。",
         "It helps whenever you are not moving: looking for a hold, changing feet, resting. Your feet have to hold you and your hips have to be in the right place.",
         "Es hilft immer dann, wenn du dich nicht bewegst: beim Suchen, beim Fußwechsel, beim Ausruhen. Dafür müssen die Füße halten und die Hüfte richtig liegen.",
       ),
       after: {
         lesson: "feet-toes",
-        text: t("脚踩稳了，可是停下来看路的时候胳膊还在使劲。", "Your feet are steady now, but your arms still work while you stand and look.", "Die Füße stehen sicher, aber beim Schauen arbeiten die Arme noch mit."),
+        text: t("脚踩稳了，可停下来看路时，胳膊还在使劲。", "Your feet are steady now, but your arms still work while you stand and look.", "Die Füße stehen sicher, aber beim Schauen arbeiten die Arme noch mit."),
       },
       care: t("肩或肘疼就停", "Stop if a shoulder or elbow hurts", "Bei Schmerz in Schulter oder Ellbogen aufhören"),
     },
@@ -87,20 +105,28 @@ export const FEET_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "feet-hips": {
     why: {
       kind: "save",
-      open: { scene: "hips", mistake: "stick" },
-      at: 1.9,
       works: { scene: "hips", beat: "in" },
-      stuck: t("屁股一撅出去，手就得拉住你。", "Stick your hips out, and your hands have to hold you.", "Hüfte raus, und die Hände müssen dich halten."),
+      text: t(
+        "直壁上，胯离墙越远，手越费力。膝盖打开，把胯靠过去；找脚点时离开一点，踩稳再靠回来。",
+        "The further your hips from the wall, the harder your hands work. Open your knees and bring them in.",
+        "Je weiter die Hüfte von der Wand, desto mehr leisten die Hände. Knie auf, Hüfte ran.",
+      ),
+      told: [
+        t("直壁上没爬多久，手就累了", "On a vertical wall your hands tire early", "An der Senkrechten ermüden die Hände schnell"),
+        t("胯离墙越远，手就越费力", "The further your hips, the harder you pull", "Je weiter die Hüfte, desto mehr ziehst du"),
+        t("膝盖往两边打开", "Open your knees to the sides", "Öffne die Knie zur Seite"),
+        t("胯贴过去，重量回到脚上", "Hips in, and the weight is on your feet", "Hüfte ran, das Gewicht steht auf den Füßen"),
+      ],
       sure: t("踩稳以后，胯能自己靠到墙边。", "With your feet set, your hips find the wall by themselves.", "Stehst du sicher, kommt die Hüfte von selbst an die Wand."),
       helps: t("直壁上手很快就累", "arms tired on a vertical wall", "müde Arme an der Senkrechten"),
       when: t(
-        "直壁和仰角上都用：脚明明踩着好点，手还是累，就看看胯是不是离墙太远。斜板（向里靠的墙）相反，胯要离墙远一点，重量才压得到脚上。",
+        "直壁和仰角上，踩着好点手还是累，就看看胯是不是离墙太远。斜板（向里靠的墙）相反，胯要离墙远一点，重量才压得到脚上。",
         "On vertical and overhanging walls: if your hands tire although your feet are on good holds, see whether your hips are too far out. On a slab, which leans away from you, it is the other way round: hips off the wall, so that your weight is on your feet.",
         "An der Senkrechten und im Überhang: Werden die Hände müde, obwohl die Füße gut stehen, schau, ob die Hüfte zu weit weg ist. Auf der Platte, die sich nach hinten neigt, ist es umgekehrt: Hüfte weg von der Wand, damit das Gewicht auf den Füßen liegt.",
       ),
       after: {
         lesson: "feet-arms",
-        text: t("手臂伸直能省力。可胯离墙太远，手指还得使劲拉。", "Straightening your arms saves effort. If your hips stay out, your fingers still have to pull hard.", "Mit gestreckten Armen sparst du Kraft. Bleibt die Hüfte weit von der Wand weg, müssen die Finger weiter kräftig ziehen."),
+        text: t("手臂放直能省力，可胯离墙太远，手指还得使劲拉。", "Straightening your arms saves effort. If your hips stay out, your fingers still have to pull hard.", "Mit gestreckten Armen sparst du Kraft. Bleibt die Hüfte weit von der Wand weg, müssen die Finger weiter kräftig ziehen."),
       },
       care: t("胯或膝盖一疼就停", "Open your legs only as far as is painless", "Beine nur so weit öffnen, wie es nicht wehtut"),
     },
@@ -129,20 +155,29 @@ export const FEET_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "feet-stand": {
     why: {
       kind: "save",
-      open: { scene: "stand", mistake: "hand" },
-      at: 3.0,
       works: { scene: "stand", beat: "stand" },
-      stuck: t("眼里只有手点，靠胳膊硬拉上去。", "All you see is the next handhold, so you haul on your arms.", "Du siehst nur den nächsten Griff und ziehst mit den Armen."),
+      text: t(
+        "手点一高就想靠胳膊拽，没几步就拉不动。先抬脚、移重心、蹬直腿，最后才伸手。",
+        "A high hold makes you haul on your arms, and they give out. Foot, weight, stand, then reach.",
+        "Ein hoher Griff verleitet zum Ziehen, bis nichts mehr geht. Fuß, Gewicht, aufstehen, greifen.",
+      ),
+      told: [
+        t("下一个手点很高，光想伸手", "The next hold is high, and you just reach", "Der nächste Griff ist hoch, du greifst nur"),
+        t("光靠胳膊拽，脚也离开了点", "Haul on your arms and your feet come off", "Mit den Armen ziehen: Die Füße gehen ab"),
+        t("先把脚踩到高一点的点", "First put a foot on a higher hold", "Setz erst einen Fuß höher"),
+        t("重心挪到这只脚上", "Move your weight over that foot", "Bring dein Gewicht über diesen Fuß"),
+        t("腿快蹬直了，再伸手去够", "Nearly standing? Now reach", "Fast gestreckt? Jetzt greifen"),
+      ],
       sure: t("连着五步，都是脚、移、站、手。", "Five moves in a row: foot, shift, stand, reach.", "Fünf Züge am Stück: Fuß, verlagern, aufstehen, greifen."),
       helps: t("拉不动了，还得往上", "too tired to pull yourself up", "keine Kraft mehr, aber noch weiter"),
       when: t(
-        "每一次往上走都是这个顺序。手点看着远、自己又拉不动的时候，先别急着伸手，找一个高一点的脚点。",
+        "往上走都是这个顺序。手点看着远、又拉不动时，先找一个高一点的脚点。",
         "Every move upward goes in this order. When a hold looks far and you have no pull left, do not reach yet: find a higher foothold first.",
         "Jeder Zug nach oben läuft in dieser Reihenfolge. Wirkt ein Griff weit weg und du kannst nicht mehr ziehen, greif noch nicht: Such erst einen höheren Tritt.",
       ),
       after: {
         lesson: "feet-hips",
-        text: t("胯贴着墙，停着省力了。可是人还得往上走，这回让腿来推。", "With your hips in, standing still is easy. But you have to go up, and now the legs do the pushing.", "Mit der Hüfte an der Wand ist Stehen leicht. Aber du musst nach oben, und jetzt schieben die Beine."),
+        text: t("胯贴着墙，停着省力了。接着往上走，换腿来推。", "With your hips in, standing still is easy. But you have to go up, and now the legs do the pushing.", "Mit der Hüfte an der Wand ist Stehen leicht. Aber du musst nach oben, und jetzt schieben die Beine."),
       },
       care: t("脚踩实了再蹬", "Push only when the foot is set", "Erst abdrücken, wenn der Fuß sicher steht"),
     },

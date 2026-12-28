@@ -114,7 +114,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
           {
             head: t("滚落线", "Fall line", "Falllinie"),
             body: t(
-              "从你脚下放一个球，它自己滚下去的方向。",
+              "从脚下放一个球，它自己滚下去的方向。",
               "The way a ball would roll if you let it go at your feet.",
               "Die Richtung, in die ein Ball von deinen Füßen aus rollen würde.",
             ),
@@ -228,7 +228,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
             id: "hips",
             name: t("护臀", "Padded shorts", "Protektorenhose"),
             text: t(
-              "第一天坐下去的次数比你想的多。穿在雪裤里面。",
+              "第一天坐下去的次数比想的多。穿在雪裤里面。",
               "You will sit down more often on day one than you think. Wear them under your snow pants.",
               "Am ersten Tag setzt du dich öfter hin, als du denkst. Unter der Skihose tragen.",
             ),
@@ -281,7 +281,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
           {
             head: t("外层", "Shell", "Außen"),
             body: t(
-              "防水、透气的雪服和雪裤。你会坐在雪里，裤子的防水比上衣还重要。",
+              "防水、透气的雪服和雪裤。少不了坐在雪里，裤子的防水比上衣还重要。",
               "Waterproof, breathable jacket and pants. You will be sitting in the snow, so the pants matter even more than the jacket.",
               "Wasserdichte, atmungsaktive Jacke und Hose. Du wirst im Schnee sitzen, deshalb ist die Hose noch wichtiger als die Jacke.",
             ),
@@ -363,7 +363,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
       "Pistenfarben und die zehn Regeln",
     ),
     lead: t(
-      "看懂颜色，记住一件事：你看得见的那个人在你前面，躲他是你的责任。",
+      "看懂颜色，记住一件事：看得见的人都在前面，后面的人负责躲开。",
       "Learn the colours and remember one thing: the person you can see is ahead of you, and avoiding them is your job.",
       "Lerne die Farben und merk dir eins: Wen du siehst, der ist vor dir, und ausweichen musst du.",
     ),
@@ -531,7 +531,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
               "3. Wer hinten fährt, weicht aus",
             ),
             body: t(
-              "你从上面来，就由你选一条不碰到前面人的线。",
+              "从上面来的人，负责选一条不碰到前面人的线。",
               "Coming from above, you choose a line that keeps clear of those below.",
               "Kommst du von oben, wählst du eine Spur, die niemanden vor dir gefährdet.",
             ),
@@ -598,7 +598,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
         title: t("单板要多记的", "Extra for snowboarders", "Zusätzlich für Snowboarder"),
         items: [
           t(
-            "你有一侧是盲区：用后刃转弯时背后看不见。转之前先回头。",
+            "总有一侧是盲区：用后刃转弯时背后看不见。转之前先回头。",
             "You have a blind side: on a heel-side turn you cannot see behind you. Look over your shoulder first.",
             "Du hast eine blinde Seite: In der Fersenkurve siehst du nicht, was hinter dir ist. Schau vorher über die Schulter.",
           ),
@@ -702,7 +702,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
           {
             head: t("3. 打电话", "3. Call", "3. Anrufen"),
             body: t(
-              "先打雪场救援（地图或雪票上有号码），打不通打当地急救。说清：雪场名、雪道名和编号、路边标杆上的数字、伤了几个人、伤在哪、你的号码。让对方先挂。",
+              "先打雪场救援（地图或雪票上有号码），打不通打当地急救。说清：雪场名、雪道名和编号、路边标杆上的数字、伤了几个人、伤在哪、自己的号码。让对方先挂。",
               "Ring the resort's rescue number (on the piste map or pass) or the local emergency number. Say: resort, name and number of the run, the number on the nearest marker, how many are hurt and where, your phone number. Let them end the call.",
               "Rettung des Skigebiets (Nummer auf Pistenplan oder Skipass) oder den örtlichen Notruf wählen. Sag: Skigebiet, Name und Nummer der Piste, Zahl auf der nächsten Markierung, wie viele Verletzte, welche Verletzung, deine Nummer. Leg nicht selbst auf, die Leitstelle beendet das Gespräch.",
             ),
@@ -879,7 +879,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
     ],
     safety: [
       t(
-        "这一页帮你记住该做什么，不能代替急救培训和医生。",
+        "这一页帮忙记住该做什么，不能代替急救培训和医生。",
         "This page helps you remember what to do. It does not replace first-aid training or a doctor.",
         "Diese Seite hilft dir, dich zu erinnern. Sie ersetzt keinen Erste-Hilfe-Kurs und keinen Arzt.",
       ),

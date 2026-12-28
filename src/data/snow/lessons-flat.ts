@@ -414,7 +414,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
           "Warum Verkanten der schlimmste Sturz ist",
         ),
         text: t(
-          "前面两种摔，你都来得及蹲下去。反刃（卡刃）是山下那条刃突然咬住雪，板当场停住，人像被绊倒一样拍下去，往往来不及反应。面朝山上时会往后倒，后脑勺先着地。一项研究里，38 名头部重伤的单板滑雪者约三分之二是往后摔的，约四分之三摔在缓坡和中等坡上。",
+          "前面两种摔，都来得及蹲下去。反刃（卡刃）是山下那条刃突然咬住雪，板当场停住，人像被绊倒一样拍下去，往往来不及反应。面朝山上时会往后倒，后脑勺先着地。一项研究里，38 名头部重伤的单板滑雪者约三分之二是往后摔的，约四分之三摔在缓坡和中等坡上。",
           "In the two falls above you have time to sink. A caught edge is different: the downhill edge bites, the board stops at once and you are slammed down like someone tripped, often before you can react. Facing uphill, you go over backwards onto the back of your head. In a study of serious snowboard head injuries, about two thirds were backward falls and three quarters happened on gentle or moderate slopes.",
           "Bei den beiden Stürzen oben hast du Zeit, tief zu gehen. Beim Verkanten greift plötzlich die talseitige Kante, das Brett stoppt sofort und du wirst umgerissen, oft bevor du reagieren kannst. Mit Blick zum Berg fällst du rückwärts auf den Hinterkopf. In einer Studie zu schweren Kopfverletzungen beim Snowboarden waren rund zwei Drittel Rückwärtsstürze, drei Viertel passierten auf sanften oder mittleren Hängen.",
         ),
@@ -456,7 +456,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
     ],
     pass: [
       t(
-        "有人喊“倒”，你能马上蹲低、握拳，手不往外伸",
+        "有人喊“倒”，能马上蹲低、握拳，手不往外伸",
         "Someone calls “fall” and you go low with closed fists, no hand reaching out",
         "Jemand ruft „Fallen“, und du gehst tief, Fäuste zu, keine Hand geht raus",
       ),
@@ -597,7 +597,7 @@ export const FLAT_LESSONS: SnowLesson[] = [
             id: "knees",
             name: t("推着跪起来", "Push back onto your knees", "Auf die Knie drücken"),
             text: t(
-              "两拳撑雪，屁股往后送，坐到膝盖上。现在你面朝山上。",
+              "两拳撑雪，屁股往后送，坐到膝盖上。现在是面朝山上。",
               "Fists on the snow, push your seat back and kneel up. You are now facing uphill.",
               "Mit den Fäusten abstützen, Po nach hinten, auf die Knie kommen. Jetzt schaust du zum Berg.",
             ),

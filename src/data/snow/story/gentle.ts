@@ -6,20 +6,28 @@ export const GENTLE_STORY: Record<string, LessonStory<SnowKindId>> = {
   straight: {
     why: {
       kind: "around",
-      open: { scene: "straight", mistake: "back" },
-      at: 1.6,
       works: { scene: "straight", beat: "glide" },
-      stuck: t("一滑起来就往后躲，越来越快，坐倒了。", "It starts to slide, you lean back, speed up and sit down.", "Es rutscht los, du lehnst dich zurück und sitzt im Schnee."),
+      text: t(
+        "下缆车那几米，板自己往下滑。一怕往后仰，反而更快。先在底下是平地的小缓坡上练稳。",
+        "Off the lift the board runs by itself. Lean back and it speeds up. Practise on a tiny slope first.",
+        "Am Lift läuft das Brett von selbst. Rücklage macht es schneller. Üb erst an einem kleinen Hang.",
+      ),
+      told: [
+        t("下缆车那几米，板自己会滑", "Off the lift, the board runs by itself", "Nach dem Lift läuft das Brett von selbst"),
+        t("一害怕就往后仰，越滑越快", "You shy back, and it gets faster", "Du weichst zurück, und es wird schneller"),
+        t("站回板中间，膝盖放松", "Back to the middle, knees soft", "Zurück zur Mitte, Knie locker"),
+        t("滑出出口，后脚尖拖雪停下", "Clear of the exit, drag your toes to stop", "Aus dem Ausstieg, dann Zehen schleifen"),
+      ],
       sure: t("直滑四五米自然停住，不摔也不用脚撑。", "You glide straight to a stop, without falling or a foot down.", "Du kommst gerade zum Stehen, ohne zu fallen oder abzusetzen."),
       helps: t("下缆车就靠这一招", "how you get off a lift", "so kommst du aus dem Lift"),
       when: t(
-        "下缆车的那几米就是这样滑的。先在最缓、下面是平地的小坡上练，停不住就从更低的地方开始。",
+        "下缆车那几米就这样滑。先在最缓、下面是平地的小坡上练，停不住就从更低的地方开始。",
         "It is how you cover the last metres off a chairlift. Practise on the gentlest slope with a flat run-out; if you do not stop, start lower down.",
         "So fährst du die letzten Meter aus dem Sessellift. Übe am sanftesten Hang mit flachem Auslauf; hältst du nicht an, starte weiter unten.",
       ),
       after: {
         lesson: "skate",
-        text: t("平地上是自己蹬着走。到了坡上不用蹬，板自己会滑，得学会站稳和停下。", "On the flat you push yourself along. On a slope the board goes by itself, so now it is about standing still on it and stopping.", "Im Flachen schiebst du dich selbst an. Am Hang läuft das Brett von allein, jetzt geht es ums ruhige Stehen und Anhalten."),
+        text: t("平地上得自己蹬。到了坡上板自己会滑，要会站稳和停下。", "On the flat you push yourself along. On a slope the board goes by itself, so now it is about standing still on it and stopping.", "Im Flachen schiebst du dich selbst an. Am Hang läuft das Brett von allein, jetzt geht es ums ruhige Stehen und Anhalten."),
       },
       care: t("下面要平，没有人和栏杆", "Flat run-out, no people, no fences", "Flacher Auslauf, keine Leute, kein Zaun"),
     },
@@ -47,20 +55,28 @@ export const GENTLE_STORY: Record<string, LessonStory<SnowKindId>> = {
   "slip-heel": {
     why: {
       kind: "speed",
-      open: { scene: "slip_heel", mistake: "uneven" },
-      at: 1.8,
       works: { scene: "slip_heel", beat: "press" },
-      stuck: t("一头先冲下去，越滑越快，刹不住。", "One end shoots off downhill, faster and faster, with no brake.", "Ein Ende schießt talwärts, immer schneller, ohne Bremse."),
+      text: t(
+        "两脚都绑上，后脚拖不了雪了。两脚用力不一样，一头就先冲下去。这一课用后刃来刹车。",
+        "Both feet in, and no foot to drag. Press unevenly and one end shoots off. Brake with your heel edge.",
+        "Beide Füße fest, keiner bremst. Drückst du ungleich, schießt ein Ende los. Brems mit der Ferse.",
+      ),
+      told: [
+        t("两脚都绑上，后脚没法拖雪了", "Both feet strapped in: no foot to drag", "Beide Füße fest: Keiner kann schleifen"),
+        t("哪只脚踩得重，哪头先冲下去", "The heavier foot’s end shoots off first", "Das schwerere Ende schießt zuerst los"),
+        t("脚尖一起放低一点，板就滑", "Lower both toes a little, and you slide", "Beide Zehen etwas senken: Du rutschst"),
+        t("两脚一起勾脚尖，后刃刹住", "Lift both toes: the heel edge brakes", "Beide Zehen hoch: Die Fersenkante bremst"),
+      ],
       sure: t("想停就停，一米左右就站住。", "You stop when you want to, within about a metre.", "Du hältst an, wann du willst, nach etwa einem Meter."),
       helps: t("两脚都绑上，第一次下坡", "your first slope with both feet in", "erster Hang mit beiden Füßen fest"),
       when: t(
-        "两脚都绑上以后，第一个管速度的办法。以后哪一段坡不敢滑了，也可以这样慢慢推下来。",
+        "两脚都绑上以后，第一个管速度的办法。以后哪段坡不敢滑，也能这样推下来。",
         "The first way to control your speed with both feet strapped in. Later, too, you can slip down any stretch you do not dare to ride.",
         "Die erste Art, mit beiden Füßen in der Bindung das Tempo zu bestimmen. Auch später rutschst du so jedes Stück hinunter, das du dich nicht zu fahren traust.",
       ),
       after: {
         lesson: "straight",
-        text: t("刚才只绑前脚，后脚能拖雪减速。现在两脚都绑住了，得靠板刃刹车。", "With one foot free, you could drag your toes to slow down. With both feet strapped in, use the edge to brake.", "Bisher konntest du mit den Zehen des freien Fußes bremsen. Jetzt sind beide Füße angeschnallt und du bremst mit der Kante."),
+        text: t("只绑前脚时，后脚能拖雪减速。两脚都绑住，就得靠板刃。", "With one foot free, you could drag your toes to slow down. With both feet strapped in, use the edge to brake.", "Bisher konntest du mit den Zehen des freien Fußes bremsen. Jetzt sind beide Füße angeschnallt und du bremst mit der Kante."),
       },
       start: 1,
       care: t("走雪道边上，别横在正中", "Stay at the side, not across the middle", "Am Rand bleiben, nicht quer in der Mitte"),
@@ -93,20 +109,28 @@ export const GENTLE_STORY: Record<string, LessonStory<SnowKindId>> = {
   "slip-toe": {
     why: {
       kind: "speed",
-      open: { scene: "slip_toe", mistake: "waist" },
-      at: 1.4,
       works: { scene: "slip_toe", beat: "press" },
-      stuck: t("面朝山上一弯腰，前刃就使不上劲。", "Facing uphill you bend at the waist, and the edge lets go.", "Mit Blick bergauf knickst du ein, und die Kante lässt los."),
+      text: t(
+        "后刃滑久了腿酸，得会换到前刃。可一弯腰，前刃就吃不住雪。挺起胸，用小腿压鞋舌。",
+        "Legs tired on the heel edge? Use your toes. Don’t bend at the waist: shins into the boot tongues.",
+        "Beine müde auf der Ferse? Nimm die Zehen. Nicht in der Hüfte knicken: Schienbein an die Zunge.",
+      ),
+      told: [
+        t("面朝山上，换前刃来管速度", "Facing uphill, the toe edge controls speed", "Blick bergauf: Die Zehenkante bremst"),
+        t("一弯腰，前刃就吃不住雪", "Bend at the waist, and the edge lets go", "Hüfte geknickt, und die Kante rutscht"),
+        t("挺起胸，髋送到前脚掌上方", "Chest up, hips over the balls of your feet", "Brust hoch, Hüfte über die Fußballen"),
+        t("膝盖往山上压，板就停", "Press your knees uphill, and you stop", "Knie zum Berg drücken: Du hältst an"),
+      ],
       sure: t("用前刃也能一米左右停住。", "On the toe edge too, you stop within about a metre.", "Auch auf der Zehenkante stehst du nach etwa einem Meter."),
       helps: t("用后刃滑久了，腿酸", "when the heel side tires you", "wenn die Fersenseite müde macht"),
       when: t(
-        "只会后刃，腿很快就酸，也学不了转弯：每个弯都要从一条刃换到另一条。",
+        "只会后刃，腿很快就酸，也转不了弯：每个弯都要换到另一条刃。",
         "With the heel edge alone your legs soon tire, and you cannot learn to turn: every turn goes from one edge to the other.",
         "Nur mit der Fersenkante werden die Beine schnell müde, und Kurven gehen nicht: Jede Kurve führt von einer Kante auf die andere.",
       ),
       after: {
         lesson: "slip-heel",
-        text: t("还是推坡，这回面朝山上。刹车从勾脚尖换成压膝盖。", "It is still a sideslip, but now you face uphill, and you brake with your knees and not your toes.", "Wieder Seitrutschen, diesmal mit Blick bergauf. Gebremst wird mit den Knien, nicht mit den Zehen."),
+        text: t("还是推坡，这回面朝山上，刹车从勾脚尖换成压膝盖。", "It is still a sideslip, but now you face uphill, and you brake with your knees and not your toes.", "Wieder Seitrutschen, diesmal mit Blick bergauf. Gebremst wird mit den Knien, nicht mit den Zehen."),
       },
       care: t("看不见山下，每次先回头看", "You cannot see downhill: look back first", "Du siehst das Tal nicht: erst umschauen"),
     },

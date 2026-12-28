@@ -27,12 +27,11 @@ const list = (x: TrainingText): string[] => [x.zh, x.en, x.de];
 const each = <A, B>(all: Record<string, A>, f: (a: A) => B): Record<string, B> => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, f(v)]));
 
 const LABELS = {
-  why: { zh: "难在哪", en: "The problem", de: "Das Problem" },
   sure: { zh: "这样就算会了", en: "You have got it when", de: "Woran du es merkst" },
 };
 
-/** The captions of one scene as the player takes them; the first scene also brings the two of the acts around it */
-export function captionsOf(lesson: LessonStory, scene: string, first: boolean): Record<string, unknown> {
+/** The captions of one scene as the player takes them; the first scene also brings those of the acts around it */
+export function captionsOf(lesson: LessonStory & { id: string }, scene: string, first: boolean): Record<string, unknown> {
   const own = lesson.captions[scene];
   if (!own) return {};
   const { why } = lesson;
@@ -41,10 +40,8 @@ export function captionsOf(lesson: LessonStory, scene: string, first: boolean): 
     slips: each(own.slips ?? {}, (pair) => pair.map(list)),
     ...(own.cures && { cures: own.cures }),
     ...(first && {
-      asides: {
-        why: { label: list(LABELS.why), text: list(why.stuck), at: why.at },
-        sure: { label: list(LABELS.sure), text: list(why.sure) },
-      },
+      why: { id: lesson.id, caps: (why.told ?? []).map(list) },
+      asides: { sure: { label: list(LABELS.sure), text: list(why.sure) } },
     }),
   };
 }

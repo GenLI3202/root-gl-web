@@ -2480,21 +2480,22 @@
        make       values of the scene put otherwise: with a `dur` of its own it is a short picture drawn for this cure, played whole
        size       how much of the scene is seen, when it is not what the mistake shows
      A lesson that tells the same mistake with another cure asks for it by its name (the page's "cures", {mistake: name}). */
-  const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"] };
+  const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"], forearms: ["L.fore", "R.fore"] };
   const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12 };
   /* a place on the body or on the wall: [where, how wide a ring goes round it] */
   function placeOf(S, name) {
     if (name.startsWith("hold:")) { const h = S.holds[name.slice(5)]; return [h.c, Math.max(h.k.w, h.k.d) * h.big * 0.5 + 5]; }
-    if (name === "nose") return [S.b.at(BOARD.half - 4, 0), 13];
+    if (name === "nose" || name === "tail") return [S.b.at((name === "nose" ? 1 : -1) * (BOARD.half - 4), 0), 13];
+    if (name === "toeedge" || name === "heeledge") return [S.b.at(0, (name === "toeedge" ? 1 : -1) * BOARD.waist), 11];
     const { P } = S, [side, joint] = name.includes(".") ? name.split(".") : [null, name], limb = side && P[side], r = RING_WIDE[joint];
-    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
+    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
     return [limb ? limb[joint] : P[joint], r];
   }
   const ringAt = (ring, t) => { const now = !ring ? [] : !Array.isArray(ring) ? [ring] : Array.isArray(ring[0]) ? [ring.filter((k) => k[0] <= t + 1e-6).pop()?.[1] || []].flat() : ring; return now.flatMap((n) => LIMB_ENDS[n] || [n]).filter((n) => n !== "read"); };
   /* the ring round it; two that would lie over each other are one. k: how thick, for a picture from close by */
-  function ringSvg(cam, S, names, k = 1) {
+  function ringSvg(cam, S, names, k = 1, col = LIME, wide = 1) {
     const all = []; for (const n of names) { const [v, r] = placeOf(S, n), [x, y] = cam.p(v), by = all.find((c) => Math.hypot(c.x - x, c.y - y) < 0.8 * Math.max(c.r, r)); if (by) { const d = Math.hypot(by.x - x, by.y - y) / 2; by.x = (by.x + x) / 2; by.y = (by.y + y) / 2; by.r = Math.max(by.r, r) + d; } else all.push({ x, y, r }); }
-    return `<g class="cure-ring">${all.map(({ x, y, r }) => [[INK, 7.4], ["#fff", 5], [LIME, 3.4]].map(([c, w]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="none" stroke="${c}" stroke-width="${f1(w * k)}"/>`).join("")).join("")}</g>`;
+    return `<g class="cure-ring">${all.map(({ x, y, r }) => [[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * wide)}" fill="none" stroke="${c}" stroke-width="${f1(w * k)}"/>`).join("")).join("")}</g>`;
   }
   /* ── when a mistake has been seen ── worked out from the run: the last moment anybody or the board moves faster than a hair,
      HAIR centimetres in a second as one sees it; null when it goes on to the end */
@@ -2534,6 +2535,260 @@
     const from = c.from ?? (own ? 0 : step.t), to = c.to ?? (own ? run.T : step.still ?? lerp(step.t, bs[i + 1]?.t ?? run.T, 0.55));
     return { run, from, to, rate: c.rate || 1, ring: c.ring, own, beat: c.beat || null };
   }
+  /* ── the climbing school's whys ── what the fields mean stands in tale.js; the lessons go by their ids on the site */
+  const WHYS = {
+    "ground-gear": [
+      { scene: "gear", from: 0.4, to: 2.2, signs: [{ ring: "R.foot" }] },
+      { mistake: "small", scene: "gear", from: 0.6, to: 3.4, bad: 1, signs: [{ ring: "R.foot", at: 2.4 }] },
+      { scene: "gear", from: 5.6, to: 7.2, good: 1, signs: [{ ring: "feet" }] },
+      { to: 9.4, good: 1, signs: [{ ring: "R.foot", at: 8.8 }] },
+      { from: 16.9, to: 19.8, rate: 1.4, good: 1, hands: "L", signs: [{ ring: "L.hand" }] },
+    ],
+    "ground-map": [
+      { scene: "map", from: 0.4, to: 2.4 },
+      { scene: "map", mistake: "mix", from: 0.7, to: 3.6, rate: 1.2, bad: 1, show: ["marks"] },
+      { scene: "map", from: 3, to: 5, good: 1 },
+      { from: 5.9, to: 9.9, rate: 1.6, good: 1, show: ["marks"] },
+      { from: 13.4, to: 18.3, rate: 1.6, good: 1, show: ["marks"] },
+    ],
+    "ground-down": [
+      { scene: "down", from: 0.4, to: 2, signs: [{ arrow: "pel", to: "down", long: 60, skip: 20 }] },
+      { scene: "fall", mistake: "stiff", from: 1.2, to: 2.3, rate: 2, bad: 1, signs: [{ ring: "knees", at: 2.03 }] },
+      { scene: "fall", mistake: "back", from: 1.7, to: 2.6, rate: 2.4, bad: 1, signs: [{ ring: "hands", at: 2.35 }] },
+      { scene: "down", from: 2.9, to: 6.4, rate: 1.5, good: 1, signs: [{ arrow: "feet", to: "down", long: 34, skip: 10 }] },
+      { scene: "fall", from: 1.6, to: 3, rate: 2.6, good: 1 },
+    ],
+    "ground-warmup": [
+      { scene: "warmup", mistake: "cold", from: 0, to: 1.5, signs: [{ ring: "hold:e3" }] },
+      { to: 3, bad: 1, near: ["R.hand", 170], signs: [{ ring: "R.hand", at: 2.4 }] },
+      { scene: "warmup", from: 0.6, to: 2.55, good: 1 },
+      { from: 5.8, to: 9, rate: 1.4, good: 1, signs: [{ ring: "shoulders" }, { ring: "pel", at: 8 }] },
+      { from: 13.4, to: 16, rate: 1.5, good: 1, signs: [{ arrow: "head", to: "up", long: 40 }] },
+    ],
+    "feet-toes": [
+      { scene: "toes", from: 0, to: 0.9, signs: [{ ring: "hold:x" }] },
+      { scene: "toes", mistake: "arch", from: 0.3, to: 1.7, bad: 1, signs: [{ ring: "R.foot", at: 1.3 }] },
+      { to: 4.7, rate: 1.4, bad: 1, signs: [{ ring: "pel", at: 3.2 }] },
+      { scene: "toes", from: 2.5, to: 4.4, good: 1, signs: [{ ring: "R.foot", at: 3.7 }] },
+      { from: 5.6, to: 7.1, good: 1, near: [["pel", "R.foot"], 150], signs: [{ ring: ["pel", "R.foot"] }] },
+    ],
+    "feet-arms": [
+      { scene: "arms", mistake: "pull", from: 0.6, to: 2, signs: [{ ring: "hold:e" }] },
+      { to: 4.4, bad: 1, signs: [{ ring: "elbows" }] },
+      { scene: "arms", from: 1.4, to: 3.4, good: 1, signs: [{ arrow: "pel", to: "down", long: 40, skip: 20 }] },
+      { from: 3.9, to: 5.4, good: 1, signs: [{ ring: "elbows" }] },
+    ],
+    "feet-hips": [
+      { scene: "hips", mistake: "stick", from: 0, to: 0.9, signs: [{ ring: "hands" }] },
+      { to: 3.1, bad: 1, signs: [{ arrow: "pel", to: "out", long: 34, skip: 20, at: 2.2 }] },
+      { scene: "hips", from: 2.2, to: 3.8, good: 1, signs: [{ ring: "knees" }] },
+      { from: 4.4, to: 6.2, good: 1, signs: [{ arrow: "pel", to: "in", into: 1, long: 40, skip: 18 }] },
+    ],
+    "feet-stand": [
+      { scene: "stand", mistake: "hand", from: 0, to: 1, signs: [{ ring: "hold:g" }] },
+      { to: 4.6, rate: 1.3, bad: 1, signs: [{ ring: "feet", at: 3.4 }] },
+      { scene: "stand", from: 0.8, to: 2.6, good: 1, signs: [{ ring: "hold:e" }] },
+      { to: 5, good: 1, signs: [{ way: "pel", since: 2.6 }, { ring: "R.foot" }] },
+      { to: 8.7, rate: 1.4, good: 1, signs: [{ way: "pel", since: 5.2 }] },
+    ],
+    "holds-edges": [
+      { scene: "edges", mistake: "crimp", from: 0.2, to: 1.7, hands: "R", signs: [{ ring: "hold:x" }] },
+      { to: 3.4, bad: 1, hands: "R", signs: [{ ring: "R.hand", at: 2.7 }] },
+      { scene: "edges", from: 2.7, to: 4.9, good: 1, hands: "R", signs: [{ ring: "R.hand", at: 3.8 }] },
+      { to: 7, good: 1, hands: "R", signs: [{ ring: "R.hand" }] },
+      { from: 11.2, to: 13, good: 1, hands: "R" },
+    ],
+    "holds-slopers": [
+      { scene: "slopers", from: 0, to: 0.5, near: [["head", "hold:x"], 180], signs: [{ ring: "hold:x" }] },
+      { scene: "slopers", mistake: "tips", from: 0.6, to: 3.2, bad: 1, hands: "R", signs: [{ ring: "R.hand" }] },
+      { scene: "slopers", from: 0.6, to: 2.4, good: 1, hands: "R", signs: [{ ring: "R.hand", at: 1.4 }] },
+      { to: 4.6, good: 1, signs: [{ arrow: "pel", to: "down", long: 40, skip: 20 }] },
+    ],
+    "holds-direction": [
+      { scene: "direction", mistake: "below", from: 0, to: 0.9, show: ["open"], signs: [{ ring: "hold:x" }] },
+      { to: 2.4, bad: 1, show: ["open"], signs: [{ arrow: "hold:x", to: "down", long: 40 }] },
+      { scene: "direction", from: 4.4, to: 5.9, good: 1, show: ["open"], signs: [{ ring: "hold:x" }] },
+      { to: 7.6, good: 1, show: ["open"], signs: [{ arrow: "R.hand", to: "left", long: 40 }] },
+    ],
+    "holds-route": [
+      { scene: "route", mistake: "forget", from: 0, to: 1.8, show: ["marks"] },
+      { to: 5.4, rate: 1.3, bad: 1, signs: [{ ring: "forearms", at: 3 }] },
+      { scene: "route", from: 0, to: 1.8, good: 1, show: ["marks"] },
+      { to: 5.9, rate: 1.7, good: 1, show: ["marks"] },
+      { to: 7.6, good: 1, show: ["marks"] },
+    ],
+    "holds-shake": [
+      { scene: "shake", from: 0.2, to: 1.8, signs: [{ ring: "forearms" }] },
+      { to: 3.8, signs: [{ ring: "hands", bad: 1, at: 2.8 }] },
+      { to: 6.4, good: 1, signs: [{ ring: "L.hand", at: 4.7 }] },
+      { from: 9.3, to: 11.8, good: 1, signs: [{ ring: "R.hand", at: 10.3 }] },
+    ],
+    "balance-door": [
+      { scene: "door", from: 0, to: 1.4, near: [["pel", "hold:e"], 270], signs: [{ ring: "hold:e" }] },
+      { to: 2.4, bad: 1, signs: [{ line: ["R.hand", "R.foot"] }] },
+      { to: 4.2, bad: 1, signs: [{ line: ["R.hand", "R.foot"] }, { turn: "pel", about: "R.foot", axis: "hinge", by: 58, start: -58, wide: 2, at: 2.8 }] },
+      { from: 6.2, to: 7.9, good: 1, signs: [{ way: "L.foot", since: 6.4 }] },
+      { from: 8.2, to: 10.3, good: 1, show: ["mass"], signs: [{ ring: "mass" }] },
+    ],
+    "balance-turn": [
+      { scene: "turnin", from: 0.5, to: 2.4, near: [["head", "hold:g"], 230], signs: [{ gap: ["R.hand", "hold:g"], bad: 1, at: 1.9 }] },
+      { scene: "turnin", mistake: "shoulders", from: 0.4, to: 3.2, rate: 1.2, bad: 1, signs: [{ ring: "pel", at: 1.4 }] },
+      { scene: "turnin", from: 4.6, to: 6.6, good: 1, signs: [{ ring: "R.hip" }] },
+      { to: 8.5, good: 1, signs: [{ ring: "R.hand", at: 8.1 }] },
+    ],
+    "balance-high": [
+      { scene: "high", from: 0.6, to: 2.4, signs: [{ ring: "hold:h" }] },
+      { scene: "high", mistake: "haul", from: 0.6, to: 3.6, rate: 1.2, bad: 1, signs: [{ ring: "elbows", at: 1.6 }] },
+      { scene: "high", from: 3, to: 5, good: 1, signs: [{ ring: "R.knee", at: 3.8 }] },
+      { to: 7, good: 1, signs: [{ way: "pel", since: 5.1 }, { ring: "R.foot" }] },
+      { from: 9, to: 11.6, rate: 1.2, good: 1, signs: [{ way: "pel", since: 9 }] },
+    ],
+    "steep-angle": [
+      { scene: "steep", from: 3.4, to: 5.6, signs: [{ ring: "pel" }] },
+      { to: 8.6, rate: 1.2, bad: 1, signs: [{ arrow: "pel", to: "down", long: 40, skip: 20, at: 7 }] },
+      { scene: "steep", mistake: "sag", from: 1.8, to: 4, bad: 1, signs: [{ ring: "feet", at: 2.7 }] },
+      { scene: "steep", from: 9, to: 11.2, good: 1, signs: [{ ring: "pel", at: 9.6 }, { arrow: "feet", to: "in", into: 1, long: 26, skip: 10, at: 10.4 }] },
+    ],
+    "steep-hooks": [
+      { scene: "hooks", from: 0, to: 0.7, signs: [{ ring: "feet" }] },
+      { scene: "hooks", mistake: "lazy", from: 1.8, to: 4, bad: 1, signs: [{ arrow: "pel", to: "out", long: 70, skip: 20, at: 3.2 }] },
+      { scene: "hooks", from: 0.8, to: 2.7, good: 1, signs: [{ ring: "R.foot", at: 2.2 }] },
+      { from: 3, to: 4.9, good: 1, signs: [{ arrow: "R.foot", to: "pel", short: 22 }] },
+      { from: 7.1, to: 9, good: 1, signs: [{ ring: "R.hand", at: 8.4 }] },
+    ],
+    "steep-lock": [
+      { scene: "lock", from: 0.8, to: 2.6, signs: [{ ring: "hold:g" }] },
+      { scene: "lock", mistake: "wing", from: 0.8, to: 4, rate: 1.2, bad: 1, signs: [{ ring: "R.elbow", at: 2.4 }] },
+      { scene: "lock", from: 3.1, to: 5.3, good: 1, signs: [{ ring: "R.elbow", at: 4.6 }] },
+      { to: 8.2, rate: 1.1, good: 1, signs: [{ ring: "L.hand", at: 7.8 }] },
+    ],
+    "top-deadpoint": [
+      { scene: "deadpoint", mistake: "arms", from: 0, to: 0.9, near: [["head", "hold:g"], 215], signs: [{ ring: "hold:g" }] },
+      { to: 2.3, bad: 1, rate: 0.7, near: [["R.hand", "hold:g"], 150], signs: [{ gap: ["R.hand", "hold:g"], at: 2.2 }] },
+      { scene: "deadpoint", mistake: "late", from: 1.8, to: 3.5, rate: 2, bad: 1, signs: [{ arrow: "pel", to: "down", at: 3.2 }] },
+      { scene: "deadpoint", from: 1.2, to: 2.55, rate: 1.2, good: 1, signs: [{ arrow: "pel", to: "up", at: 2.4, skip: 20 }] },
+      { to: 2.95, rate: 1.3, good: 1, near: [["head", "R.hand"], 215], signs: [{ ring: "R.hand", at: 2.85 }] },
+    ],
+    "top-dyno": [
+      { scene: "dyno", from: 0, to: 1.4, signs: [{ ring: "hold:z" }] },
+      { scene: "dyno", mistake: "arms", from: 1.6, to: 3.3, rate: 2.6, bad: 1, signs: [{ ring: "elbows" }] },
+      { scene: "dyno", from: 1.4, to: 2.6, rate: 1.2, good: 1, signs: [{ ring: "knees" }] },
+      { to: 3.1, rate: 1.7, good: 1, signs: [{ way: "pel", since: 2.5 }] },
+      { to: 3.5, good: 1, signs: [{ ring: "hands", at: 3.35 }] },
+    ],
+    "top-mantle": [
+      { scene: "mantle", mistake: "lowfeet", from: 0, to: 1.6, signs: [{ ring: "hands" }] },
+      { to: 4.6, rate: 1.3, bad: 1, signs: [{ ring: "feet", at: 2.8 }] },
+      { scene: "mantle", from: 0.7, to: 3, rate: 1.1, good: 1, signs: [{ ring: "feet" }] },
+      { from: 5.4, to: 9, rate: 1.7, good: 1, signs: [{ arrow: "hands", to: "down", long: 34, skip: 14 }] },
+      { from: 11.6, to: 17, rate: 2.6, good: 1 },
+    ],
+    "top-recovery": [
+      { scene: "recovery", from: 0.8, to: 2.6 },
+      { scene: "recovery", mistake: "pain", from: 0, to: 3.8, rate: 1.7, bad: 1 },
+      { scene: "recovery", from: 3.8, to: 6.4, rate: 1.4 },
+      { from: 10.9, to: 15.4, rate: 1.9, good: 1, hands: 1 },
+      { from: 16, to: 19.4, rate: 1.5, good: 1 },
+    ],
+    "top-fingerboard": [
+      { scene: "board", mistake: "early", from: 0, to: 1.3, signs: [{ ring: ["hold:l2", "hold:r2"] }] },
+      { to: 3.6, bad: 1, signs: [{ ring: "hands" }] },
+      { scene: "board", from: 0.6, to: 5, rate: 2, good: 1 },
+      { scene: "board", make: CURES.board.early.make, from: 0.4, to: 3, rate: 1.4, good: 1 },
+      { scene: "board", from: 10.6, to: 13.4, rate: 1.2, good: 1, signs: [{ ring: "hands" }] },
+    ],
+  };
+  /* ── why a lesson is there, told in the picture ──
+     WHYS (whys/<course>.js) has a list of shots for a lesson, by its id on the site; the page brings one sentence for each. A shot
+     plays a stretch of a scene, right, with one of its mistakes or made otherwise, while its sentence is read, and stands at its end
+     until it has been. Seconds are those of the scene.
+       scene, mistake, make   what is on show, `make` as in cure.js. Without any of them the picture before goes on
+       from, to     the stretch; from: left out, where the shot before ended, or 0
+       rate         played this much faster or slower
+       bad, good    framed in red: this is what goes wrong; in green: this is what the lesson brings
+       near         [names of places, centimetres from top to bottom]: the picture goes up to them and stays with them
+       show         signs of the course's own that belong to it ("mass", "edge", …); there are none otherwise
+       hands        the window on the hands (climb)
+       signs        what the sentence points at, two at most. Each comes once, at the second `at` (left out: with the shot), and stays:
+         {ring: names}                      round a place
+         {arrow: name, to: way, long}       from a place some way off; `into: 1`: up to the place
+         {arrow: name, to: name}            from a place to another
+         {turn: name, about: name, by}      the bent way of a place round another, `by` degrees about `axis`
+         {way: name, since}                 the way a place has gone since a second, with the arrow's head on it
+         {line: [name, name]}               the axle through two places        {gap: [name, name]}   what is missing between them
+       bad: 1 on a sign makes it red, 0 not, also in a shot that is bad.
+     A place is a name of cure.js, "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
+     A way is "down", "up", "left", "right", "in", "out" (the wall), "fall", "uphill", "nose", "toes", "heels" (the hill and the board). */
+  const SIGN_RED = "#e02b4c", SIGN_IN = 0.35, NEAR_IN = 0.75;
+  function spotOf(S, p) {
+    if (typeof p === "string") {
+      if (p === "board" || p === "tail") return S.b.at(p === "tail" ? 4 - BOARD.half : 0, 0, 2);
+      if (p === "toeedge" || p === "heeledge") return S.b.at(0, (p === "toeedge" ? 1 : -1) * BOARD.waist, 0);
+      return LIMB_ENDS[p] ? spotOf(S, { mid: LIMB_ENDS[p] }) : placeOf(S, p)[0];
+    }
+    if (p.mid) return mul(p.mid.map((q) => spotOf(S, q)).reduce(add), 1 / p.mid.length);
+    if (p.at) return S.w.at(...p.at);
+    const c = spotOf(S, p.by), [r, u, o] = p.off; return add(add(add(c, mul(wayOf(S, "right", c), r)), mul(wayOf(S, "up", c), u)), mul(wayOf(S, "out", c), o));
+  }
+  /* on the hill left and right are those of the picture's rider, facing down it; `out` is off the snow */
+  function wayOf(S, name, at) {
+    if (Array.isArray(name)) return norm(name.map((n) => wayOf(S, n, at)).reduce(add));
+    const N = S.sl ? S.sl.N : S.w.near(at).s.N, all = { up: () => V(0, 1, 0), down: () => V(0, -1, 0), left: () => V(0, 0, S.sl ? 1 : -1), right: () => V(0, 0, S.sl ? -1 : 1), out: () => N, in: () => mul(N, -1), fall: () => S.sl.A, uphill: () => mul(S.sl.A, -1), nose: () => S.b.f0, toes: () => S.b.t0, heels: () => mul(S.b.t0, -1) };
+    return all[name] ? all[name]() : null;
+  }
+  const isWay = (w) => Array.isArray(w) || ["up", "down", "left", "right", "out", "in", "fall", "uphill", "nose", "toes", "heels"].includes(w);
+  /* a sign is ink outside, white, then its colour, as the ring round a cure */
+  const strokes = (ps, col, k, head) => [[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => line2(ps, c, w * k) + (head ? line2(head, c, w * k) : "")).join("");
+  /* the head of an arrow along the last bit of its way */
+  function headOf(ps, k) { const e = ps[ps.length - 1]; let i = ps.length - 2; while (i > 0 && Math.hypot(e[0] - ps[i][0], e[1] - ps[i][1]) < 5 * k) i--; const d = ps[i], l = Math.hypot(e[0] - d[0], e[1] - d[1]) || 1, x = (e[0] - d[0]) / l, y = (e[1] - d[1]) / l, a = 10 * k, b = 7.5 * k; return [[e[0] - x * a - y * b, e[1] - y * a + x * b], e, [e[0] - x * a + y * b, e[1] - y * a - x * b]]; }
+  /* the first share `g` of a way */
+  function partWay(ps, g) { if (g >= 1) return ps; const ls = ps.slice(1).map((p, i) => Math.hypot(p[0] - ps[i][0], p[1] - ps[i][1])); let left = ls.reduce((a, b) => a + b, 0) * g; const out = [ps[0]]; for (let i = 0; i < ls.length; i++) { if (left <= ls[i]) { out.push(lerp2(ps[i], ps[i + 1], ls[i] ? left / ls[i] : 0)); break; } out.push(ps[i + 1]); left -= ls[i]; } return out; }
+  /* where a place has been since a second, up to now: looked up at fixed moments, each once for a run, since a posture takes a while to work out */
+  const WAY_STEP = 0.1;
+  function wayTo(run, s, now) { const a = s.since ?? 0, seen = ((run.ways ||= {})[`${JSON.stringify(s.way)} ${a}`] ||= []), out = []; for (let i = 0; a + i * WAY_STEP < now - WAY_STEP / 4; i++) out.push((seen[i] ||= spotOf(run.at(a + i * WAY_STEP), s.way))); return out.length ? out : [spotOf(run.at(a), s.way)]; }
+  /* the points of a sign in the picture, for the drawing and for the rules it is tested by. run: for the way a place has gone */
+  function signPath(cam, S, run, s) {
+    if (s.arrow) {
+      const a = spotOf(S, s.arrow), skip = s.skip ?? 13; if (!isWay(s.to)) { const b = spotOf(S, s.to), u = norm(sub(b, a)); return [add(a, mul(u, skip)), sub(b, mul(u, s.short ?? 12))].map(cam.p); }
+      const u = wayOf(S, s.to, a), long = s.long ?? 46; return (s.into ? [sub(a, mul(u, skip + long)), sub(a, mul(u, skip))] : [add(a, mul(u, skip)), add(a, mul(u, skip + long))]).map(cam.p);
+    }
+    if (s.turn) {
+      const c = spotOf(S, s.about), from = spotOf(S, s.turn), ax = s.axis === "up" ? V(0, 1, 0) : S.sl ? S.sl.N : s.axis === "hinge" ? run.lineOf(S.P, S.t).a : wayOf(S, "out", c), far = mul(sub(from, c), s.wide ?? 1), o = mul(ax, dot(far, ax)), r = sub(far, o);
+      return [...Array(17)].map((_, i) => cam.p(add(add(c, o), spinBy(r, ax, ((s.start ?? 0) + (s.by * i) / 16) * deg))));
+    }
+    if (s.way) return [...wayTo(run, s, S.t), spotOf(S, s.way)].map(cam.p);
+    if (s.line) { const [a, b] = s.line.map((p) => spotOf(S, p)), u = norm(sub(b, a)), e = s.over ?? 24; return [sub(a, mul(u, e)), add(b, mul(u, e))].map(cam.p); }
+    if (s.gap) return s.gap.map((p) => cam.p(spotOf(S, p)));
+    return ringAt(s.ring, S.t).map((n) => cam.p(placeOf(S, n)[0]));
+  }
+  const spinBy = (v, u, a) => { const c = Math.cos(a), s = Math.sin(a); return add(add(mul(v, c), mul(cross(u, v), s)), mul(u, dot(u, v) * (1 - c))); };
+  /* one sign, `g` of it there; k: how thick, for a picture from close by */
+  function signSvg(cam, S, run, s, g, k, bad) {
+    const col = (s.bad ?? bad) ? SIGN_RED : LIME;
+    if (s.ring) return `<g opacity="${g.toFixed(2)}">${ringSvg(cam, S, ringAt(s.ring, S.t), k, col, (s.wide ?? 1) * lerp(1.3, 1, g))}</g>`;
+    const ps = signPath(cam, S, run, s);
+    if (s.line) { const cut = partWay(ps, g); return line2(cut, "#fff", 6 * k, 'opacity=".9"') + line2(cut, SIGN_RED, 3 * k, `stroke-dasharray="${[11, 5, 2, 5].map((n) => f1(n * k)).join(" ")}"`); }
+    if (s.gap) { const [a, b] = ps, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (-(b[1] - a[1]) / l) * 7 * k, y = ((b[0] - a[0]) / l) * 7 * k; return `<g opacity="${g.toFixed(2)}">${[[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => [[a, b], [[a[0] - x, a[1] - y], [a[0] + x, a[1] + y]], [[b[0] - x, b[1] - y], [b[0] + x, b[1] + y]]].map((q) => line2(q, c, w * k)).join("")).join("")}</g>`; }
+    const cut = partWay(ps, s.way ? 1 : Math.max(0.05, g)), long = cut.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - cut[i][0], p[1] - cut[i][1]), 0); if (long < 9 * k) return "";
+    return `<g class="why-arrow" opacity="${clamp01(g * 2.5).toFixed(2)}">${strokes(cut, col, k, headOf(cut, k * Math.min(1, long / 26)))}</g>`;
+  }
+  /* the shots of a lesson, each with its run; shots of one picture share it. shown(shot, sign) → [how much of a sign is there, how thick] */
+  function taleOf(id, shown = () => [1, 1]) {
+    const list = WHYS[id]; if (!list) return null; const runs = {}; let was = null;
+    return list.map((s, n) => {
+      const on = s.scene || "mistake" in s || s.make, what = on ? { scene: s.scene || was.what.scene, mistake: s.mistake, make: s.make } : was.what, key = JSON.stringify([what.scene, what.mistake, what.make, s.show, s.hands], (_, v) => (typeof v === "function" ? String(v) : v));
+      const run = (runs[key] ||= (() => {
+        const scene = SCENES[what.scene], m = what.mistake ? scene.mistakes[what.mistake] : {}, quiet = { notes: null, read: null, map: null, dial: null, corner: null, good: null, noWeight: true, beats: [{ t: 0, show: s.show || [], hands: s.hands }] }, x = { ...m, ...quiet, ...what.make, beats: quiet.beats, keys: { ...(m.keys || {}), ...(what.make?.keys || {}) } }; let r = null;
+        const over = (cam, S) => { const c = r.shot; return c ? c.signs.map((q) => { const [g, k] = shown(c, q, S.t); return g > 0 ? signSvg(cam, S, r, q, g, k, c.bad) : ""; }).join("") : ""; };
+        r = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) }); return r;
+      })());
+      const from = s.from ?? (on ? 0 : was.to), to = s.to ?? run.T, rate = s.rate || 1;
+      return (was = { n, run, what, joins: !on && from === was.to, from, to, rate, moves: lastsOf(run, from, to) / rate, bad: !!s.bad, good: !!s.good, near: s.near || null, show: s.show || [], signs: s.signs || [] });
+    });
+  }
+  /* what the eye is close up to: the middle of the places, and how much it holds from top to bottom of a stage of w by h, all of the
+     course's picture being `area` */
+  function nearOf(cam, S, [names, tall], area) { const at = [names].flat().map((p) => cam.p(spotOf(S, p))), n = at.length, h = tall * Math.max(1, area[3] / area[2]); return [at.reduce((a, p) => a + p[0], 0) / n, at.reduce((a, p) => a + p[1], 0) / n, h]; }
   /* ── the climbing school on the lesson player (docs/app/lesson/player.js): the wall, the pull on the hands, the hands ──
      A scene with a `dial` gets a slider that sets its one value by hand: posture and forces follow at once. The page's words
      for it come with the scene, "dial": {"name", "low"}; `low` is said when it is pushed all the way down. Out, besides the
@@ -2543,7 +2798,7 @@
   /* the readout is a line over the whole picture and the window shows one hand: as in climb.css */
   const small = matchMedia("(max-width: 619px), (max-width: 779px) and (max-height: 500px)");
   const COURSE = {
-    name: "climb", css: "cl", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜着看","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"above":["上方","Above","Oben"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"force":["用力","Forces","Kräfte"],"mass":["重心","Centre of mass","Schwerpunkt"],"help":["尺寸和线","Lines & sizes","Linien & Maße"],"steps":["分解图","Stills","Einzelbilder"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag sideways to look around","↔ Seitlich wischen zum Drehen"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"hands":["手上要拉住","Hands hold","Hände halten"],"kg":["约 {n} 公斤","about {n} kg","etwa {n} kg"],"who":["70 公斤的人","for a 70 kg climber","bei 70 kg"],"model":["模型","model","Modell"],"modelNote":["用简单受力算的示意值，不是测量","Worked out from simple statics, not measured","Statik-Rechnung, nicht gemessen"],"pull90":["往下拉","Pull down","Nach unten ziehen"],"pull0":["往左拉，脚往右蹬","Pull left, push the feet right","Nach links ziehen, Füße nach rechts"],"pull180":["往右推，脚顶住左边","Push right, feet brace left","Nach rechts drücken, Füße dagegen"],"pull270":["往上提，腿往上蹬","Pull up, legs push","Nach oben ziehen, Beine drücken"],"slip":["扣不住，手滑了","No hold on it: the hand slips","Kein Halt: die Hand rutscht ab"],"lever":["肘离受力线","Elbow off the line of pull","Ellbogen neben der Zuglinie"],"arm30":["上臂、前臂各 30 cm","upper arm, forearm: 30 cm each","Ober- und Unterarm je 30 cm"],"shrug":["肩吊到了耳朵边","Shoulders up by the ears","Schultern an den Ohren"],"pulley":["指根滑车（A2）受力","Load on the finger pulley (A2)","Last am Ringband (A2)"],"light":["轻","light","leicht"],"medium":["中","medium","mittel"],"heavy":["重","heavy","schwer"],"sketch":["示意","sketch","Skizze"],"hand-tips":["只搭了指尖，要滑","Fingertips only: it will slip","Nur Fingerkuppen: rutscht"],"hand-clench":["大把手也捏死了","Squeezing a jug","Henkel viel zu fest gepackt"],"markStart":["起步","Start","Start"],"markTop":["顶","Top","Top"],"markRest":["能歇","Rest","Pause"],"markHard":["最难","Hardest","Crux"],"markL":["左","L","L"],"markR":["右","R","R"],"beside":["重心偏出门轴","Weight beside the hinge","Schwerpunkt neben der Achse"],"under":["重心在门轴下，不转","Weight under hinge: no swing","Unter der Achse: keine Drehung"],"open":["门转开","Swung open","Aufgeklappt"],"up":["重心往上","Rising at","Nach oben mit"],"slow":["慢放","slow motion","Zeitlupe"],"hang":["挂住，收腹","Hold on, brace","Festhalten, Spannung"],"fell":["没够到","Out of reach","Nicht erreicht"],"ready":["手臂直，胯下沉","Arms long, hips low","Arme lang, Hüfte tief"],"shoulder":["伸手侧的肩离墙","Reaching shoulder off the wall","Abstand Greifschulter–Wand"],"canReach":["往上能够约 {n} cm（臂长 65）","about {n} cm up (65 cm arm)","nach oben etwa {n} cm (Arm 65 cm)"],"mapWall":["墙 · 从上往下看","Wall, from above","Wand, von oben"],"mapShoulder":["右肩","Right shoulder","R. Schulter"],"mapHip":["右胯","Right hip","R. Hüfte"],"slab":["斜板","Slab","Platte"],"upright":["直壁","Vertical","Senkrecht"],"steep":["仰角","Overhang","Überhang"],"down":["往下掉","Falling at","Nach unten mit"],"still":["几乎不动","Hardly moving","Fast in Ruhe"],"feetUp":["脚离垫子","Feet above the mat","Füße über der Matte"],"wouldLand":["现在松手，落地约 {n} 米每秒","let go now: about {n} m/s","jetzt loslassen: etwa {n} m/s"],"landed":["站稳了","Down and steady","Unten und stabil"],"falling":["往下落","Falling at","Im Fall mit"],"holding":["还抓着","Still on","Noch an der Wand"],"sank":["着地后重心下沉","Body sinks on landing","Schwerpunkt sackt noch ab um"],"timesW":["平均约 {n} 倍体重（从 1 米落下）","1 m drop: average {n}× weight","1 m: im Mittel etwa {n}× Gewicht"],"moves":["热身动作","Warm-up moves","Züge zum Aufwärmen"],"ofHundred":["参考：一百个左右","aim for about a hundred","Richtwert: etwa hundert"],"usable":["能用的点","Holds to use","Nutzbare Griffe"],"hung":["挂了","Hanging for","Hängt seit"],"gateYear":["攀岩满 1 年","1 year of climbing","1 Jahr geklettert"],"gateAge":["满 18 岁","18 or older","18 oder älter"],"gateFingers":["1 个月手指没伤","No finger injury for a month","1 Monat Finger unverletzt"],"gateHang":["大把手 3 组 × 20 秒","Jugs: 3 × 20 s","Henkel: 3 × 20 s"],"gateMonth":["才爬了 1 个月","1 month of climbing","Erst 1 Monat geklettert"],"rowGrip":["握力","Grip strength","Griffkraft"],"gripLow":["12 小时：−6%","12 h: −6%","12 h: −6 %"],"gripBack":["24 小时：和平时一样","24 h: back to normal","24 h: wie vorher"],"rowFeel":["自己觉得缓过来了","Feeling recovered","Fühlt sich erholt an"],"feelReady":["约 60 小时","about 60 h","etwa 60 h"],"rowTissue":["手指的肌腱和关节","Finger tendons and joints","Sehnen und Gelenke der Finger"],"notMeasured":["没有测过","not measured","nicht gemessen"],"hoursAfter":["{n} 小时","{n} h","{n} h"],"week":["这一周","This week","Diese Woche"],"weekday":["一 二 三 四 五 六 日","M T W T F S S","M D M D F S S"],"weekGood":["爬 {n} 天，歇 {m} 天","{n} days on, {m} days off","{n} Tage klettern, {m} Tage Pause"],"weekFull":["{n} 天都在练，一天没歇","{n} days of load, no rest","{n} Tage Belastung, keine Pause"],"weekPain":["越疼越爬，越爬越疼","Climbing on it makes it worse","Weiterklettern macht es schlimmer"],"spotRoot":["指根：按着不疼","Finger bases: no pain","Fingeransätze: kein Schmerz"],"spotJoint":["指节：不肿，能弯到底","Joints: no swelling, full bend","Gelenke: nicht dick, beugbar"],"spotPalm":["手掌：没有痛点","Palm: no sore spot","Handfläche: keine Druckstelle"],"fast":["快进","time-lapse","Zeitraffer"],"handOff":["戒指、手表都摘掉","Ring and watch off","Ring und Uhr ab"],"handProbe":["按一按：指根，再指节","Press the base, then joints","Drücken: Ansätze, dann Gelenke"],"handAche":["指根还在疼","The finger base still hurts","Der Fingeransatz tut noch weh"],"nextStep":["下一步","Next step","Nächster Schritt"],"fix":["改法","Fix","So geht’s"],"contrast":["对比：别这样","For comparison: not like this","Zum Vergleich: so nicht"],"keyHand":["手在拉","a hand pulls","Hand zieht"],"keyFoot":["脚在踩","a foot presses","Fuß drückt"],"keyMass":["重心","centre of mass","Schwerpunkt"],"keyPath":["重心走的路","its path","Weg des Schwerpunkts"],"keyTop":["最高处","highest point","höchster Punkt"],"keyAxis":["门轴","the hinge","die Achse"],"keyLever":["肘离受力线多远","elbow off the line of pull","Ellbogen neben der Zuglinie"],"keyPulley":["指根受力：轻、中、重","finger base: low, mid, high","Fingeransatz: leicht, mittel, schwer"],"keyGaze":["眼睛看的地方","where the eyes look","wohin die Augen schauen"],"keyChin":["下巴收向胸口","chin to the chest","Kinn zur Brust"],"keyOpen":["开口：手指扣得进去的那一面","open side: fingers go behind","Griffkante für die Finger"],"footHeel":["脚跟挂住","Heel","Ferse"],"footTop":["脚背勾住","Top of the foot","Fußrücken"],"footArch":["足弓踩：转不动","Arch: stuck","Fußmitte: dreht nicht"],"footOuter":["鞋的外侧","Outside edge","Außenrist"],"footInner":["鞋尖内侧","Inside of the toe","Spitze innen"],"noteLegs":["腿还弯着，|手已经在拽","legs still bent,|arms already pull","Beine noch gebeugt,|Arme ziehen schon"],"noteUnused":["这么高的脚点|没有踩","this high foothold|is not used","dieser hohe Tritt|bleibt ungenutzt"],"noteBeside":["重心还在脚外面","weight still|beside the foot","Gewicht noch|neben dem Fuß"],"noteFalling":["身体已经在往下掉","already falling","schon im Fallen"],"noteSlips":["脚被蹬滑了","the foot slips","der Fuß rutscht"],"noteEar":["肩顶到耳朵","shoulder at the ear","Schulter am Ohr"],"noteLow":["肩往下收住","shoulder|kept down","Schulter|bleibt tief"],"noteHipStays":["胯没跟着转","the hips|did not turn","Hüfte dreht|nicht mit"],"noteKneeWall":["膝盖朝前，|胯进不来","knee ahead:|the hips stay out","Knie nach vorn:|Hüfte bleibt draußen"],"noteFootUp":["右脚踩上来了","right foot|is up","rechter Fuß|ist oben"],"hands2":["手","Hands","Hände"],"handL":["左手","Left hand","Linke Hand"],"handR":["右手","Right hand","Rechte Hand"],"lens":["手的特写：手指怎么放","Close-up: where fingers go","Hände groß: wo die Finger liegen"],"handLoose":["松开，歇着","Off, resting","Gelöst, ruht"],"handGo":["伸向下一个点","On its way","Unterwegs"],"handMatch":["两手并在一个点上","Both hands on one hold","Beide Hände am selben Griff"],"handSide":["侧拉：拇指朝上，往身体拉","Sidepull: thumb up, pull in","Seitgriff: Daumen oben, zu dir ziehen"],"handGaston":["反撑：拇指朝下，往外推","Gaston: thumb down, push out","Gaston: Daumen unten, rausdrücken"],"hand-jug":["大把手：四指扣到沿后面","Jug: fingers behind the lip","Henkel: Finger ganz hinter die Kante"],"hand-under":["反提：手心朝上，往上提","Undercling: palm up, pull up","Untergriff: Handfläche oben, hochziehen"],"hand-open":["开手：指节自然弯","Open hand: fingers gently bent","Offen: Finger leicht gebeugt"],"hand-half":["半抠：中间指节约 90°","Half crimp: middle joint ~90°","Halb aufgestellt: Mittelgelenk etwa 90°"],"hand-full":["全抠：拇指压上，指根最吃力","Full crimp: thumb on, hardest","Aufgestellt: hart fürs Ringband"],"hand-pocket":["指洞：两根手指","Pocket: two fingers","Fingerloch: zwei Finger"],"hand-pinch":["捏点：拇指对着四指夹","Pinch: thumb against fingers","Zange: Daumen gegen die Finger"],"hand-sloper":["圆点：整只手贴上","Sloper: the whole hand on it","Sloper: ganze Hand aufgelegt"],"hand-press":["下撑：掌根往下推","Press: heel of hand, push down","Stützen: mit dem Handballen drücken"]}, layers: ["force", "mass", "help", "hands2"], speeds: "layers",
+    name: "climb", css: "cl", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜着看","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"above":["上方","Above","Oben"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"force":["用力","Forces","Kräfte"],"mass":["重心","Centre of mass","Schwerpunkt"],"help":["尺寸和线","Lines & sizes","Linien & Maße"],"steps":["分解图","Stills","Einzelbilder"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag sideways to look around","↔ Seitlich wischen zum Drehen"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"hands":["手上要拉住","Hands hold","Hände halten"],"kg":["约 {n} 公斤","about {n} kg","etwa {n} kg"],"who":["70 公斤的人","for a 70 kg climber","bei 70 kg"],"model":["模型","model","Modell"],"modelNote":["用简单受力算的示意值，不是测量","Worked out from simple statics, not measured","Statik-Rechnung, nicht gemessen"],"pull90":["往下拉","Pull down","Nach unten ziehen"],"pull0":["往左拉，脚往右蹬","Pull left, push the feet right","Nach links ziehen, Füße nach rechts"],"pull180":["往右推，脚顶住左边","Push right, feet brace left","Nach rechts drücken, Füße dagegen"],"pull270":["往上提，腿往上蹬","Pull up, legs push","Nach oben ziehen, Beine drücken"],"slip":["扣不住，手滑了","No hold on it: the hand slips","Kein Halt: die Hand rutscht ab"],"lever":["肘离受力线","Elbow off the line of pull","Ellbogen neben der Zuglinie"],"arm30":["上臂、前臂各 30 cm","upper arm, forearm: 30 cm each","Ober- und Unterarm je 30 cm"],"shrug":["肩吊到了耳朵边","Shoulders up by the ears","Schultern an den Ohren"],"pulley":["指根滑车（A2）受力","Load on the finger pulley (A2)","Last am Ringband (A2)"],"light":["轻","light","leicht"],"medium":["中","medium","mittel"],"heavy":["重","heavy","schwer"],"sketch":["示意","sketch","Skizze"],"hand-tips":["只搭了指尖，要滑","Fingertips only: it will slip","Nur Fingerkuppen: rutscht"],"hand-clench":["大把手也捏死了","Squeezing a jug","Henkel viel zu fest gepackt"],"markStart":["起步","Start","Start"],"markTop":["顶","Top","Top"],"markRest":["能歇","Rest","Pause"],"markHard":["最难","Hardest","Crux"],"markL":["左","L","L"],"markR":["右","R","R"],"beside":["重心偏出门轴","Weight beside the hinge","Schwerpunkt neben der Achse"],"under":["重心在门轴下，不转","Weight under hinge: no swing","Unter der Achse: keine Drehung"],"open":["门转开","Swung open","Aufgeklappt"],"up":["重心往上","Rising at","Nach oben mit"],"slow":["慢放","slow motion","Zeitlupe"],"hang":["挂住，收腹","Hold on, brace","Festhalten, Spannung"],"fell":["没够到","Out of reach","Nicht erreicht"],"ready":["手臂直，胯下沉","Arms long, hips low","Arme lang, Hüfte tief"],"shoulder":["伸手侧的肩离墙","Reaching shoulder off the wall","Abstand Greifschulter–Wand"],"canReach":["往上能够约 {n} cm（臂长 65）","about {n} cm up (65 cm arm)","nach oben etwa {n} cm (Arm 65 cm)"],"mapWall":["墙 · 从上往下看","Wall, from above","Wand, von oben"],"mapShoulder":["右肩","Right shoulder","R. Schulter"],"mapHip":["右胯","Right hip","R. Hüfte"],"slab":["斜板","Slab","Platte"],"upright":["直壁","Vertical","Senkrecht"],"steep":["仰角","Overhang","Überhang"],"down":["往下掉","Falling at","Nach unten mit"],"still":["几乎不动","Hardly moving","Fast in Ruhe"],"feetUp":["脚离垫子","Feet above the mat","Füße über der Matte"],"wouldLand":["现在松手，落地约 {n} 米每秒","let go now: about {n} m/s","jetzt loslassen: etwa {n} m/s"],"landed":["站稳了","Down and steady","Unten und stabil"],"falling":["往下落","Falling at","Im Fall mit"],"holding":["还抓着","Still on","Noch an der Wand"],"sank":["着地后重心下沉","Body sinks on landing","Schwerpunkt sackt noch ab um"],"timesW":["平均约 {n} 倍体重（从 1 米落下）","1 m drop: average {n}× weight","1 m: im Mittel etwa {n}× Gewicht"],"moves":["热身动作","Warm-up moves","Züge zum Aufwärmen"],"ofHundred":["参考：一百个左右","aim for about a hundred","Richtwert: etwa hundert"],"usable":["能用的点","Holds to use","Nutzbare Griffe"],"hung":["挂了","Hanging for","Hängt seit"],"gateYear":["攀岩满 1 年","1 year of climbing","1 Jahr geklettert"],"gateAge":["满 18 岁","18 or older","18 oder älter"],"gateFingers":["1 个月手指没伤","No finger injury for a month","1 Monat Finger unverletzt"],"gateHang":["大把手 3 组 × 20 秒","Jugs: 3 × 20 s","Henkel: 3 × 20 s"],"gateMonth":["才爬了 1 个月","1 month of climbing","Erst 1 Monat geklettert"],"rowGrip":["握力","Grip strength","Griffkraft"],"gripLow":["12 小时：−6%","12 h: −6%","12 h: −6 %"],"gripBack":["24 小时：和平时一样","24 h: back to normal","24 h: wie vorher"],"rowFeel":["自己觉得缓过来了","Feeling recovered","Fühlt sich erholt an"],"feelReady":["约 60 小时","about 60 h","etwa 60 h"],"rowTissue":["手指的肌腱和关节","Finger tendons and joints","Sehnen und Gelenke der Finger"],"notMeasured":["没有测过","not measured","nicht gemessen"],"hoursAfter":["{n} 小时","{n} h","{n} h"],"week":["这一周","This week","Diese Woche"],"weekday":["一 二 三 四 五 六 日","M T W T F S S","M D M D F S S"],"weekGood":["爬 {n} 天，歇 {m} 天","{n} days on, {m} days off","{n} Tage klettern, {m} Tage Pause"],"weekFull":["{n} 天都在练，一天没歇","{n} days of load, no rest","{n} Tage Belastung, keine Pause"],"weekPain":["越疼越爬，越爬越疼","Climbing on it makes it worse","Weiterklettern macht es schlimmer"],"spotRoot":["指根：按着不疼","Finger bases: no pain","Fingeransätze: kein Schmerz"],"spotJoint":["指节：不肿，能弯到底","Joints: no swelling, full bend","Gelenke: nicht dick, beugbar"],"spotPalm":["手掌：没有痛点","Palm: no sore spot","Handfläche: keine Druckstelle"],"fast":["快进","time-lapse","Zeitraffer"],"handOff":["戒指、手表都摘掉","Ring and watch off","Ring und Uhr ab"],"handProbe":["按一按：指根，再指节","Press the base, then joints","Drücken: Ansätze, dann Gelenke"],"handAche":["指根还在疼","The finger base still hurts","Der Fingeransatz tut noch weh"],"nextStep":["下一步","Next step","Nächster Schritt"],"again":["再看一遍","Play again","Noch einmal ansehen"],"fix":["改法","Fix","So geht’s"],"contrast":["对比：别这样","For comparison: not like this","Zum Vergleich: so nicht"],"keyHand":["手在拉","a hand pulls","Hand zieht"],"keyFoot":["脚在踩","a foot presses","Fuß drückt"],"keyMass":["重心","centre of mass","Schwerpunkt"],"keyPath":["重心走的路","its path","Weg des Schwerpunkts"],"keyTop":["最高处","highest point","höchster Punkt"],"keyAxis":["门轴","the hinge","die Achse"],"keyLever":["肘离受力线多远","elbow off the line of pull","Ellbogen neben der Zuglinie"],"keyPulley":["指根受力：轻、中、重","finger base: low, mid, high","Fingeransatz: leicht, mittel, schwer"],"keyGaze":["眼睛看的地方","where the eyes look","wohin die Augen schauen"],"keyChin":["下巴收向胸口","chin to the chest","Kinn zur Brust"],"keyOpen":["开口：手指扣得进去的那一面","open side: fingers go behind","Griffkante für die Finger"],"footHeel":["脚跟挂住","Heel","Ferse"],"footTop":["脚背勾住","Top of the foot","Fußrücken"],"footArch":["足弓踩：转不动","Arch: stuck","Fußmitte: dreht nicht"],"footOuter":["鞋的外侧","Outside edge","Außenrist"],"footInner":["鞋尖内侧","Inside of the toe","Spitze innen"],"noteLegs":["腿还弯着，|手已经在拽","legs still bent,|arms already pull","Beine noch gebeugt,|Arme ziehen schon"],"noteUnused":["这么高的脚点|没有踩","this high foothold|is not used","dieser hohe Tritt|bleibt ungenutzt"],"noteBeside":["重心还在脚外面","weight still|beside the foot","Gewicht noch|neben dem Fuß"],"noteFalling":["身体已经在往下掉","already falling","schon im Fallen"],"noteSlips":["脚被蹬滑了","the foot slips","der Fuß rutscht"],"noteEar":["肩顶到耳朵","shoulder at the ear","Schulter am Ohr"],"noteLow":["肩往下收住","shoulder|kept down","Schulter|bleibt tief"],"noteHipStays":["胯没跟着转","the hips|did not turn","Hüfte dreht|nicht mit"],"noteKneeWall":["膝盖朝前，|胯进不来","knee ahead:|the hips stay out","Knie nach vorn:|Hüfte bleibt draußen"],"noteFootUp":["右脚踩上来了","right foot|is up","rechter Fuß|ist oben"],"hands2":["手","Hands","Hände"],"handL":["左手","Left hand","Linke Hand"],"handR":["右手","Right hand","Rechte Hand"],"lens":["手的特写：手指怎么放","Close-up: where fingers go","Hände groß: wo die Finger liegen"],"handLoose":["松开，歇着","Off, resting","Gelöst, ruht"],"handGo":["伸向下一个点","On its way","Unterwegs"],"handMatch":["两手并在一个点上","Both hands on one hold","Beide Hände am selben Griff"],"handSide":["侧拉：拇指朝上，往身体拉","Sidepull: thumb up, pull in","Seitgriff: Daumen oben, zu dir ziehen"],"handGaston":["反撑：拇指朝下，往外推","Gaston: thumb down, push out","Gaston: Daumen unten, rausdrücken"],"hand-jug":["大把手：四指扣到沿后面","Jug: fingers behind the lip","Henkel: Finger ganz hinter die Kante"],"hand-under":["反提：手心朝上，往上提","Undercling: palm up, pull up","Untergriff: Handfläche oben, hochziehen"],"hand-open":["开手：指节自然弯","Open hand: fingers gently bent","Offen: Finger leicht gebeugt"],"hand-half":["半抠：中间指节约 90°","Half crimp: middle joint ~90°","Halb aufgestellt: Mittelgelenk etwa 90°"],"hand-full":["全抠：拇指压上，指根最吃力","Full crimp: thumb on, hardest","Aufgestellt: hart fürs Ringband"],"hand-pocket":["指洞：两根手指","Pocket: two fingers","Fingerloch: zwei Finger"],"hand-pinch":["捏点：拇指对着四指夹","Pinch: thumb against fingers","Zange: Daumen gegen die Finger"],"hand-sloper":["圆点：整只手贴上","Sloper: the whole hand on it","Sloper: ganze Hand aufgelegt"],"hand-press":["下撑：掌根往下推","Press: heel of hand, push down","Stützen: mit dem Handballen drücken"]}, layers: ["force", "mass", "help", "hands2"], speeds: "layers",
     times: { step: 2, seam: 0, rest: [0.6, 1.4], stills: [0.1, 0.4, 0.6, 0.95] },
     views: () => ({ behind: { yaw: -90, pitch: 0 }, side: { yaw: 0, pitch: 0 }, above: { yaw: -90, pitch: 62 } }),
     stage: [`<div class="pl-hall" aria-hidden="true"></div>`, `
@@ -2614,11 +2869,11 @@
         tick(gone) { const to = lensOn(); if (lens === to) return false; lens = calm.matches ? to : to > lens ? Math.min(to, lens + gone / 0.35) : Math.max(to, lens - gone / 0.35); return lens !== to; },
         draw() {
           const { run, t, scene, look, set } = p, byHand = set != null, { svg, S, eye } = sceneSvg(run, t, { cam: camOf(look), layers: p.on, say, set: byHand ? { value: set } : null });
-          p.svg.innerHTML = svg; readout(S); drawLens(S); const area = areaOf(eye, ...p.box, roomOf());
+          p.svg.innerHTML = svg; readout(S); drawLens(S); const area = p.closer(areaOf(eye, ...p.box, roomOf()), camOf(look));
           /* before the sheet is there the signs may take more than the whole picture: it keeps the frame it had */
           if (area.every(Number.isFinite) && area[2] > 0 && area[3] > 0) p.svg.setAttribute("viewBox", area.map(f1).join(" "));
           /* what not to do is framed in red, also where a step only shows it for comparison */
-          const beat = byHand ? null : S.beat, off = p.wrong ? !p.cure : !!beat?.bad, tag = q("tag"); stage.classList.toggle("is-wrong", off); if (!p.wrong) { tag.hidden = !off; if (off) tag.textContent = `✕ ${say("contrast")}`; } const rd = q("read"); rd.classList.toggle("is-ringed", !!p.cure?.ring?.includes("read")); if (!off && rd.dataset.state === "bad") rd.dataset.state = "mid";
+          const beat = byHand ? null : S.beat, off = p.shot ? p.shot.bad : p.wrong ? !p.cure : !!beat?.bad, tag = q("tag"); stage.classList.toggle("is-wrong", off); if (!p.wrong) { tag.hidden = !off || !!p.shot; if (off) tag.textContent = `✕ ${say("contrast")}`; } const rd = q("read"); rd.classList.toggle("is-ringed", !!p.cure?.ring?.includes("read")); if (!off && rd.dataset.state === "bad") rd.dataset.state = "mid";
           const fw = q("foot"), side = p.on.help && beat?.foot; fw.style.display = side ? "" : "none"; fw.classList.toggle("is-low", !!run.x.footLow); if (side) { fw.innerHTML = footSvg(run, t, side, say); fw.style.top = narrow() && !rd.hidden && !run.x.footLow ? `${rd.offsetHeight + 16}px` : ""; fits(fw, 120 / 104); }
           const m = q("map"), map = scene.map && p.on.help && !side; m.style.display = map ? "" : "none"; m.style.top = map && narrow() ? `${rd.offsetHeight + 16}px` : ""; if (map) fits(m, 150 / 124); if (map) m.innerHTML = mapSvg(run, t, say);
           q("hall").style.setProperty("--pan", `${f1(look.yaw * -2)}px`); q("hall").style.setProperty("--drop", `${f1(look.pitch * 1.3)}px`);
@@ -2657,6 +2912,8 @@
      A mistake is told in two sides. It plays under what is wrong with it, framed in red. Then the picture goes over softly to its
      cure (cure.js), framed in green and seen from the same side: a moment of the lesson done right, played once at an easy pace
      and held at its end, with a ring round what the words speak of. "cures" by mistake names another cure than the usual one.
+     The lesson the page tells may bring "why", {id, caps: [one sentence for each shot]}: {why: 0} tells from that shot on why the lesson
+     is there (tale.js, whys/<course>.js). It plays once and stands at its end; a tap on the picture is the next sentence.
      On the element: data-start takes such a detail as JSON, {"mistake": "stick"}, and it is the first thing on show.
      data-tools names the rows that stand open, any of "bar speed views layers wrong hint", and only those: "bar"
      leaves the picture and the time. Speeds go with "bar". Without it all are there, and the overlays open with
@@ -2688,12 +2945,12 @@
   const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]];
   const store = { get(k) { try { return localStorage.getItem(`${COURSE.name}-${k}`); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(`${COURSE.name}-${k}`, v); } catch (_) {} } };
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z";
+  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z", AGAIN = "M12 4.5V1L6 6.2l6 5.2V7.6a5.2 5.2 0 1 1-5.2 5.2H3.6A8.4 8.4 0 1 0 12 4.5z";
   /* how long a caption stands, in signs a second. Someone who follows a film reads up to 9 Chinese signs or 17 to 20 letters a
      second (Netflix Timed Text Style Guides for Simplified Chinese, German and English), 160 to 180 words a minute (BBC
      Subtitle Guidelines). Here one also has to look at the picture and take it in, so it is slower than that; never under
      LEAST seconds, where Netflix asks for 5/6 */
-  const READ = [4.5, 15, 15], LEAST = 1.5, PAUSE_ROUND = 1.2, HOLD = 1.6;
+  const READ = [4.5, 15, 15], LEAST = 1.5, PAUSE_ROUND = 1.2, HOLD = 1.6, HOLD_WHY = 0.25;
   /* the page moved by its reader: a player that is bringing itself up lets go */
   let moves = 0; for (const e of ["wheel", "touchmove"]) window.addEventListener(e, () => { moves++; }, { passive: true });
 
@@ -2701,11 +2958,15 @@
     const list = JSON.parse(el.querySelector("script[type='application/json']")?.textContent || "[]").filter((x) => SCENES[x.id]); if (!list.length || el.dataset.ready) return; el.dataset.ready = "1";
     /* what is on show. given: the page's words for the scene; run: it put together, right or with the mistake `wrong`; t: the
        moment; cure: what shows how to do it right, while that is told (cure.js); kept: the step being repeated, and part: its [from, to, speed]; set: a value set by hand, in place of the time */
-    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, cure: null, t: 0, kept: null, part: null, set: null, walk: false, said: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
+    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, cure: null, shot: null, t: 0, kept: null, part: null, set: null, walk: false, said: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
       on: { ...Object.fromEntries(COURSE.layers.map((k) => [k, 1])), ...JSON.parse(store.get("layers") || "{}") } };
     /* told: the steps with a caption, over all scenes. cue: the step (or side of a mistake) being told, see tellStep */
     const told = list.flatMap((x) => (SCENES[x.id].beats || []).filter((b) => x.caps?.[b.id]).map((b) => ({ s: x.id, beat: b.id }))), talks = told.length > 0, asides = list[0].asides || {};
     let cue = null, segs = "";
+    /* why the lesson is there: the page's sentences, and the shots of tale.js that go with them, put together when first asked for */
+    const why = list.find((x) => x.why && WHYS[x.why.id])?.why || null; let shots = null, ended = false, near0 = [0, 0, 0], near1 = [0, 0, 0], born = {};
+    const tale = () => (shots ||= taleOf(why.id, (c, s, t) => { if (t < (s.at ?? c.from) - 1e-6) return [0, 1]; if (calm.matches || !cue?.shot) return [1, thick()]; const key = c.signs.indexOf(s), from = (born[key] ??= cue.age); return [ease(clamp01((cue.age - from) / SIGN_IN)), thick()]; }).slice(0, why.caps.length));
+    const thick = () => Math.max(0.3, Math.min(1.15, Math.exp(near1[2]) * (p.scene.plate ? 1 : (p.high || 262) / 262)));
     let wrongs, runs, cures, times, views, wanted = !calm.matches, speed = 1, seen = false, wait = 0, beat = null, last = 0, raf = 0, glide = null, dragged = store.get("dragged") === "1";
     /* the lesson's scene; p.scene is the one on show, which for a cure may be another */
     const home = () => SCENES[p.id], runOf = (k) => (runs[k || ""] ||= makeRun(home(), k ? home().mistakes[k] : null)), healed = (k) => (cures[k] ??= cureOf(p.id, k, p.given.cures?.[k]) || false);
@@ -2733,16 +2994,22 @@
     /* the moment within the scene: a loop goes on from where it ended */
     const clock = () => (p.run.loop ? ((p.t % p.run.T) + p.run.T) % p.run.T : p.t), pace = (t) => (p.run.pace ? p.run.pace(t) : 1);
     /* the seconds the time line stands for: all of them, or the stretch that shows the cure */
-    const span = () => (p.cure ? [p.cure.from, p.cure.to] : [0, p.run.T]);
+    const span = () => (p.shot ? [p.shot.from, p.shot.to] : p.cure ? [p.cure.from, p.cure.to] : [0, p.run.T]);
     const beatAt = (u) => (p.run.x.beats || []).filter((b) => b.t <= u + 1e-3).pop()?.id ?? null;
     const gone = q("gone"); gone.addEventListener("animationend", () => { gone.classList.remove("on"); gone.innerHTML = ""; });
     Object.assign(p, { q, all, stage, svg: q("view"), bar, send, kick, marks, measure: () => own.measure?.(), setByHand });
+    /* the picture of a course, or closer up where a sentence is about one place (tale.js): it goes there softly and stays with it */
+    p.closer = (area, cam) => {
+      p.high = area[3]; const c = p.shot; if (!c) return area; const [x, y, w, h] = area, mid = [x + w / 2, y + h / 2]; let to = [0, 0, 0];
+      if (c.near) { const n = nearOf(cam, p.run.at(p.t), c.near, area); to = [(n[0] - mid[0]) / h, (n[1] - mid[1]) / h, Math.log(n[2] / h)]; }
+      const e = calm.matches || !cue ? 1 : ease(clamp01(cue.age / NEAR_IN)); near1 = to.map((v, i) => lerp(near0[i], v, e)); const k = Math.exp(near1[2]), H = h * k, W = w * k; return [mid[0] + near1[0] * h - W / 2, mid[1] + near1[1] * h - H / 2, W, H];
+    };
     const own = COURSE.own(p), tell = (w) => { const s = String(say(w || "")); return own.tell ? own.tell(s) : s; };
 
     function draw() {
-      const shown = own.draw(), u = clock();
+      if (p.shot && calm.matches) own.draw(); /* a still is drawn once: the first look tells how close it is, which the signs go by */ const shown = own.draw(), u = p.shot ? p.t : clock();
       const [lo, hi] = span(); if (document.activeElement !== bar || p.playing) bar.value = String(Math.round(((u - lo) / (hi - lo)) * 1000)); bar.setAttribute("aria-valuetext", `${u.toFixed(1)} s`);
-      const now = p.wrong || p.set != null ? null : beatAt(u);
+      const now = p.wrong || p.shot || p.set != null ? null : beatAt(u);
       if (now !== beat) { beat = now; send("beat", { id: now }); }
       if (talks) caption();
       return shown;
@@ -2769,13 +3036,13 @@
     function setPlaying(v) { p.playing = v; if (v) p.set = null; const b = q("play"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); tapMark(); last = 0; kick(); }
     /* it stops for a reader who looks closer, until they press play */
     const halt = () => { wanted = false; setPlaying(false); };
-    const go = (to) => { const [lo, hi] = span(); p.set = null; p.t = p.t - clock() + Math.min(hi - (p.run.loop && !p.cure ? 0.001 : 0), Math.max(lo, to)); wait = 0; cue = null; kick(); };
+    const go = (to) => { const [lo, hi] = span(); p.set = null; if (p.shot) { p.t = Math.min(hi, Math.max(lo, to)); if (ended) { ended = false; tapMark(); } } else p.t = p.t - clock() + Math.min(hi - (p.run.loop && !p.cure ? 0.001 : 0), Math.max(lo, to)); wait = 0; cue = null; kick(); };
     const release = () => { p.part = null; if (!p.kept) return; p.kept = null; send("hold", { id: null }); };
     function open(id) { const x = list.find((y) => y.id === id); if (!x || x === p.given) return; load(x); send("scene"); show(null); }
     /* where a mistake begins; and with no motion, the moment it has gone wrong: a fall is shown as it ends */
     const begins = () => home().mistakes[p.wrong].begin || 0, wrongStill = () => { const { T, x } = p.run, from = begins(); return home().mistakes[p.wrong].still ?? (x.alert ? T - 0.02 : from + (T - from) * 0.6); };
     function show(k) {
-      if (p.cure) showing(null); const wrong = k && home().mistakes[k] ? k : null, run = runOf(wrong);
+      if (p.cure || p.shot) leave(); const wrong = k && home().mistakes[k] ? k : null, run = runOf(wrong);
       cue = null; Object.assign(p, { wrong, run, set: null, walk: false, said: null }); p.t = wrong ? calm.matches ? wrongStill() : begins() : 0; wait = 0; release(); beat = undefined; ticks(); marks();
       if (!calm.matches || wrong) setPlaying(!calm.matches); send("mistake", { id: wrong });
     }
@@ -2784,7 +3051,7 @@
     const partOf = (i) => { const bs = p.run.x.beats, a = bs[i].t, z = bs[i + 1]?.t ?? p.run.T - COURSE.times.seam, long = lasts(a, z), rate = Math.max(0.2, Math.min(1, long / COURSE.times.step)); return [a, z, rate, long / rate]; };
     const stillOf = (i, bs = p.run.x.beats, T = p.run.T) => bs[i].still ?? Math.min(T - 0.02, bs[i].t + ((bs[i + 1]?.t ?? T) - bs[i].t) * 0.55);
     function hold(id) {
-      if (p.wrong) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
+      if (p.wrong || p.shot) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
       /* a step that is over in a blink is slowed down until one can see it */
       const [a, z, rate] = partOf(i); cue = null;
       Object.assign(p, { kept: id, part: [a, z, rate], set: null, walk: false, said: null, t: calm.matches ? stillOf(i) : a }); wait = 0; beat = undefined;
@@ -2804,14 +3071,28 @@
       cue = { n, still, to, rate, moves, stands, moved: (moves * (t - a)) / (to - a), stood: t > still ? stands : 0, next: () => (n + 1 < told.length ? tellStep(n + 1) : tellRest(() => tellStep(0))) };
       kick();
     }
-    /* from the mistake to its cure and back: the picture that was there fades over the new one */
+    /* the picture that was there fades over the new one */
+    function fade() { if (calm.matches || !p.svg.innerHTML) return; gone.setAttribute("viewBox", p.svg.getAttribute("viewBox") || "0 0 1 1"); gone.innerHTML = p.svg.innerHTML; gone.classList.remove("on"); void gone.clientWidth; gone.classList.add("on"); }
+    /* from the mistake to its cure and back */
     function turnSide(cure) {
       if (p.cure === cure) return;
-      if (!calm.matches && p.svg.innerHTML) { gone.setAttribute("viewBox", p.svg.getAttribute("viewBox") || "0 0 1 1"); gone.innerHTML = p.svg.innerHTML; gone.classList.remove("on"); void gone.clientWidth; gone.classList.add("on"); }
-      showing(cure); Object.assign(p, { run: cure ? cure.run : runOf(p.wrong), set: null }); beat = undefined; framing(); own.marks?.(); drawStrip();
+      fade(); showing(cure); Object.assign(p, { run: cure ? cure.run : runOf(p.wrong), set: null }); beat = undefined; framing(); own.marks?.(); drawStrip();
     }
     /* the scene of a cure, seen by its own eye unless the reader has turned the picture */
     function showing(cure) { p.cure = cure; p.scene = cure ? cure.run.x : home(); views.iso = { yaw: p.scene.cam[0], pitch: p.scene.cam[1] }; if (p.view === "iso") { p.look = { ...views.iso }; glide = null; } }
+    function leave() { p.shot = null; ended = false; near0 = near1 = [0, 0, 0]; showing(null); own.marks?.(); own.measure?.(); }
+    /* ── why the lesson is there ── shot by shot under the page's sentences, once through; then its last picture stays until one asks
+       for it again. A tap on the picture goes on to the next sentence */
+    function tellWhy(n, at = null) {
+      const c = tale()[n], was = p.shot, cut = !was || !c.joins || was.n !== n - 1 || p.t < c.from - 0.05; if (!was) { if (p.wrong || p.cure) send("mistake", { id: null }); release(); }
+      if (at == null) { if (cut && (was || p.wrong)) fade(); near0 = cut ? [0, 0, 0] : near1; born = {}; } else /* from a moment set by hand: what is there already stays */ born = Object.fromEntries(c.signs.flatMap((s, i) => ((s.at ?? c.from) <= at + 1e-6 ? [[i, 0]] : [])));
+      Object.assign(p, { shot: c, run: c.run, scene: c.run.x, cure: null, wrong: null, walk: false, said: null, set: null }); c.run.shot = c; ended = false; wait = 0;
+      p.t = calm.matches ? c.to : at ?? (cut ? c.from : p.t);
+      if (!was || cut) { views.iso = { yaw: p.scene.cam[0], pitch: p.scene.cam[1] }; if (p.view === "iso") { p.look = { ...views.iso }; glide = null; } own.marks?.(); own.measure?.(); drawStrip(); }
+      const gone = lasts(c.from, Math.max(c.from, Math.min(p.t, c.to))) / c.rate, stands = Math.max(HOLD_WHY, reading(why.caps[n]) + 0.1 - c.moves);
+      cue = { n, shot: c, still: c.to, to: c.to, rate: c.rate, moves: c.moves, moved: gone, stands, stood: 0, age: at == null ? 0 : gone + 1, next: () => { if (n + 1 < tale().length) return tellWhy(n + 1); cue = { ...cue, over: true }; ended = true; setPlaying(false); } };
+      beat = undefined; framing(); if (!was) { ticks(); tapMark(); } kick();
+    }
     /* a mistake plays under what is wrong with it until that is seen and read (slipTime in cure.js); its cure plays while it is
        read and then stands, for HOLD seconds at least */
     function tellSlip(side, at = null) {
@@ -2829,43 +3110,43 @@
     /* what is being told; after the time was moved by hand, from where it is now */
     function cueNow() {
       if (cue || !talks || p.set != null) return cue;
-      if (slip()) tellSlip(p.cure ? 1 : 0, Math.min(p.t, p.run.T)); else if (p.walk) { const id = beatAt(clock()), n = told.findIndex((x) => x.s === p.id && x.beat === id); tellStep(Math.max(0, n < 0 ? told.findIndex((x) => x.s === p.id) : n), clock()); }
+      if (p.shot) tellWhy(p.shot.n, p.t); else if (slip()) tellSlip(p.cure ? 1 : 0, Math.min(p.t, p.run.T)); else if (p.walk) { const id = beatAt(clock()), n = told.findIndex((x) => x.s === p.id && x.beat === id); tellStep(Math.max(0, n < 0 ? told.findIndex((x) => x.s === p.id) : n), clock()); }
       return cue;
     }
     function tellOn(dt) {
-      const c = cue;
+      const c = cue; if (c.shot) c.age += dt * speed;
       /* once the mistake is plain to see, its cure is worked out, so that it comes without a halt */
       if (!c.ready && p.wrong && !p.cure && p.t >= c.still) { c.ready = true; const next = healed(p.wrong); if (next) next.run.at(next.from); }
       /* the words are read while the mistake still goes on */
       if (c.along) { if (p.t >= c.still) c.stood += dt; else c.moved += dt * speed; p.t = Math.min(c.cap, p.t + dt * speed * pace(p.t)); if (c.stood >= c.stands && p.t >= c.to) c.next(); return; }
       if (c.stood < c.stands && p.t >= c.still) c.stood += dt;
-      else { c.moved += dt * speed; p.t += dt * speed * pace(p.t) * c.rate; if (c.stood < c.stands) p.t = Math.min(p.t, c.still); }
+      else { /* where it will stand it comes to rest softly */ const soft = c.shot && c.stood + 0.3 < c.stands ? Math.max(0.35, Math.min(1, (c.moves - c.moved) / 0.3)) : 1, step = dt * speed * soft; c.moved += step; p.t += step * pace(p.t) * c.rate; if (c.stood < c.stands) p.t = Math.min(p.t, c.still); }
       if (c.stood >= c.stands && p.t >= c.to) { p.t = c.to; c.next(); }
     }
     /* on from here by hand, for those who asked for less motion */
-    const tapOn = () => { if (slip()) tellSlip(sideNow() ? 0 : 1); else tellStep(((cue?.n ?? told.findIndex((x) => x.s === p.id && x.beat === stepNow())) + 1) % told.length); };
-    const tapped = () => { if (calm.matches) return p.said ? undefined : tapOn(); wanted = !p.playing; setPlaying(wanted); };
-    function tapMark() { const b = q("hold"), k = calm.matches ? "nextStep" : p.playing ? "pause" : "play"; b.innerHTML = icon(calm.matches ? RIGHT : p.playing ? PAUSE : PLAY); b.setAttribute("aria-label", say(k)); b.hidden = calm.matches && !!p.said; q("caps").setAttribute("aria-live", calm.matches ? "polite" : "off"); }
+    const tapOn = () => { if (p.shot) tellWhy((p.shot.n + 1) % tale().length); else if (slip()) tellSlip(sideNow() ? 0 : 1); else tellStep(((cue?.n ?? told.findIndex((x) => x.s === p.id && x.beat === stepNow())) + 1) % told.length); };
+    const tapped = (picture = false) => { if (calm.matches) return p.said ? undefined : tapOn(); if (p.shot && (picture || ended)) { tapOn(); wanted = true; return setPlaying(true); } wanted = !p.playing; setPlaying(wanted); };
+    function tapMark() { const b = q("hold"), k = calm.matches ? "nextStep" : ended ? "again" : p.playing ? "pause" : "play"; b.innerHTML = icon(calm.matches ? RIGHT : ended ? AGAIN : p.playing ? PAUSE : PLAY); b.setAttribute("aria-label", say(k)); b.hidden = calm.matches && !!p.said; q("caps").setAttribute("aria-live", calm.matches ? "polite" : "off"); }
 
     /* every caption of the lesson stands in the same place and one is seen: the longest makes the room, so nothing jumps */
     function drawCaps() {
       const one = (k, label, text, bad, good) => `<p data-cap="${k}"${bad ? ' class="is-bad"' : good ? ' class="is-good"' : ""}><b>${label}</b><span>${tell(text)}</span></p>`, part = (x) => (list.length > 1 ? `${tell(x.name)} ` : "");
-      q("caps").innerHTML = Object.entries(asides).map(([k, a]) => one(`say:${k}`, tell(a.label), a.text, a.bad)).join("") + list.map((x) => {
+      q("caps").innerHTML = Object.entries(asides).map(([k, a]) => one(`say:${k}`, tell(a.label), a.text, a.bad)).join("") + (why ? why.caps.map((w, n) => { const { bad, good } = WHYS[why.id][n] || {}; return one(`why:${n}`, `<i>${bad ? "✕ " : good ? "✓ " : ""}${n + 1}/${why.caps.length}</i>`, w, bad, good); }).join("") : "") + list.map((x) => {
         const bs = SCENES[x.id].beats?.filter((b) => x.caps?.[b.id]) || [];
         return bs.map((b, i) => one(`${x.id}:${b.id}`, `<i>${b.bad ? "✕ " : ""}${part(x)}${i + 1}/${bs.length}</i> ${tell(x.beats[b.id])}`, x.caps[b.id], b.bad)).join("") + Object.entries(x.slips || {}).map(([k, w]) => one(`${x.id}:${k}:0`, `✕ ${tell(x.mistakes[k])}`, w[0], true) + one(`${x.id}:${k}:1`, `✓ ${say("fix")}`, w[1], false, true)).join("");
       }).join(""); segs = "";
     }
     function caption() {
       const { said } = p; if (said && (calm.matches || p.t >= (asides[said.key].at ?? (p.wrong && p.run.x.alert?.[0].t) ?? 0))) said.on = true;
-      const id = p.wrong ? `${p.wrong}:${sideNow()}` : stepNow(), key = said ? `say:${said.key}` : `${p.id}:${id}`;
+      const id = p.wrong ? `${p.wrong}:${sideNow()}` : stepNow(), key = p.shot ? `why:${p.shot.n}` : said ? `say:${said.key}` : `${p.id}:${id}`;
       all("[data-cap]").forEach((e) => { e.classList.toggle("on", e.dataset.cap === key); e.classList.toggle("soon", !!said && !said.on); });
       /* the line: a piece for each step; a scene that is not on show is one piece */
-      const w = slip(), mode = said ? "none" : w ? `${p.id}:${p.wrong}` : `${p.id}:`, line = q("segs");
+      const w = p.shot ? why.caps : slip(), mode = p.shot ? "why" : said ? "none" : w ? `${p.id}:${p.wrong}` : `${p.id}:`, line = q("segs");
       if (segs !== mode) { const held = line.contains(document.activeElement); segs = mode; line.hidden = !!said; tapMark();
-        line.innerHTML = said ? "" : w ? w.map((_, n) => btn("", `data-seg="${n}" aria-label="${n ? say("fix") : tell(p.names.mistakes[p.wrong])}"`, "<i><u></u></i>")).join("") : told.map((x, n) => { const g = list.find((y) => y.id === x.s), first = told[n - 1]?.s !== x.s; return x.s !== p.id && !first ? "" : btn(first && n ? "first" : "", `data-seg="${n}" aria-label="${x.s === p.id ? `${n - told.findIndex((y) => y.s === x.s) + 1}. ${tell(g.beats[x.beat])}` : tell(g.name)}"`, "<i><u></u></i>"); }).join("");
+        line.innerHTML = said ? "" : w ? w.map((_, n) => btn("", `data-seg="${n}" aria-label="${p.shot ? `${n + 1}. ${tell(w[n])}` : n ? say("fix") : tell(p.names.mistakes[p.wrong])}"`, "<i><u></u></i>")).join("") : told.map((x, n) => { const g = list.find((y) => y.id === x.s), first = told[n - 1]?.s !== x.s; return x.s !== p.id && !first ? "" : btn(first && n ? "first" : "", `data-seg="${n}" aria-label="${x.s === p.id ? `${n - told.findIndex((y) => y.s === x.s) + 1}. ${tell(g.beats[x.beat])}` : tell(g.name)}"`, "<i><u></u></i>"); }).join("");
         /* the pieces are new, the keyboard stays on the line */
-        if (held) (line.querySelector(`[data-seg="${w ? sideNow() : cue?.n ?? 0}"]`) || line.querySelector("[data-seg]"))?.focus({ preventScroll: true }); }
-      const n = w ? sideNow() : cue ? cue.n : told.findIndex((x) => x.s === p.id && x.beat === id), k = cue?.over ? 1 : cue && cue.moves + cue.stands ? Math.min(1, (cue.moved + cue.stood) / (cue.moves + cue.stands)) : 0;
+        if (held) (line.querySelector(`[data-seg="${p.shot ? p.shot.n : w ? sideNow() : cue?.n ?? 0}"]`) || line.querySelector("[data-seg]"))?.focus({ preventScroll: true }); }
+      const n = p.shot ? p.shot.n : w ? sideNow() : cue ? cue.n : told.findIndex((x) => x.s === p.id && x.beat === id), k = cue?.over ? 1 : cue && cue.moves + cue.stands ? Math.min(1, (cue.moved + cue.stood) / (cue.moves + cue.stands)) : 0;
       line.querySelectorAll("[data-seg]").forEach((e) => { const m = +e.dataset.seg, on = m === n; e.setAttribute("aria-current", on ? "step" : "false"); e.querySelector("u").style.width = `${m < n ? 100 : on ? (calm.matches ? 100 : f1(k * 100)) : 0}%`; });
     }
     /* a value set by hand: a mistake on show makes way for it, and time stands still */
@@ -2874,7 +3155,7 @@
     function turnTo(v, key) { const to = own.held(v); p.view = key; if (calm.matches) { p.look = to; glide = null; } else glide = { from: { yaw: turn(p.look.yaw), pitch: p.look.pitch }, to, at: performance.now(), ms: 420 }; marks(); }
 
     /* red round a mistake, green round its cure */
-    function framing() { const { wrong, cure } = p; ui.classList.toggle("is-wrong", !!wrong && !cure); stage.classList.toggle("is-wrong", !!wrong && !cure); stage.classList.toggle("is-right", !!cure); }
+    function framing() { const { wrong, cure, shot } = p; ui.classList.toggle("is-why", !!shot); const off = !!((wrong && !cure) || shot?.bad); ui.classList.toggle("is-wrong", off); stage.classList.toggle("is-wrong", off); stage.classList.toggle("is-right", !!(cure || shot?.good)); }
     /* names, pressed buttons and what is hidden */
     function marks() {
       const { wrong, names } = p, tag = q("tag"), press = (b, v) => b.setAttribute("aria-pressed", String(v)), name = (e, k) => e.setAttribute("aria-label", say(k));
@@ -2893,7 +3174,7 @@
     function turned() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(p.view === b.dataset.view))); q("hint").hidden = dragged || !!p.scene.plate; }
     /* the animation as a row of stills, one per step: always there on request, and in place of motion for those who ask for none */
     function drawStrip() {
-      strip.hidden = !p.stills; if (!p.stills) { strip.innerHTML = ""; return; }
+      strip.hidden = !p.stills || !!p.shot; if (strip.hidden) { strip.innerHTML = ""; return; }
       const { T } = p.run, bs = p.cure ? [{ still: p.cure.to }] : p.wrong ? COURSE.times.stills.map((k) => ({ still: k * T })) : p.run.x.beats || [];
       strip.innerHTML = bs.map((b, i) => { const at = stillOf(i, bs, T), { svg, box, note = "" } = own.still(at, views.iso);
         return `<li><button type="button" data-at="${at.toFixed(2)}"><svg viewBox="${box}" aria-hidden="true">${svg}</svg><span>${i + 1}. ${b.id && p.names.beats[b.id] ? say(p.names.beats[b.id]) : at.toFixed(1) + " s"}${note}</span></button></li>`; }).join("");
@@ -2901,9 +3182,9 @@
 
     ui.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-      if (d.do === "play") { if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
+      if (d.do === "play") { if (ended) return tapped(); if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
       else if (d.do === "tap") tapped();
-      else if (d.seg) { if (slip()) tellSlip(+d.seg); else tellStep(+d.seg); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      else if (d.seg) { if (p.shot) tellWhy(+d.seg); else if (slip()) tellSlip(+d.seg); else tellStep(+d.seg); if (!calm.matches) { wanted = true; setPlaying(true); } }
       else if (d.do === "back" || d.do === "next") { halt(); release(); go(clock() + (d.do === "next" ? 1 : -1) / 15); }
       else if (d.do === "layers") { const r = q("layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
       else if (d.do === "steps") { p.stills = !p.stills; marks(); }
@@ -2922,14 +3203,15 @@
     stage.addEventListener("pointermove", (e) => { if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved) { if (Math.hypot(dx, dy) < 5) return; grab.moved = swept = true; stage.setPointerCapture(e.pointerId); }
       const look = (p.look = own.held({ yaw: grab.look.yaw - dx * 0.5 * (own.mirrored?.() ? -1 : 1), pitch: grab.look.pitch + dy * 0.35 })); p.view = Object.keys(views).find((k) => near(views[k].yaw, look.yaw) && Math.abs(views[k].pitch - look.pitch) < 2) || "free";
       if (!dragged) { dragged = true; store.set("dragged", "1"); } turned(); kick(); });
-    if (talks) stage.addEventListener("click", (e) => { if (!swept && !e.target.closest("button")) tapped(); });
+    if (talks) stage.addEventListener("click", (e) => { if (!swept && !e.target.closest("button")) tapped(true); });
     const drop = () => { grab = null; }; stage.addEventListener("pointerup", drop); stage.addEventListener("pointercancel", drop);
     stage.addEventListener("keydown", (e) => { if (e.target !== stage) return; const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key];
       if (m) { e.preventDefault(); p.look = own.held({ yaw: p.look.yaw + m[0], pitch: p.look.pitch + m[1] }); p.view = "free"; glide = null; turned(); kick(); }
       else if (e.key === " ") { e.preventDefault(); if (talks) tapped(); else { wanted = !p.playing; setPlaying(wanted); } } else if (e.key === "Home") { e.preventDefault(); turnTo(views.iso, "iso"); } });
     function bring(d) {
       if (d.scene) open(d.scene);
-      if ("walk" in d) { const n = typeof d.walk === "number" ? d.walk : told.findIndex((x) => x.beat === d.walk && (!d.scene || x.s === d.scene)); tellStep(Math.max(0, n)); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      if ("why" in d && why) { tellWhy(Math.min(d.why, tale().length - 1)); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      else if ("walk" in d || ("why" in d && talks)) { const n = typeof d.walk === "number" ? d.walk : told.findIndex((x) => x.beat === d.walk && (!d.scene || x.s === d.scene)); tellStep(Math.max(0, n)); if (!calm.matches) { wanted = true; setPlaying(true); } }
       else if ("mistake" in d) show(d.mistake);
       else if (d.beat != null) hold(typeof d.beat === "number" ? home().beats?.[d.beat]?.id : d.beat);
       else if ("beat" in d) { release(); if (p.wrong || talks) show(null); }
@@ -2938,7 +3220,7 @@
       if (d.near) bringUp();
     }
     el.addEventListener(`${COURSE.name}-show`, (e) => bring(e.detail || {}));
-    window.addEventListener("training-lang", marks);
+    window.addEventListener("training-lang", () => { gone.classList.remove("on"); gone.innerHTML = ""; marks(); });
     calm.addEventListener?.("change", () => { p.stills = calm.matches; if (calm.matches) halt(); marks(); });
     const fit = (w, h) => { p.box = [Math.max(80, w), Math.max(80, h)]; };
     new ResizeObserver(([r]) => { fit(r.contentRect.width, r.contentRect.height); own.measure?.(); kick(); }).observe(stage);
@@ -2947,7 +3229,7 @@
     if (stage.clientWidth) fit(stage.clientWidth, stage.clientHeight);
     own.begin?.(); ticks(); marks(); setPlaying(wanted); if (el.dataset.start) bring(JSON.parse(el.dataset.start)); else if (talks) tellStep(0); draw();
     const seek = (s) => { release(); halt(); go(s); draw(); };
-    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, cure: p.cure && { from: p.cure.from, to: p.cure.to, beat: p.cure.beat, own: p.cure.own }, held: p.kept, told: cue ? { n: cue.n, stands: cue.stands, stood: cue.stood } : null, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
+    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, cure: p.cure && { from: p.cure.from, to: p.cure.to, beat: p.cure.beat, own: p.cure.own }, held: p.kept, told: cue ? { n: cue.n, stands: cue.stands, stood: cue.stood } : null, why: p.shot ? { n: p.shot.n, of: tale().length, scene: p.shot.what.scene, ended } : null, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
   }
   const mountAll = () => document.querySelectorAll(`[data-${COURSE.name}]`).forEach(mount);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll); else mountAll();

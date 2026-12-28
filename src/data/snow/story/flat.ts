@@ -6,13 +6,22 @@ export const FLAT_STORY: Record<string, LessonStory<SnowKindId>> = {
   stance: {
     why: {
       kind: "stand",
-      open: { scene: "stance", mistake: "stiff" },
       works: { scene: "stance", beat: "bend" },
-      stuck: t("腿锁直了，板一晃，人就跟着晃。", "Legs locked: the board wobbles, and so do you.", "Beine durchgestreckt: Wackelt das Brett, wackelst du mit."),
+      text: t(
+        "腿一绷直，板晃人就跟着晃。脚踝、膝盖和髋都弯一点，腿才有余地缓冲。",
+        "On straight legs you wobble with the board. Bend ankles, knees and hips a little to take it up.",
+        "Auf steifen Beinen wackelst du mit. Beug Knöchel, Knie und Hüfte ein wenig, das federt.",
+      ),
+      told: [
+        t("站在板上，板总有点晃", "Stand on a board, and it wobbles a bit", "Auf dem Brett wackelt es immer etwas"),
+        t("怕晃就把腿锁直，反而站不稳", "You lock your legs, and that’s less steady", "Du drückst die Knie durch: noch wackliger"),
+        t("膝盖放松，微微弯着", "Knees loose and a little bent", "Knie locker, leicht gebeugt"),
+        t("板再晃，上身也能稳一些", "Let it wobble: your body stays steadier", "Lass es wackeln: Der Körper bleibt ruhiger"),
+      ],
       sure: t("闭着眼睛，也能站回这个姿势。", "You find this stance again with your eyes shut.", "Du findest diese Haltung auch mit geschlossenen Augen."),
       helps: t("每一趟、每一个动作", "every run, every move", "jede Fahrt, jede Bewegung"),
       when: t(
-        "站在板上的每一刻都用得上，后面每一课也都从它开始。滑着滑着觉得别扭，先回到这个姿势。",
+        "站在板上的每一刻都用得上。滑着滑着觉得别扭，先回到这个姿势。",
         "Every moment on the board, and the starting point of every lesson that follows. When something feels wrong as you ride, come back to it first.",
         "In jedem Moment auf dem Brett, und jede weitere Lektion beginnt damit. Fühlt sich beim Fahren etwas falsch an, geh erst hierhin zurück.",
       ),
@@ -47,19 +56,28 @@ export const FLAT_STORY: Record<string, LessonStory<SnowKindId>> = {
   fall: {
     why: {
       kind: "safe",
-      open: { scene: "fall_back", mistake: "hands" },
       works: { scene: "fall_back", beat: "roll" },
-      stuck: t("往后倒，手一撑，全身砸在手腕上。", "You tip back, put a hand down, and land on your wrist.", "Du kippst nach hinten und stützt dich ab: aufs Handgelenk."),
+      text: t(
+        "第一天一定会摔。往后倒时伸手去撑，容易伤手腕。先练蹲低、收手，让屁股先着地。",
+        "You will fall on day one, and a hand goes out to catch you. Practise falling low and tucked up.",
+        "Am ersten Tag fällst du, und die Hand will dich auffangen. Üb, tief und klein zu fallen.",
+      ),
+      told: [
+        t("板一滑，人往后倒", "The board slips, and you go backwards", "Das Brett rutscht, du kippst nach hinten"),
+        t("伸手一撑，重量全压在手腕上", "A hand goes down: all of you on one wrist", "Hand runter: alles auf dem Handgelenk"),
+        t("先蹲低，握拳，手收到胸前", "Get low, make fists, hands to your chest", "Tief gehen, Fäuste, Hände an die Brust"),
+        t("坐下去，收着下巴往后滚", "Sit, chin in, and roll back", "Hinsetzen, Kinn zur Brust, abrollen"),
+      ],
       sure: t("一喊“倒”就蹲低、握拳，手不外伸。", "At “fall!” you sink, make fists and keep your hands in.", "Bei „Fallen!“ gehst du tief, machst Fäuste, Hände bleiben nah."),
       helps: t("第一天一定会摔", "you will fall on day one", "am ersten Tag fällst du"),
       when: t(
-        "第一天一定会摔，所以先在平的软雪上练熟，再上坡。",
+        "上坡之前。先在平的软雪上练熟。",
         "You will fall on your first day, so practise it on flat, soft snow before you go onto a slope.",
         "Am ersten Tag fällst du bestimmt. Übe es deshalb im flachen, weichen Schnee, bevor du an den Hang gehst.",
       ),
       after: {
         lesson: "stance",
-        text: t("站稳了也会摔。先蹲低一点，离雪面近，摔下去就轻些。", "A good stance saves you some falls, not all. From low down it is also a shorter way to the snow.", "Eine gute Haltung erspart dir manche Stürze, nicht alle. Von weit unten ist auch der Weg in den Schnee kürzer."),
+        text: t("站稳了也会摔。蹲得低，离雪面近，摔下去就轻些。", "A good stance saves you some falls, not all. From low down it is also a shorter way to the snow.", "Eine gute Haltung erspart dir manche Stürze, nicht alle. Von weit unten ist auch der Weg in den Schnee kürzer."),
       },
       care: t("撞了头，当天不再滑", "Hit your head? Stop for the day", "Kopf angestoßen? Schluss für heute"),
     },
@@ -101,19 +119,29 @@ export const FLAT_STORY: Record<string, LessonStory<SnowKindId>> = {
   "get-up": {
     why: {
       kind: "stand",
-      open: { scene: "up_heel", beat: "close" },
       works: { scene: "up_heel", beat: "stand" },
-      stuck: t("两脚绑在板上，坐着怎么都起不来。", "Both feet strapped in, you sit there and cannot get up.", "Beide Füße fest, du sitzt da und kommst nicht hoch."),
+      text: t(
+        "两脚绑着，坐得离板越远，起来越费劲。先把屁股挪近；还起不来，就翻过身跪着起。",
+        "The further you sit from the board, the harder it is. Move in close, or roll over and kneel up.",
+        "Je weiter du vom Brett sitzt, desto schwerer. Rutsch heran, oder dreh dich um und knie dich hoch.",
+      ),
+      told: [
+        t("摔了一下，两脚还绑在板上", "You fell, both feet still strapped in", "Gestürzt, beide Füße noch in der Bindung"),
+        t("离板太远，使劲也起不来", "Too far from the board: you can’t get up", "Zu weit vom Brett: Du kommst nicht hoch"),
+        t("先把屁股挪到脚跟旁边", "First shuffle right up to your heels", "Rutsch erst dicht an die Fersen"),
+        t("一手撑雪，一手往前伸", "One hand on the snow, one reaching out", "Eine Hand im Schnee, eine nach vorn"),
+        t("重心往前一送，站起来", "Weight forward, and up", "Gewicht nach vorn, und hoch"),
+      ],
       sure: t("不用人拉就能起来，站住了板不溜。", "You get up without a hand, and the board stays put.", "Du kommst ohne Hilfe hoch, und das Brett bleibt stehen."),
       helps: t("摔了、歇了，都要站起来", "after every fall and every rest", "nach jedem Sturz, nach jeder Pause"),
       when: t(
-        "摔一次、歇一次，就要起来一次。太平的地方很难起，挪到有一点坡的地方再试。",
+        "摔一次、歇一次，就要起来一次。太平的地方难起，挪到有一点坡的地方再试。",
         "After every fall and every rest. On ground that is too flat it is hard, so move to where it slopes a little.",
         "Nach jedem Sturz und jeder Pause. Wo es zu flach ist, fällt es schwer: Rutsch dorthin, wo es ein wenig geneigt ist.",
       ),
       after: {
         lesson: "fall",
-        text: t("摔下去会了，接着就是起来。朝前朝后摔，起来的办法也有两种。", "You can fall; next comes getting up. As you may land on your seat or your knees, there are two ways up.", "Fallen kannst du, jetzt kommt das Aufstehen. Mal landest du auf dem Po, mal auf den Knien, also gibt es zwei Wege."),
+        text: t("摔会了，接着就是起来。朝前摔、朝后摔，起来的办法不一样。", "You can fall; next comes getting up. As you may land on your seat or your knees, there are two ways up.", "Fallen kannst du, jetzt kommt das Aufstehen. Mal landest du auf dem Po, mal auf den Knien, also gibt es zwei Wege."),
       },
       care: t("起身前，先看山上有没有人", "Look uphill before you stand", "Vor dem Aufstehen bergauf schauen"),
     },
@@ -149,20 +177,28 @@ export const FLAT_STORY: Record<string, LessonStory<SnowKindId>> = {
   skate: {
     why: {
       kind: "around",
-      open: { scene: "skate", mistake: "reach" },
-      at: 1.2,
       works: { scene: "skate", beat: "glide" },
-      stuck: t("平地上大步一蹬，板头左右乱摆。", "On the flat you take big pushes, and the nose swings about.", "Im Flachen stößt du dich weit ab, und die Nose schlingert."),
+      text: t(
+        "平地上板自己不走，得用后脚蹬。步子一大，板头就左右乱摆。重心留在前脚，小步蹬。",
+        "On the flat you push with your rear foot. Big strides swing the nose about, so keep them small.",
+        "Im Flachen schiebst du mit dem hinteren Fuß. Große Schritte lassen die Nose pendeln: klein bleiben.",
+      ),
+      told: [
+        t("平地上滑不动，松开后脚来蹬", "The flat won’t carry you: push with one foot", "Im Flachen läuft nichts: hinten schieben"),
+        t("步子一大，板头左右乱摆", "Big strides, and the nose swings about", "Große Schritte, und die Nose pendelt"),
+        t("重心一直压在前脚上", "Keep your weight on the front foot", "Das Gewicht bleibt auf dem vorderen Fuß"),
+        t("小步蹬，蹬完踩回板上", "Small pushes, then foot back on the board", "Klein schieben, Fuß zurück aufs Brett"),
+      ],
       sure: t("单脚滑五米，不踩地，也不歪。", "Five metres on one foot, straight, without touching down.", "Fünf Meter auf einem Fuß, gerade und ohne Absetzen."),
       helps: t("排缆车、过平地", "lift queues and flat ground", "Liftschlange und flache Stücke"),
       when: t(
-        "排缆车、在坡底走动、在平地停住了，都要松开后脚蹬着走。",
+        "排缆车、在坡底走动、在平地停住了，都用得上。",
         "In the lift queue, moving about at the bottom, or whenever you come to a stop on the flat: rear foot out, and push.",
         "In der Liftschlange, unten am Hang oder wenn du im Flachen stehen bleibst: hinteren Fuß lösen und schieben.",
       ),
       after: {
         lesson: "stance",
-        text: t("两脚都绑着，在平地上动不了。松开后脚，还是那个站姿，只是重心压到前脚上。", "With both feet strapped in you cannot move on the flat. Take the rear one out: the same stance, with your weight on the front foot.", "Mit beiden Füßen in der Bindung kommst du im Flachen nicht weiter. Lös den hinteren: dieselbe Haltung, das Gewicht auf dem vorderen Fuß."),
+        text: t("两脚都绑着，在平地上动不了。松开后脚，还是那个站姿，重心放到前脚。", "With both feet strapped in you cannot move on the flat. Take the rear one out: the same stance, with your weight on the front foot.", "Mit beiden Füßen in der Bindung kommst du im Flachen nicht weiter. Lös den hinteren: dieselbe Haltung, das Gewicht auf dem vorderen Fuß."),
       },
       care: t("转身抬板小步挪，别拧前膝", "Do not twist on your front knee", "Das vordere Knie nicht verdrehen"),
     },

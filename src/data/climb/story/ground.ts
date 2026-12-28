@@ -6,13 +6,23 @@ export const GROUND_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "ground-gear": {
     why: {
       kind: "safe",
-      open: { scene: "gear", mistake: "small" },
       works: { scene: "gear", beat: "toe" },
-      stuck: t("鞋挤到脚发麻，反而不敢踩实。", "Shoes so tight your feet go numb: now you dare not press.", "Schuhe so eng, dass die Füße taub sind: So tritt keiner fest."),
+      text: t(
+        "第一次去可以租鞋。鞋挤得脚发麻，反而不敢踩实。先学会挑一双贴脚的，再看看要摘掉什么。",
+        "You can rent shoes at first. Too tight, and you dare not stand on them. See what fits.",
+        "Schuhe kannst du erst leihen. Zu enge traust du dich nicht zu belasten. Sieh, was passt.",
+      ),
+      told: [
+        t("第一次去，鞋该怎么挑？", "First visit: how should the shoes fit?", "Erster Besuch: Wie sollen Schuhe sitzen?"),
+        t("以为越紧越好，结果疼得不敢踩", "Tighter is better? Then it hurts to stand", "Je enger, desto besser? Dann tut es weh"),
+        t("贴着脚，站五分钟也不麻", "Snug, and not numb after five minutes", "Eng, aber nach fünf Minuten nicht taub"),
+        t("踩上脚点，脚跟也不打滑", "Stand on a hold: the heel must not slip", "Auf einem Tritt darf die Ferse nicht rutschen"),
+        t("上墙前，戒指手表先摘掉", "Rings and watch off before you climb", "Ringe und Uhr ab, bevor du kletterst"),
+      ],
       sure: t("脚跟不打滑，站五分钟脚也不麻。", "Your heel does not slip. After five minutes nothing is numb.", "Die Ferse rutscht nicht, nach fünf Minuten ist nichts taub."),
       helps: t("第一次去岩馆", "your first visit to a gym", "der erste Besuch in der Halle"),
       when: t(
-        "第一次去岩馆，可以先租鞋试试。鞋要贴脚，站几分钟脚也不麻。上墙前摘掉首饰和手表。",
+        "第一次去岩馆之前。可以先租鞋试试，合脚了再买。",
         "On your first visit you will rent a pair of shoes. Look at this before you do, so that you do not pick a pair that is too tight or climb with a ring on.",
         "Beim ersten Besuch leihst du dir Schuhe aus. Schau vorher hier rein, damit du kein zu enges Paar nimmst und nicht mit Ring kletterst.",
       ),
@@ -43,9 +53,19 @@ export const GROUND_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "ground-map": {
     why: {
       kind: "read",
-      open: { scene: "map", beat: "all" },
       works: { scene: "map", beat: "top" },
-      stuck: t("满墙都是点，不知道从哪个开始。", "Holds everywhere, and no idea where to begin.", "Überall Griffe, und kein Plan, wo es losgeht."),
+      text: t(
+        "墙上几百个点，随手抓会越爬越乱。先认颜色，再找起步和顶；颜色代表多难，看馆里的牌子。",
+        "Grab anything and it gets messy. Find one colour, its start and top. The gym’s sign says how hard.",
+        "Such dir eine Farbe, ihren Start und ihr Top. Wie schwer sie ist, sagt das Schild in der Halle.",
+      ),
+      told: [
+        t("满墙都是点，从哪儿开始？", "Holds everywhere. Where do you start?", "Überall Griffe. Wo fängst du an?"),
+        t("哪个近就抓哪个，串到了别的线", "Grab whatever is near: that’s another climb", "Den nächsten nehmen? Der gehört woanders hin"),
+        t("只看同一种颜色的点", "Look at one colour only", "Schau nur auf eine Farbe"),
+        t("两手先放到标着起步的点上", "Both hands begin on the start holds", "Beide Hände beginnen an den Startgriffen"),
+        t("两手抓住顶点，停稳才算完", "Both hands on the top, steady: done", "Beide Hände am Top, ruhig: geschafft"),
+      ],
       sure: t("能指出起步和顶点，知道能否翻上去。", "Point at any climb and you can name its start and its top.", "Bei jedem Boulder kannst du Start und Top zeigen."),
       helps: t("进了馆，还没上墙", "in the gym, before you climb", "in der Halle, vor dem ersten Zug"),
       when: t(
@@ -55,7 +75,7 @@ export const GROUND_STORY: Record<string, LessonStory<ClimbKindId>> = {
       ),
       after: {
         lesson: "ground-gear",
-        text: t("鞋穿好了，可是墙上几百个点，还不知道哪些是给你爬的。", "Your shoes are on, but of the hundreds of holds on the wall you do not know yet which are yours.", "Die Schuhe sitzen, aber welche der vielen Griffe an der Wand für dich sind, weißt du noch nicht."),
+        text: t("鞋穿好了，可墙上几百个点，还不知道该爬哪些。", "Your shoes are on, but of the hundreds of holds on the wall you do not know yet which are yours.", "Die Schuhe sitzen, aber welche der vielen Griffe an der Wand für dich sind, weißt du noch nicht."),
       },
       care: t("别站在攀爬者下方或身后", "Never stand below a climber", "Nie unter Kletternden stehen"),
     },
@@ -84,20 +104,29 @@ export const GROUND_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "ground-down": {
     why: {
       kind: "safe",
-      open: { scene: "fall", mistake: "back" },
-      at: 2.0,
       works: { scene: "fall", beat: "roll" },
-      stuck: t("掉下来时手往后一撑，手腕先受力。", "You fall and put a hand back: the wrist takes it all.", "Du fällst und stützt dich ab: Das trifft das Handgelenk."),
+      text: t(
+        "跳下来时腿绷直、手往后撑，膝盖和手腕都容易伤。先学爬下来，再学两脚着地、屈膝后滚。",
+        "Stiff legs or a hand behind you can hurt you. Learn to climb down, and how to land.",
+        "Steife Beine oder eine Hand hinten können wehtun. Lern abzuklettern und richtig zu landen.",
+      ),
+      told: [
+        t("爬上去了，还得下来", "You are up. Now you have to get down", "Oben bist du. Jetzt musst du runter"),
+        t("直着腿落地，膝盖受冲击", "Land on stiff legs and your knees take it", "Mit steifen Beinen trifft es die Knie"),
+        t("手往后一撑，手腕和肘容易伤", "A hand behind you can hurt wrist and elbow", "Hand nach hinten: riskant für Gelenk und Arm"),
+        t("能爬下来，就别跳", "If you can climb down, don’t jump", "Wenn es geht, klettere ab"),
+        t("两脚一起落地，屈膝往后滚", "If not: both feet, bend, roll back", "Sonst: beide Füße, Knie beugen, abrollen"),
+      ],
       sure: t("连着十次落地，手都没碰垫子。", "Ten landings in a row, and no hand touched the mat.", "Zehn Landungen am Stück, und keine Hand berührt die Matte."),
       helps: t("每一条线都要下来", "every climb ends on the way down", "nach jedem Boulder geht es runter"),
       when: t(
-        "每条线都用得上：爬完要下来，没爬完可能突然掉下来。抱石没有绳子，落地就靠自己。",
+        "每条线都用得上：爬完要下来，没爬完也可能突然掉下来。抱石没有绳子，落地全靠自己。",
         "You need it on every climb: you have to come down when you are done, and you may fall before. There is no rope in bouldering, so the landing is yours.",
         "Das brauchst du bei jedem Boulder: Danach musst du herunter, und vorher kannst du fallen. Beim Bouldern gibt es kein Seil, die Landung liegt bei dir.",
       ),
       after: {
         lesson: "ground-map",
-        text: t("知道爬哪条、到哪算完了，可是到了顶还得下来。", "You know which climb is yours and where it ends. But from the top you still have to get down.", "Du weißt, welcher Boulder deiner ist und wo er endet. Aber vom Top musst du auch wieder herunter."),
+        text: t("知道爬哪条、到哪算完，可到了顶还得下来。", "You know which climb is yours and where it ends. But from the top you still have to get down.", "Du weißt, welcher Boulder deiner ist und wo er endet. Aber vom Top musst du auch wieder herunter."),
       },
       care: t("落地时，手绝不往后撑", "Never put a hand back as you land", "Beim Landen nie nach hinten abstützen"),
     },
@@ -135,20 +164,29 @@ export const GROUND_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "ground-warmup": {
     why: {
       kind: "safe",
-      open: { scene: "warmup", mistake: "cold" },
-      at: 1.6,
       works: { scene: "warmup", beat: "ramp" },
-      stuck: t("一到馆就爬难的，手指还没准备好。", "Straight onto the hard one, with fingers that are not ready.", "Gleich an den schweren, und die Finger sind nicht so weit."),
+      text: t(
+        "手指没热开就去拉难线，一下子要受很大的力。这一课给一套顺序：先热身，再一点点加难。",
+        "A hard climb loads cold fingers all at once. Follow this order: warm up, then add a little at a time.",
+        "Schweres belastet kalte Finger auf einen Schlag. Halt die Reihenfolge ein: erst warm, dann mehr.",
+      ),
+      told: [
+        t("一进馆，就看中一条难线", "You walk in and spot a hard climb", "In der Halle lockt gleich etwas Schweres"),
+        t("手指还没热，就一下子受大力", "Cold fingers take a big load all at once", "Kalte Finger bekommen sofort viel Last"),
+        t("先动到微微出汗", "First move until you sweat a little", "Erst bewegen, bis du leicht schwitzt"),
+        t("接着活动肩膀和髋", "Then loosen shoulders and hips", "Dann Schultern und Hüfte lockern"),
+        t("再从最容易的线爬起", "Start on the easiest, then step it up", "Ganz leicht anfangen, langsam steigern"),
+      ],
       sure: t("身上是热的，手指弯伸不发僵。", "You are warm, and your fingers bend without stiffness.", "Dir ist warm, und die Finger beugen sich ohne Steifheit."),
       helps: t("每次去，第一条线之前", "every visit, before the first climb", "jedes Mal, vor dem ersten Boulder"),
       when: t(
-        "每次进馆都先热身。就算一眼看中了难线，也先从容易的爬起，再慢慢加难。",
+        "每次进馆都先热身，看中的难线也往后放。",
         "The same on every visit, above all when you walk in and see the hard climb you want. Easy ones first, then harder bit by bit.",
         "Bei jedem Besuch gleich, vor allem wenn du hereinkommst und den schweren Boulder siehst, den du willst. Erst leichte, dann Schritt für Schritt schwerer.",
       ),
       after: {
         lesson: "ground-down",
-        text: t("学会了落地，上墙前还得热身。手指没热开就猛拉，容易受伤。", "You’ve practised landing. Now warm up your fingers before you pull hard.", "Du hast das Landen geübt. Wärm die Finger auf, bevor du kräftig ziehst."),
+        text: t("落地会了，上墙前还得把身体热开。", "You’ve practised landing. Now warm up your fingers before you pull hard.", "Du hast das Landen geübt. Wärm die Finger auf, bevor du kräftig ziehst."),
       },
       care: t("热身后还疼，就别硬爬", "Pain that stays: no hard climbing today", "Schmerz, der bleibt: heute nichts Schweres"),
     },

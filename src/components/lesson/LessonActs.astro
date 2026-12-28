@@ -8,8 +8,8 @@ import LessonTabs from "./LessonTabs.astro";
 
 /**
  * A lesson of either course in three acts, one at a time beside the same picture: why one needs the
- * move (the picture shows it missing), how it goes, and one thing to go and try. The picture tells
- * it by itself, with captions along its foot; what they say is not said again under it. Everything else waits behind doors that say what is inside; where the move helps and which
+ * move, how it goes, and one thing to go and try. The picture tells it by itself, with captions along
+ * its foot, also the why: sentence by sentence, pointing at what it speaks of. Under it stand only a line or two. Everything else waits behind doors that say what is inside; where the move helps and which
  * lesson it builds on opens under the line that names it. acts.ts turns the pages; without
  * a script the acts stand one under the other and the doors open by themselves.
  *
@@ -46,7 +46,7 @@ const { course, lesson, Words, kind, level, place, section, after, prev, next, c
 const { why } = lesson;
 const parts = lesson.parts ?? [];
 const played = parts.length > 0;
-if (played && !why.open) throw new Error(`${lesson.id}: the picture needs something to open on`);
+if (played && !why.told?.length) throw new Error(`${lesson.id}: the picture has nothing to tell why`);
 const blocks = "blocks" in lesson ? (lesson.blocks ?? []) : [];
 const first = "first" in lesson ? lesson.first : undefined;
 const wrongs = parts.flatMap((p) => p.mistakes.map((m) => ({ ...m, scene: p.scene })));
@@ -82,7 +82,7 @@ const words = {
 };
 ---
 
-<main class:list={["acts", course, { plain: !played, sliding: parts.some((p) => "dial" in p && p.dial) }]} data-acts={course} data-id={lesson.id} data-ids={ids.join(" ")} data-open={why.open && JSON.stringify({ ...why.open, say: "why" })} data-works={JSON.stringify({ ...(why.works ?? { beat: null }), say: "sure" })}>
+<main class:list={["acts", course, { plain: !played, sliding: parts.some((p) => "dial" in p && p.dial) }]} data-acts={course} data-id={lesson.id} data-ids={ids.join(" ")} data-works={JSON.stringify({ ...(why.works ?? { beat: null }), say: "sure" })}>
   {/* the bar shows the title; the heading is there for those who go by headings */}
   <h1><Words text={lesson.title} /></h1>
   <LessonTabs Words={Words} section={level} lessons={section} now={lesson.id} />
@@ -108,7 +108,7 @@ const words = {
     <section id="why" data-act={played ? "" : undefined} tabindex="-1" aria-labelledby="why-h">
       <div class="act">
         <h2 id="why-h"><Words text={ACTS[0][1]} /></h2>
-        <p class="stuck"><Words text={why.stuck} /></p>
+        <p class="reason"><Words text={why.text} /></p>
         {!played && <p class="answer"><Words text={lesson.lead} /></p>}
         <details class="when" id="when" data-door>
           <summary><span><b><Words text={kind} /></b> <span aria-hidden="true">·</span> <Words text={why.helps} /></span></summary>
@@ -232,7 +232,7 @@ const words = {
       main.querySelectorAll("[data-see], [data-tools-open]").forEach((el) => (el.hidden = false));
       main.querySelector(`[data-tabs] [data-to="${at}"]`).setAttribute("aria-current", "step");
       player.dataset.tools = "";
-      let start = at === "why" ? main.dataset.open : at === "try" ? main.dataset.works : `{"walk":0}`;
+      let start = at === "why" ? `{"why":0}` : at === "try" ? main.dataset.works : `{"walk":0}`;
       /* with an act in the address the page stands as after the act's button: the browser does not put it
          back where it was left but lands at the top (the scroll margin below), and in a window too low
          for the picture there, the player brings it up */
@@ -452,15 +452,21 @@ const words = {
     padding: 0.4rem 0 0.9rem;
   }
 
-  .stuck {
-    font-size: clamp(1.25rem, 5.6vw, 1.6rem);
-    font-weight: 900;
-    line-height: 1.35;
-    text-wrap: balance;
+  .reason {
+    margin-bottom: 0.2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-wrap: pretty;
   }
 
-  /* the captions say these two */
-  .live:not(.plain) :is(.stuck, .sure) {
+  .plain .reason {
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  /* the caption says it */
+  .live:not(.plain) .sure {
     display: none;
   }
 
@@ -849,6 +855,34 @@ const words = {
   @media (max-width: 359px) {
     .acts.snow {
       --rest: 410px;
+    }
+  }
+
+  /* the lines beside the picture are there while it says why, and what stands under it otherwise is not */
+  .acts.live[data-at="why"] {
+    --rest: 371px;
+  }
+
+  @media (max-width: 389px) {
+    .acts.live[data-at="why"] {
+      --rest: 376px;
+    }
+  }
+
+  /* on the smallest screens the button comes first: the picture has said it */
+  @media (max-width: 359px) {
+    .acts.live[data-at="why"] {
+      --rest: 356px;
+    }
+
+    .live:not(.plain) #why .act {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .live:not(.plain) #why .big {
+      order: -1;
+      margin-bottom: 0.6rem;
     }
   }
 

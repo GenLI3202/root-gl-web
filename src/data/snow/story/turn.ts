@@ -6,20 +6,29 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
   glide: {
     why: {
       kind: "stand",
-      open: { scene: "glide", mistake: "drift" },
-      at: 2,
       works: { scene: "glide", beat: "flat" },
-      stuck: t("板头一朝下就慌，板歪了也没发觉。", "Nose downhill, you freeze, and miss the board going skew.", "Nose talwärts, du erstarrst, und das Brett läuft schief."),
+      text: t(
+        "换刃时，板头朝山下的那一小段最容易慌，低头一看板就滑偏。先在缓坡上把直滑练稳。",
+        "Mid-turn, nose downhill, is where people freeze. Practise running straight on a gentle slope.",
+        "Mitten in der Kurve, Nose im Tal, erstarren viele. Üb das Geradeausfahren am sanften Hang.",
+      ),
+      told: [
+        t("换刃的中间，板要放平直滑", "Mid-turn, the board runs flat and straight", "Mitten in der Kurve läuft das Brett flach"),
+        t("低头盯着板，滑偏了也没发觉", "Eyes on the board, you miss it going skew", "Blick aufs Brett: Es läuft unbemerkt schief"),
+        t("后刃一卡，人就摔出去", "The heel edge catches, and you’re thrown", "Die Ferse verkantet, und es wirft dich"),
+        t("板头对准滑的方向，再踩平", "Nose where you’re going, then flat", "Nose in Fahrtrichtung, dann flach"),
+        t("板转横，两脚勾脚尖停住", "Bring it across, toes up, and stop", "Quer stellen, Zehen hoch, Halt"),
+      ],
       sure: t("放平直滑十米，站高蹲低，板都不歪。", "Ten metres flat and straight, tall or low, and no wobble.", "Zehn Meter flach geradeaus, groß oder klein, ohne Wackeln."),
       helps: t("每次换刃，中间都是它", "the middle of every turn", "die Mitte jeder Kurve"),
       when: t(
-        "会用后刃停住以后就可以练。选最缓的一段，下面是平地，最好微微往上，让板自己停。会换刃以后，也值得常回来练。",
+        "会用后刃停住就可以练。选最缓的一段，下面是平地，最好微微往上，让板自己停。会换刃以后也值得常回来练。",
         "Start once you can stop on your heel edge. Take the gentlest stretch with a flat or slightly rising run-out, so the board stops by itself. Come back to it often, even when you can turn.",
         "Sobald du auf der Fersenkante anhalten kannst. Nimm das sanfteste Stück mit flachem oder leicht ansteigendem Auslauf, damit das Brett von selbst hält. Komm oft darauf zurück, auch wenn du schon Kurven fährst.",
       ),
       after: {
         lesson: "straight",
-        text: t("单脚直滑时，后脚随时能拖雪刹车。这回两只脚都绑上了，要靠立刃停下来。", "On one foot you could always drag the other to brake. Now both are strapped in, and it is the edge that stops you.", "Mit einem Fuß konntest du immer mit dem anderen bremsen. Jetzt sind beide fest, und die Kante hält dich an."),
+        text: t("单脚直滑时，后脚随时能拖雪刹车。这回两脚都绑上，要靠立刃停下来。", "On one foot you could always drag the other to brake. Now both are strapped in, and it is the edge that stops you.", "Mit einem Fuß konntest du immer mit dem anderen bremsen. Jetzt sind beide fest, und die Kante hält dich an."),
       },
       care: t("只在缓坡上直滑，下面要平", "Gentle slopes only, flat run-out", "Nur sanfter Hang, flacher Auslauf"),
     },
@@ -47,20 +56,29 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
   "turn-heel": {
     why: {
       kind: "steer",
-      open: { scene: "turn_heel", mistake: "back" },
-      at: 1.6,
       works: { scene: "turn_heel", beat: "edge" },
-      stuck: t("板头一朝下就往后躲，板直冲下去。", "The nose drops, you lean back, and the board shoots off.", "Die Nose fällt, du weichst zurück, und das Brett schießt los."),
+      text: t(
+        "换到后刃时，板头得先转向山下。这时别往后躲，重心留在前脚，等它转下来。",
+        "First the nose has to point downhill. Don’t shy back: stay on your front foot and wait for it.",
+        "Erst muss die Nose ins Tal. Weich nicht zurück: Bleib auf dem vorderen Fuß und warte.",
+      ),
+      told: [
+        t("换刃时，板头得先转向山下", "To turn, the nose must point downhill first", "Dazu muss die Nose erst ins Tal"),
+        t("一害怕往后靠，前脚就踩不实", "Scared? Lean back, and the front goes light", "Aus Angst nach hinten: vorn wird es leicht"),
+        t("板转不过来，直冲下去", "The board won’t turn. It shoots off", "Das Brett dreht nicht, es schießt los"),
+        t("重心留在前脚，放平板", "Weight on the front foot, board flat", "Gewicht vorn lassen, das Brett flach stellen"),
+        t("等板头转过去，再用后刃停住", "Past the fall line, heels down to stop", "Nach der Falllinie bremst die Ferse"),
+      ],
       sure: t("连着五个弯，每个都能自己停住。", "Five turns in a row, and you stop by yourself after each.", "Fünf Kurven am Stück, und nach jeder hältst du selbst an."),
       helps: t("落叶飘熟了，想真的转弯", "ready to really turn", "bereit für richtige Kurven"),
       when: t(
-        "两条刃都能飘、能停、能横穿以后再学。选一段你闭着眼都能推下来的缓坡，下面要有一大片平地。",
+        "两条刃都能飘、能停、能横穿以后再学。选一段闭着眼都能推下来的缓坡，下面要有一大片平地。",
         "Once you can drift, stop and cross the slope on both edges. Choose a gentle slope that you could slip down with your eyes shut, with plenty of flat ground below.",
         "Wenn du auf beiden Kanten driften, anhalten und queren kannst. Nimm einen sanften Hang, den du blind hinunterrutschen könntest, mit viel flachem Auslauf.",
       ),
       after: {
         lesson: "traverse",
-        text: t("花瓣弯里，板头探下去又拉回来，一直是同一条刃。这回不拉回来，过了滚落线换到另一条刃上。", "In the garland the nose dipped and came back on the same edge. This time it does not come back: past the fall line you change to the other edge.", "In der Girlande sank die Nose und kam auf derselben Kante zurück. Diesmal kommt sie nicht zurück: Nach der Falllinie wechselst du auf die andere Kante."),
+        text: t("花瓣弯里，板头探下去又拉回来，一直是同一条刃。这回不拉回来，换到另一条刃上。", "In the garland the nose dipped and came back on the same edge. This time it does not come back: past the fall line you change to the other edge.", "In der Girlande sank die Nose und kam auf derselben Kante zurück. Diesmal kommt sie nicht zurück: Nach der Falllinie wechselst du auf die andere Kante."),
       },
       care: t("转之前先看山上，背后是盲区", "Look uphill first: you are blind behind", "Erst bergauf schauen: hinten bist du blind"),
     },
@@ -94,20 +112,29 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
   "turn-toe": {
     why: {
       kind: "steer",
-      open: { scene: "turn_toe", mistake: "twist" },
-      at: 2.9,
       works: { scene: "turn_toe", beat: "edge" },
-      stuck: t("用肩膀硬拧，板先不动，又一下甩过头。", "You twist your shoulders: nothing, then it whips too far.", "Du verdrehst die Schultern: erst nichts, dann schleudert es."),
+      text: t(
+        "换到前刃时，急着甩肩容易转过头。等板头转下来，再用前膝带着转。",
+        "Going onto your toes, flung shoulders turn you too far. Wait for the nose, lead with the front knee.",
+        "Auf die Zehenkante: Schulterschwung dreht zu weit. Wart auf die Nose, das vordere Knie führt.",
+      ),
+      told: [
+        t("换到前刃，也要等板头转下来", "Onto the toes: here, too, wait for the nose", "Auf die Zehen: auch hier auf die Nose warten"),
+        t("等不及，就用肩膀硬拧", "You can’t wait, and twist your shoulders", "Zu ungeduldig: Du verdrehst die Schultern"),
+        t("板先没反应，接着又转过了头", "Nothing at first, then it whips too far", "Erst nichts, dann schleudert es zu weit"),
+        t("手放稳，{左|右}膝带着转", "Hands still, your {left|right} knee leads", "Hände ruhig, das {linke|rechte} Knie führt"),
+        t("膝盖往脚尖压，面朝山上停住", "Knees over toes, stop facing uphill", "Knie über die Zehen, Halt mit Blick bergauf"),
+      ],
       sure: t("两个方向都能转，也都能停住。", "You can turn both ways, and stop after either.", "Du fährst Kurven in beide Richtungen und hältst nach jeder an."),
       helps: t("另一边的弯", "the turn to the other side", "die Kurve zur anderen Seite"),
       when: t(
-        "学会朝一边转，再练另一边。两边都会了，才能把弯连起来。哪边不顺，就多练哪边。",
+        "会朝一边转了，再练另一边。两边都会，才能把弯连起来。哪边不顺就多练哪边。",
         "Once you can turn one way you need the other, or every turn ends in a stop. Practise your weaker side more.",
         "Kannst du eine Richtung, brauchst du auch die andere, sonst endet jede Kurve mit einem Halt. Üb die schwächere Seite öfter.",
       ),
       after: {
         lesson: "turn-heel",
-        text: t("顺序一模一样：看、放平、等、立刃、转完。不同的是最后压膝盖，转完面朝山上。", "The order is exactly the same: look, flat, wait, edge, finish. The difference is that you press your knees at the end and finish facing uphill.", "Die Reihenfolge ist dieselbe: schauen, flach, warten, kanten, beenden. Nur drückst du am Ende die Knie und schaust danach bergauf."),
+        text: t("顺序一样：看、放平、等、立刃、转完。只是最后压膝盖，转完面朝山上。", "The order is exactly the same: look, flat, wait, edge, finish. The difference is that you press your knees at the end and finish facing uphill.", "Die Reihenfolge ist dieselbe: schauen, flach, warten, kanten, beenden. Nur drückst du am Ende die Knie und schaust danach bergauf."),
       },
       care: t("转弯占地方大，先看四周", "Turns need room: look all round first", "Kurven brauchen Platz: erst umschauen"),
     },
@@ -145,19 +172,28 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
   "edge-catch": {
     why: {
       kind: "safe",
-      open: { scene: "slip_toe", mistake: "flat" },
       works: { scene: "slip_toe", beat: "press" },
-      stuck: t("好好地滑着，一下子被拍在地上。", "You are sliding along nicely, and then you are slammed down.", "Du rutschst gemütlich dahin, und plötzlich schlägst du hin."),
+      text: t(
+        "好好地横着滑，突然就被拍在地上，看着像运气不好。其实是山下那条刃碰了雪，板停了，人没停。",
+        "Slammed down out of nowhere? Not bad luck: your downhill edge touched. The board stopped, you didn’t.",
+        "Plötzlich hingeschlagen? Kein Pech: Die Talkante hat berührt. Das Brett stand, du nicht.",
+      ),
+      told: [
+        t("板横着滑，山下那条刃抬着", "Sliding sideways, the downhill edge is up", "Quer rutschend ist die Talkante oben"),
+        t("脚踝一松，山下的刃碰到雪", "An ankle goes soft, the low edge touches", "Knöchel locker: Die Talkante berührt"),
+        t("板突然停住，人还在往后倒", "The board stops dead, and you keep going", "Das Brett steht, und du kippst weiter"),
+        t("山下那条刃，别让它碰雪", "Never let that downhill edge touch", "Lass die Talkante nie den Schnee berühren"),
+      ],
       sure: t("随时说得出，哪条刃在山下。", "At any moment you can say which edge is downhill.", "Du weißt jederzeit, welche Kante talseitig ist."),
       helps: t("缓坡、平路上最常见", "most often where it is nearly flat", "am häufigsten, wo es fast flach ist"),
       when: t(
-        "越平的地方越容易：坡缓，山下那条刃离雪很近，脚踝一松就碰上。板横着漂的时候最危险。",
+        "越平的地方越容易：山下那条刃离雪很近，脚踝一松就碰上。板横着漂的时候最危险。",
         "The flatter it is, the easier it happens: on a gentle slope the downhill edge is close to the snow, and one lazy ankle is enough. It is worst when the board drifts sideways.",
         "Je flacher, desto leichter passiert es: Am sanften Hang ist die talseitige Kante nah am Schnee, ein lockerer Knöchel genügt. Am gefährlichsten ist es, wenn das Brett quer treibt.",
       ),
       after: {
         lesson: "turn-toe",
-        text: t("两边的弯都会了，换刃时那下“等一等”就是在躲它。这一课把道理讲清楚，平路上也用得上。", "You can turn both ways, and the wait before each new edge was there to avoid this. Here is the reason behind it, and it holds on the flat as well.", "Du fährst Kurven nach beiden Seiten, und das Warten vor der neuen Kante sollte genau das verhindern. Hier ist der Grund dafür, er gilt auch im Flachen."),
+        text: t("换刃时那下“等一等”，就是在躲它。平路上也一样要躲。", "You can turn both ways, and the wait before each new edge was there to avoid this. Here is the reason behind it, and it holds on the flat as well.", "Du fährst Kurven nach beiden Seiten, und das Warten vor der neuen Kante sollte genau das verhindern. Hier ist der Grund dafür, er gilt auch im Flachen."),
       },
       care: t("摔完别急着起来，先看脖子和手", "Do not jump up: check neck and hands", "Nicht gleich aufstehen: Nacken, Hände prüfen"),
     },
@@ -197,19 +233,28 @@ export const TURN_STORY: Record<string, LessonStory<SnowKindId>> = {
   link: {
     why: {
       kind: "steer",
-      open: { scene: "link", mistake: "straight" },
       works: { scene: "link", beat: "cross" },
-      stuck: t("弯没转完就换，一个比一个快，收不住。", "You change before the turn is done, and get faster each time.", "Du wechselst zu früh, jede Kurve wird schneller, kein Halten."),
+      text: t(
+        "转完一个弯就停，很难连着滑；急着换刃，又越滑越快。先把板转横，再站高一点接下一个。",
+        "One turn, one stop gets you nowhere, and rushing makes you fast. Come right across, then turn again.",
+        "Kurve, Halt, Kurve bringt dich nicht weit, Hetzen macht schnell. Erst ganz quer, dann die nächste.",
+      ),
+      told: [
+        t("单个弯会了，转完就停", "You can turn, and stop after each one", "Eine Kurve kannst du, dann hältst du an"),
+        t("弯没转完就换刃，越滑越快", "Rush the next one, and you only speed up", "Zu früh gewechselt: Du wirst schneller"),
+        t("等板横过来，速度慢了", "Let the board come across, and it slows", "Lass das Brett quer kommen: Es bremst"),
+        t("再放平，接着转下一个", "Then go flat, into the next turn", "Dann flach, und in die nächste Kurve"),
+      ],
       sure: t("连着十个弯，速度没有越来越快。", "Ten turns in a row, and you are no faster at the end.", "Zehn Kurven am Stück, und du bist am Ende nicht schneller."),
       helps: t("两边都会转，想不停地滑", "turns both ways, now without stopping", "beide Kurven, nun ohne Halt"),
       when: t(
-        "两边的弯都能停住以后。先在最缓的坡上两个一组地连，稳了再加。",
+        "两边的弯都能停住以后。先在最缓的坡上两个两个地连，稳了再加。",
         "When you can stop after a turn to either side. On the gentlest slope, link two at first, and add more once that is steady.",
         "Wenn du nach jeder Kurve anhalten kannst. Verbinde am sanftesten Hang erst zwei, und nimm mehr dazu, wenn das sicher geht.",
       ),
       after: {
         lesson: "turn-toe",
-        text: t("一个弯会了，可是转一次停一次，走不远。把上一个弯的结尾当成下一个的开头，就连起来了。", "You can make a turn, but stopping after each does not get you far. Make the end of one the beginning of the next, and they link up.", "Einzelne Kurven kannst du, aber mit einem Halt nach jeder kommst du nicht weit. Mach das Ende der einen zum Anfang der nächsten, und sie hängen zusammen."),
+        text: t("两边的弯都会了。把上一个弯的结尾当成下一个的开头，就连起来了。", "You can make a turn, but stopping after each does not get you far. Make the end of one the beginning of the next, and they link up.", "Einzelne Kurven kannst du, aber mit einem Halt nach jeder kommst du nicht weit. Mach das Ende der einen zum Anfang der nächsten, und sie hängen zusammen."),
       },
       care: t("大腿发抖就收工", "Legs shaking? Call it a day", "Zittern die Beine, ist Schluss"),
     },

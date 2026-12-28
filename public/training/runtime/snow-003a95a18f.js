@@ -136,6 +136,34 @@
     return { z: 0, pts: [...ring(p0, r, 8), ...ring(p1, r, 8)], planes, draw };
   }
 
+  /* the head: a ball with hair on it and the face left free, so that one sees which way somebody looks and tells their back from
+     their front. The face is a round window on the ball, a little under the way they look; from behind only the nape shows of
+     it. gaze: the way they look, up: out of the top of the head */
+  const HAIR_TONE = "#3a2d5c", FACE_OF = { low: 0.5, wide: 76 };
+  function headBall(cam, at, gaze, up, r = 9.5, op = 1) {
+    const [x, y] = cam.p(at), g = norm(sub(gaze, mul(up, dot(gaze, up)))), axis = norm(sub(g, mul(up, FACE_OF.low))), u = norm(cross(axis, cross(g, up))), v = cross(axis, u), k = Math.cos(FACE_OF.wide * deg), h = Math.sin(FACE_OF.wide * deg), n = 40;
+    const rim = [...Array(n)].map((_, i) => { const a = (i / n) * 2 * Math.PI; return add(mul(axis, k), mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), h)); }), on = (d) => { const q = cam.p(d); return [x + q[0] * r, y + q[1] * r]; }, z = (d) => dot(d, cam.C);
+    let ps = [];
+    if (rim.every((d) => z(d) >= 0)) ps = rim.map(on);
+    else if (rim.some((d) => z(d) >= 0)) {
+      /* the window runs over the edge of the ball: along the edge, on the side that lies in the window */
+      const first = rim.findIndex((d, i) => z(d) >= 0 && z(rim[(i + n - 1) % n]) < 0), seen = []; for (let i = 0; i < n && z(rim[(first + i) % n]) >= 0; i++) seen.push(rim[(first + i) % n]);
+      const angle = (d) => { const q = cam.p(d); return Math.atan2(q[1], q[0]); }, a = angle(seen[seen.length - 1]), b = angle(seen[0]), edge = (w) => add(mul(cam.R, Math.cos(w)), mul(cam.U, -Math.sin(w))); let turnBy = b - a; while (turnBy < 0) turnBy += 2 * Math.PI; if (dot(edge(a + turnBy / 2), axis) < k) turnBy -= 2 * Math.PI;
+      ps = seen.map(on); for (let i = 0; i <= 12; i++) { const w = a + (turnBy * i) / 12; ps.push([x + r * Math.cos(w), y + r * Math.sin(w)]); }
+    } else if (z(axis) > 0) ps = null;
+    const ball = (fill, line) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${fill}" stroke="${line}" stroke-width="1.8"/>`;
+    return `<g opacity="${op.toFixed(2)}">${ball(HAIR_TONE, INK)}${ps && ps.length ? `<path d="${ps.map((q, i) => `${i ? "L" : "M"}${f1(q[0])} ${f1(q[1])}`).join("")}Z" fill="${SKIN}"/>` : ""}${ball("none", INK)}</g>`;
+  }
+
+  /* an upper arm grows out of the trunk, so its depth alone does not say which of the two hides the other. What does is where it goes from the
+     plate of the trunk, in front of the chest or behind the back, out to its side, up over the shoulders, and whether the eye is there too:
+     from behind, what somebody does in front of their chest is done beyond their back. The painter asks for it before it sorts */
+  const chestOf = (P) => P.chest || norm(cross(sub(P.sc, P.pel), sub(P.R.sh, P.L.sh)));
+  function armsRound(P, parts) {
+    const chest = chestOf(P), lat = norm(sub(P.R.sh, P.L.sh)), up = norm(sub(P.sc, P.pel)), over0 = (v) => Math.max(0, v), arms = [["L", -1], ["R", 1]].map(([k, sg]) => [parts.find((x) => x.key === k + ".upper"), sub(lv(P[k].sh, P[k].elbow, 0.75), P.sc), mul(lat, sg)]).filter(([x]) => x);
+    return (cam) => arms.forEach(([x, d, side]) => { const near = 3 * dot(d, chest) * dot(cam.C, chest) + over0(dot(d, side) - 15) * dot(cam.C, side) + over0(dot(d, up) - 5) * dot(cam.C, up); x.over = near >= 0 ? "torso" : null; x.beyond = near < 0 ? "torso" : null; });
+  }
+
   /* the figure: every bone its own part, so a forearm can pass behind the trunk while its upper arm is in front of it.
      The far side is drawn half see-through, so left and right stay apart: the limb on the side of the body away from the
      eye, and a limb that reaches away behind the trunk, unless it is the nearer one of its pair. All of it comes and goes
@@ -163,8 +191,8 @@
     if (wear) for (const x of clothes) { if (x.key === "torso") dress(x, () => 0); else if (x.key === "head") out.push(x); }
     else part("torso", "torso", 2, () => 0, [[P.L.hip, P.R.hip, 10, LAV], [P.L.sh, P.R.sh, 9, LAV], [P.pel, P.sc, 17, LAV]]);
     const h = sub(P.head, tm);
-    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => { const [x, y] = cam.p(P.head);
-      return `<circle cx="${f1(x)}" cy="${f1(y)}" r="9.5" fill="${SKIN}" stroke="${INK}" stroke-width="1.8" opacity="${(1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20))).toFixed(2)}"/>`; } });
+    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => headBall(cam, P.head, chestOf(P), norm(sub(P.head, P.sc)), 9.5, 1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20)))});
+    if (!wear) out.find((x) => x.key === "torso").round = armsRound(P, out);
     /* a highlight along a bone is drawn with that bone; a dot at a joint stands by itself, a little proud of the trunk it
        sits in, and always shows through its own limb */
     for (const g of hot) {
@@ -258,6 +286,8 @@
     if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) return 0;
     if (a.part.over && a.part.over === b.part.limb) return SURE;
     if (b.part.over && b.part.over === a.part.limb) return -SURE;
+    if (a.part.beyond && a.part.beyond === b.part.limb) return -SURE;
+    if (b.part.beyond && b.part.beyond === a.part.limb) return SURE;
     if (a.caps && b.caps) { const d = capsOver(a, b); return d == null ? 0 : Math.abs(d) > 1 ? d : 0.1 * Math.sign(a.part.z - b.part.z || a.i - b.i); }
     if (!meets(cam, a, b)) return 0;
     if (a.caps) { const c = apartBy(cam, b.part, a.ends); return c == null ? capsSolid(cam, a.part.caps, b.part) : c * SURE; }
@@ -282,6 +312,7 @@
   /* body: the figure's joints that a solid in front of them must not hide, each with its weight (a far limb may be hidden) */
   function paint(cam, parts, body = []) {
     const low = [], high = [], xs = [];
+    for (const part of parts) if (part.round) part.round(cam);
     for (const part of parts) {
       if (part.floor) { low.push(part.draw(cam)); continue; }
       if (part.top) { high.push(part.draw(cam)); continue; }
@@ -865,7 +896,7 @@
         hand: [{ from: 2.45, hold: true, keys: FALLS.front(2.45) }], alert: [{ t: 2.45, at: ["foot"] }] },
       back: { dur: 7, loop: false, keys: { w: [[0, 0.46], [1.6, 0.26], [7, 0.2]], psi: [[0, -84], [1.4, -78], [3, -44], [4.4, -18], [7, -8]], go: [[0, -58], [1.4, -62], [3, -40], [4.4, -18], [7, -8]], phi: [[0, -16], [2, -9], [4, -5], [7, -4]], v: [[0, 70], [1.4, 110], [3, 220], [4.4, 360], [7, 520]], side: [[0, 0], [1.6, -20], [7, -26]], knee: [[0, 60], [2, 34], [7, 30]], th: [[0, 0], [2, 3], [7, 5]], look: -20, sh: 6 } },
       /* folded at the hips with the legs long, eyes on the snow: the chest goes down for the edge, the knees do not */
-      waist: { keys: { phi: wait([[0, -17], [1.4, -13], [2.4, -8], [3.15, 0], [3.8, 2], [4.4, 6], [5.2, 8], [6.2, 10], [7.4, 11], [8.6, 10]]), v: wait([[0, 70], [1.2, 105], [2.3, 140], [3.2, 200], [3.9, 245], [4.9, 250], [6, 215], [7.2, 140], [8.6, 90]]),
+      waist: { sway: [[0, 0], [5.8, 0], [7.8, -10], [9.4, -10], [10.6, 0]], keys: { phi: wait([[0, -17], [1.4, -13], [2.4, -8], [3.15, 0], [3.8, 2], [4.4, 6], [5.2, 8], [6.2, 10], [7.4, 11], [8.6, 10]]), v: wait([[0, 70], [1.2, 105], [2.3, 140], [3.2, 200], [3.9, 245], [4.9, 250], [6, 215], [7.2, 140], [8.6, 90]]),
         lean: wait([[0, 17], [2.4, 15], [3.6, 24], [5, 58], [8.6, 62]]), knee: wait([[0, 68], [2, 60], [3.3, 42], [4.8, 18], [8.6, 12]]), down: wait([[0, 4], [3.6, 12], [4.8, 52], [8.6, 58]]), chin: wait([[0, 0], [3.6, 4], [4.8, 30], [8.6, 34]]), offT: wait([[0, 0], [3.6, 0], [5, -10], [8.6, -12]]) } },
       twist: { dur: 7.5, loop: false, pan: 0.38, keys: { sh: [[0, 0], [1.4, -30], [2, 78], [3.4, 84], [4.4, 30], [7.5, 0]], hips: [[0, 0], [2, 30], [3.4, 36], [7.5, 0]], psi: [[0, -84], [2, -80], [2.9, -70], [3.6, 30], [4.4, 96], [7.5, 92]], go: [[0, -58], [2, -56], [3.4, -30], [4.4, -4], [7.5, 0]], phi: [[0, -16], [2.4, -12], [3.1, 0], [3.8, 14], [4.6, 26], [7.5, 24]], v: [[0, 70], [2, 130], [3.4, 190], [4.6, 130], [6, 10], [7.5, 0]], look: [[0, -70], [2, 10], [4, 60], [7.5, 120]] } },
     },
@@ -1066,7 +1097,7 @@
     beats: [{ t: 0, id: "drop", still: 1.6 }, { t: 2.6, id: "flat", still: 4 }, { t: 4.4, id: "play", still: 6.9 }, { t: 7.5, id: "brake", still: 9.6 }],
     mistakes: {
       /* flat, tall, eyes on the board: it swings aside unnoticed, still flat, and the edge down the hill bites */
-      drift: { dur: 6, loop: false, wide: 266, keys: { psi: [[0, 0], [0.8, 4], [1.9, 24], [2.8, 44], [6, 46]], go: 0, phi: [[0, 0], [2.4, 0], [2.8, -5]], v: [[0, 230], [2.4, 260], [2.8, 250], [3, 130], [3.5, 25], [4.1, 0]], w: [[0, 0.5], [1.4, 0.38], [2.8, 0.34]], knee: [[0, 40], [1.2, 18], [2.8, 12]],
+      drift: { dur: 6, loop: false, wide: 300, eye: 95, sway: [[0, 0], [0.8, 0], [2.8, -36]], keys: { psi: [[0, 0], [0.8, 4], [1.9, 24], [2.8, 44], [6, 46]], go: 0, phi: [[0, 0], [2.4, 0], [2.8, -5]], v: [[0, 230], [2.4, 260], [2.8, 250], [3, 130], [3.5, 25], [4.1, 0]], w: [[0, 0.5], [1.4, 0.38], [2.8, 0.34]], knee: [[0, 40], [1.2, 18], [2.8, 12]],
           lean: [[0, 12], [1.4, 20], [2.8, 18]], look: [[0, 0], [2.8, 20]], down: [[0, 10], [1, 56], [2.8, 60]], chin: [[0, 0], [1, 30], [2.8, 32]], sh: 6, hips: 4 },
         hand: [{ from: 2.8, hold: true, keys: FALLS.slam(2.8) }], alert: [{ t: 2.8, at: ["foot"] }, { t: 3.28, at: ["head"] }] },
       /* afraid of the speed: away from it, onto the rear foot, on stiff legs. The nose has no weight and wanders; it will not brake */
@@ -1345,7 +1376,8 @@
     const sl = run.sl, a0 = dot(eye, sl.A), c0 = eye.z + (run.x.lineAt || 0), S = (a, c) => cam.p(sl.at(a, c, 0.5 + deepOf(run))), p = [S(a0 - 150, c0), S(a0 + 104, c0)], q = S(a0 + 104, c0), l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]);
     if (l < 60 || run.sl.alpha < 1) return "";
     const h = [S(a0 + 90, c0 - 9), q, S(a0 + 90, c0 + 9)], spots = [122, 104, 84, 64].flatMap((d) => [0, 1, -1].map((k) => { const m = S(a0 + d, c0), v = S(a0 + d - 10, c0), ux = m[0] - v[0], uy = m[1] - v[1], u = Math.hypot(ux, uy) || 1; return [m[0] - (uy / u) * k * 17, m[1] + (ux / u) * k * 17 + 4]; })).filter((_, i) => i !== 3 && i !== 6 && i !== 9);
-    const at = label ? placeWord(spots, wide(label, 10.5), 10.5, area, off) : null, half = wide(label || "", 10.5) / 2;
+    /* while the why is told, the name stays where it first found room */
+    const kept = run.shot, find = () => placeWord(spots, wide(label, 10.5), 10.5, area, off), at = !label ? null : !kept ? find() : kept.name === undefined ? (kept.name = find()) : kept.name, half = wide(label || "", 10.5) / 2;
     if (at != null) off.push([spots[at][0] - half, spots[at][1] - 9, spots[at][0] + half, spots[at][1] + 3]);   /* the next word keeps clear of it */
     return line2(p, SNOW.deep, 2, 'stroke-dasharray="1 7" opacity=".65"') + line2(h, SNOW.deep, 3, 'opacity=".75"') + (at != null ? halo(spots[at][0], spots[at][1], label, 10.5) : "");
   }
@@ -1479,7 +1511,7 @@
     /* the picture's box and the page's own words on it, in the drawing's units */
     const area = o.area ? o.area(cam.p(eye)) : null, words = area && o.over ? o.over(area) : [], taken = [...words, ...inTheWay(cam, S), [cam.p(S.b.at(-BOARD.half, 0)), cam.p(S.b.at(BOARD.half, 0)), 13]];
     /* the nose's name, not when the nose points at the eye or away from it: the word would stand on the boots */
-    const [n0, n1, n2] = [-BOARD.half, BOARD.half, BOARD.half + 13].map((q) => cam.p(S.b.at(q, 0, q > BOARD.half ? 2 : 0))), nose = run.x.named && !run.x.plain && o.words && o.words.nose && S.by === "ride" && Math.hypot(n1[0] - n0[0], n1[1] - n0[1]) > 70 && { x: area ? Math.min(area[0] + area[2] - 14, Math.max(area[0] + 14, n2[0])) : n2[0], y: n2[1] + 3 };
+    const [n0, n1, n2] = [-BOARD.half, BOARD.half, BOARD.half + 13].map((q) => cam.p(S.b.at(q, 0, q > BOARD.half ? 2 : 0))), nose = run.x.named && !run.shot?.signs.some((s) => [s.ring, s.arrow, s.turn, s.way].flat().includes("nose")) && !run.x.plain && o.words && o.words.nose && S.by === "ride" && Math.hypot(n1[0] - n0[0], n1[1] - n0[1]) > 70 && { x: area ? Math.min(area[0] + area[2] - 14, Math.max(area[0] + 14, n2[0])) : n2[0], y: n2[1] + 3 };
     if (nose) { const half = wide(o.words.nose, 10.5) / 2; nose.word = halo(nose.x, nose.y, o.words.nose, 10.5); taken.push([nose.x - half, nose.y - 10, nose.x + half, nose.y + 3]); }
     const parts = [...(gone.includes("board") ? [] : [boardPart(S.b), ...bindingParts(S.b, 1, S.b.ends ? null : boots.L), ...bindingParts(S.b, -1, S.b.ends ? null : boots.R)]), ...body, ...(L.trail ? sprayParts(run, t) : []), ...sideParts(run, eye, cam, area, words || []).map((p) => ({ ...p, side: true })), ...(run.x.props ? run.x.props(S, run) : [])];
     /* the angle has its place first; the name of the fall line finds one of the others */
@@ -1777,21 +1809,22 @@
        make       values of the scene put otherwise: with a `dur` of its own it is a short picture drawn for this cure, played whole
        size       how much of the scene is seen, when it is not what the mistake shows
      A lesson that tells the same mistake with another cure asks for it by its name (the page's "cures", {mistake: name}). */
-  const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"] };
+  const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"], forearms: ["L.fore", "R.fore"] };
   const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12 };
   /* a place on the body or on the wall: [where, how wide a ring goes round it] */
   function placeOf(S, name) {
     if (name.startsWith("hold:")) { const h = S.holds[name.slice(5)]; return [h.c, Math.max(h.k.w, h.k.d) * h.big * 0.5 + 5]; }
-    if (name === "nose") return [S.b.at(BOARD.half - 4, 0), 13];
+    if (name === "nose" || name === "tail") return [S.b.at((name === "nose" ? 1 : -1) * (BOARD.half - 4), 0), 13];
+    if (name === "toeedge" || name === "heeledge") return [S.b.at(0, (name === "toeedge" ? 1 : -1) * BOARD.waist), 11];
     const { P } = S, [side, joint] = name.includes(".") ? name.split(".") : [null, name], limb = side && P[side], r = RING_WIDE[joint];
-    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
+    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
     return [limb ? limb[joint] : P[joint], r];
   }
   const ringAt = (ring, t) => { const now = !ring ? [] : !Array.isArray(ring) ? [ring] : Array.isArray(ring[0]) ? [ring.filter((k) => k[0] <= t + 1e-6).pop()?.[1] || []].flat() : ring; return now.flatMap((n) => LIMB_ENDS[n] || [n]).filter((n) => n !== "read"); };
   /* the ring round it; two that would lie over each other are one. k: how thick, for a picture from close by */
-  function ringSvg(cam, S, names, k = 1) {
+  function ringSvg(cam, S, names, k = 1, col = LIME, wide = 1) {
     const all = []; for (const n of names) { const [v, r] = placeOf(S, n), [x, y] = cam.p(v), by = all.find((c) => Math.hypot(c.x - x, c.y - y) < 0.8 * Math.max(c.r, r)); if (by) { const d = Math.hypot(by.x - x, by.y - y) / 2; by.x = (by.x + x) / 2; by.y = (by.y + y) / 2; by.r = Math.max(by.r, r) + d; } else all.push({ x, y, r }); }
-    return `<g class="cure-ring">${all.map(({ x, y, r }) => [[INK, 7.4], ["#fff", 5], [LIME, 3.4]].map(([c, w]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="none" stroke="${c}" stroke-width="${f1(w * k)}"/>`).join("")).join("")}</g>`;
+    return `<g class="cure-ring">${all.map(({ x, y, r }) => [[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * wide)}" fill="none" stroke="${c}" stroke-width="${f1(w * k)}"/>`).join("")).join("")}</g>`;
   }
   /* ── when a mistake has been seen ── worked out from the run: the last moment anybody or the board moves faster than a hair,
      HAIR centimetres in a second as one sees it; null when it goes on to the end */
@@ -1831,12 +1864,267 @@
     const from = c.from ?? (own ? 0 : step.t), to = c.to ?? (own ? run.T : step.still ?? lerp(step.t, bs[i + 1]?.t ?? run.T, 0.55));
     return { run, from, to, rate: c.rate || 1, ring: c.ring, own, beat: c.beat || null };
   }
+  /* ── the snow school's whys ── what the fields mean stands in tale.js; the lessons go by their ids on the site */
+  /* sitting too far from the board: he rocks forward, does not get over it, and sits again */
+  const STUCK = (() => { const up = { board: { phi: -28 }, pel: [-49, 0, 17], sc: [-24, 0, 62], head: [-10, 0, 75], hF: [6, 18, 44], hR: [-6, -20, 40], eF: [0, 1, 0], eR: [0, -1, 0], ...KNEES_UP, gz: [1, 0.1, -0.3] }; return { dur: 3.6, hand: [{ from: 0, fresh: true, keys: [{ t: 0, ...SIT }, { t: 0.4, ...SIT }, { t: 1.1, ...up }, { t: 1.8, ...SIT }, { t: 2.5, ...up }, { t: 3.2, ...SIT }, { t: 3.6, ...SIT }] }] }; })();
+  const WHYS = {
+    gear: [
+      { scene: "kit", from: 0.2, to: 1.4 },
+      { to: 2.4, bad: 1, near: ["R.foot", 88] },
+      { from: 1.2, to: 2.4, good: 1, near: ["L.foot", 88] },
+      { from: 3.6, to: 5, good: 1 },
+      { from: 6, to: 7.6, good: 1 },
+    ],
+    protection: [
+      { scene: "fall_back", mistake: "hands", from: 0.4, to: 1.5 },
+      { to: 2.2, rate: 0.6, bad: 1 },
+      { scene: "guards", from: 5.2, to: 6.2, good: 1, near: ["hands", 130], signs: [{ ring: "hands" }] },
+      { from: 6.2, to: 7.2, good: 1, near: ["head", 120], signs: [{ ring: "head" }] },
+    ],
+    stance: [
+      { scene: "stance", mistake: "stiff", from: 0, to: 1.9 },
+      { to: 4.3, bad: 1, signs: [{ ring: "knees" }] },
+      { scene: "stance", from: 2, to: 4, good: 1, signs: [{ ring: "knees" }] },
+      { from: 9.8, to: 12, good: 1, signs: [{ ring: "pel" }] },
+    ],
+    fall: [
+      { scene: "fall_back", mistake: "hands", from: 0.2, to: 1.5 },
+      { to: 2.2, rate: 0.6, bad: 1 },
+      { scene: "fall_back", from: 0.6, to: 1.7, good: 1, signs: [{ ring: "hands" }] },
+      { to: 3, rate: 0.8, good: 1, signs: [{ ring: "head" }] },
+    ],
+    "get-up": [
+      { scene: "up_heel", from: 0, to: 1, signs: [{ ring: "feet" }] },
+      { scene: "up_heel", make: STUCK, from: 0.3, to: 3.3, rate: 1.2, bad: 1, signs: [{ gap: ["pel", "feet"], at: 1.8 }] },
+      { scene: "up_heel", from: 1.2, to: 2.6, good: 1, signs: [{ arrow: "pel", to: "toes", into: 1, long: 30, skip: 16 }] },
+      { from: 2.6, to: 3.5, good: 1, signs: [{ ring: "hands" }] },
+      { to: 6.6, rate: 1.4, good: 1, signs: [{ way: "pel", since: 3.6 }] },
+    ],
+    skate: [
+      { scene: "skate", from: 0, to: 0.5, signs: [{ ring: "R.foot" }] },
+      { scene: "skate", mistake: "reach", from: 0.4, to: 3.4, rate: 1.2, bad: 1, signs: [{ ring: "nose", at: 1 }] },
+      { scene: "skate", from: 0, to: 0.7, good: 1, signs: [{ ring: "L.foot" }] },
+      { to: 3.8, rate: 1.2, good: 1 },
+    ],
+    straight: [
+      { scene: "straight", mistake: "back", from: 0, to: 1.3, signs: [{ arrow: "nose", to: "fall", long: 40 }] },
+      { to: 3.6, bad: 1, signs: [{ arrow: "chest", to: "uphill", long: 36, skip: 20, at: 1.8 }] },
+      { scene: "straight", from: 1, to: 3, good: 1, signs: [{ ring: "L.foot" }] },
+      { from: 4.1, to: 6.8, rate: 1.2, good: 1, signs: [{ ring: "R.foot", at: 4.7 }] },
+    ],
+    "slip-heel": [
+      { scene: "slip_heel", from: 0, to: 0.8, signs: [{ ring: "feet" }] },
+      { scene: "slip_heel", mistake: "uneven", from: 0.6, to: 3.4, rate: 1.1, bad: 1, signs: [{ way: "nose", since: 0.6 }] },
+      { scene: "slip_heel", from: 1.2, to: 3.4, good: 1, signs: [{ arrow: "board", to: "fall", long: 44, skip: 20, at: 2 }] },
+      { from: 4.4, to: 6.8, rate: 1.1, good: 1, signs: [{ ring: "feet", at: 5 }] },
+    ],
+    "slip-toe": [
+      { scene: "slip_toe", from: 0, to: 1.2, signs: [{ ring: "toeedge" }] },
+      { scene: "slip_toe", mistake: "waist", from: 1, to: 3.4, bad: 1, signs: [{ ring: "pel" }] },
+      { scene: "slip_toe", from: 1.6, to: 3.6, good: 1, signs: [{ ring: "pel" }] },
+      { from: 4.4, to: 6.8, rate: 1.1, good: 1, signs: [{ ring: "knees", at: 5 }] },
+    ],
+    "leaf-heel": [
+      { scene: "leaf_heel", mistake: "still", from: 0.2, to: 1.4, signs: [{ arrow: "nose", to: "nose", long: 36, skip: 14 }] },
+      { to: 3.8, bad: 1, signs: [{ arrow: "board", to: "fall", long: 50, skip: 20 }] },
+      { scene: "leaf_heel", from: 0.4, to: 2, good: 1, signs: [{ ring: "L.foot" }] },
+      { to: 4.4, rate: 1.1, good: 1, signs: [{ way: "board", since: 2 }] },
+      { to: 6.3, good: 1, signs: [{ ring: "feet", at: 5 }] },
+    ],
+    "leaf-toe": [
+      { scene: "leaf_toe", from: 0, to: 1.2, signs: [{ arrow: "nose", to: "nose", long: 36, skip: 14 }] },
+      { scene: "leaf_toe", mistake: "swing", from: 0.8, to: 3, bad: 1, signs: [{ ring: "shoulders" }, { way: "nose", since: 1.4 }] },
+      { scene: "leaf_toe", from: 1, to: 2.8, good: 1, signs: [{ ring: "L.knee" }] },
+      { to: 6.2, rate: 1.4, good: 1, signs: [{ way: "board", since: 2.8 }] },
+    ],
+    traverse: [
+      { scene: "dip_heel", from: 0.6, to: 2.2, signs: [{ turn: "nose", about: "board", by: -46, wide: 1.12 }] },
+      { scene: "dip_heel", mistake: "late", from: 1, to: 3.6, rate: 1.1, bad: 1, signs: [{ arrow: "nose", to: "fall", long: 50, at: 2.6 }] },
+      { scene: "dip_heel", from: 1.2, to: 3, good: 1, signs: [{ ring: "nose" }] },
+      { to: 5.2, good: 1, signs: [{ way: "nose", since: 3 }] },
+    ],
+    chairlift: [
+      { scene: "chair", from: 6.2, to: 7.6, signs: [{ ring: "R.foot" }] },
+      { scene: "straight", mistake: "back", from: 1.2, to: 3.4, bad: 1, signs: [{ arrow: "chest", to: "uphill", long: 36, skip: 20, at: 2 }] },
+      { scene: "chair", from: 7.4, to: 8.5, good: 1, signs: [{ ring: "nose" }] },
+      { to: 9.6, good: 1, signs: [{ arrow: "pel", to: "up", long: 30, skip: 24, at: 9.2 }] },
+      { to: 11.4, good: 1, signs: [{ arrow: "nose", to: "nose", long: 40, at: 10.2 }] },
+    ],
+    draglift: [
+      { scene: "tbar", from: 0.4, to: 2.2, signs: [{ ring: "L.hand", at: 1.8 }] },
+      { scene: "tbar", mistake: "sit", from: 2.6, to: 5.2, bad: 1, signs: [{ ring: "pel" }] },
+      { scene: "tbar", from: 2.2, to: 3.6, good: 1, signs: [{ ring: "knees" }] },
+      { to: 5.8, good: 1, signs: [{ arrow: "nose", to: "uphill", long: 44 }] },
+    ],
+    glide: [
+      { scene: "glide", mistake: "drift", from: 0, to: 0.9, signs: [{ arrow: "nose", to: "fall", long: 44 }] },
+      { to: 2.4, bad: 1, signs: [{ ring: "head" }, { ring: "nose", at: 1.6 }] },
+      { to: 3.6, bad: 1 },
+      { scene: "glide", from: 2.7, to: 4.4, good: 1, signs: [{ ring: "head" }, { ring: "feet" }] },
+      { from: 8, to: 10.4, rate: 1.2, good: 1, signs: [{ way: "nose", since: 8 }] },
+    ],
+    "turn-heel": [
+      { scene: "turn_heel", from: 0.6, to: 2.2, signs: [{ turn: "nose", about: "board", by: 76, wide: 1.12 }] },
+      { scene: "turn_heel", mistake: "back", from: 1, to: 2.7, bad: 1, near: ["L.foot", 130], signs: [{ ring: "L.foot", at: 1.6 }] },
+      { to: 4.7, bad: 1, near: [["pel", "nose"], 262], signs: [{ arrow: "nose", to: "fall", long: 60, skip: 14 }] },
+      { scene: "turn_heel", from: 2.8, to: 4.3, good: 1, near: ["L.foot", 170], signs: [{ ring: "L.foot" }, { arrow: "L.foot", to: "down", into: 1, long: 34, skip: 16 }] },
+      { to: 8.2, rate: 1.7, good: 1, signs: [{ way: "nose", since: 4.3 }] },
+    ],
+    "turn-toe": [
+      { scene: "turn_toe", mistake: "twist", from: 0, to: 1.2, signs: [{ turn: "nose", about: "board", by: -72, wide: 1.12 }] },
+      { to: 2.4, bad: 1, signs: [{ ring: "chest" }] },
+      { to: 4.4, bad: 1, signs: [{ way: "nose", since: 2.6 }] },
+      { scene: "turn_toe", from: 3.4, to: 5.6, good: 1, signs: [{ ring: "L.knee" }] },
+      { to: 8.4, rate: 1.4, good: 1, signs: [{ way: "nose", since: 5.6 }] },
+    ],
+    "edge-catch": [
+      { scene: "slip_toe", mistake: "flat", from: 0.4, to: 1.7, signs: [{ arrow: "board", to: "fall", long: 44, skip: 20 }] },
+      { to: 2.3, rate: 0.5, bad: 1, near: ["heeledge", 130], signs: [{ ring: "heeledge" }] },
+      { to: 3.2, bad: 1 },
+      { scene: "slip_toe", from: 2.2, to: 4.4, good: 1, near: ["heeledge", 150], show: ["edge"], signs: [{ ring: "heeledge" }] },
+    ],
+    link: [
+      { scene: "turn_toe", from: 6.2, to: 8.4, rate: 1.1 },
+      { scene: "link", mistake: "straight", from: 0, to: 2.6, bad: 1, near: [["pel", "nose"], 262], signs: [{ arrow: "nose", to: "fall", long: 40 }] },
+      { scene: "link", from: 2.2, to: 4, good: 1, signs: [{ way: "nose", since: 2.2 }] },
+      { to: 6.6, good: 1, signs: [{ way: "nose", since: 4 }] },
+    ],
+    shape: [
+      { scene: "round", mistake: "straight", from: 0, to: 2.2, near: [["pel", "nose"], 262], signs: [{ arrow: "nose", to: "fall", long: 40 }] },
+      { to: 4.4, bad: 1, signs: [{ ring: "nose" }] },
+      { scene: "round", from: 1.8, to: 4.2, good: 1, signs: [{ way: "nose", since: 1.8 }] },
+      { to: 6.4, good: 1, signs: [{ ring: "nose" }] },
+    ],
+    steeper: [
+      { scene: "steep", from: 0, to: 0.7, signs: [{ arrow: "board", to: "fall", long: 50, skip: 20 }] },
+      { scene: "steep", mistake: "back", from: 0.4, to: 2.6, bad: 1, signs: [{ arrow: "chest", to: "uphill", long: 40, skip: 20, at: 1.2 }] },
+      { scene: "steep", from: 0.7, to: 1.8, rate: 0.7, good: 1, signs: [{ ring: "L.foot" }] },
+      { to: 3.7, good: 1, signs: [{ way: "nose", since: 1.8 }] },
+    ],
+    snow: [
+      { scene: "snow_ice", mistake: "edge", from: 0, to: 1 },
+      { to: 3, bad: 1 },
+      { scene: "snow_ice", from: 1, to: 2.8, good: 1, signs: [{ ring: "feet" }] },
+      { from: 4, to: 6.2, rate: 1.1, good: 1, signs: [{ way: "nose", since: 4 }] },
+      { scene: "snow_fresh", from: 2.4, to: 4.4, good: 1 },
+    ],
+    flats: [
+      { scene: "flats", from: 0.2, to: 1.6 },
+      { scene: "flats", mistake: "sideways", from: 0.8, to: 2.55, bad: 1, signs: [{ turn: "nose", about: "board", by: 50, start: -50, wide: 1.12, at: 2 }] },
+      { to: 3.6, bad: 1 },
+      { scene: "flats", from: 0, to: 1, good: 1, signs: [{ arrow: "nose", to: "fall", long: 44 }] },
+      { to: 2.8, good: 1, near: ["toeedge", 150], signs: [{ ring: "toeedge" }] },
+    ],
+    switch: [
+      { scene: "switch_link", from: 0.2, to: 1.8, signs: [{ ring: "R.foot" }] },
+      { scene: "switch_link", mistake: "twist", from: 1, to: 3.4, bad: 1, signs: [{ ring: "shoulders" }] },
+      { scene: "leaf_heel", from: 6.8, to: 9.2, good: 1, signs: [{ ring: "R.foot" }] },
+      { scene: "switch_link", from: 2.2, to: 5, rate: 1.1, good: 1, signs: [{ way: "tail", since: 2.2 }] },
+    ],
+    carve: [
+      { scene: "carve", mistake: "skid", from: 1.4, to: 3.2 },
+      { to: 4.6, signs: [{ ring: "tail", bad: 1 }] },
+      { scene: "carve", from: 0.9, to: 2.6, good: 1, show: ["edge"], signs: [{ ring: "feet" }] },
+      { to: 4.6, good: 1, signs: [{ ring: "tail" }] },
+    ],
+  };
+  /* ── why a lesson is there, told in the picture ──
+     WHYS (whys/<course>.js) has a list of shots for a lesson, by its id on the site; the page brings one sentence for each. A shot
+     plays a stretch of a scene, right, with one of its mistakes or made otherwise, while its sentence is read, and stands at its end
+     until it has been. Seconds are those of the scene.
+       scene, mistake, make   what is on show, `make` as in cure.js. Without any of them the picture before goes on
+       from, to     the stretch; from: left out, where the shot before ended, or 0
+       rate         played this much faster or slower
+       bad, good    framed in red: this is what goes wrong; in green: this is what the lesson brings
+       near         [names of places, centimetres from top to bottom]: the picture goes up to them and stays with them
+       show         signs of the course's own that belong to it ("mass", "edge", …); there are none otherwise
+       hands        the window on the hands (climb)
+       signs        what the sentence points at, two at most. Each comes once, at the second `at` (left out: with the shot), and stays:
+         {ring: names}                      round a place
+         {arrow: name, to: way, long}       from a place some way off; `into: 1`: up to the place
+         {arrow: name, to: name}            from a place to another
+         {turn: name, about: name, by}      the bent way of a place round another, `by` degrees about `axis`
+         {way: name, since}                 the way a place has gone since a second, with the arrow's head on it
+         {line: [name, name]}               the axle through two places        {gap: [name, name]}   what is missing between them
+       bad: 1 on a sign makes it red, 0 not, also in a shot that is bad.
+     A place is a name of cure.js, "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
+     A way is "down", "up", "left", "right", "in", "out" (the wall), "fall", "uphill", "nose", "toes", "heels" (the hill and the board). */
+  const SIGN_RED = "#e02b4c", SIGN_IN = 0.35, NEAR_IN = 0.75;
+  function spotOf(S, p) {
+    if (typeof p === "string") {
+      if (p === "board" || p === "tail") return S.b.at(p === "tail" ? 4 - BOARD.half : 0, 0, 2);
+      if (p === "toeedge" || p === "heeledge") return S.b.at(0, (p === "toeedge" ? 1 : -1) * BOARD.waist, 0);
+      return LIMB_ENDS[p] ? spotOf(S, { mid: LIMB_ENDS[p] }) : placeOf(S, p)[0];
+    }
+    if (p.mid) return mul(p.mid.map((q) => spotOf(S, q)).reduce(add), 1 / p.mid.length);
+    if (p.at) return S.w.at(...p.at);
+    const c = spotOf(S, p.by), [r, u, o] = p.off; return add(add(add(c, mul(wayOf(S, "right", c), r)), mul(wayOf(S, "up", c), u)), mul(wayOf(S, "out", c), o));
+  }
+  /* on the hill left and right are those of the picture's rider, facing down it; `out` is off the snow */
+  function wayOf(S, name, at) {
+    if (Array.isArray(name)) return norm(name.map((n) => wayOf(S, n, at)).reduce(add));
+    const N = S.sl ? S.sl.N : S.w.near(at).s.N, all = { up: () => V(0, 1, 0), down: () => V(0, -1, 0), left: () => V(0, 0, S.sl ? 1 : -1), right: () => V(0, 0, S.sl ? -1 : 1), out: () => N, in: () => mul(N, -1), fall: () => S.sl.A, uphill: () => mul(S.sl.A, -1), nose: () => S.b.f0, toes: () => S.b.t0, heels: () => mul(S.b.t0, -1) };
+    return all[name] ? all[name]() : null;
+  }
+  const isWay = (w) => Array.isArray(w) || ["up", "down", "left", "right", "out", "in", "fall", "uphill", "nose", "toes", "heels"].includes(w);
+  /* a sign is ink outside, white, then its colour, as the ring round a cure */
+  const strokes = (ps, col, k, head) => [[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => line2(ps, c, w * k) + (head ? line2(head, c, w * k) : "")).join("");
+  /* the head of an arrow along the last bit of its way */
+  function headOf(ps, k) { const e = ps[ps.length - 1]; let i = ps.length - 2; while (i > 0 && Math.hypot(e[0] - ps[i][0], e[1] - ps[i][1]) < 5 * k) i--; const d = ps[i], l = Math.hypot(e[0] - d[0], e[1] - d[1]) || 1, x = (e[0] - d[0]) / l, y = (e[1] - d[1]) / l, a = 10 * k, b = 7.5 * k; return [[e[0] - x * a - y * b, e[1] - y * a + x * b], e, [e[0] - x * a + y * b, e[1] - y * a - x * b]]; }
+  /* the first share `g` of a way */
+  function partWay(ps, g) { if (g >= 1) return ps; const ls = ps.slice(1).map((p, i) => Math.hypot(p[0] - ps[i][0], p[1] - ps[i][1])); let left = ls.reduce((a, b) => a + b, 0) * g; const out = [ps[0]]; for (let i = 0; i < ls.length; i++) { if (left <= ls[i]) { out.push(lerp2(ps[i], ps[i + 1], ls[i] ? left / ls[i] : 0)); break; } out.push(ps[i + 1]); left -= ls[i]; } return out; }
+  /* where a place has been since a second, up to now: looked up at fixed moments, each once for a run, since a posture takes a while to work out */
+  const WAY_STEP = 0.1;
+  function wayTo(run, s, now) { const a = s.since ?? 0, seen = ((run.ways ||= {})[`${JSON.stringify(s.way)} ${a}`] ||= []), out = []; for (let i = 0; a + i * WAY_STEP < now - WAY_STEP / 4; i++) out.push((seen[i] ||= spotOf(run.at(a + i * WAY_STEP), s.way))); return out.length ? out : [spotOf(run.at(a), s.way)]; }
+  /* the points of a sign in the picture, for the drawing and for the rules it is tested by. run: for the way a place has gone */
+  function signPath(cam, S, run, s) {
+    if (s.arrow) {
+      const a = spotOf(S, s.arrow), skip = s.skip ?? 13; if (!isWay(s.to)) { const b = spotOf(S, s.to), u = norm(sub(b, a)); return [add(a, mul(u, skip)), sub(b, mul(u, s.short ?? 12))].map(cam.p); }
+      const u = wayOf(S, s.to, a), long = s.long ?? 46; return (s.into ? [sub(a, mul(u, skip + long)), sub(a, mul(u, skip))] : [add(a, mul(u, skip)), add(a, mul(u, skip + long))]).map(cam.p);
+    }
+    if (s.turn) {
+      const c = spotOf(S, s.about), from = spotOf(S, s.turn), ax = s.axis === "up" ? V(0, 1, 0) : S.sl ? S.sl.N : s.axis === "hinge" ? run.lineOf(S.P, S.t).a : wayOf(S, "out", c), far = mul(sub(from, c), s.wide ?? 1), o = mul(ax, dot(far, ax)), r = sub(far, o);
+      return [...Array(17)].map((_, i) => cam.p(add(add(c, o), spinBy(r, ax, ((s.start ?? 0) + (s.by * i) / 16) * deg))));
+    }
+    if (s.way) return [...wayTo(run, s, S.t), spotOf(S, s.way)].map(cam.p);
+    if (s.line) { const [a, b] = s.line.map((p) => spotOf(S, p)), u = norm(sub(b, a)), e = s.over ?? 24; return [sub(a, mul(u, e)), add(b, mul(u, e))].map(cam.p); }
+    if (s.gap) return s.gap.map((p) => cam.p(spotOf(S, p)));
+    return ringAt(s.ring, S.t).map((n) => cam.p(placeOf(S, n)[0]));
+  }
+  const spinBy = (v, u, a) => { const c = Math.cos(a), s = Math.sin(a); return add(add(mul(v, c), mul(cross(u, v), s)), mul(u, dot(u, v) * (1 - c))); };
+  /* one sign, `g` of it there; k: how thick, for a picture from close by */
+  function signSvg(cam, S, run, s, g, k, bad) {
+    const col = (s.bad ?? bad) ? SIGN_RED : LIME;
+    if (s.ring) return `<g opacity="${g.toFixed(2)}">${ringSvg(cam, S, ringAt(s.ring, S.t), k, col, (s.wide ?? 1) * lerp(1.3, 1, g))}</g>`;
+    const ps = signPath(cam, S, run, s);
+    if (s.line) { const cut = partWay(ps, g); return line2(cut, "#fff", 6 * k, 'opacity=".9"') + line2(cut, SIGN_RED, 3 * k, `stroke-dasharray="${[11, 5, 2, 5].map((n) => f1(n * k)).join(" ")}"`); }
+    if (s.gap) { const [a, b] = ps, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (-(b[1] - a[1]) / l) * 7 * k, y = ((b[0] - a[0]) / l) * 7 * k; return `<g opacity="${g.toFixed(2)}">${[[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => [[a, b], [[a[0] - x, a[1] - y], [a[0] + x, a[1] + y]], [[b[0] - x, b[1] - y], [b[0] + x, b[1] + y]]].map((q) => line2(q, c, w * k)).join("")).join("")}</g>`; }
+    const cut = partWay(ps, s.way ? 1 : Math.max(0.05, g)), long = cut.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - cut[i][0], p[1] - cut[i][1]), 0); if (long < 9 * k) return "";
+    return `<g class="why-arrow" opacity="${clamp01(g * 2.5).toFixed(2)}">${strokes(cut, col, k, headOf(cut, k * Math.min(1, long / 26)))}</g>`;
+  }
+  /* the shots of a lesson, each with its run; shots of one picture share it. shown(shot, sign) → [how much of a sign is there, how thick] */
+  function taleOf(id, shown = () => [1, 1]) {
+    const list = WHYS[id]; if (!list) return null; const runs = {}; let was = null;
+    return list.map((s, n) => {
+      const on = s.scene || "mistake" in s || s.make, what = on ? { scene: s.scene || was.what.scene, mistake: s.mistake, make: s.make } : was.what, key = JSON.stringify([what.scene, what.mistake, what.make, s.show, s.hands], (_, v) => (typeof v === "function" ? String(v) : v));
+      const run = (runs[key] ||= (() => {
+        const scene = SCENES[what.scene], m = what.mistake ? scene.mistakes[what.mistake] : {}, quiet = { notes: null, read: null, map: null, dial: null, corner: null, good: null, noWeight: true, beats: [{ t: 0, show: s.show || [], hands: s.hands }] }, x = { ...m, ...quiet, ...what.make, beats: quiet.beats, keys: { ...(m.keys || {}), ...(what.make?.keys || {}) } }; let r = null;
+        const over = (cam, S) => { const c = r.shot; return c ? c.signs.map((q) => { const [g, k] = shown(c, q, S.t); return g > 0 ? signSvg(cam, S, r, q, g, k, c.bad) : ""; }).join("") : ""; };
+        r = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) }); return r;
+      })());
+      const from = s.from ?? (on ? 0 : was.to), to = s.to ?? run.T, rate = s.rate || 1;
+      return (was = { n, run, what, joins: !on && from === was.to, from, to, rate, moves: lastsOf(run, from, to) / rate, bad: !!s.bad, good: !!s.good, near: s.near || null, show: s.show || [], signs: s.signs || [] });
+    });
+  }
+  /* what the eye is close up to: the middle of the places, and how much it holds from top to bottom of a stage of w by h, all of the
+     course's picture being `area` */
+  function nearOf(cam, S, [names, tall], area) { const at = [names].flat().map((p) => cam.p(spotOf(S, p))), n = at.length, h = tall * Math.max(1, area[3] / area[2]); return [at.reduce((a, p) => a + p[0], 0) / n, at.reduce((a, p) => a + p[1], 0) / n, h]; }
   /* ── the snow school on the lesson player (docs/app/lesson/player.js): the hill, the edge, the weight, the map ──
      In a text, {a|b} is a for a regular and b for a goofy rider. The rider rides with the page's front foot
      (html[data-stance], event "snow-stance"). A scene may be `plain` (no signs), have a `corner` ("feet" or null in place of
      the map) and say what is `good` about it; a mistake may `begin` later than its scene. */
   const COURSE = {
-    name: "snow", css: "sn", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"nextStep":["下一步","Next step","Nächster Schritt"],"fix":["改法","Fix","So geht’s"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]}, layers: ["edge", "mass", "look", "trail", "map"], speeds: "bar",
+    name: "snow", css: "sn", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"nextStep":["下一步","Next step","Nächster Schritt"],"again":["再看一遍","Play again","Noch einmal ansehen"],"fix":["改法","Fix","So geht’s"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]}, layers: ["edge", "mass", "look", "trail", "map"], speeds: "bar",
     times: { step: 1.6, seam: 0.01, rest: [0.7, 1.3], stills: [0.245, 0.49, 0.735, 0.98] },
     views: (scene) => ({ behind: { yaw: 270, pitch: 26 }, side: { yaw: scene.sideYaw ?? 0, pitch: 5 }, top: { yaw: 90, pitch: 87 } }),
     stage: [`<div class="pl-sky" aria-hidden="true"></div>`, `
@@ -1847,7 +2135,7 @@
     own(p) {
       const { q, all, stage } = p, goofy = () => root.dataset.stance === "goofy";
       /* what the little window in the corner shows: the map, the front foot from close by, or nothing */
-      const cornerOf = () => p.on.map && !p.scene.plain && (p.scene.corner === undefined ? "map" : p.scene.corner);
+      const cornerOf = () => !p.shot && p.on.map && !p.scene.plain && (p.scene.corner === undefined ? "map" : p.scene.corner);
       /* the eye may not go under the snow: how low it can stand depends on where it stands */
       const held = ({ yaw, pitch }) => ({ yaw, pitch: Math.min(88, Math.max(0, Math.atan(0.07 - Math.tan(p.scene.slope * deg) * Math.sin(yaw * deg)) / deg, pitch)) });
       /* the scene's own eye may move (run.js: view); it does under the angle chosen by hand too, but not under a named view */
@@ -1857,27 +2145,30 @@
       /* the page's words over the picture, in screen pixels from its corner; measured when they change, not in every frame */
       let over = [];
       const wordsOn = (a) => { const k = a[2] / p.box[0]; return over.map(([x0, y0, x1, y1]) => [a[0] + x0 * k - 7, a[1] + y0 * k - 9, a[0] + x1 * k + 7, a[1] + y1 * k + 9]); };
-      const layers = () => ({ ...p.on, line: p.on.trail });
+      const layers = () => (p.shot ? Object.fromEntries([...COURSE.layers.map((k) => [k, p.shot.show.includes(k) ? 1 : 0]), ["trail", 1], ["line", p.shot.signs.some((s) => s.to === "fall") ? 0 : 1]]) : { ...p.on, line: p.on.trail });
+      /* a word keeps clear of what the why points with */
+      const signBoxes = (cam, run, t) => (p.shot?.signs || []).filter((s) => !s.ring).flatMap((s) => { const ps = signPath(cam, run.at(t), run, s); return ps.slice(1).map((b, i) => [Math.min(b[0], ps[i][0]) - 8, Math.min(b[1], ps[i][1]) - 8, Math.max(b[0], ps[i][0]) + 8, Math.max(b[1], ps[i][1]) + 8]); });
+      const picture = (cam) => (e) => p.closer(areaOf(e, ...p.box), goofy() ? mirrored(cam) : cam);
       window.addEventListener("snow-stance", p.marks);
 
       return {
         held, mirrored: goofy, tell: (s) => s.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (goofy() ? b : a)),
         draw() {
-          const { run, scene, look } = p, t = now(), { svg, S, eye } = sceneSvg(run, t, { cam: camOf({ yaw: look.yaw + moved().yaw, pitch: look.pitch + moved().pitch }), goofy: goofy(), words: { fall: say("fall"), nose: say("nose") }, layers: layers(), area: (e) => areaOf(e, ...p.box), over: wordsOn });
-          p.svg.setAttribute("viewBox", boxOf(eye, ...p.box)); p.svg.innerHTML = svg;
+          const { run, scene, look } = p, t = now(), cam = camOf({ yaw: look.yaw + moved().yaw, pitch: look.pitch + moved().pitch }), box = picture(cam), { svg, S, eye } = sceneSvg(run, t, { cam, goofy: goofy(), words: { fall: say(p.shot ? "downhill" : "fall"), nose: say("nose") }, layers: layers(), area: box, over: (a) => [...wordsOn(a), ...signBoxes(goofy() ? mirrored(cam) : cam, run, t)] });
+          p.svg.setAttribute("viewBox", box(eye).map(f1).join(" ")); p.svg.innerHTML = svg;
           const m = q("map"), map = cornerOf(); m.style.display = map ? "" : "none"; if (map) m.innerHTML = (map === "feet" ? feetSvg : mapSvg)(run, t, { goofy: goofy() });
           const e = q("edge"), key = S.b.phi && S.by === "hand" && !S.edge ? "air" : S.edge > 0 ? "toe" : S.edge < 0 ? "heel" : "flat"; e.dataset.edge = key; e.textContent = say(key) + (S.edge ? ` ${Math.round(Math.abs(S.b.phi))}°` : "");
-          const w = q("weight"), share = Math.round((S.o.w ?? 0.5) * 100), f = scene.tailFirst ? 100 - share : share; w.hidden = !!(scene.noWeight || scene.plain); w.style.visibility = S.by === "ride" ? "" : "hidden"; w.children[0].textContent = `${say("front")} ${f}`; w.children[2].textContent = `${100 - f} ${say("rear")}`; w.querySelector("u").style.width = f + "%";
+          const w = q("weight"), share = Math.round((S.o.w ?? 0.5) * 100), f = scene.tailFirst ? 100 - share : share; w.hidden = !!(p.shot || scene.noWeight || scene.plain); w.style.visibility = S.by === "ride" ? "" : "hidden"; w.children[0].textContent = `${say("front")} ${f}`; w.children[2].textContent = `${100 - f} ${say("rear")}`; w.querySelector("u").style.width = f + "%";
           q("sky").style.setProperty("--pan", `${f1((goofy() ? -1 : 1) * look.yaw * -2.2)}px`); q("sky").style.setProperty("--drop", `${f1(look.pitch * 1.6)}px`);
         },
         still(at) { const { svg, eye } = sceneSvg(p.run, at, { cam: camOf(p.run.view(at)), goofy: goofy(), words: { fall: "", nose: "" }, layers: { ...layers(), look: 0 }, area: (e) => areaOf(e, 200, 210, at), over: null }); return { svg, box: boxOf(eye, 200, 210, at) }; },
         /* to a named view and back, as long as the glide there takes */
         tick(gone) { const to = p.view === "iso" ? 1 : p.view === "free" ? along : 0; if (along === to) return false; along = calm.matches ? to : to > along ? Math.min(to, along + gone / 0.42) : Math.max(to, along - gone / 0.42); return along !== to; },
         marks() {
-          const { scene } = p, tag = q("tag"), good = !p.wrong && scene.good; tag.classList.toggle("good", !!good); if (good) { tag.hidden = false; tag.textContent = `✓ ${say(good)}`; }
+          const { scene } = p, tag = q("tag"), good = !p.wrong && !p.shot && scene.good; tag.classList.toggle("good", !!good); if (good) { tag.hidden = false; tag.textContent = `✓ ${say(good)}`; }
           q("slope").innerHTML = scene.slope ? `<svg viewBox="0 0 22 12"><path d="M1 1.5L21 11H1z"/></svg>${say("slope")} ${scene.slope}°` : "";
           const map = q("[data-layer='map']"); map.hidden = scene.corner === null; if (scene.corner === "feet") map.textContent = say("feet");
-          q("marks").hidden = q("[data-do='layers']").hidden = !!scene.plain; if (scene.plain) q("layers").hidden = true;
+          q("[data-do='layers']").hidden = !!scene.plain; q("marks").hidden = !!(p.shot || scene.plain); if (scene.plain) q("layers").hidden = true;
         },
         measure() { const o = stage.getBoundingClientRect(); over = all(".pl-marks, .pl-map, .pl-tag").map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top]); },
       };
@@ -1901,6 +2192,8 @@
      A mistake is told in two sides. It plays under what is wrong with it, framed in red. Then the picture goes over softly to its
      cure (cure.js), framed in green and seen from the same side: a moment of the lesson done right, played once at an easy pace
      and held at its end, with a ring round what the words speak of. "cures" by mistake names another cure than the usual one.
+     The lesson the page tells may bring "why", {id, caps: [one sentence for each shot]}: {why: 0} tells from that shot on why the lesson
+     is there (tale.js, whys/<course>.js). It plays once and stands at its end; a tap on the picture is the next sentence.
      On the element: data-start takes such a detail as JSON, {"mistake": "stick"}, and it is the first thing on show.
      data-tools names the rows that stand open, any of "bar speed views layers wrong hint", and only those: "bar"
      leaves the picture and the time. Speeds go with "bar". Without it all are there, and the overlays open with
@@ -1932,12 +2225,12 @@
   const SPEEDS = [[1, "1×"], [0.5, "½×"], [0.25, "¼×"]];
   const store = { get(k) { try { return localStorage.getItem(`${COURSE.name}-${k}`); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem(`${COURSE.name}-${k}`, v); } catch (_) {} } };
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z";
+  const PLAY = "M7 4.5v15l12-7.5z", PAUSE = "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", BACK = "M6 5h2.6v14H6zM19 5v14l-9.4-7z", NEXT = "M15.4 5H18v14h-2.6zM5 5v14l9.4-7z", RIGHT = "M8.4 3.6L6 6l6 6-6 6 2.4 2.4L16.8 12z", AGAIN = "M12 4.5V1L6 6.2l6 5.2V7.6a5.2 5.2 0 1 1-5.2 5.2H3.6A8.4 8.4 0 1 0 12 4.5z";
   /* how long a caption stands, in signs a second. Someone who follows a film reads up to 9 Chinese signs or 17 to 20 letters a
      second (Netflix Timed Text Style Guides for Simplified Chinese, German and English), 160 to 180 words a minute (BBC
      Subtitle Guidelines). Here one also has to look at the picture and take it in, so it is slower than that; never under
      LEAST seconds, where Netflix asks for 5/6 */
-  const READ = [4.5, 15, 15], LEAST = 1.5, PAUSE_ROUND = 1.2, HOLD = 1.6;
+  const READ = [4.5, 15, 15], LEAST = 1.5, PAUSE_ROUND = 1.2, HOLD = 1.6, HOLD_WHY = 0.25;
   /* the page moved by its reader: a player that is bringing itself up lets go */
   let moves = 0; for (const e of ["wheel", "touchmove"]) window.addEventListener(e, () => { moves++; }, { passive: true });
 
@@ -1945,11 +2238,15 @@
     const list = JSON.parse(el.querySelector("script[type='application/json']")?.textContent || "[]").filter((x) => SCENES[x.id]); if (!list.length || el.dataset.ready) return; el.dataset.ready = "1";
     /* what is on show. given: the page's words for the scene; run: it put together, right or with the mistake `wrong`; t: the
        moment; cure: what shows how to do it right, while that is told (cure.js); kept: the step being repeated, and part: its [from, to, speed]; set: a value set by hand, in place of the time */
-    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, cure: null, t: 0, kept: null, part: null, set: null, walk: false, said: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
+    const p = { el, ui: document.createElement("div"), id: null, scene: null, given: null, names: null, run: null, wrong: null, cure: null, shot: null, t: 0, kept: null, part: null, set: null, walk: false, said: null, playing: false, view: "iso", look: null, box: [320, 340], stills: calm.matches,
       on: { ...Object.fromEntries(COURSE.layers.map((k) => [k, 1])), ...JSON.parse(store.get("layers") || "{}") } };
     /* told: the steps with a caption, over all scenes. cue: the step (or side of a mistake) being told, see tellStep */
     const told = list.flatMap((x) => (SCENES[x.id].beats || []).filter((b) => x.caps?.[b.id]).map((b) => ({ s: x.id, beat: b.id }))), talks = told.length > 0, asides = list[0].asides || {};
     let cue = null, segs = "";
+    /* why the lesson is there: the page's sentences, and the shots of tale.js that go with them, put together when first asked for */
+    const why = list.find((x) => x.why && WHYS[x.why.id])?.why || null; let shots = null, ended = false, near0 = [0, 0, 0], near1 = [0, 0, 0], born = {};
+    const tale = () => (shots ||= taleOf(why.id, (c, s, t) => { if (t < (s.at ?? c.from) - 1e-6) return [0, 1]; if (calm.matches || !cue?.shot) return [1, thick()]; const key = c.signs.indexOf(s), from = (born[key] ??= cue.age); return [ease(clamp01((cue.age - from) / SIGN_IN)), thick()]; }).slice(0, why.caps.length));
+    const thick = () => Math.max(0.3, Math.min(1.15, Math.exp(near1[2]) * (p.scene.plate ? 1 : (p.high || 262) / 262)));
     let wrongs, runs, cures, times, views, wanted = !calm.matches, speed = 1, seen = false, wait = 0, beat = null, last = 0, raf = 0, glide = null, dragged = store.get("dragged") === "1";
     /* the lesson's scene; p.scene is the one on show, which for a cure may be another */
     const home = () => SCENES[p.id], runOf = (k) => (runs[k || ""] ||= makeRun(home(), k ? home().mistakes[k] : null)), healed = (k) => (cures[k] ??= cureOf(p.id, k, p.given.cures?.[k]) || false);
@@ -1977,16 +2274,22 @@
     /* the moment within the scene: a loop goes on from where it ended */
     const clock = () => (p.run.loop ? ((p.t % p.run.T) + p.run.T) % p.run.T : p.t), pace = (t) => (p.run.pace ? p.run.pace(t) : 1);
     /* the seconds the time line stands for: all of them, or the stretch that shows the cure */
-    const span = () => (p.cure ? [p.cure.from, p.cure.to] : [0, p.run.T]);
+    const span = () => (p.shot ? [p.shot.from, p.shot.to] : p.cure ? [p.cure.from, p.cure.to] : [0, p.run.T]);
     const beatAt = (u) => (p.run.x.beats || []).filter((b) => b.t <= u + 1e-3).pop()?.id ?? null;
     const gone = q("gone"); gone.addEventListener("animationend", () => { gone.classList.remove("on"); gone.innerHTML = ""; });
     Object.assign(p, { q, all, stage, svg: q("view"), bar, send, kick, marks, measure: () => own.measure?.(), setByHand });
+    /* the picture of a course, or closer up where a sentence is about one place (tale.js): it goes there softly and stays with it */
+    p.closer = (area, cam) => {
+      p.high = area[3]; const c = p.shot; if (!c) return area; const [x, y, w, h] = area, mid = [x + w / 2, y + h / 2]; let to = [0, 0, 0];
+      if (c.near) { const n = nearOf(cam, p.run.at(p.t), c.near, area); to = [(n[0] - mid[0]) / h, (n[1] - mid[1]) / h, Math.log(n[2] / h)]; }
+      const e = calm.matches || !cue ? 1 : ease(clamp01(cue.age / NEAR_IN)); near1 = to.map((v, i) => lerp(near0[i], v, e)); const k = Math.exp(near1[2]), H = h * k, W = w * k; return [mid[0] + near1[0] * h - W / 2, mid[1] + near1[1] * h - H / 2, W, H];
+    };
     const own = COURSE.own(p), tell = (w) => { const s = String(say(w || "")); return own.tell ? own.tell(s) : s; };
 
     function draw() {
-      const shown = own.draw(), u = clock();
+      if (p.shot && calm.matches) own.draw(); /* a still is drawn once: the first look tells how close it is, which the signs go by */ const shown = own.draw(), u = p.shot ? p.t : clock();
       const [lo, hi] = span(); if (document.activeElement !== bar || p.playing) bar.value = String(Math.round(((u - lo) / (hi - lo)) * 1000)); bar.setAttribute("aria-valuetext", `${u.toFixed(1)} s`);
-      const now = p.wrong || p.set != null ? null : beatAt(u);
+      const now = p.wrong || p.shot || p.set != null ? null : beatAt(u);
       if (now !== beat) { beat = now; send("beat", { id: now }); }
       if (talks) caption();
       return shown;
@@ -2013,13 +2316,13 @@
     function setPlaying(v) { p.playing = v; if (v) p.set = null; const b = q("play"); b.innerHTML = icon(v ? PAUSE : PLAY); b.setAttribute("aria-label", say(v ? "pause" : "play")); tapMark(); last = 0; kick(); }
     /* it stops for a reader who looks closer, until they press play */
     const halt = () => { wanted = false; setPlaying(false); };
-    const go = (to) => { const [lo, hi] = span(); p.set = null; p.t = p.t - clock() + Math.min(hi - (p.run.loop && !p.cure ? 0.001 : 0), Math.max(lo, to)); wait = 0; cue = null; kick(); };
+    const go = (to) => { const [lo, hi] = span(); p.set = null; if (p.shot) { p.t = Math.min(hi, Math.max(lo, to)); if (ended) { ended = false; tapMark(); } } else p.t = p.t - clock() + Math.min(hi - (p.run.loop && !p.cure ? 0.001 : 0), Math.max(lo, to)); wait = 0; cue = null; kick(); };
     const release = () => { p.part = null; if (!p.kept) return; p.kept = null; send("hold", { id: null }); };
     function open(id) { const x = list.find((y) => y.id === id); if (!x || x === p.given) return; load(x); send("scene"); show(null); }
     /* where a mistake begins; and with no motion, the moment it has gone wrong: a fall is shown as it ends */
     const begins = () => home().mistakes[p.wrong].begin || 0, wrongStill = () => { const { T, x } = p.run, from = begins(); return home().mistakes[p.wrong].still ?? (x.alert ? T - 0.02 : from + (T - from) * 0.6); };
     function show(k) {
-      if (p.cure) showing(null); const wrong = k && home().mistakes[k] ? k : null, run = runOf(wrong);
+      if (p.cure || p.shot) leave(); const wrong = k && home().mistakes[k] ? k : null, run = runOf(wrong);
       cue = null; Object.assign(p, { wrong, run, set: null, walk: false, said: null }); p.t = wrong ? calm.matches ? wrongStill() : begins() : 0; wait = 0; release(); beat = undefined; ticks(); marks();
       if (!calm.matches || wrong) setPlaying(!calm.matches); send("mistake", { id: wrong });
     }
@@ -2028,7 +2331,7 @@
     const partOf = (i) => { const bs = p.run.x.beats, a = bs[i].t, z = bs[i + 1]?.t ?? p.run.T - COURSE.times.seam, long = lasts(a, z), rate = Math.max(0.2, Math.min(1, long / COURSE.times.step)); return [a, z, rate, long / rate]; };
     const stillOf = (i, bs = p.run.x.beats, T = p.run.T) => bs[i].still ?? Math.min(T - 0.02, bs[i].t + ((bs[i + 1]?.t ?? T) - bs[i].t) * 0.55);
     function hold(id) {
-      if (p.wrong) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
+      if (p.wrong || p.shot) show(null); const bs = p.run.x.beats || [], i = bs.findIndex((x) => x.id === id); if (i < 0) return release();
       /* a step that is over in a blink is slowed down until one can see it */
       const [a, z, rate] = partOf(i); cue = null;
       Object.assign(p, { kept: id, part: [a, z, rate], set: null, walk: false, said: null, t: calm.matches ? stillOf(i) : a }); wait = 0; beat = undefined;
@@ -2048,14 +2351,28 @@
       cue = { n, still, to, rate, moves, stands, moved: (moves * (t - a)) / (to - a), stood: t > still ? stands : 0, next: () => (n + 1 < told.length ? tellStep(n + 1) : tellRest(() => tellStep(0))) };
       kick();
     }
-    /* from the mistake to its cure and back: the picture that was there fades over the new one */
+    /* the picture that was there fades over the new one */
+    function fade() { if (calm.matches || !p.svg.innerHTML) return; gone.setAttribute("viewBox", p.svg.getAttribute("viewBox") || "0 0 1 1"); gone.innerHTML = p.svg.innerHTML; gone.classList.remove("on"); void gone.clientWidth; gone.classList.add("on"); }
+    /* from the mistake to its cure and back */
     function turnSide(cure) {
       if (p.cure === cure) return;
-      if (!calm.matches && p.svg.innerHTML) { gone.setAttribute("viewBox", p.svg.getAttribute("viewBox") || "0 0 1 1"); gone.innerHTML = p.svg.innerHTML; gone.classList.remove("on"); void gone.clientWidth; gone.classList.add("on"); }
-      showing(cure); Object.assign(p, { run: cure ? cure.run : runOf(p.wrong), set: null }); beat = undefined; framing(); own.marks?.(); drawStrip();
+      fade(); showing(cure); Object.assign(p, { run: cure ? cure.run : runOf(p.wrong), set: null }); beat = undefined; framing(); own.marks?.(); drawStrip();
     }
     /* the scene of a cure, seen by its own eye unless the reader has turned the picture */
     function showing(cure) { p.cure = cure; p.scene = cure ? cure.run.x : home(); views.iso = { yaw: p.scene.cam[0], pitch: p.scene.cam[1] }; if (p.view === "iso") { p.look = { ...views.iso }; glide = null; } }
+    function leave() { p.shot = null; ended = false; near0 = near1 = [0, 0, 0]; showing(null); own.marks?.(); own.measure?.(); }
+    /* ── why the lesson is there ── shot by shot under the page's sentences, once through; then its last picture stays until one asks
+       for it again. A tap on the picture goes on to the next sentence */
+    function tellWhy(n, at = null) {
+      const c = tale()[n], was = p.shot, cut = !was || !c.joins || was.n !== n - 1 || p.t < c.from - 0.05; if (!was) { if (p.wrong || p.cure) send("mistake", { id: null }); release(); }
+      if (at == null) { if (cut && (was || p.wrong)) fade(); near0 = cut ? [0, 0, 0] : near1; born = {}; } else /* from a moment set by hand: what is there already stays */ born = Object.fromEntries(c.signs.flatMap((s, i) => ((s.at ?? c.from) <= at + 1e-6 ? [[i, 0]] : [])));
+      Object.assign(p, { shot: c, run: c.run, scene: c.run.x, cure: null, wrong: null, walk: false, said: null, set: null }); c.run.shot = c; ended = false; wait = 0;
+      p.t = calm.matches ? c.to : at ?? (cut ? c.from : p.t);
+      if (!was || cut) { views.iso = { yaw: p.scene.cam[0], pitch: p.scene.cam[1] }; if (p.view === "iso") { p.look = { ...views.iso }; glide = null; } own.marks?.(); own.measure?.(); drawStrip(); }
+      const gone = lasts(c.from, Math.max(c.from, Math.min(p.t, c.to))) / c.rate, stands = Math.max(HOLD_WHY, reading(why.caps[n]) + 0.1 - c.moves);
+      cue = { n, shot: c, still: c.to, to: c.to, rate: c.rate, moves: c.moves, moved: gone, stands, stood: 0, age: at == null ? 0 : gone + 1, next: () => { if (n + 1 < tale().length) return tellWhy(n + 1); cue = { ...cue, over: true }; ended = true; setPlaying(false); } };
+      beat = undefined; framing(); if (!was) { ticks(); tapMark(); } kick();
+    }
     /* a mistake plays under what is wrong with it until that is seen and read (slipTime in cure.js); its cure plays while it is
        read and then stands, for HOLD seconds at least */
     function tellSlip(side, at = null) {
@@ -2073,43 +2390,43 @@
     /* what is being told; after the time was moved by hand, from where it is now */
     function cueNow() {
       if (cue || !talks || p.set != null) return cue;
-      if (slip()) tellSlip(p.cure ? 1 : 0, Math.min(p.t, p.run.T)); else if (p.walk) { const id = beatAt(clock()), n = told.findIndex((x) => x.s === p.id && x.beat === id); tellStep(Math.max(0, n < 0 ? told.findIndex((x) => x.s === p.id) : n), clock()); }
+      if (p.shot) tellWhy(p.shot.n, p.t); else if (slip()) tellSlip(p.cure ? 1 : 0, Math.min(p.t, p.run.T)); else if (p.walk) { const id = beatAt(clock()), n = told.findIndex((x) => x.s === p.id && x.beat === id); tellStep(Math.max(0, n < 0 ? told.findIndex((x) => x.s === p.id) : n), clock()); }
       return cue;
     }
     function tellOn(dt) {
-      const c = cue;
+      const c = cue; if (c.shot) c.age += dt * speed;
       /* once the mistake is plain to see, its cure is worked out, so that it comes without a halt */
       if (!c.ready && p.wrong && !p.cure && p.t >= c.still) { c.ready = true; const next = healed(p.wrong); if (next) next.run.at(next.from); }
       /* the words are read while the mistake still goes on */
       if (c.along) { if (p.t >= c.still) c.stood += dt; else c.moved += dt * speed; p.t = Math.min(c.cap, p.t + dt * speed * pace(p.t)); if (c.stood >= c.stands && p.t >= c.to) c.next(); return; }
       if (c.stood < c.stands && p.t >= c.still) c.stood += dt;
-      else { c.moved += dt * speed; p.t += dt * speed * pace(p.t) * c.rate; if (c.stood < c.stands) p.t = Math.min(p.t, c.still); }
+      else { /* where it will stand it comes to rest softly */ const soft = c.shot && c.stood + 0.3 < c.stands ? Math.max(0.35, Math.min(1, (c.moves - c.moved) / 0.3)) : 1, step = dt * speed * soft; c.moved += step; p.t += step * pace(p.t) * c.rate; if (c.stood < c.stands) p.t = Math.min(p.t, c.still); }
       if (c.stood >= c.stands && p.t >= c.to) { p.t = c.to; c.next(); }
     }
     /* on from here by hand, for those who asked for less motion */
-    const tapOn = () => { if (slip()) tellSlip(sideNow() ? 0 : 1); else tellStep(((cue?.n ?? told.findIndex((x) => x.s === p.id && x.beat === stepNow())) + 1) % told.length); };
-    const tapped = () => { if (calm.matches) return p.said ? undefined : tapOn(); wanted = !p.playing; setPlaying(wanted); };
-    function tapMark() { const b = q("hold"), k = calm.matches ? "nextStep" : p.playing ? "pause" : "play"; b.innerHTML = icon(calm.matches ? RIGHT : p.playing ? PAUSE : PLAY); b.setAttribute("aria-label", say(k)); b.hidden = calm.matches && !!p.said; q("caps").setAttribute("aria-live", calm.matches ? "polite" : "off"); }
+    const tapOn = () => { if (p.shot) tellWhy((p.shot.n + 1) % tale().length); else if (slip()) tellSlip(sideNow() ? 0 : 1); else tellStep(((cue?.n ?? told.findIndex((x) => x.s === p.id && x.beat === stepNow())) + 1) % told.length); };
+    const tapped = (picture = false) => { if (calm.matches) return p.said ? undefined : tapOn(); if (p.shot && (picture || ended)) { tapOn(); wanted = true; return setPlaying(true); } wanted = !p.playing; setPlaying(wanted); };
+    function tapMark() { const b = q("hold"), k = calm.matches ? "nextStep" : ended ? "again" : p.playing ? "pause" : "play"; b.innerHTML = icon(calm.matches ? RIGHT : ended ? AGAIN : p.playing ? PAUSE : PLAY); b.setAttribute("aria-label", say(k)); b.hidden = calm.matches && !!p.said; q("caps").setAttribute("aria-live", calm.matches ? "polite" : "off"); }
 
     /* every caption of the lesson stands in the same place and one is seen: the longest makes the room, so nothing jumps */
     function drawCaps() {
       const one = (k, label, text, bad, good) => `<p data-cap="${k}"${bad ? ' class="is-bad"' : good ? ' class="is-good"' : ""}><b>${label}</b><span>${tell(text)}</span></p>`, part = (x) => (list.length > 1 ? `${tell(x.name)} ` : "");
-      q("caps").innerHTML = Object.entries(asides).map(([k, a]) => one(`say:${k}`, tell(a.label), a.text, a.bad)).join("") + list.map((x) => {
+      q("caps").innerHTML = Object.entries(asides).map(([k, a]) => one(`say:${k}`, tell(a.label), a.text, a.bad)).join("") + (why ? why.caps.map((w, n) => { const { bad, good } = WHYS[why.id][n] || {}; return one(`why:${n}`, `<i>${bad ? "✕ " : good ? "✓ " : ""}${n + 1}/${why.caps.length}</i>`, w, bad, good); }).join("") : "") + list.map((x) => {
         const bs = SCENES[x.id].beats?.filter((b) => x.caps?.[b.id]) || [];
         return bs.map((b, i) => one(`${x.id}:${b.id}`, `<i>${b.bad ? "✕ " : ""}${part(x)}${i + 1}/${bs.length}</i> ${tell(x.beats[b.id])}`, x.caps[b.id], b.bad)).join("") + Object.entries(x.slips || {}).map(([k, w]) => one(`${x.id}:${k}:0`, `✕ ${tell(x.mistakes[k])}`, w[0], true) + one(`${x.id}:${k}:1`, `✓ ${say("fix")}`, w[1], false, true)).join("");
       }).join(""); segs = "";
     }
     function caption() {
       const { said } = p; if (said && (calm.matches || p.t >= (asides[said.key].at ?? (p.wrong && p.run.x.alert?.[0].t) ?? 0))) said.on = true;
-      const id = p.wrong ? `${p.wrong}:${sideNow()}` : stepNow(), key = said ? `say:${said.key}` : `${p.id}:${id}`;
+      const id = p.wrong ? `${p.wrong}:${sideNow()}` : stepNow(), key = p.shot ? `why:${p.shot.n}` : said ? `say:${said.key}` : `${p.id}:${id}`;
       all("[data-cap]").forEach((e) => { e.classList.toggle("on", e.dataset.cap === key); e.classList.toggle("soon", !!said && !said.on); });
       /* the line: a piece for each step; a scene that is not on show is one piece */
-      const w = slip(), mode = said ? "none" : w ? `${p.id}:${p.wrong}` : `${p.id}:`, line = q("segs");
+      const w = p.shot ? why.caps : slip(), mode = p.shot ? "why" : said ? "none" : w ? `${p.id}:${p.wrong}` : `${p.id}:`, line = q("segs");
       if (segs !== mode) { const held = line.contains(document.activeElement); segs = mode; line.hidden = !!said; tapMark();
-        line.innerHTML = said ? "" : w ? w.map((_, n) => btn("", `data-seg="${n}" aria-label="${n ? say("fix") : tell(p.names.mistakes[p.wrong])}"`, "<i><u></u></i>")).join("") : told.map((x, n) => { const g = list.find((y) => y.id === x.s), first = told[n - 1]?.s !== x.s; return x.s !== p.id && !first ? "" : btn(first && n ? "first" : "", `data-seg="${n}" aria-label="${x.s === p.id ? `${n - told.findIndex((y) => y.s === x.s) + 1}. ${tell(g.beats[x.beat])}` : tell(g.name)}"`, "<i><u></u></i>"); }).join("");
+        line.innerHTML = said ? "" : w ? w.map((_, n) => btn("", `data-seg="${n}" aria-label="${p.shot ? `${n + 1}. ${tell(w[n])}` : n ? say("fix") : tell(p.names.mistakes[p.wrong])}"`, "<i><u></u></i>")).join("") : told.map((x, n) => { const g = list.find((y) => y.id === x.s), first = told[n - 1]?.s !== x.s; return x.s !== p.id && !first ? "" : btn(first && n ? "first" : "", `data-seg="${n}" aria-label="${x.s === p.id ? `${n - told.findIndex((y) => y.s === x.s) + 1}. ${tell(g.beats[x.beat])}` : tell(g.name)}"`, "<i><u></u></i>"); }).join("");
         /* the pieces are new, the keyboard stays on the line */
-        if (held) (line.querySelector(`[data-seg="${w ? sideNow() : cue?.n ?? 0}"]`) || line.querySelector("[data-seg]"))?.focus({ preventScroll: true }); }
-      const n = w ? sideNow() : cue ? cue.n : told.findIndex((x) => x.s === p.id && x.beat === id), k = cue?.over ? 1 : cue && cue.moves + cue.stands ? Math.min(1, (cue.moved + cue.stood) / (cue.moves + cue.stands)) : 0;
+        if (held) (line.querySelector(`[data-seg="${p.shot ? p.shot.n : w ? sideNow() : cue?.n ?? 0}"]`) || line.querySelector("[data-seg]"))?.focus({ preventScroll: true }); }
+      const n = p.shot ? p.shot.n : w ? sideNow() : cue ? cue.n : told.findIndex((x) => x.s === p.id && x.beat === id), k = cue?.over ? 1 : cue && cue.moves + cue.stands ? Math.min(1, (cue.moved + cue.stood) / (cue.moves + cue.stands)) : 0;
       line.querySelectorAll("[data-seg]").forEach((e) => { const m = +e.dataset.seg, on = m === n; e.setAttribute("aria-current", on ? "step" : "false"); e.querySelector("u").style.width = `${m < n ? 100 : on ? (calm.matches ? 100 : f1(k * 100)) : 0}%`; });
     }
     /* a value set by hand: a mistake on show makes way for it, and time stands still */
@@ -2118,7 +2435,7 @@
     function turnTo(v, key) { const to = own.held(v); p.view = key; if (calm.matches) { p.look = to; glide = null; } else glide = { from: { yaw: turn(p.look.yaw), pitch: p.look.pitch }, to, at: performance.now(), ms: 420 }; marks(); }
 
     /* red round a mistake, green round its cure */
-    function framing() { const { wrong, cure } = p; ui.classList.toggle("is-wrong", !!wrong && !cure); stage.classList.toggle("is-wrong", !!wrong && !cure); stage.classList.toggle("is-right", !!cure); }
+    function framing() { const { wrong, cure, shot } = p; ui.classList.toggle("is-why", !!shot); const off = !!((wrong && !cure) || shot?.bad); ui.classList.toggle("is-wrong", off); stage.classList.toggle("is-wrong", off); stage.classList.toggle("is-right", !!(cure || shot?.good)); }
     /* names, pressed buttons and what is hidden */
     function marks() {
       const { wrong, names } = p, tag = q("tag"), press = (b, v) => b.setAttribute("aria-pressed", String(v)), name = (e, k) => e.setAttribute("aria-label", say(k));
@@ -2137,7 +2454,7 @@
     function turned() { all("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(p.view === b.dataset.view))); q("hint").hidden = dragged || !!p.scene.plate; }
     /* the animation as a row of stills, one per step: always there on request, and in place of motion for those who ask for none */
     function drawStrip() {
-      strip.hidden = !p.stills; if (!p.stills) { strip.innerHTML = ""; return; }
+      strip.hidden = !p.stills || !!p.shot; if (strip.hidden) { strip.innerHTML = ""; return; }
       const { T } = p.run, bs = p.cure ? [{ still: p.cure.to }] : p.wrong ? COURSE.times.stills.map((k) => ({ still: k * T })) : p.run.x.beats || [];
       strip.innerHTML = bs.map((b, i) => { const at = stillOf(i, bs, T), { svg, box, note = "" } = own.still(at, views.iso);
         return `<li><button type="button" data-at="${at.toFixed(2)}"><svg viewBox="${box}" aria-hidden="true">${svg}</svg><span>${i + 1}. ${b.id && p.names.beats[b.id] ? say(p.names.beats[b.id]) : at.toFixed(1) + " s"}${note}</span></button></li>`; }).join("");
@@ -2145,9 +2462,9 @@
 
     ui.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-      if (d.do === "play") { if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
+      if (d.do === "play") { if (ended) return tapped(); if (wait > 0) { wait = 0; p.t = p.part ? p.part[0] : 0; } wanted = !p.playing; setPlaying(wanted); }
       else if (d.do === "tap") tapped();
-      else if (d.seg) { if (slip()) tellSlip(+d.seg); else tellStep(+d.seg); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      else if (d.seg) { if (p.shot) tellWhy(+d.seg); else if (slip()) tellSlip(+d.seg); else tellStep(+d.seg); if (!calm.matches) { wanted = true; setPlaying(true); } }
       else if (d.do === "back" || d.do === "next") { halt(); release(); go(clock() + (d.do === "next" ? 1 : -1) / 15); }
       else if (d.do === "layers") { const r = q("layers"); r.hidden = !r.hidden; b.setAttribute("aria-expanded", String(!r.hidden)); }
       else if (d.do === "steps") { p.stills = !p.stills; marks(); }
@@ -2166,14 +2483,15 @@
     stage.addEventListener("pointermove", (e) => { if (!grab || e.pointerId !== grab.id) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!grab.moved) { if (Math.hypot(dx, dy) < 5) return; grab.moved = swept = true; stage.setPointerCapture(e.pointerId); }
       const look = (p.look = own.held({ yaw: grab.look.yaw - dx * 0.5 * (own.mirrored?.() ? -1 : 1), pitch: grab.look.pitch + dy * 0.35 })); p.view = Object.keys(views).find((k) => near(views[k].yaw, look.yaw) && Math.abs(views[k].pitch - look.pitch) < 2) || "free";
       if (!dragged) { dragged = true; store.set("dragged", "1"); } turned(); kick(); });
-    if (talks) stage.addEventListener("click", (e) => { if (!swept && !e.target.closest("button")) tapped(); });
+    if (talks) stage.addEventListener("click", (e) => { if (!swept && !e.target.closest("button")) tapped(true); });
     const drop = () => { grab = null; }; stage.addEventListener("pointerup", drop); stage.addEventListener("pointercancel", drop);
     stage.addEventListener("keydown", (e) => { if (e.target !== stage) return; const m = { ArrowLeft: [8, 0], ArrowRight: [-8, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key];
       if (m) { e.preventDefault(); p.look = own.held({ yaw: p.look.yaw + m[0], pitch: p.look.pitch + m[1] }); p.view = "free"; glide = null; turned(); kick(); }
       else if (e.key === " ") { e.preventDefault(); if (talks) tapped(); else { wanted = !p.playing; setPlaying(wanted); } } else if (e.key === "Home") { e.preventDefault(); turnTo(views.iso, "iso"); } });
     function bring(d) {
       if (d.scene) open(d.scene);
-      if ("walk" in d) { const n = typeof d.walk === "number" ? d.walk : told.findIndex((x) => x.beat === d.walk && (!d.scene || x.s === d.scene)); tellStep(Math.max(0, n)); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      if ("why" in d && why) { tellWhy(Math.min(d.why, tale().length - 1)); if (!calm.matches) { wanted = true; setPlaying(true); } }
+      else if ("walk" in d || ("why" in d && talks)) { const n = typeof d.walk === "number" ? d.walk : told.findIndex((x) => x.beat === d.walk && (!d.scene || x.s === d.scene)); tellStep(Math.max(0, n)); if (!calm.matches) { wanted = true; setPlaying(true); } }
       else if ("mistake" in d) show(d.mistake);
       else if (d.beat != null) hold(typeof d.beat === "number" ? home().beats?.[d.beat]?.id : d.beat);
       else if ("beat" in d) { release(); if (p.wrong || talks) show(null); }
@@ -2182,7 +2500,7 @@
       if (d.near) bringUp();
     }
     el.addEventListener(`${COURSE.name}-show`, (e) => bring(e.detail || {}));
-    window.addEventListener("training-lang", marks);
+    window.addEventListener("training-lang", () => { gone.classList.remove("on"); gone.innerHTML = ""; marks(); });
     calm.addEventListener?.("change", () => { p.stills = calm.matches; if (calm.matches) halt(); marks(); });
     const fit = (w, h) => { p.box = [Math.max(80, w), Math.max(80, h)]; };
     new ResizeObserver(([r]) => { fit(r.contentRect.width, r.contentRect.height); own.measure?.(); kick(); }).observe(stage);
@@ -2191,7 +2509,7 @@
     if (stage.clientWidth) fit(stage.clientWidth, stage.clientHeight);
     own.begin?.(); ticks(); marks(); setPlaying(wanted); if (el.dataset.start) bring(JSON.parse(el.dataset.start)); else if (talks) tellStep(0); draw();
     const seek = (s) => { release(); halt(); go(s); draw(); };
-    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, cure: p.cure && { from: p.cure.from, to: p.cure.to, beat: p.cure.beat, own: p.cure.own }, held: p.kept, told: cue ? { n: cue.n, stands: cue.stands, stood: cue.stood } : null, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
+    el[COURSE.name] = { seek, step: (dt) => { seek(clock() + dt * pace(p.t)); return p.t; }, turn: (yaw, pitch) => { p.look = own.held({ yaw, pitch }); p.view = "free"; draw(); }, get state() { return { scene: p.id, t: p.t, T: p.run.T, wrong: p.wrong, cure: p.cure && { from: p.cure.from, to: p.cure.to, beat: p.cure.beat, own: p.cure.own }, held: p.kept, told: cue ? { n: cue.n, stands: cue.stands, stood: cue.stood } : null, why: p.shot ? { n: p.shot.n, of: tale().length, scene: p.shot.what.scene, ended } : null, view: p.view, playing: p.playing, look: p.look, ...own.state?.() }; } };
   }
   const mountAll = () => document.querySelectorAll(`[data-${COURSE.name}]`).forEach(mount);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll); else mountAll();

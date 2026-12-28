@@ -69,7 +69,7 @@ export const SNOW_LEVELS: SnowLevel[] = [
     id: "next",
     name: t("进阶", "Going further", "Weiter geht’s"),
     gate: t(
-      "到这里，你已经是会滑单板的人了。想再进一步，找教练上一节进阶课。",
+      "到这里，就算会滑单板了。想再进一步，找教练上一节进阶课。",
       "By now you can snowboard. To go further, book an intermediate lesson with an instructor.",
       "Jetzt kannst du snowboarden. Für den nächsten Schritt lohnt sich eine Stunde für Fortgeschrittene.",
     ),

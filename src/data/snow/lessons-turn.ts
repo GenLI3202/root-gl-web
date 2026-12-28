@@ -38,7 +38,7 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "play",
             name: t("站高，再蹲低", "Stand tall, then get low", "Groß werden, dann klein"),
             text: t(
-              "慢慢站高，再慢慢蹲低，像从一根横杆下面钻过去。板一直平、一直直，就说明你站在中间。",
+              "慢慢站高，再慢慢蹲低，像从一根横杆下面钻过去。板一直平、一直直，就说明站在中间。",
               "Slowly stand tall, then get low as if ducking under a bar. If the board stays flat and straight, you are standing in the middle.",
               "Langsam aufrichten, dann klein werden, als müsstest du unter einer Stange durch. Bleibt das Brett flach und gerade, stehst du in der Mitte.",
             ),
@@ -164,7 +164,7 @@ export const TURN_LESSONS: SnowLesson[] = [
           {
             head: t("看左，看右", "Look left, look right", "Nach links und rechts schauen"),
             body: t(
-              "只慢慢转头。板会跟着画出很浅的蛇形，你就知道眼睛能带方向。",
+              "只慢慢转头。板会跟着画出很浅的蛇形，这就知道眼睛能带方向。",
               "Turn only your head, slowly. The board draws a very shallow snake: your eyes do steer.",
               "Nur den Kopf langsam drehen. Das Brett fährt ganz leichte Schlangenlinien: Der Blick lenkt mit.",
             ),
@@ -394,7 +394,7 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Immer nur eine Kurve: anhalten, überlegen, dann die nächste. Erst zehn auf dieser Seite.",
       ),
       t(
-        "选你闭着眼都能推坡的缓坡，不要在更陡的地方试。",
+        "选闭着眼都能推坡的缓坡，不要在更陡的地方试。",
         "Use a slope where sideslipping is already easy, not a steeper one.",
         "Nimm einen Hang, auf dem Seitrutschen schon leicht ist, keinen steileren.",
       ),
@@ -455,7 +455,7 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "look",
             name: t("先看山上，再看弯里", "Look uphill, then into the turn", "Erst bergauf, dann in die Kurve"),
             text: t(
-              "回头看一眼山上，没人下来，再把头转向山下，看你要转去的那一边。重心移到{左|右}脚。",
+              "回头看一眼山上，没人下来，再把头转向山下，看要转去的那一边。重心移到{左|右}脚。",
               "Look back up the hill: nobody coming? Then look down the hill and on to the side you will turn to. Move onto your {left|right} foot.",
               "Zurück bergauf schauen: Kommt niemand? Dann talwärts und weiter dorthin, wohin die Kurve geht. Gewicht auf den {linken|rechten} Fuß.",
             ),
@@ -491,7 +491,7 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "finish",
             name: t("转到面朝山上", "Finish facing uphill", "Bis zum Blick bergauf drehen"),
             text: t(
-              "眼睛还是看板头要去的方向。让板转到横在坡上，变成前刃推坡，停住。现在你面朝山上。",
+              "眼睛还是看板头要去的方向。让板转到横在坡上，变成前刃推坡，停住。现在是面朝山上。",
               "Keep looking where the nose is going and let the board come across the hill until you are in a toe-edge sideslip. Stop. You now face uphill.",
               "Weiter dorthin schauen, wohin die Nose fährt, und das Brett quer kommen lassen, bis du auf der Zehenkante rutschst. Anhalten. Jetzt blickst du bergauf.",
             ),
@@ -569,7 +569,7 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Drück mit Knien und Schienbeinen, statt dich zum Schnee zu beugen.",
       ),
       t(
-        "转完时你是面朝山上的，所以头要继续往前进方向看。",
+        "转完时是面朝山上的，所以头要继续往前进方向看。",
         "You finish facing uphill, so keep turning your head toward where you travel.",
         "Am Ende schaust du zum Berg, also dreh den Kopf weiter in Fahrtrichtung.",
       ),
@@ -850,7 +850,7 @@ export const TURN_LESSONS: SnowLesson[] = [
     level: "turn",
     title: t("连续转弯", "Linking turns", "Kurven verbinden"),
     lead: t(
-      "一个弯的结尾，就是下一个弯的开头。连起来，你就会滑单板了。",
+      "一个弯的结尾，就是下一个弯的开头。连起来，就算会滑单板了。",
       "The end of one turn is the start of the next. Link them and you can snowboard.",
       "Das Ende der einen Kurve ist der Anfang der nächsten. Verbinde sie, und du kannst snowboarden.",
     ),

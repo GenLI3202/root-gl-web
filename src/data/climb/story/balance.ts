@@ -6,20 +6,29 @@ export const BALANCE_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "balance-door": {
     why: {
       kind: "stay",
-      open: { scene: "door", beat: "swing" },
       works: { scene: "door", beat: "reach" },
-      at: 2.6,
-      stuck: t("左手一松，人就像门一样甩开。", "Let go with your left hand and you swing open like a door.", "Lässt du die linke Hand los, klappst du auf wie eine Tür."),
+      text: t(
+        "同一边的手脚撑着，去够另一边的点，人会像门一样转开。这一课用“旗”压住它。",
+        "Held on one side only, you swing open like a door when you reach across. A flag stops that.",
+        "Nur an einer Seite gehalten, klappst du beim Greifen auf wie eine Tür. Eine Flagge verhindert es.",
+      ),
+      told: [
+        t("下一个点在左上方", "The next hold is up to the left", "Der nächste Griff ist links oben"),
+        t("右手右脚撑着，直接松左手", "Held on the right, you let your left hand go", "Rechts gehalten, lässt du links los"),
+        t("人像门一样转开", "You swing open like a door", "Du klappst auf wie eine Tür"),
+        t("左腿从右腿后面伸到右边", "Left leg goes behind the right, and across", "Linkes Bein hinter dem rechten hindurch"),
+        t("重心拉回来，再松左手", "Your weight is back. Now reach", "Das Gewicht ist zurück. Jetzt greifen"),
+      ],
       helps: t("只靠同侧的手脚撑着", "only one side holds you", "nur eine Seite hält dich"),
       when: t(
-        "只剩同一边的手和脚撑着，下一个点却在另一边。直壁上会碰到，仰角上更常见。",
+        "只剩同一边的手脚撑着，下一个点在另一边。直壁上有，仰角上更常见。",
         "Only the hand and foot of one side hold you, and the next hold is on the other side. You meet it on vertical walls and more often on overhangs.",
         "Nur Hand und Fuß einer Seite halten dich, der nächste Griff liegt auf der anderen. Das gibt es an der Senkrechten, im Überhang noch öfter.",
       ),
       after: {
         lesson: "feet-toes",
         text: t(
-          "换脚也行：换成左脚踩，右手左脚成了对角，就稳多了。可是脚点太小换不了，或者下一步又得换回来，就把左腿从右腿后面伸到右边。",
+          "能换脚就先换脚：右手左脚成了对角，会稳得多。脚点太小换不了，或者下一步又得换回来，才用旗。",
           "Swapping feet works too: right hand and left foot are diagonal, and you are much steadier. But if the foothold is too small to swap on, or you would have to swap straight back, reach your left leg behind the right one and out to the right.",
           "Ein Fußwechsel geht auch: Rechte Hand und linker Fuß liegen über Kreuz, das ist viel stabiler. Ist der Tritt dafür zu klein oder müsstest du gleich zurückwechseln, streck das linke Bein hinter dem rechten nach rechts.",
         ),
@@ -52,10 +61,18 @@ export const BALANCE_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "balance-turn": {
     why: {
       kind: "reach",
-      open: { scene: "turnin", mistake: "shoulders" },
       works: { scene: "turnin", beat: "reach" },
-      at: 2.8,
-      stuck: t("肩膀都转过去了，指尖还是差一点。", "Your shoulder is turned in, and still you are just short.", "Die Schulter ist eingedreht, und noch immer fehlt ein Stück."),
+      text: t(
+        "正面伸手差一点，光转肩膀也够不到。把伸手那一侧的胯转向墙，肩跟过去，就能多够一截。",
+        "Just short, and turning your shoulders won’t do it. Turn that hip to the wall to reach further.",
+        "Knapp zu kurz, und Schultern drehen reicht nicht. Dreh diese Hüfte zur Wand, dann geht es.",
+      ),
+      told: [
+        t("正面伸手，就差这一点", "Facing the wall, you are just short", "Frontal zur Wand fehlt ein kleines Stück"),
+        t("只转肩膀，胯没动，还是够不着", "Turn only your shoulders: still short", "Nur die Schultern gedreht: reicht nicht"),
+        t("伸哪只手，哪边的胯转向墙", "Turn the hip on that side to the wall", "Dreh die Hüfte dieser Seite zur Wand"),
+        t("肩跟过去，手就够到了", "The shoulder follows, and you get there", "Die Schulter folgt, und du kommst hin"),
+      ],
       sure: t("侧过身，左胳膊就不用弯那么多了。", "You bend your left arm less than when facing the wall.", "Eingedreht beugst du den linken Arm weniger als frontal."),
       helps: t("正面差一点够不着", "just out of reach face-on", "frontal knapp zu weit"),
       when: t(
@@ -65,7 +82,7 @@ export const BALANCE_STORY: Record<string, LessonStory<ClimbKindId>> = {
       ),
       after: {
         lesson: "feet-hips",
-        text: t("正面打开膝盖，胯已经贴墙了，可伸手那边的肩还是离墙远。把这一侧的胯转过去，肩才跟得上。", "With your knees open your hips are at the wall, but the shoulder you reach with is still away from it. Turn that hip in and the shoulder follows.", "Mit offenen Knien ist die Hüfte an der Wand, aber die greifende Schulter noch weg. Dreh diese Hüftseite ein, dann kommt die Schulter mit."),
+        text: t("膝盖打开，胯已经贴墙了，可伸手那边的肩还是离墙远。", "With your knees open your hips are at the wall, but the shoulder you reach with is still away from it. Turn that hip in and the shoulder follows.", "Mit offenen Knien ist die Hüfte an der Wand, aber die greifende Schulter noch weg. Dreh diese Hüftseite ein, dann kommt die Schulter mit."),
       },
       care: t("折膝时膝盖一疼，就退出来", "Knee hurts in a drop knee? Come out", "Schmerzt das Knie beim Ägypter: raus"),
     },
@@ -95,20 +112,29 @@ export const BALANCE_STORY: Record<string, LessonStory<ClimbKindId>> = {
   "balance-high": {
     why: {
       kind: "reach",
-      open: { scene: "high", mistake: "haul" },
-      at: 2.0,
       works: { scene: "high", beat: "over" },
-      stuck: t("脚踩上高点了，人还是起不来。", "Your foot is up on the high hold, but you cannot rise.", "Der Fuß steht oben, aber du kommst nicht hoch."),
+      text: t(
+        "脚点高到了腰，踩上去硬拉，人起不来。膝盖先朝外打开，胯挪到脚上方，再蹬起来。",
+        "Foothold at your waist: hauling won’t do. Open the knee, hips over the foot, then stand up.",
+        "Tritt auf Hüfthöhe: Ziehen hilft nicht. Knie nach außen, Hüfte über den Fuß, aufstehen.",
+      ),
+      told: [
+        t("下一个脚点，跟腰一样高", "The next foothold is as high as your waist", "Der nächste Tritt liegt auf Hüfthöhe"),
+        t("胯还没移过去，硬拉起不来", "Hips not over it yet: hauling won’t do", "Hüfte noch nicht drüber: Ziehen hilft nicht"),
+        t("膝盖先朝外打开", "First open your knee outward", "Öffne erst das Knie nach außen"),
+        t("胯挪到这只脚上方", "Bring your hips over that foot", "Bring die Hüfte über diesen Fuß"),
+        t("腿再一蹬，就站起来了", "Now push, and you stand up", "Jetzt drücken, und du stehst"),
+      ],
       sure: t("手几乎不用力，就能站起来。", "You stand up with hardly any pull from your hands.", "Du stehst auf, fast ohne mit den Händen zu ziehen."),
       helps: t("只有一个很高的脚点", "one foothold, and it is high", "nur ein Tritt, und der ist hoch"),
       when: t(
-        "中间没有小脚点、只有一个高脚点可踩的时候。直壁和斜板上很常见，翻上墙顶时也要用。",
+        "只有一个高脚点可踩的时候。直壁和斜板上很常见，翻上墙顶也要用。",
         "When there is nothing in between and the only foothold is high. Common on vertical walls and slabs, and again when you go over the top.",
         "Wenn dazwischen nichts ist und der einzige Tritt hoch liegt. Häufig an der Senkrechten und auf Platten, und wieder beim Ausstieg.",
       ),
       after: {
         lesson: "feet-stand",
-        text: t("“脚、移、站、手”的顺序不变。只是脚点高到了腰，不先把膝盖打开，重心就移不过去。", "Foot, shift, stand, reach: the order stays. But with the foothold at your waist, your weight cannot get over it until the knee opens.", "Fuß, verlagern, aufstehen, greifen: Die Reihenfolge bleibt. Liegt der Tritt aber auf Hüfthöhe, kommst du erst darüber, wenn das Knie aufgeht."),
+        text: t("还是“脚、移、站、手”的顺序。只是脚点太高，膝盖不先打开，重心就移不过去。", "Foot, shift, stand, reach: the order stays. But with the foothold at your waist, your weight cannot get over it until the knee opens.", "Fuß, verlagern, aufstehen, greifen: Die Reihenfolge bleibt. Liegt der Tritt aber auf Hüfthöhe, kommst du erst darüber, wenn das Knie aufgeht."),
       },
       care: t("膝盖受力大，疼就停", "Hard on the knee: stop if it hurts", "Belastet das Knie: bei Schmerz aufhören"),
     },
