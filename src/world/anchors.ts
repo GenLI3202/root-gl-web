@@ -127,10 +127,10 @@ export const BOULDER_ANCHORS = {
 
 export const PAVILION_ANCHORS = {
   lantern: [0, 2.42, 0],
-  guitar: [-0.695, 0.795, -1.205],
+  guitar: [-0.684, 0.828, -1.186],
   /** The two ends of the guitar's strings */
-  guitarBridge: [-0.656, 0.752, -1.136],
-  guitarNut: [-0.752, 1.493, -1.303],
+  guitarBridge: [-0.674, 0.805, -1.168],
+  guitarNut: [-0.762, 1.498, -1.32],
   seat: [-0.15, 0.54, -0.25],
   roofTop: [0, 5.5, 0],
 } as const satisfies Record<string, Vec3>;
