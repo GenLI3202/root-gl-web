@@ -33,8 +33,8 @@ import { LOOKS, RIDER, channels } from "./tones";
 
 /** Most people in one picture, the player among them */
 const PEOPLE = 6;
-/** The rider in the picture is a little stockier than their bones */
-const WIDER = 1.06;
+/** The clothes as they are made, no stockier */
+const WIDER = 1;
 
 const VERTEX = /* glsl */ `
 precision highp float;
@@ -131,7 +131,12 @@ function boardShape(): BufferGeometry {
   const position: number[] = [];
   const normal: number[] = [];
   const color: number[] = [];
-  const deck = channels(RIDER.board);
+  const [deck, dark, line] = [channels(RIDER.board), channels(RIDER.ink), channels(RIDER.line)];
+  // Dark ends, a bright line before each, and the colour between the feet
+  const paint = (i: number): readonly number[] => {
+    const far = Math.abs((i + 0.5) / cuts - 0.5) * 2;
+    return far > 0.62 ? dark : far > 0.54 ? line : deck;
+  };
   const base = channels(RIDER.base);
   const at = (i: number, side: number, h: number): [number, number, number] => {
     // More cuts toward the round ends
@@ -149,7 +154,7 @@ function boardShape(): BufferGeometry {
   };
   for (let i = 0; i < cuts; i++) {
     const [h, l] = [BOARD.thick, 0];
-    quad([at(i, -1, h), at(i + 1, -1, h), at(i, 1, h), at(i + 1, 1, h)], [0, 0, 1], deck);
+    quad([at(i, -1, h), at(i + 1, -1, h), at(i, 1, h), at(i + 1, 1, h)], [0, 0, 1], paint(i));
     quad([at(i, -1, l), at(i + 1, -1, l), at(i, 1, l), at(i + 1, 1, l)], [0, 0, -1], base);
     for (const side of [-1, 1]) {
       const wall = [at(i, side, l), at(i + 1, side, l), at(i, side, h), at(i + 1, side, h)];

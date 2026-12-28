@@ -53,7 +53,7 @@ export const COACH = {
 } as const;
 
 /** The ride itself says whether an edge was changed well, and a fall rolled off */
-const JUDGED: readonly MomentId[] = ["change", "save", "early", "stands"];
+const JUDGED: readonly MomentId[] = ["change", "save", "early", "stands", "link", "half", "slide", "butter"];
 
 /** What a slowed moment says */
 export interface Line {

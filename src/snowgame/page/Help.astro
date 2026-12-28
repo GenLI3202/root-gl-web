@@ -11,6 +11,7 @@ const KEYS = [
   { keys: ["Q"], touch: "keyLeaf", does: "helpDrift", skill: "leaf" },
   { keys: ["E"], touch: "keyTurn", does: "helpEdge", skill: "turn" },
   { keys: ["F"], touch: "keyFall", does: "helpRoll", skill: "fall" },
+  { keys: ["F"], touch: "keyOllie", does: "helpOllie", skill: "ollie" },
   { keys: ["C"], touch: "keyCarve", does: "helpCarve", skill: "carve" },
   { keys: ["X"], touch: "keySwitch", does: "helpSwitch", skill: "switch" },
 ] as const;
@@ -41,6 +42,8 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
     </dl>
     <ul>
       {FACTS.map((fact) => <li><SnowText text={WORDS[fact]} /></li>)}
+      <li class="fine" data-knows="ollie"><SnowText text={WORDS.helpAgain} /></li>
+      <li class="coarse" data-knows="ollie"><SnowText text={WORDS.helpAgainTouch} /></li>
     </ul>
     <button type="button" data-understood><SnowText text={WORDS.helpClose} /></button>
   </div>

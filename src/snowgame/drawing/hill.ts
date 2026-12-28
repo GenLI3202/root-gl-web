@@ -4,8 +4,12 @@
  * The same formula is written twice, for the graphics card and for whatever has to stand on it.
  */
 import { Vector3 } from "three";
+import { LIFT } from "../sim/map";
 
 /** Metres: the summit and the lodge along z, how high the summit stands and how much it falls */
+/** The lodge on the mountain itself: the way down is drawn half as long as it is */
+const FOOT = LIFT.bottom[1] - 8;
+
 export const HILL = {
   summit: 8,
   lodge: -640,
@@ -25,14 +29,15 @@ export const HILL = {
 } as const;
 
 const LONG = HILL.summit - HILL.lodge;
+const SHORT = LONG / (HILL.summit - FOOT);
 /** From 0 up, rounded over a width of `e` */
 const soft = (x: number, e: number): number => 0.5 * (x + Math.sqrt(x * x + e * e));
 
 /** Metres along z in the picture for a place on the mountain */
 export function hillZ(z: number): number {
   if (z > HILL.summit) return HILL.summit + (z - HILL.summit) * HILL.behind;
-  if (z < HILL.lodge) return HILL.lodge + (z - HILL.lodge) * HILL.before;
-  return z;
+  if (z < FOOT) return HILL.lodge + (z - FOOT) * HILL.before;
+  return HILL.summit + (z - HILL.summit) * SHORT;
 }
 
 /** The snow's height in the picture */
@@ -64,7 +69,8 @@ float hillY(vec2 p) {
 void unfold(inout vec3 p, inout vec3 n) {
   if (uMorph <= 0.0) return;
   float z = p.z > ${HILL.summit.toFixed(1)} ? ${HILL.summit.toFixed(1)} + (p.z - ${HILL.summit.toFixed(1)}) * ${HILL.behind.toFixed(1)}
-    : (p.z < ${HILL.lodge.toFixed(1)} ? ${HILL.lodge.toFixed(1)} + (p.z - ${HILL.lodge.toFixed(1)}) * ${HILL.before.toFixed(1)} : p.z);
+    : (p.z < ${FOOT.toFixed(1)} ? ${HILL.lodge.toFixed(1)} + (p.z - ${FOOT.toFixed(1)}) * ${HILL.before.toFixed(1)}
+      : ${HILL.summit.toFixed(1)} + (p.z - ${HILL.summit.toFixed(1)}) * ${SHORT.toFixed(5)});
   vec2 q = vec2(p.x * uSpread, z);
   vec3 to = vec3(hillY(q - vec2(4.0, 0.0)) - hillY(q + vec2(4.0, 0.0)), 8.0,
     hillY(q - vec2(0.0, 4.0)) - hillY(q + vec2(0.0, 4.0)));

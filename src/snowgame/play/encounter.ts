@@ -7,6 +7,8 @@
  * and those still down from the last try count only once they have been let go.
  */
 import type { Sheet } from "../sim/ice";
+import type { Item } from "../sim/course";
+import { crossed } from "../sim/logs";
 import type { PisteId } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
 import { part } from "../sim/people";
@@ -151,6 +153,8 @@ export class Stage {
   own = false;
   since = 0;
   readonly people: Bystander[] = [];
+  /** Logs across the way */
+  readonly items: Item[] = [];
   /** Metres down this run where a sheet of ice begins and ends */
   sheet: { from: number; to: number } | null = null;
   /** What a situation counts */
@@ -291,9 +295,9 @@ export class Encounter {
   /** The same try from its beginning */
   private again(): void {
     const { ride, what, mountain } = this;
-    const able = { save: true, rise: true, slipToe: true, leafToe: true, traverse: true, ice: true, carve: true, switch: true };
+    const able = { save: true, rise: true, slipToe: true, leafToe: true, traverse: true, ice: true, carve: true, switch: true, ollie: true, half: true, slide: true, butter: true, link: this.skill !== "carve" };
     ride.learn({ ...able, ...what.ride, ...(this.beat === "see" && { save: false }) });
-    Object.assign(ride, { switched: false, spin: 0, carving: 0, charge: 0, boost: 0, toes: false, crouch: 0, tall: 0, shake: 0, safe: 0, drift: 0, swings: 0 });
+    Object.assign(ride, { switched: false, spin: 0, carving: 0, charge: 0, power: 0, boost: 0, toes: false, crouch: 0, tall: 0, shake: 0, safe: 0, drift: 0, swings: 0 });
     ride.saving = 0;
     ride.leafing = what.leaf !== undefined;
     this.stage = new Stage(mountain, ride, what, this.chair);
@@ -335,12 +339,9 @@ export class Encounter {
     const { ride } = this;
     this.taps.add(move);
     if (move === "turn" && !ride.flip() && ride.turning) hands.tapTo(-ride.side);
-    if (move === "carve") {
-      ride.charge = 1;
-      ride.tip();
-    }
+    if (move === "carve") ride.tip();
     if (move === "switch") ride.swap();
-    if (move === "help") ride.help();
+    if (move === "help" && ride.help() === null) ride.pop();
   }
 
   /** Seconds a step is read by whoever was doing the right thing before it was asked for */
@@ -484,7 +485,9 @@ export class Encounter {
     stage.controls = controls;
     stage.played = played;
     stage.tapped = this.taps.size > 0;
+    const was = { x: ride.x, z: ride.z };
     ride.step(controls);
+    for (const item of stage.items) if (crossed(item, ride, was) === "into") ride.stumble();
     for (const p of stage.people) {
       if (p.hands) p.ride.step({ steer: 0, crouch: 0, tall: 0, ...p.hands });
       // Whoever stands there stays there, and nobody slides through them

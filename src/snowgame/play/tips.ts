@@ -18,7 +18,12 @@ export const WHEN: Record<Skill, Text> = {
   shape: t("坡变陡，越滑越快", "it gets steeper, you get faster", "es wird steiler, du wirst schneller"),
   ice: t("冰前刹慢，上冰全松开", "brake before it, on it let go", "vorher bremsen, darauf loslassen"),
   switch: t("路又宽又直：金币 ×2", "wide, straight runs: coins ×2", "breit und gerade: Münzen ×2"),
-  carve: t("攒满了，路宽没人没冰", "full; a wide run, no people, no ice", "voll; breite Piste, leer, eisfrei"),
+  carve: t("路宽，前面没人没冰", "a wide run, no people, no ice", "breite Piste, leer, eisfrei"),
+  "carve-link": t("刻滑的弯走圆，键变绿", "the carve is round, the key green", "der Bogen ist rund, die Taste grün"),
+  ollie: t("前面有横木，条带变绿", "a log ahead, the strip turns green", "Stamm voraus, der Streifen wird grün"),
+  "hop-half": t("刚跳起来，还在往上", "just off the snow, still rising", "gerade abgesprungen, noch im Steigen"),
+  "slide-half": t("反脚后松开方向，键变绿", "after a swap, arrows free, key green", "nach dem Wechsel, ohne Lenken, bei Grün"),
+  butter: t("平地180后，键又变绿", "after a flat 180, green once more", "nach dem Flat 180, wieder bei Grün"),
   fall: t("身子一歪的那一下", "the moment you tip over", "in dem Moment, wo du kippst"),
   rise: t("躺着，上面没人下来", "lying there, nobody coming", "du liegst, und niemand kommt"),
   lift: t("圆圈变绿，椅子碰到腿", "green ring, chair at your legs", "grüner Ring, Sessel an den Beinen"),
@@ -28,7 +33,8 @@ export const TIER: Record<Tier, Text> = {
   stop: t("先站稳、停得下", "First: stand and stop", "Zuerst: stehen und anhalten"),
   go: t("再会左右走", "Then: drift and cross", "Dann: pendeln und queren"),
   bend: t("再会转弯", "Then: turn", "Dann: Kurven"),
-  play: t("最后会玩", "Last: play around", "Zuletzt: für Könner"),
+  play: t("再会玩", "Then: play around", "Dann: spielen"),
+  chain: t("最后会连：同一个键，再按一下", "Last: chain them, same key again", "Zuletzt: verbinden, gleiche Taste nochmal"),
   always: t("随时可学", "Any time", "Jederzeit"),
 };
 
@@ -71,12 +77,32 @@ export const HINTS: Record<Hint | "rise", { keys: Text; thumbs: Text }> = {
     thumbs: t("连点{key}", "Tap {key} again and again", "{key} mehrmals antippen"),
   },
   carve: {
-    keys: t("攒满了，按{key}", "Ready: press {key}", "Bereit: {key} drücken"),
-    thumbs: t("攒满了，点{key}", "Ready: tap {key}", "Bereit: {key} antippen"),
+    keys: t("路宽没人，按{key}刻滑", "Wide and empty: {key} to carve", "Viel Platz: {key} zum Carven"),
+    thumbs: t("路宽没人，点{key}", "Wide and empty: tap {key}", "Viel Platz: {key} antippen"),
   },
   switch: {
     keys: t("按{key}，换只脚在前", "{key}: other foot first", "{key}: anderer Fuß vorn"),
     thumbs: t("点{key}，换只脚在前", "Tap {key}: other foot first", "{key}: anderer Fuß vorn"),
+  },
+  log: {
+    keys: t("前面有横木，按{key}跳", "Log ahead: {key} to jump", "Stamm voraus: {key} zum Springen"),
+    thumbs: t("前面有横木，点{key}", "Log ahead: tap {key}", "Stamm voraus: {key} antippen"),
+  },
+  link: {
+    keys: t("再按{key}，倒向另一边", "{key} again: other edge", "Nochmal {key}: andere Kante"),
+    thumbs: t("再点{key}，倒向另一边", "Tap {key}: other edge", "{key} antippen: andere Kante"),
+  },
+  half: {
+    keys: t("再按{key}，空中转半圈", "{key} again: half a turn", "Nochmal {key}: halbe Drehung"),
+    thumbs: t("再点{key}，空中转半圈", "Tap {key}: half a turn", "{key} antippen: halbe Drehung"),
+  },
+  slide: {
+    keys: t("松开方向，再按{key}转半圈", "Stop steering, {key} again: spin", "Nicht lenken, nochmal {key}: drehen"),
+    thumbs: t("松开方向，再点{key}", "Stop steering, tap {key}", "Nicht lenken, {key} antippen"),
+  },
+  butter: {
+    keys: t("松开方向，再按{key}压板尾转", "Stop steering, {key} again: tail spin", "Nicht lenken, nochmal {key}: Tail"),
+    thumbs: t("松开方向，再点{key}", "Stop steering, tap {key}", "Nicht lenken, {key} antippen"),
   },
   hop: {
     keys: t("按{key}跳", "{key} to hop", "Zum Springen {key}"),
@@ -99,13 +125,13 @@ export const USE: Record<Skill | "drift", Text> = {
   traverse: t("横穿雪道，速度留得住", "Crossing the slope you keep your speed", "Beim Queren behältst du dein Tempo"),
   shape: t("圆弯走完再换刃，多一枚金币", "Finish a round turn, then change: one more coin", "Runde Kurve, dann Kante wechseln: eine Münze mehr"),
   ice: t("冰前按住{slip}减速，上冰全松开，回到雪上再刹", "Hold {slip} before ice, let go of everything on it, brake after it", "Vor Eis {slip} halten, auf dem Eis alles loslassen, danach bremsen"),
-  carve: t("换刃准五次，{carve}就亮了。等路宽没人没冰再按", "Five clean edge changes light up {carve}. Wait for a wide, empty run without ice", "Nach fünf sauberen Kantenwechseln leuchtet {carve}. Warte auf breite, freie Piste ohne Eis"),
+  carve: t("滑着随时按{carve}。换刃越漂亮，刻得越久越快", "Press {carve} whenever you ride. Clean edge changes make it longer and faster", "{carve} geht immer beim Fahren. Saubere Kantenwechsel machen es länger und schneller"),
+  "carve-link": t("刻滑时再按{carve}换边。等键变绿再按，越接越快、越久", "While carving press {carve} again to change sides. On green you get faster each time", "Beim Carven nochmal {carve}: andere Seite. Bei Grün wirst du jedes Mal schneller"),
+  ollie: t("按{ollie}起跳。横木前的条带变绿就按", "{ollie} to jump. Before a log, when the strip turns green", "{ollie} zum Springen. Vor einem Stamm, wenn der Streifen grün wird"),
+  "hop-half": t("按{ollie}跳起来，马上再按一下", "Press {ollie} to jump, then again as you rise", "{ollie} zum Springen, noch im Steigen nochmal"),
+  "slide-half": t("按{switch}换脚，键变绿就再按一下", "Press {switch} to swap feet, and again on green", "{switch} zum Wechseln, bei Grün nochmal"),
+  butter: t("按{switch}换脚，变绿再按，再变绿再按", "Press {switch}, then twice more, each time it turns green", "{switch} drücken, dann noch zweimal, jeweils bei Grün"),
   switch: t("按{switch}换只脚在前，金币翻倍", "{switch}: other foot first, coins ×2", "{switch}: anderer Fuß vorn, Münzen ×2"),
-};
-
-/** Said when a move has just been taken on the way: the carve comes ready to be tried */
-export const TAKEN: Partial<Record<Skill, Text>> = {
-  carve: t("现在就按{key}试试", "Try {key} now", "Probier jetzt {key}"),
 };
 
 /** Around an exercise: whose turn it is, and how a key is pressed */

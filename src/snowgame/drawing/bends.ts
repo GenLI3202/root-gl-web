@@ -4,6 +4,7 @@
  * of real ones: as many bends as the ride had rhythm, dense where it turned a lot, wide where it
  * swung wide, on the side of the ways it took. Where somebody fell the pencil makes a tangle.
  */
+import { LODGE } from "../sim/map";
 import { HILL } from "./hill";
 
 export interface Spot {
@@ -29,7 +30,7 @@ export interface Dot {
 }
 
 /** Here a run is over: the lift's queue */
-const DOWN = -604;
+const DOWN = LODGE;
 /** Half bends of a line from the summit to the lodge */
 const BENDS = { least: 3, most: 7, whole: 5.4 } as const;
 /** How far a bend swings, how far a way lies aside, how far the runs keep apart */

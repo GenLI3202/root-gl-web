@@ -1,20 +1,23 @@
-/* The snow game's page colours: paper, pencil ink, the coral of the board. The mountain's own are
+/* The snow game's page colours: snow, ink, the coral of the board; and how its big words stand. The mountain's own are
    in render/tones.ts. */
 .snow-game {
-  --sg-paper: #fffaf1;
-  --sg-paper-soft: rgba(255, 250, 241, 0.88);
-  --sg-paper-thin: rgba(255, 250, 241, 0.6);
-  --sg-ink: #2b2d5b;
-  --sg-ink-soft: rgba(43, 45, 91, 0.68);
-  --sg-line: rgba(43, 45, 91, 0.2);
-  --sg-coral: #c8432f;
+  --sg-paper: #fcfcff;
+  --sg-paper-soft: rgba(252, 252, 255, 0.92);
+  --sg-paper-thin: rgba(252, 252, 255, 0.66);
+  --sg-ink: #191d47;
+  --sg-ink-soft: rgba(25, 29, 71, 0.72);
+  --sg-line: rgba(25, 29, 71, 0.18);
+  --sg-coral: #d2371d;
+  /* Big words lean the way one goes; the keys and the purse are cut at the same slant */
+  --sg-sport: var(--font-body);
+  --sg-slant: -9deg;
   --sg-leaf: #1f7a60;
   /* What is asked for now, and only that; and what is about to go wrong */
   --sg-now: #1f9a6e;
   --sg-now-soft: #cdeedd;
   --sg-amber: #f28a0a;
-  --sg-gold: #e8a63c;
-  --sg-gold-soft: #ffe9bd;
+  --sg-gold: #ffae1c;
+  --sg-gold-soft: #ffe3a6;
   --sg-sky: #dfe8f6;
   /* The name: from the indigo of the shade to the lilac of the far mountains, with a few strokes
      of the pencil in it. The same colours stand in render/tones.ts for the last picture */

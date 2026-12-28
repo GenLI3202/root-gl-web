@@ -26,11 +26,11 @@ export const SIDES: readonly Side[] = ["L", "R"];
 
 /** Half the thickness of each part in its clothes, at its upper and its lower end */
 const THICK = {
-  upperArm: [8, 7.6],
-  forearm: [7.3, 6],
-  mitten: [5.4, 5.4],
-  thigh: [10.6, 10.2],
-  shin: [9.6, 10.6],
+  upperArm: [6.7, 5.3],
+  forearm: [5.3, 5.5],
+  mitten: [4.8, 4.8],
+  thigh: [9.9, 7.6],
+  shin: [7.6, 8.2],
   boot: [6.4, 6.4],
 } as const;
 export type LimbPart = keyof typeof THICK;
@@ -60,15 +60,15 @@ export function stickOf(P: Pose, side: Side, part: LimbPart): Stick {
 
 /** The jacket: heights over the hips, half its breadth, its depth in front and behind */
 const JACKET: readonly (readonly [number, number, number, number])[] = [
-  [-12, 12, 8, 8],
-  [-7, 20.5, 14.5, 14.8],
-  [0, 23, 16.6, 16.8],
-  [12, 23, 17, 16.6],
-  [24, 22.4, 16.8, 16.4],
-  [36, 21.3, 16, 16.2],
-  [48, 20.2, 14.6, 15.6],
-  [54, 18.6, 12.6, 14.2],
-  [58, 14, 10, 11],
+  [-12, 11, 7, 7],
+  [-8.5, 18.4, 13.2, 13.6],
+  [0, 17.6, 12.4, 12.8],
+  [10, 16.6, 11.8, 11.8],
+  [22, 17, 12.2, 12],
+  [34, 18.1, 13, 13],
+  [46, 18.6, 12.6, 13.4],
+  [55, 15.8, 10, 11.4],
+  [58, 12, 8.4, 9.4],
 ];
 /** How square its outline is: 2 would be an ellipse */
 const SQUARE = 2.5;
@@ -116,27 +116,27 @@ export function offTrunk(t: Trunk, p: V3): Off {
 
 /** The hood on the back, a soft roll */
 export function hoodOf(t: Trunk): Stick {
-  const at = add(along(t.at, t.up, 47), mul(t.front, -16.5));
-  return { a: along(at, t.side, -8), b: along(at, t.side, 8), ra: 7, rb: 7 };
+  const at = add(along(t.at, t.up, 49), mul(t.front, -12.5));
+  return { a: along(at, t.side, -6.5), b: along(at, t.side, 6.5), ra: 4.6, rb: 4.6 };
 }
 
 /** The seat of the trousers under the jacket */
 export function seatOf(P: Pose): Stick {
   const t = trunkOf(P);
   const at = along(P.pel, t.up, -1);
-  return { a: along(at, t.side, -7), b: along(at, t.side, 7), ra: 13.4, rb: 13.4 };
+  return { a: along(at, t.side, -7), b: along(at, t.side, 7), ra: 12, rb: 12 };
 }
 
 /** The helmet with its goggles, and the chin under it */
 export function headOf(P: Pose): Stick {
   const up = flat(P.headUp, P.gaze);
   const at = along(P.head, up, 2.4);
-  return { a: at, b: along(at, up, -0.01), ra: 16.6, rb: 16.6 };
+  return { a: at, b: along(at, up, -0.01), ra: 14.8, rb: 14.8 };
 }
 export function chinOf(P: Pose): Stick {
   const up = flat(P.headUp, P.gaze);
   const at = add(along(P.head, up, -3.5), mul(P.gaze, 3.6));
-  return { a: at, b: along(at, up, -0.01), ra: 8.2, rb: 8.2 };
+  return { a: at, b: along(at, up, -0.01), ra: 7.6, rb: 7.6 };
 }
 
 /** The nearest places of two lines from end to end: how far along each */

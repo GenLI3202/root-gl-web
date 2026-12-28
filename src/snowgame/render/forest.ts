@@ -125,6 +125,8 @@ const SHAPES = [
 ] as const;
 const MID = 3;
 const FAR = 4;
+/** Metres from which every other tree is enough, and from which none is seen */
+const DISTANT = { wide: { thin: 330, lost: 820 }, small: { thin: 230, lost: 560 } } as const;
 
 export class Forest {
   readonly group = new Group();
@@ -246,16 +248,19 @@ export class Forest {
     this.frustum.setFromProjectionMatrix(this.seen);
     const counts = SHAPES.map(() => 0);
     const [near, middle] = [NEAR[this.reach], MIDDLE[this.reach]];
-    for (const tree of this.trees) {
+    const { thin, lost } = DISTANT[this.reach];
+    this.trees.forEach((tree, i) => {
+      const far = Math.hypot(tree.x - eye.x, tree.y - eye.y, tree.z - eye.z);
+      // A wood far off is as thick with half its trees, and beyond the haze it needs none
+      if (far > lost || (far > thin && i % 2)) return;
       this.ball.center.set(tree.x, tree.y + 5 * tree.size, tree.z);
       this.ball.radius = 6 * tree.size;
-      if (!this.frustum.intersectsSphere(this.ball)) continue;
-      const far = Math.hypot(tree.x - eye.x, tree.y - eye.y, tree.z - eye.z);
+      if (!this.frustum.intersectsSphere(this.ball)) return;
       // Young trees are of another kind than old ones
       const kind = tree.size < 0.62 ? 2 : tree.turn > Math.PI ? 1 : 0;
       const shape = far < near ? kind : far < middle ? MID : FAR;
       Forest.put(this.crowds[shape], counts[shape]++, tree, shape);
-    }
+    });
     this.show(counts);
   }
 }

@@ -1,5 +1,6 @@
 /** What goes into a ride and what comes out of it. */
 import type { Sheet } from "./ice";
+import type { Trick } from "./tricks";
 
 export interface Controls {
   /** -1 left … 1 right */
@@ -17,6 +18,9 @@ export type Tumble = "front" | "back";
 /** What stands beside the pistes besides the trees */
 export type Thing = "tower" | "hut" | "net" | "sign";
 export type Why = "edge" | "flat" | "tree" | "tower" | "hut" | "people" | "landing" | "ice";
+
+/** Not round yet as one landed, on an edge, or too fast for it */
+export type Waver = "late" | "edge" | "fast";
 
 export type RideEvent =
   /** `round`: how far the nose had come round before it, in degrees */
@@ -41,7 +45,15 @@ export type RideEvent =
   /** Onto the edge alone, and off it again; the other foot in front */
   | { kind: "carve" }
   | { kind: "carved" }
-  | { kind: "swap" };
+  | { kind: "swap" }
+  /** Over onto the other edge as the bend was round: so many in a row */
+  | { kind: "link"; count: number }
+  /** Off the tail into the air; turned round and rode on; landed crooked and wavered */
+  | { kind: "ollie" }
+  | { kind: "trick"; trick: Trick }
+  | { kind: "waver"; why: Waver }
+  /** Into a log that lies across the way */
+  | { kind: "stumble" };
 
 export interface Tree {
   x: number;
@@ -78,6 +90,12 @@ export interface RideOptions {
   /** The edge alone, and either foot in front */
   carve?: boolean;
   switch?: boolean;
+  /** What comes after them: linked carves, a jump, turning round in the air, on the base, on the tail */
+  link?: boolean;
+  ollie?: boolean;
+  half?: boolean;
+  slide?: boolean;
+  butter?: boolean;
   /** Trees near a point */
   trees?: (x: number, z: number) => readonly Tree[];
   /** Sheets of ice on which this rider's edges slip */

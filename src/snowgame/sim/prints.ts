@@ -9,7 +9,7 @@ import { STEP } from "./tuning";
 /** Numbers per mark: x, z, right of the way (x, z), half width, scraping, flat, metres, run (and a
  *  quarter more where the line is of stars) */
 export const MARK = 9;
-export const MARKS = 14000;
+export const MARKS = 24000;
 /** Runs of a day, each with a pencil of its own */
 export const RUNS = 4;
 
@@ -23,7 +23,7 @@ const WAIST = 0.13;
 /** Half the width of a line of stars at least */
 const STARRY = 0.17;
 /** After so many marks in one run they stand further and further apart, so that four runs fit */
-const MANY = 1500;
+const MANY = 3000;
 /** How quickly width and place follow the board, per second */
 const EVEN = 11;
 

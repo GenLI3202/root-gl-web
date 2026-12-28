@@ -13,8 +13,8 @@ const DEG = Math.PI / 180;
 export type Way = readonly PisteId[];
 /** The way that somebody takes who does not choose, and the other one */
 export const WAYS = {
-  open: ["top", "wide", "mid", "kickers", "home"],
-  daring: ["top", "trees", "mid", "ice", "home"],
+  open: ["top", "wide", "mid", "kickers", "saddle", "bowl", "last", "home"],
+  daring: ["top", "trees", "mid", "ice", "saddle", "gully", "last", "home"],
 } as const satisfies Record<string, Way>;
 
 export interface Style {

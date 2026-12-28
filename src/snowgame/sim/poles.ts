@@ -27,7 +27,7 @@ export interface Bend {
 }
 
 /** Metres between two flags on one side of a piste, and beyond its edge; the most there can be */
-const FLAGS = { every: 26, aside: 0.6, most: 90 } as const;
+const FLAGS = { every: 26, aside: 0.6, most: 190 } as const;
 /** Half a board, and how far beside its middle line a pole is met */
 const BOARD = { half: 0.75, wide: 0.4 } as const;
 /** How high above the snow one flies over the top of it, metres */

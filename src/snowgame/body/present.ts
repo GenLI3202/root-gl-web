@@ -6,6 +6,7 @@
 import { wander } from "../sim/noise";
 import { wrap } from "../sim/ride";
 import type { Ride } from "../sim/ride";
+import { TRICK } from "../sim/tricks";
 import { FALL } from "../sim/tuning";
 import { boardAt, slope } from "./board";
 import type { Board, BoardInput, Slope } from "./board";
@@ -62,6 +63,40 @@ function tumble(name: FallName, up: readonly TimedKey[], from: PoseKey, to: Pose
   ];
 }
 
+/** How the body goes with a jump of its own, or with a turn over the tail: how far the nose is up, in
+ *  degrees, how much of the weight has gone back to the tail, how low one is, how far the knees are
+ *  drawn up; each 0 … 1 but the first */
+interface Springs {
+  nose: number;
+  back: number;
+  low: number;
+  drawn: number;
+}
+/** Degrees the nose is up as the tail lets go */
+const NOSE = 21;
+const CALM: Springs = { nose: 0, back: 0, low: 0, drawn: 0 };
+
+function springs(ride: Ride): Springs {
+  // Down first, the hips over the back foot, so that the nose comes up and the tail bends
+  if (ride.load > 0) {
+    const u = 1 - ride.load / TRICK.ollie.load;
+    return { nose: NOSE * u * u, back: u, low: Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5) * (1 - 0.35 * u), drawn: 0 };
+  }
+  // Up off the tail: the front knee leads, the back foot follows, and the board is level at the top
+  if (ride.mode === "air" && ride.jumped) {
+    const up = clamp01(1 - ride.t / 0.4);
+    const tuck = clamp01(ride.t / 0.16) * clamp01(1.5 - ride.t / 0.55);
+    return { nose: NOSE * up ** 1.5, back: up * up, low: 0, drawn: tuck };
+  }
+  // Round over the tail: the back knee bends, the front leg grows long
+  if (ride.spin > 0 && ride.twirl === "butter") {
+    const u = Math.sin(Math.PI * ride.spin) ** 0.6;
+    return { nose: 14 * u, back: 0.85 * u, low: 0.35 * u, drawn: 0 };
+  }
+  if (ride.spin > 0 && ride.twirl === "slide") return { ...CALM, low: 0.4 * Math.sin(Math.PI * ride.spin) };
+  return CALM;
+}
+
 export class Body {
   private fall: ((t: number) => PoseKey) | null = null;
   private last: Figure | null = null;
@@ -70,12 +105,14 @@ export class Body {
   private look = 0;
   private turn = 18;
   private sink = 0;
+  private readonly spring = { ...CALM };
   private readonly force = { x: 0, z: 0 };
 
   reset(): void {
     this.fall = null;
     this.last = null;
     this.sink = 0;
+    Object.assign(this.spring, CALM);
   }
 
   /** The knees take a landing */
@@ -110,13 +147,19 @@ export class Body {
     const phi = ride.mode === "air" ? edge * 8 : edge * tip;
     const air = ride.mode === "air" ? 1 : 0;
     this.sink += (0 - this.sink) * ease(7);
+    const { spring } = this;
+    const goal = springs(ride);
+    for (const part of ["nose", "back", "low", "drawn"] as const) spring[part] += (goal[part] - spring[part]) * ease(55);
     const knee =
-      56 +
+      62 +
+      9 * clamp01((speed - 6) / 9) * (ride.turning ? 1 : 0) +
       14 * Math.abs(edge) +
       24 * ride.crouch -
       12 * ride.tall -
       10 * ride.idle +
       22 * air +
+      30 * spring.low +
+      24 * spring.drawn +
       5 * Math.min(1, speed / 9) * wander(ride.x * 0.35, ride.z * 0.35) +
       this.sink;
     this.knee += (clamp(knee, 14, 108) - this.knee) * ease(13);
@@ -140,9 +183,9 @@ export class Body {
     const swing = Math.sin(ride.time * 17);
     const sail = ride.idle;
     const p: Partial<Riding> = {
-      w: ride.turning ? 0.53 : 0.5 + mirror * ride.drift * 0.14 * Math.sign(psi || -1),
+      w: ride.turning ? 0.53 - 0.36 * spring.back : 0.5 + mirror * ride.drift * 0.14 * Math.sign(psi || -1),
       knee: this.knee,
-      lean: 10.5 - 6.5 * clamp(phi / 12, -1, 1) - 3 * sail,
+      lean: 15 - 7 * clamp(phi / 12, -1, 1) - 6 * sail,
       side: 7 * wave * swing,
       hips: this.turn * 0.5,
       sh: this.turn + 26 * wave * Math.sin(ride.time * 11),
@@ -150,13 +193,13 @@ export class Body {
       down: 5,
       off: [6 * wave * swing, 0],
       arms: {
-        out: 31 + 9 * wave + 11 * sail + 6 * air,
+        out: 25 + 9 * wave + 11 * sail + 6 * air + 7 * Math.max(spring.back, spring.drawn),
         fwd: lerp(19, 6, sail),
         down: lerp(23 - 6 * Math.abs(edge), 6, Math.max(sail, 0.7 * wave)),
-        front: { out: 27, down: lerp(20, -14 + 20 * swing, wave) },
+        front: { out: 22, down: lerp(20, -14 + 20 * swing, wave) },
       },
     };
-    const o: BoardInput = { a: 0, c: 0, psi, phi, th: air * 3 };
+    const o: BoardInput = { a: 0, c: 0, psi, phi, th: ride.jumped ? spring.nose : air * 3 + spring.nose };
     const b = boardAt(sl, o);
     const P = roomy(riding(sl, b, balanced(lean, b), p), { sl: air ? null : sl, board: b });
     this.last = { P, b, ...frame };

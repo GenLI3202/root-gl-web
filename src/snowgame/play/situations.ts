@@ -1,11 +1,14 @@
 /**
- * The thirteen moves, each where one needs it. Every one says in a line what it is about and what
+ * The moves, each where one needs it. Every one says in a line what it is about and what
  * one gains by it; then, step by step, what one sees and which key goes with it, or that everything
  * is let go; and what went wrong, with the way to do better. What the body does for it on a real
  * slope stands at the end, in the sentence to take along.
  */
 import { Body } from "../body/present";
 import type { Skill } from "../sim/skills";
+import { LOG, logAhead } from "../sim/logs";
+import { follows } from "../sim/tricks";
+import type { Trick } from "../sim/tricks";
 import { FLAT, STEP } from "../sim/tuning";
 import { CHAIR } from "./chair";
 import type { Miss, Press, Situation, Stage } from "./encounter";
@@ -139,7 +142,6 @@ const carve: Situation = {
   speed: 7,
   see: t("雪道刚压过，又宽又空。板尾一甩，只留下宽印子", "Freshly groomed. The tail skids out and leaves a wide track", "Frisch präpariert. Das Tail bricht aus und zieht eine breite Spur"),
   about: t("刻滑：沿着板刃滑，又快又能吸金币", "Carving: on the edge alone you are fast, and coins come to you", "Carven: nur auf der Kante bist du schnell und ziehst Münzen an"),
-  ready: t("山上要换刃准五次，{carve}才攒满。这里已经满了", "On the mountain five clean changes fill {carve}. Here it is full already", "Am Berg füllen fünf saubere Wechsel {carve}. Hier ist es schon voll"),
   wrong: { step: 0, name: t("甩了板尾", "Kicked the tail", "Tail geschoben") },
   seconds: 5.4,
   // The tail kicked round, again and again
@@ -720,8 +722,264 @@ const lift: Situation = {
   },
 };
 
+/** The keys of a trick were pressed too late, or it was landed crooked */
+function crooked(s: Stage, step: number, text: Text): Miss | null {
+  return s.own && s.events.some((e) => e.kind === "waver" || e.kind === "stumble") ? { step, text } : null;
+}
+const ON_EDGE = t("板没放平。先松开方向，再按", "The board was not flat. Stop steering, then press", "Das Board lag nicht flach. Erst nicht mehr lenken, dann drücken");
+const tricked = (s: Stage, trick: Trick): boolean => s.events.some((e) => e.kind === "trick" && e.trick === trick);
+/** Slow enough to look on, and never standing there */
+function steady(s: Stage, speed: number): void {
+  const { ride } = s;
+  if (ride.mode === "ride" && ride.speed > speed) for (const v of ["vx", "vz"] as const) ride[v] *= speed / ride.speed;
+}
+
+/** One carve after the other, down the same empty run */
+const carveLink: Situation = {
+  shows: ["link"],
+  at: { piste: "wide", s: 12, d: 0 },
+  speed: 7,
+  see: t("一条弯刻到底，不换边。板往山上拐，停住了", "One carve and no change of sides. The board climbs back uphill and stops", "Ein Bogen, kein Wechsel. Das Board zieht bergauf und bleibt stehen"),
+  about: t("走刃大回转：按{carve}刻滑，键变绿再按", "Long carves: once the carve is round, {carve} again takes you to the other side", "Lange Carves: Ist der Bogen rund, bringt dich {carve} auf die andere Seite"),
+  wrong: { step: 1, name: t("没换边", "No change", "Kein Wechsel") },
+  seconds: 5.4,
+  without: (s) => ({ steer: s.heel }),
+  wreck(s) {
+    if (s.t > 0.5 && !s.n.on) s.n.on = s.ride.tip() ? 1 : 0;
+    if (s.n.on) s.ride.carving = Math.max(s.ride.carving, 1);
+  },
+  goes(s) {
+    if (s.ride.carving > 0) s.ride.carving = Math.max(s.ride.carving, 1);
+    if (s.own) steady(s, 10);
+    s.n.links = Math.max(s.n.links ?? 0, s.ride.links);
+  },
+  cues: [
+    {
+      when: (s) => s.t > 0.8,
+      name: t("开始刻", "Carve", "Carven"),
+      body: t("雪道又宽又空，先立刃", "Wide and empty: onto the edge", "Breit und leer: auf die Kante"),
+      press: TAP("carve"),
+    },
+    {
+      when: (s) => s.ride.linkable,
+      name: t("换边", "Over", "Rüber"),
+      body: t("弯走圆了，倒向另一边", "The carve is round: tip over to the other side", "Der Bogen ist rund: rüber auf die andere Seite"),
+      press: TAP("carve"),
+    },
+    {
+      when: (s) => (s.n.links ?? 0) > 0 && s.ride.linkable,
+      name: t("再换回来", "And back", "Und zurück"),
+      body: t("又走圆了，再倒回来", "Round again: tip back", "Wieder rund: zurückkippen"),
+      press: TAP("carve"),
+    },
+  ],
+  judge(s) {
+    if (s.past > 2) return t("出雪道了。弯走圆就换边", "Off the run. Change sides as soon as it is round", "Neben der Piste. Wechsle, sobald der Bogen rund ist");
+    if (s.since > 14) return { step: 1, text: t("没接上。等弯走圆、键变绿再按", "Not linked. Wait until the carve is round and the key green", "Nicht verbunden. Warte, bis der Bogen rund und die Taste grün ist") };
+    return (s.n.links ?? 0) >= 2 ? "good" : null;
+  },
+  take: {
+    when: t("一个刻弯走圆了，还想接着刻", "One carve is round and you want the next", "Ein Carve ist rund, und du willst den nächsten"),
+    then: t("先看下一个弯，再把板从这条刃滚到另一条，不甩板尾", "Look into the next turn, then roll from edge to edge, tail quiet", "In die nächste Kurve schauen, dann von Kante zu Kante rollen, Tail ruhig"),
+  },
+};
+
+/** Something low lies across the way */
+const ollie: Situation = {
+  shows: ["log", "landing"],
+  at: { piste: "wide", s: 20, d: 0 },
+  speed: 6.5,
+  see: t("一根横木拦在前面。直着冲上去，绊倒了", "A log across the run. Straight into it, and over you go", "Ein Stamm quer über der Piste. Geradeaus hinein, und du fliegst hin"),
+  about: t("豚跳：横木前的条带变绿，就按{ollie}起跳", "Ollie: press {ollie} when the strip before the log turns green", "Ollie: {ollie} drücken, wenn der Streifen vor dem Stamm grün wird"),
+  wrong: { step: 0, name: t("没跳", "No jump", "Kein Sprung") },
+  seconds: 4.6,
+  begin(s) {
+    const { x, z, yaw } = s.at(38, 0);
+    s.items.push({ kind: "log", x, y: s.mountain.height(x, z) + LOG.high / 2, z, yaw, taken: false });
+  },
+  without: (s) => s.keep(0),
+  lead: (s) => s.keep(0),
+  wreck(s) {
+    if (s.events.some((e) => e.kind === "stumble")) s.ride.topple("front", "edge");
+  },
+  goes(s) {
+    if (s.ride.jumped) s.n.up = 1;
+  },
+  cues: [
+    {
+      when: (s) => (logAhead(s.items, s.ride)?.seconds ?? 9) < LOG.jump[1],
+      name: t("跳", "Jump", "Springen"),
+      body: t("横木就在前面，起跳", "The log is right there: jump", "Der Stamm ist direkt vor dir: spring"),
+      press: TAP("help"),
+    },
+    {
+      when: (s) => s.ride.mode === "air" && s.ride.jumped && s.ride.t > 0.25,
+      name: t("落平", "Land flat", "Flach landen"),
+      body: t("空中别转，让板平着落地", "Do not steer in the air: land with the board flat", "In der Luft nicht lenken: flach landen"),
+      press: FREE,
+      until: (s) => s.ride.mode === "ride",
+    },
+  ],
+  judge(s) {
+    const miss = crooked(s, s.n.up ? 1 : 0, s.n.up ? t("落地时板歪了。在空中别碰方向", "The board landed crooked. Do not steer in the air", "Schief gelandet. In der Luft nicht lenken") : t("按晚了。条带变绿就按{ollie}", "Too late. Press {ollie} when the strip turns green", "Zu spät. {ollie}, wenn der Streifen grün wird"));
+    if (miss) return miss;
+    if (s.s < 40) return null;
+    return s.n.up && s.ride.mode === "ride" ? "good" : s.n.up ? null : { step: 0, text: t("从旁边绕过去了。这回跳过去", "You went round it. This time jump over", "Du bist außen herum. Diesmal drüberspringen") };
+  },
+  take: {
+    when: t("前面有小树枝、小雪坎", "A branch or a small ridge ahead", "Ein Ast oder eine kleine Kante voraus"),
+    then: t("板放平，蹲低，重心移到后脚，压着板尾弹起。落地屈膝", "Board flat, crouch, weight onto the back foot, spring off the tail. Land with soft knees", "Board flach, tief gehen, Gewicht nach hinten, vom Tail abspringen, weich landen"),
+  },
+};
+
+/** The jump, and half a turn before it comes down */
+const hopHalf: Situation = {
+  shows: ["half"],
+  at: { piste: "wide", s: 22, d: 0 },
+  speed: 5.5,
+  see: t("跳起来，快落地才想起转。板横着砸在雪上", "Up in the air, and the turn comes too late. The board lands across", "In der Luft, und die Drehung kommt zu spät. Das Board landet quer"),
+  about: t("跳转180：按{ollie}起跳，马上再按一下", "Ollie 180: {ollie} to jump, and at once again", "Ollie 180: {ollie} zum Springen, und gleich nochmal"),
+  wrong: { step: 1, name: t("转晚了", "Too late", "Zu spät") },
+  seconds: 4.4,
+  without: (s) => s.keep(0),
+  lead: (s) => s.keep(0),
+  wreck(s) {
+    if (s.t > 1.4 && !s.n.up) s.n.up = s.ride.pop() ? 1 : 0;
+    if (s.n.up && s.ride.jumped && s.ride.t > 0.45) s.ride.yaw += STEP * 6;
+    if (s.n.up && s.events.some((e) => e.kind === "land")) s.ride.topple("back", "landing");
+  },
+  goes(s) {
+    steady(s, 8);
+    if (s.own && s.ride.load > 0 && (Math.abs(s.ride.edge) > 0.25 || s.ride.braking)) s.n.edge = 1;
+    if (s.ride.jumped) s.n.up = 1;
+    if (tricked(s, "half")) s.n.done = 1;
+  },
+  cues: [
+    {
+      when: (s) => s.t > 1,
+      name: t("跳", "Jump", "Springen"),
+      body: t("路宽，板正直着滑，先起跳", "Wide run, board straight: jump first", "Breite Piste, Board gerade: erst springen"),
+      press: TAP("help"),
+    },
+    {
+      when: (s) => s.ride.jumped && s.ride.t > 0.06,
+      name: t("转", "Turn", "Drehen"),
+      body: t("还在往上，现在转半圈", "Still going up: now half a turn", "Noch im Steigen: jetzt die halbe Drehung"),
+      press: TAP("help"),
+    },
+  ],
+  judge(s) {
+    if (s.n.edge) return { step: 0, text: t("板还立着刃就跳了。先松开方向", "You jumped off an edge. Stop steering first", "Von der Kante abgesprungen. Erst nicht mehr lenken") };
+    if (s.n.done || tricked(s, "half")) return "good";
+    const miss = crooked(s, 1, t("转晚了。按{ollie}跳起来，马上再按一下", "Too late. {ollie} to jump, and again as you rise", "Zu spät. {ollie} zum Springen, noch im Steigen nochmal"));
+    if (miss) return miss;
+    if (s.events.some((e) => e.kind === "land" && e.hopped)) return { step: 1, text: t("只跳没转。跳起来后，同一个键再按一下", "A jump without a turn. In the air press the same key again", "Sprung ohne Drehung. In der Luft dieselbe Taste nochmal") };
+    return s.since > 6 ? { step: 0, text: t("先按{ollie}跳起来", "Press {ollie} to jump first", "Erst {ollie} zum Springen") } : null;
+  },
+  take: {
+    when: t("豚跳和反脚都稳了，路宽没人", "Ollies and switch are steady, the run wide and empty", "Ollies und Switch sitzen, die Piste ist breit und leer"),
+    then: t("起跳前先转头和肩，板跟着转半圈，落地放平、屈膝", "Head and shoulders lead, the board follows. Land flat, knees soft", "Kopf und Schultern führen, das Board folgt. Flach landen, Knie weich"),
+  },
+};
+
+/** The board slides round under one, the base flat on the snow */
+const slideHalf: Situation = {
+  shows: ["slide"],
+  at: { piste: "wide", s: 24, d: 0 },
+  speed: 5,
+  see: t("板还立着刃就硬转。边卡进雪里，摔了", "Still on an edge and forced round. It catches in the snow, and down you go", "Noch auf der Kante und herumgerissen. Sie verkantet, und du stürzt"),
+  about: t("平地180：按{switch}反脚，键变绿再按", "Flat 180: swap feet, then {switch} again, and the flat board slides round", "Flat 180: Fuß wechseln, dann nochmal {switch}, und das flache Board dreht sich"),
+  wrong: { step: 1, name: t("没放平", "On edge", "Auf der Kante") },
+  seconds: 4.4,
+  without: (s) => (s.t < 1.2 ? s.keep(0) : { steer: s.heel }),
+  lead: (s) => s.keep(0),
+  wreck(s) {
+    if (s.t > 2.1) s.ride.topple("back", "edge");
+  },
+  goes(s) {
+    steady(s, 7);
+    if (tricked(s, "slide")) s.n.done = 1;
+  },
+  cues: [
+    {
+      when: (s) => s.t > 1,
+      name: t("换脚", "Swap", "Wechseln"),
+      body: t("路又宽又缓，先换脚", "Wide and gentle: swap feet first", "Breit und sanft: erst den Fuß wechseln"),
+      press: TAP("switch"),
+    },
+    {
+      when: (s) => follows(s.ride, "switch") === "slide",
+      name: t("再转", "Again", "Nochmal"),
+      body: t("板放平了，贴着雪再转半圈", "The board is flat: half a turn on the snow", "Das Board ist flach: halbe Drehung auf dem Schnee"),
+      press: TAP("switch"),
+    },
+  ],
+  judge(s) {
+    if (s.n.done || tricked(s, "slide")) return "good";
+    const miss = crooked(s, 1, ON_EDGE);
+    if (miss) return miss;
+    return s.since > 6 ? { step: 1, text: t("没接上。换完脚，同一个键变绿就再按", "Not in time. After the swap press the same key again on green", "Nicht verbunden. Nach dem Wechsel dieselbe Taste bei Grün nochmal") } : null;
+  },
+  take: {
+    when: t("缓坡，前面没人，反脚已经会滑", "A gentle slope, nobody ahead, and you can ride switch", "Sanfter Hang, niemand voraus, und Switch klappt"),
+    then: t("板底放平，重心在中间，先转肩，板跟着滑过去", "Base flat, weight in the middle, shoulders first, the board slides after", "Belag flach, Gewicht mittig, Schultern zuerst, das Board gleitet nach"),
+  },
+};
+
+/** And on over the tail, the nose in the air */
+const butter: Situation = {
+  shows: ["slide", "butter"],
+  at: { piste: "wide", s: 24, d: 0 },
+  speed: 5,
+  see: t("想翘起板头，整个人往后坐。重心跑出了板尾", "To lift the nose you sit right back. Your weight leaves the tail behind", "Um die Nose zu heben, setzt du dich nach hinten. Das Gewicht rutscht übers Tail hinaus"),
+  about: t("黄油转：按{switch}反脚，变绿再按，再绿再按", "Butters: press {switch}, then twice more, each time it turns green", "Butter: {switch} drücken, dann noch zweimal, jeweils bei Grün"),
+  wrong: { step: 2, name: t("往后坐", "Sat back", "Hingesetzt") },
+  seconds: 4.6,
+  without: (s) => s.keep(0),
+  lead: (s) => s.keep(0),
+  wreck(s) {
+    if (s.t > 0.9 && !s.n.one) s.n.one = s.ride.swap() ? 1 : 0;
+    if (s.t > 2.2) s.ride.topple("back", "edge");
+  },
+  goes(s) {
+    steady(s, 7);
+    if (tricked(s, "butter")) s.n.done = 1;
+  },
+  cues: [
+    {
+      when: (s) => s.t > 1,
+      name: t("换脚", "Swap", "Wechseln"),
+      body: t("路又宽又缓，先换脚", "Wide and gentle: swap feet first", "Breit und sanft: erst den Fuß wechseln"),
+      press: TAP("switch"),
+    },
+    {
+      when: (s) => follows(s.ride, "switch") === "slide",
+      name: t("平转", "Slide", "Drehen"),
+      body: t("贴着雪转半圈", "Half a turn on the snow", "Halbe Drehung auf dem Schnee"),
+      press: TAP("switch"),
+    },
+    {
+      when: (s) => follows(s.ride, "switch") === "butter",
+      name: t("压板尾", "Press", "Tail drücken"),
+      body: t("重心压到板尾，翘着板头再转半圈", "Weight on the tail, nose up, and round once more", "Gewicht aufs Tail, Nose hoch, und noch einmal herum"),
+      press: TAP("switch"),
+    },
+  ],
+  judge(s) {
+    if (s.n.done || tricked(s, "butter")) return "good";
+    const miss = crooked(s, tricked(s, "slide") ? 2 : 1, ON_EDGE);
+    if (miss) return miss;
+    return s.since > 9 ? { step: 2, text: t("没接上。同一个键一变绿就再按", "Not in time. Press the same key again as it turns green", "Nicht verbunden. Dieselbe Taste nochmal, sobald sie grün wird") } : null;
+  },
+  take: {
+    when: t("平地180稳了，坡很缓，滑得不快", "Flat 180s are steady, the slope gentle, the pace low", "Flat 180 sitzt, der Hang ist sanft, das Tempo niedrig"),
+    then: t("后腿弯、前腿伸，髋移到后脚上方，板头翘一点就够", "Back knee bent, front leg long, hips over the back foot. A little lift is enough", "Hinteres Knie beugen, vorderes strecken, Hüfte über den hinteren Fuß. Etwas Lift genügt"),
+  },
+};
+
 export const SITUATIONS: Record<Skill, Situation> = {
   ...{ slip, slipToe, leaf, leafToe, traverse },
   ...{ turn, shape, ice, switch: other, carve },
   ...{ fall, rise, lift },
+  ...{ "carve-link": carveLink, ollie, "hop-half": hopHalf, "slide-half": slideHalf, butter },
 };

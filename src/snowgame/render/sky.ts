@@ -200,7 +200,7 @@ export function farMountains(shared: Shared): Mesh {
     const small = 1 - Math.abs(wander(x * 0.017 + 5, z * 0.017));
     const rise = Math.min(1, Math.max(0, (far - 520) / 900));
     const ease = rise * rise * (3 - 2 * rise);
-    return -42 + ease * (150 * ridge + 260 * ridge * crags ** 2 + 70 * small * ridge);
+    return -42 + ease * 1.4 * (150 * ridge + 260 * ridge * crags ** 2 + 70 * small * ridge);
   };
   for (let j = 0; j <= out; j++) {
     const far = 170 + 2300 * (j / out) ** 1.5;
@@ -208,7 +208,7 @@ export function farMountains(shared: Shared): Mesh {
       // Begins behind the summit, where nobody looks
       const a = Math.PI + (i / across) * Math.PI * 2;
       const x = Math.sin(a) * far;
-      const z = -420 - Math.cos(a) * far * 1.15;
+      const z = -750 - Math.cos(a) * far * 1.28;
       const at = (j * (across + 1) + i) * 3;
       position.set([x, height(x, z, far) - (j < 3 ? 12 : 0), z], at);
       if (i < across && j < out) {

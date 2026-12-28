@@ -22,7 +22,7 @@ import { Forest, forestMaterial } from "../render/forest";
 import { GroundMesh } from "../render/ground";
 import { IceSheet } from "../render/icesheet";
 import type { Sheet } from "../sim/ice";
-import { Props } from "../render/props";
+import { ANEW, Props } from "../render/props";
 import { Riders } from "../render/rider";
 import type { Special } from "../render/rider";
 import { Shade } from "../render/shade";
@@ -31,7 +31,7 @@ import { SkyMesh, farMountains } from "../render/sky";
 import { snowMaterial } from "../render/snow";
 import { Spray } from "../render/spray";
 import { Strips } from "../render/strips";
-import { LAMP_FAR, createShared, setTones } from "../render/strokes";
+import { LAMPS, LAMP_FAR, createShared, setTones } from "../render/strokes";
 import type { Shared } from "../render/strokes";
 import { TONES, channels } from "../render/tones";
 import type { Tones } from "../render/tones";
@@ -241,8 +241,9 @@ export class Mountainside {
     this.renderer.setClearColor(this.under.setRGB(r, g, b), 1);
   }
 
-  /** Draws the mountain's shadows for where the sun is now */
-  shadows(): void {
+  /** Draws the mountain's shadows for where the sun is now, round where the eye is */
+  shadows(z = this.placed[2]): void {
+    this.shade.moves(z);
     this.shade.draw(this.renderer, this.casters, this.shared);
   }
 
@@ -273,9 +274,15 @@ export class Mountainside {
     this.sorted.x = Infinity;
   }
 
+  /** What lies on the snow, and from where it was looked at last */
+  private items: readonly Item[] = [];
+  private laidAt = 0;
+
   /** `anew`: other things than before, not the same ones with some taken away */
   lay(items: readonly Item[], anew = false): void {
-    this.props.lay(items);
+    this.items = items;
+    this.laidAt = this.placed[2];
+    this.props.lay(items, this.laidAt);
     if (anew || !items.some((i) => i.taken)) this.strips.lay(items);
   }
 
@@ -290,7 +297,7 @@ export class Mountainside {
   }
 
   chairs(rope: Rope, time: number, own: ChairRide | null): void {
-    this.props.chairs(rope, time, own && own.t < CHAIR.stand ? own.metres : null);
+    this.props.chairs(rope, time, own && own.t < CHAIR.stand ? own.metres : null, this.camera.position);
   }
 
   /** Where the player is now; between two steps of the ride the picture lies between them too */
@@ -329,9 +336,10 @@ export class Mountainside {
 
   /** The towers' floodlights, for the night */
   private lamps(): void {
-    this.rope.towers.forEach(({ x, y, z }, i) => {
-      this.shared.uLamps.value[i]?.set(x, y + LIFT.high, z);
-    });
+    // The nearest ones are enough: no light reaches from one half of the mountain to the other
+    const [, , at] = this.placed;
+    const near = [...this.rope.towers].sort((a, b) => Math.abs(a.z - at) - Math.abs(b.z - at)).slice(0, LAMPS);
+    near.forEach(({ x, y, z }, i) => this.shared.uLamps.value[i].set(x, y + LIFT.high, z));
     this.shared.uLampFar.value = LAMP_FAR;
   }
 
@@ -473,6 +481,14 @@ export class Mountainside {
     this.prints = prints;
     this.tracks.update(prints);
     if (dt > 0) this.spray.update(ride, camera.position, dt);
+    if (Math.abs(this.placed[2] - this.laidAt) > ANEW) {
+      this.laidAt = this.placed[2];
+      this.props.lay(this.items, this.laidAt);
+    }
+    if (this.shade.moves(camera.position.z)) {
+      this.shadows(camera.position.z);
+      this.lamps();
+    }
     this.ground.look(camera.position);
     this.sort();
     this.whirl(false);

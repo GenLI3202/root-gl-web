@@ -1,4 +1,5 @@
-/** Two small things to find, turned on a lathe: a mug of cocoa and a helmet. Metres, y up. */
+/** Small things turned on a lathe: a mug of cocoa, a helmet, a log under its snow. Metres, y up. */
+import { LOG } from "../sim/logs";
 import { BufferAttribute, BufferGeometry, Vector3 } from "three";
 import { GADGET, channels } from "./tones";
 
@@ -93,6 +94,35 @@ export function helmet(): BufferGeometry {
     .lathe([[0.47, 0.16], [0.51, 0.12], [0.515, -0.06], [0.47, -0.1]], glass, -1.1, 1.1)
     .done();
 }
+
+/** A trunk that lies along x on the ground, the snow of the last night on it and round it */
+export function log(): BufferGeometry {
+  const { bark, wood, ring } = GADGET;
+  const [half, r] = [LOG.half, LOG.high / 2];
+  const ends = [-1, 1].flatMap((side) => {
+    const disc = new Turned().lathe([[r * 0.86, 0], [r * 0.5, 0.004 * side]], wood).lathe([[r * 0.5, 0.006 * side], [r * 0.42, 0.006 * side]], ring).lathe([[r * 0.42, 0.004 * side], [0, 0.006 * side]], wood).done();
+    return [disc.translate(0, side * half, 0)];
+  });
+  const shape = new Turned().lathe([[r * 0.86, -half], [r, -half + 0.05], [r * 0.95, -0.6], [r, 0.4], [r, half - 0.05], [r * 0.86, half]], bark);
+  for (const end of ends) merge(shape, end);
+  const wooden = shape.position.length / 3;
+  // Snow on its upper side, thicker in the middle, and a low drift at its foot
+  const cap = new Turned().lathe([[r * 0.9, -half + 0.02], [r + 0.05, -half + 0.14], [r + 0.08, -0.5], [r + 0.06, 0.5], [r + 0.05, half - 0.14], [r * 0.9, half - 0.02]], wood, -1.05, 1.05).done();
+  merge(shape, cap);
+  const drift = new Turned().lathe([[0.34, -half - 0.12], [0.44, -half + 0.3], [0.5, 0], [0.44, half - 0.3], [0.34, half + 0.12]], wood, Math.PI - 1.6, Math.PI + 1.6).done();
+  // Flat: only a hand of it stands out of the snow
+  drift.scale(1, 1, 0.28).translate(0, 0, -r * 0.72);
+  merge(shape, drift);
+  const geometry = shape.done();
+  const fx = geometry.getAttribute("_fx");
+  for (let i = wooden; i < fx.count; i++) fx.setX(i, SNOW);
+  // From standing to lying: what faced forward faces up
+  geometry.rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate(0, r - 0.05, 0);
+  return geometry;
+}
+
+/** What the shader paints as snow */
+const SNOW = 10;
 
 /** Adds another shape's triangles */
 function merge(to: Turned, from: BufferGeometry): void {

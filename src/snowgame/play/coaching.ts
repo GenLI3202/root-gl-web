@@ -26,8 +26,13 @@ export const NOW: Record<MomentId, Text> = {
   round: t("弯转够了", "This turn is done", "Diese Kurve ist fertig"),
   fast: t("太快了", "Too fast", "Zu schnell"),
   leaf: t("路窄，横着飘过去", "Narrow: drift through", "Eng: pendle hindurch"),
-  carve: t("{carve}攒满了，路又宽又空", "{carve} is full, the run wide and empty", "{carve} ist voll, die Piste breit und leer"),
+  carve: t("路又宽又空，可以刻滑", "Wide and empty: time to carve", "Breit und leer: Zeit zum Carven"),
   switch: t("路又宽又直，换只脚，金币 ×2", "Wide and straight: other foot, coins ×2", "Breit und gerade: anderer Fuß, Münzen ×2"),
+  log: t("条带绿了，跳过横木", "The strip is green: jump the log", "Der Streifen ist grün: über den Stamm"),
+  link: t("弯走圆了，再按同一个键换边", "The carve is round: once more, over to the other edge", "Der Bogen ist rund: nochmal, auf die andere Kante"),
+  half: t("刚跳起来，再按一下转半圈", "Just off the snow: once more for half a turn", "In der Luft: nochmal für eine halbe Drehung"),
+  slide: t("换好脚了，再按一下贴着雪转", "Feet swapped: once more to spin on the snow", "Fuß gewechselt: nochmal, auf dem Schnee drehen"),
+  butter: t("再按一下，压着板尾转", "Once more: spin on the tail", "Nochmal: auf dem Tail drehen"),
   stands: t("你停住了，松手就接着滑", "You have stopped. Let go to ride on", "Du stehst. Loslassen, und es geht weiter"),
 };
 
@@ -125,7 +130,12 @@ export const NOT: Record<Skill, Text> = {
   ice: t("刹车和转弯：一按就滑脱", "brake or steer on it: you slip", "darauf bremsen oder lenken: du rutschst"),
   switch: t("正在转弯，或前面有人", "in a turn, or somebody ahead", "in der Kurve oder wenn jemand da ist"),
   carve: t("前面有人，或有冰", "people or ice ahead", "vor Leuten oder Eis"),
-  fall: t("还没摔：按了没用", "not falling: it does nothing", "ohne Sturz: bewirkt nichts"),
+  "carve-link": t("弯没走圆：换边，但不算接上", "too soon: you change, but no link", "zu früh: Wechsel ja, Bonus nein"),
+  ollie: t("在冰上，或按得太早", "on ice, or too soon", "auf Eis oder zu früh"),
+  "hop-half": t("快落地才按：来不及转", "too close to landing to start it", "kurz vor der Landung: zu spät"),
+  "slide-half": t("还按着方向：没放平会晃", "still steering: not flat, you wobble", "beim Lenken: nicht flach, du wackelst"),
+  butter: t("没松方向或太快：会晃", "steering or going fast: you wobble", "beim Lenken oder zu schnell"),
+  fall: t("还没摔的时候", "you are not falling", "ohne Sturz"),
   rise: t("上面有人正冲下来", "somebody is coming down on you", "wenn von oben jemand kommt"),
   lift: t("椅子还没到；下车时", "chair not there yet; getting off", "Sessel noch nicht da; beim Aussteigen"),
 };

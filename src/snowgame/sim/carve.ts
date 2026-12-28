@@ -1,5 +1,5 @@
 /**
- * The carve: for a few seconds the board runs along its own edge and never slips. It only tips,
+ * The carve: there whenever it is asked for. The board runs along its own edge and never slips. It only tips,
  * and its shape draws the bend, so there is no fall line to wait for: the edges may be changed
  * wherever one is. Nothing brakes it but going on round, uphill.
  */
@@ -7,23 +7,31 @@ import { STEP } from "./tuning";
 import type { Ride, Side } from "./ride";
 
 export const CARVE = {
-  /** Seconds it lasts, and how many perfect turns it takes to earn it */
+  /** Slower than this no edge holds a board up, m/s */
+  slow: 2.6,
+  /** Seconds it lasts. Perfect turns before it are saved up, five fill it, and make it so much
+   *  longer, faster and stronger in drawing coins: a gift, never what opens it */
   seconds: 4.6,
   needs: 5,
+  gift: { seconds: 2.6, push: 1, most: 3, reach: 2.4 },
   /** Metres: the bend of a board on its full edge */
   radius: 10.5,
   /** Full edges per second that it tips, and how quickly what slips dies away */
   roll: 3.6,
   holds: 16,
   /** It pushes on up to this speed */
-  push: 3,
-  most: 17.5,
+  push: 2.2,
+  most: 14.5,
   glide: 0.03,
   /** Across the hill it goes no further, degrees */
   across: [54, 82],
   /** Coins this near come to the line */
-  reach: 4.6,
+  reach: 3.4,
 } as const;
+
+/** How far coins come to a carving board, metres */
+export const reachOf = ({ carving, power }: Pick<Ride, "carving" | "power">): number =>
+  carving > 0 ? CARVE.reach + CARVE.gift.reach * power : 0;
 
 /** Riding with the other foot in front */
 export const SWITCH = {
@@ -67,7 +75,8 @@ export function rail(ride: Ride, steer: number, pull: number, air: number): void
   const aside = (ride.vx * -nz + ride.vz * nx) * Math.exp(-STEP * CARVE.holds);
   along -= Math.sign(along) * Math.min(Math.abs(along), 9.81 * CARVE.glide * STEP);
   along *= Math.max(0, 1 - air * speed * STEP);
-  if (along < CARVE.most) along += CARVE.push * STEP;
+  const { gift } = CARVE;
+  if (along < CARVE.most + gift.most * ride.power) along += (CARVE.push + gift.push * ride.power) * STEP;
   ride.vx = nx * along - nz * aside;
   ride.vz = nz * along + nx * aside;
 }

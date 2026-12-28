@@ -26,6 +26,8 @@ import type {
   Why,
 } from "./riding";
 import { nearest } from "./solids";
+import { TRICK, airLeft } from "./tricks";
+import type { Trick } from "./tricks";
 import { AIR, BOOST, CHANGE, CLEAR, FALL, FLAT, HILL, IDLE, LEAF, NET, RIDE, SKILLED, STEP } from "./tuning";
 
 export type { Controls, Mode, RideEvent, RideOptions, Side, Tree, Tumble, Verdict, Why } from "./riding";
@@ -39,6 +41,9 @@ const smooth = (lo: number, hi: number, x: number): number => {
 };
 const toward = (from: number, to: number, by: number): number =>
   from < to ? Math.min(to, from + by) : Math.max(to, from - by);
+
+/** So low on the edge, 0 … 1, one is braking */
+const BRAKES = 0.4;
 
 /** A change of edges under way */
 interface Change {
@@ -63,6 +68,11 @@ const known = (options: RideOptions): Record<Can, boolean> => ({
   ice: options.ice ?? false,
   carve: options.carve ?? false,
   switch: options.switch ?? false,
+  link: options.link ?? false,
+  ollie: options.ollie ?? false,
+  half: options.half ?? false,
+  slide: options.slide ?? false,
+  butter: options.butter ?? false,
 });
 
 export class Ride {
@@ -108,12 +118,33 @@ export class Ride {
   /** So many edges that would have tripped only shake: first the warning, then the fall */
   pardons: number;
   private readonly foot: boolean;
-  /** The other foot is in front now, and how much of the turn round to it is left, 1 … 0 */
+  /** The other foot is in front now, and how much of the turn round to it is left, 1 … 0; in what
+   *  way one turns, hopping or as a trick */
   switched = false;
   spin = 0;
-  /** Good turns saved up for the carve, 0 … 1, and seconds of it that are left */
+  twirl: "hop" | Trick = "hop";
+  /** Turns round in this row, and seconds left in which the next one belongs to it */
+  row = 0;
+  again = 0;
+  /** Good turns saved up for the next carve, 0 … 1; seconds left of the one under way, and how much
+   *  had been saved up for it */
   charge = 0;
   carving = 0;
+  power = 0;
+  /** The side it leans to by itself; carves linked in a row; seconds since this bend has been round */
+  lean: Side | 0 = 0;
+  links = 0;
+  private bent = 0;
+  /** On the way over to the other edge */
+  private over = false;
+  /** Which arrow was held last */
+  private steered: Side | 0 = 0;
+  /** Seconds until the pressed tail lets go; this air is a jump of one's own, and turned round in */
+  load = 0;
+  jumped = false;
+  private halved = false;
+  /** Seconds steered while the board slid round; 1: it was on its edge as that began */
+  private rough = 0;
   /** The leaf drifts on the toe edge */
   toes = false;
   readonly events: RideEvent[] = [];
@@ -122,6 +153,8 @@ export class Ride {
   /** Light legs from out there: a hop, and little pull in the air */
   moon: { hop: number; pull: number } | null = null;
   private hopped = false;
+  /** Asked for in the air: done as soon as the board is on the snow again */
+  private later: "tip" | "swap" | "pop" | null = null;
   /** A net has taken one out of the air: what follows is no landing that can go wrong */
   private dropped = false;
   /** Seconds left to roll off this fall */
@@ -144,7 +177,7 @@ export class Ride {
   /** Seconds since the last change of edges */
   private rested = 0;
   private quick = 1;
-  private can: Record<Can, boolean>;
+  can: Record<Can, boolean>;
   private change: Change | null = null;
   /** The side whose edge was already judged in the change under way */
   private judged: Side | null = null;
@@ -263,6 +296,21 @@ export class Ride {
     return this.switched ? SWITCH.tight : 1;
   }
 
+  /** The bend of this carve is round: now over onto the other edge */
+  get linkable(): boolean {
+    return this.carving > 0 && this.can.link && !this.over && this.bent > 0 && this.bent < TRICK.link.stays;
+  }
+
+  /** High enough, and long enough in the air, to turn round once */
+  get roundable(): boolean {
+    return this.can.half && this.turning && !this.halved && this.spin === 0 && airLeft(this) > TRICK.half.needs;
+  }
+
+  /** Low on the edge, to stop */
+  get braking(): boolean {
+    return this.crouch > BRAKES;
+  }
+
   /** Riding on both edges, not drifting on one */
   get turning(): boolean {
     return this.turns && !this.leafing;
@@ -294,6 +342,13 @@ export class Ride {
     this.caught = 0;
     this.slipping = 0;
     this.icy = null;
+    this.calm();
+  }
+
+  /** Nothing begun that could still go on */
+  private calm(): void {
+    [this.load, this.lean, this.links, this.bent, this.row, this.again] = [0, 0, 0, 0, 0, 0];
+    [this.over, this.jumped, this.halved, this.later] = [false, false, false, null];
   }
 
   /** The lie of the snow under the board; the piste's own direction helps where it is level */
@@ -318,7 +373,7 @@ export class Ride {
     this.safe = Math.max(0, this.safe - dt);
     this.shake = Math.max(0, this.shake - dt * 1.7);
     this.boost = Math.max(0, this.boost - dt);
-    this.spin = Math.max(0, this.spin - dt / SWITCH.seconds);
+    this.twist(dt);
     this.count(dt);
     const dig = clamp(controls.crouch, 0, 1) * (this.can.slip ? 1 : SKILLED.brake);
     this.crouch = toward(this.crouch, dig, dt * 6);
@@ -332,7 +387,7 @@ export class Ride {
     if (this.mode === "air") {
       this.fly(clamp(controls.steer, -1, 1), dt);
       // It ends on the snow
-      if (this.carving > 0) this.carving = Math.max(dt, this.carving - dt);
+      if (this.carving > 0 && !this.jumped) this.carving = Math.max(dt, this.carving - dt);
     } else if (this.mode === "fall") this.lie(dt);
     else if (this.mode === "rise") this.getUp(dt);
     else if (this.turning) this.turnOn(clamp(controls.steer, -1, 1), dt);
@@ -421,11 +476,19 @@ export class Ride {
   }
 
   private turnOn(steer: number, dt: number): void {
+    const wants: -1 | 0 | 1 = Math.abs(steer) < 0.15 ? 0 : steer < 0 ? -1 : 1;
     if (this.carving > 0) {
-      this.carve(steer, dt);
+      // An arrow taken up anew has the say again
+      if (wants !== 0 && wants !== this.steered) this.lean = 0;
+      this.steered = wants;
+      this.carve(this.lean || steer, dt);
       return;
     }
-    const wants: -1 | 0 | 1 = Math.abs(steer) < 0.15 ? 0 : steer < 0 ? -1 : 1;
+    this.steered = wants;
+    if (this.spin > 0 && this.twirl !== "hop" && this.twirl !== "half") {
+      this.skate(dt);
+      return;
+    }
     this.letGo = wants === 0 ? this.letGo + dt : 0;
     // A row of good turns is lost bit by bit when no more follow
     this.rested += dt;
@@ -483,7 +546,18 @@ export class Ride {
   }
 
   private carve(steer: number, dt: number): void {
+    if (this.braking) {
+      // Whoever brakes wants to stop, not to run on along the edge
+      this.flatten();
+      return;
+    }
+    const to = Math.abs(steer) < 0.15 ? 0 : (Math.sign(steer) as Side);
+    if (to !== 0 && to !== this.side && !this.over) this.tipOver();
+    else if (to === this.side) this.over = false;
     rail(this, steer, RIDE.pull, RIDE.air);
+    const round = !this.over && (this.side * this.heading) / DEG > TRICK.link.round && Math.abs(this.edge) > 0.5;
+    this.bent = round ? this.bent + dt : 0;
+    if (this.bent > TRICK.leans) this.lean = 0;
     this.carving = Math.max(0, this.carving - dt);
     this.change = null;
     this.judged = null;
@@ -493,34 +567,184 @@ export class Ride {
     if (this.carving === 0) this.flatten();
   }
 
+  /** From one edge over onto the other: linked, if the bend had come round */
+  private tipOver(): void {
+    const good = this.linkable;
+    this.over = true;
+    this.bent = 0;
+    if (!good) return;
+    const { gift, grows, most } = TRICK.link;
+    this.links += 1;
+    this.power = Math.min(most, this.power + grows);
+    this.carving = Math.max(this.carving, CARVE.seconds);
+    this.vx += Math.sin(this.yaw) * gift;
+    this.vz -= Math.cos(this.yaw) * gift;
+    this.events.push({ kind: "link", count: this.links });
+  }
+
   /** Off the edge alone again */
   private flatten(): void {
     this.carving = 0;
+    [this.lean, this.links, this.bent, this.over] = [0, 0, 0, false];
     this.events.push({ kind: "carved" });
     this.safe = Math.max(this.safe, 1);
   }
 
-  /** Onto the edge alone, once enough good turns are saved up for it */
+  /** Onto the edge alone, and once on it over to the other one. Off the snow it is remembered, and
+   *  done on landing */
   tip(): boolean {
-    if (!this.can.carve || this.mode !== "ride" || !this.turning || this.charge < 1) return false;
+    if (!this.can.carve || !this.turning) return false;
+    // In the air, or while the board still slides round under one
+    if (this.mode === "air" || (this.mode === "ride" && this.spin > 0)) {
+      this.later = "tip";
+      return true;
+    }
+    if (this.carving > 0 && this.mode === "ride" && this.can.link) {
+      this.lean = -(this.lean || this.steered || this.side) as Side;
+      return true;
+    }
+    const holds = this.speed >= CARVE.slow && this.icy === null && !this.braking;
+    if (this.mode !== "ride" || this.carving > 0 || !holds) return false;
+    this.power = this.charge;
     this.charge = 0;
-    this.carving = CARVE.seconds;
+    this.carving = CARVE.seconds + CARVE.gift.seconds * this.power;
+    this.links = 0;
+    this.lean = this.steered === 0 ? this.freer : 0;
     this.events.push({ kind: "carve" });
     return true;
   }
 
-  /** A small hop, and the other foot is in front */
-  swap(): boolean {
-    if (!this.can.switch || this.mode !== "ride" || !this.turning || this.spin > 0) return false;
+  /** The side with more room to lean to, or the one that one is on already */
+  private get freer(): Side {
+    const { d, half } = this.mountain.piste(this.x, this.z);
+    const on = Math.sign(this.edge) as Side;
+    if (Math.abs(this.edge) > 0.15 && d * on < half * 0.4) return on;
+    return d > 0 ? -1 : 1;
+  }
+
+  /** The board turns round under one; as it is round, what was asked for meanwhile follows */
+  private twist(dt: number): void {
+    if (this.mode === "ride" && this.spin === 0) this.again = Math.max(0, this.again - dt);
+    if (this.again === 0 && this.spin === 0) this.row = 0;
+    if (this.spin > 0) {
+      const { half, slide, butter } = TRICK;
+      const seconds = { hop: SWITCH.seconds, half: half.seconds, slide: slide.seconds, butter: butter.seconds };
+      this.spin = Math.max(0, this.spin - dt / seconds[this.twirl]);
+      const { twirl } = this;
+      if (this.spin === 0 && this.mode === "ride" && (twirl === "slide" || twirl === "butter")) {
+        const why = this.rough > TRICK.flat.steered ? "edge" : twirl === "butter" && this.speed > butter.fast ? "fast" : null;
+        if (why) {
+          this.waver(TRICK.waver.cost);
+          this.row = 0;
+          this.events.push({ kind: "waver", why });
+        } else this.events.push({ kind: "trick", trick: twirl });
+      }
+    }
+    if (this.load > 0 && (this.mode === "ride" || this.mode === "air")) {
+      this.load = Math.max(0, this.load - dt);
+      if (this.load === 0) this.lift();
+    }
+    const { later } = this;
+    if (!later || this.mode !== "ride" || this.spin > 0) return;
+    this.later = null;
+    this[later]();
+  }
+
+  /** Round to the other foot, in one way or another; the next one in the row may follow */
+  private turnRound(how: "hop" | Trick, row: number): void {
     this.switched = !this.switched;
-    this.spin = 1;
-    this.carving = 0;
+    [this.spin, this.twirl, this.row, this.again] = [1, how, row, TRICK.again];
+    this.rough = Math.abs(this.edge) > TRICK.flat.edge ? 1 : 0;
+    this.change = null;
+    this.rashly = 0;
+    this.rested = 0;
+  }
+
+  /** Flat on the base, the board sliding round under one */
+  private skate(dt: number): void {
+    if (this.steered !== 0) this.rough += dt;
+    const { rubs } = TRICK[this.twirl === "butter" ? "butter" : "slide"];
+    this.edge = toward(this.edge, 0, dt * RIDE.release);
+    this.change = null;
+    this.rashly = 0;
+    this.swingNose(0, dt);
+    this.slide(dt, 0);
+    const drag = Math.max(0, 1 - (rubs * dt) / Math.max(1, this.speed));
+    this.vx *= drag;
+    this.vz *= drag;
+  }
+
+  /** Down on the tail, and up off it; once in the air, round */
+  pop(): boolean {
+    if (this.mode === "air") return this.half();
+    const free = this.mode === "ride" && this.turning && this.icy === null && this.load === 0;
+    if (!this.can.ollie || !free) return false;
+    if (this.spin > 0) {
+      this.later = "pop";
+      return true;
+    }
+    this.load = TRICK.ollie.load;
+    return true;
+  }
+
+  private lift(): void {
+    this.mode = "air";
+    [this.hopped, this.jumped, this.halved, this.t] = [true, true, false, 0];
+    this.vy += TRICK.ollie.up;
+    this.change = null;
+    this.rashly = 0;
+    this.events.push({ kind: "ollie" });
+  }
+
+  /** Half a turn in the air */
+  private half(): boolean {
+    if (!this.roundable) return false;
+    this.halved = true;
+    this.turnRound("half", 1);
+    return true;
+  }
+
+  /** Into a log across the way: one stumbles over it */
+  stumble(): void {
+    if (this.mode !== "ride") return;
+    if (this.carving > 0) this.flatten();
+    this.waver(TRICK.stumble);
+    this.flow = 0;
+    this.load = 0;
+    this.events.push({ kind: "stumble" });
+  }
+
+  private waver(keeps: number): void {
+    this.shake = 1;
+    this.vx *= keeps;
+    this.vz *= keeps;
+  }
+
+  /** A small hop, and the other foot is in front. Pressed again in time the board slides round on the
+   *  snow, and once more over its tail */
+  swap(): boolean {
+    if (!this.can.switch || !this.turning) return false;
+    if (this.mode === "air" && this.half()) return true;
+    if (this.mode === "air" || (this.mode === "ride" && this.spin > 0)) {
+      this.later = "swap";
+      return true;
+    }
+    if (this.mode !== "ride") return false;
+    if (this.carving > 0) this.flatten();
+    const goesOn = this.again > 0;
+    if (goesOn && this.row === 1 && this.can.slide) {
+      this.turnRound("slide", 2);
+      return true;
+    }
+    if (goesOn && this.row === 2 && this.can.butter) {
+      this.turnRound("butter", 0);
+      return true;
+    }
+    this.turnRound("hop", 1);
     this.mode = "air";
     this.hopped = true;
     this.t = 0;
     this.vy += SWITCH.hop;
-    this.change = null;
-    this.rashly = 0;
     this.events.push({ kind: "swap" });
     return true;
   }
@@ -709,6 +933,7 @@ export class Ride {
     this.presses = 0;
     this.boost = 0;
     this.carving = 0;
+    this.calm();
     this.saving = this.can.save ? SKILLED.save : 0;
     this.slipping = 0;
     this.hurtDue = true;
@@ -907,7 +1132,8 @@ export class Ride {
 
   protected fly(steer: number, dt: number): void {
     this.vy -= AIR.gravity * (this.moon?.pull ?? 1) * dt;
-    this.yawRate += (steer * AIR.spin - this.yawRate) * (1 - Math.exp(-dt / 0.18));
+    const spin = AIR.spin * (this.jumped ? TRICK.ollie.steer : 1);
+    this.yawRate += (steer * spin - this.yawRate) * (1 - Math.exp(-dt / 0.18));
     this.yaw = wrap(this.yaw + this.yawRate * dt);
     this.edge = toward(this.edge, 0, dt * 4);
   }
@@ -932,7 +1158,13 @@ export class Ride {
       this.hopped = false;
       const { dropped } = this;
       this.dropped = false;
-      if (long > AIR.long && turned > AIR.askew && !this.moon && !dropped) this.topple("back", "landing");
+      const falls = long > AIR.long && turned > AIR.askew && !this.moon && !dropped;
+      const { jumped } = this;
+      this.touch(turned, falls);
+      // The first jumps that come down askew are only a warning
+      if (!falls) return;
+      if (jumped && this.pardons > 0) this.pardons -= 1;
+      else this.topple("back", "landing");
       return;
     }
     // On the edge alone the legs swallow the rolls
@@ -948,6 +1180,18 @@ export class Ride {
     this.y = g.y;
     this.vy = onSnow;
   }
+  /** Down from a jump of one's own: clean, or crooked */
+  private touch(askew: number, falls: boolean): void {
+    const { jumped, halved } = this;
+    [this.jumped, this.halved] = [false, false];
+    if (!jumped && !halved) return;
+    const { left, askew: most, cost } = TRICK.waver;
+    if (falls || askew > most || (halved && this.spin > left)) {
+      this.waver(cost);
+      this.events.push({ kind: "waver", why: "late" });
+    } else if (halved) this.events.push({ kind: "trick", trick: "half" });
+  }
+
   /** Whether the snow falls away under a rider who goes on through the air for a moment */
   private falls(): boolean {
     const t = AIR.look;

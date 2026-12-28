@@ -14,10 +14,15 @@ import {
   WebGLRenderTarget,
 } from "three";
 import type { Object3D, WebGLRenderer } from "three";
+import { FIELD } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
 import type { Shared } from "./strokes";
 
 const HALVED = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+
+/** One map for all of the mountain would be too coarse: it lies round the half one is in, with a
+ *  good stretch of the other. Where one goes over to the lower one, and back on the chair */
+const HALVES = { middles: [-330, -900], reach: 440, over: -560, back: -500 } as const;
 
 /** Half the side of a part that is drawn anew, metres: a flag and its cloth, whichever way it leans */
 const PATCH = 2.6;
@@ -26,6 +31,8 @@ export class Shade {
   private readonly target: WebGLRenderTarget;
   private readonly camera = new OrthographicCamera();
   private readonly points: Vector3[] = [];
+  /** Which half of the mountain the shadows were drawn for last: where its middle lies */
+  private middle: number = HALVES.middles[0];
   /** For a small part of it */
   private readonly part = new OrthographicCamera();
   private readonly seen = new Frustum();
@@ -33,14 +40,14 @@ export class Shade {
   private readonly at = new Vector3();
 
   constructor(mountain: Mountain, width: number) {
-    const high = width * 2;
+    const high = Math.round(width * 2.5);
     const depth = new DepthTexture(width, high);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = LinearFilter;
     depth.magFilter = LinearFilter;
     this.target = new WebGLRenderTarget(width, high, { depthTexture: depth });
     // What has to fit: the pistes, the trees beside them, and their tips
-    for (let z = 20; z > -670; z -= 15) {
+    for (let z = 20; z > FIELD.north + 30; z -= 15) {
       for (let x = -100; x <= 100; x += 20) {
         if (mountain.past(x, z) > 34) continue;
         const y = mountain.height(x, z);
@@ -49,16 +56,25 @@ export class Shade {
     }
   }
 
+  /** Somebody is at this place: whether the shadows lie round the other half, and have to be drawn anew */
+  moves(z: number): boolean {
+    const [upper, lower] = HALVES.middles;
+    const here = this.middle === upper ? (z < HALVES.over ? lower : upper) : z > HALVES.back ? upper : lower;
+    if (here === this.middle) return false;
+    this.middle = here;
+    return true;
+  }
+
   /** `fit`: other points that have to lie in the shadow map than the mountain's own */
   draw(
     renderer: WebGLRenderer,
     casters: readonly Object3D[],
     shared: Shared,
-    fit: readonly Vector3[] = this.points,
+    fit: readonly Vector3[] = this.points.filter(({ z }) => Math.abs(z - this.middle) < HALVES.reach),
   ): void {
     const sun = shared.uSun.value;
     const { camera } = this;
-    const middle = new Vector3(0, 60, -325);
+    const middle = new Vector3(0, 60, this.middle);
     camera.up.set(0, 0, -1);
     camera.position.copy(middle).addScaledVector(sun, 900);
     camera.lookAt(middle);

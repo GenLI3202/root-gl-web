@@ -8,11 +8,14 @@
 import { CARVE } from "../sim/carve";
 import { iceAhead } from "../sim/ice";
 import type { Sheet } from "../sim/ice";
+import { LOG, logAhead } from "../sim/logs";
+import type { Item } from "../sim/course";
 import type { Mountain } from "../sim/mountain";
 import type { Person } from "../sim/people";
 import type { Controls, Ride, Side, Tree, Why } from "../sim/ride";
 import type { Skill } from "../sim/skills";
 import { nearest } from "../sim/solids";
+import { follows } from "../sim/tricks";
 import { CHANGE, FLAT } from "../sim/tuning";
 import { BRAKE, TURN, steerTo } from "./ahead";
 import type { Ahead, Cure } from "./ahead";
@@ -54,13 +57,21 @@ export type MomentId =
   | "leaf"
   | "carve"
   | "switch"
+  /** The next move after one: over onto the other edge as the carve is round; round in the air, on
+   *  the base, over the tail */
+  | "link"
+  | "half"
+  | "slide"
+  | "butter"
+  /** A log across the way: over it */
+  | "log"
   /** Standing there, because a key is held */
   | "stands";
 
 /** The most pressing first */
 export const MOMENTS: readonly MomentId[] = [
-  ...(["save", "early", "ice", "landing", "people", "tree", "iceAhead", "side", "flat"] as const),
-  ...(["change", "round", "fast", "leaf", "carve", "switch", "stands"] as const),
+  ...(["save", "early", "ice", "landing", "people", "tree", "iceAhead", "log", "side", "flat"] as const),
+  ...(["half", "slide", "butter", "link", "change", "round", "fast", "leaf", "carve", "switch", "stands"] as const),
 ];
 
 export interface Moment {
@@ -90,6 +101,8 @@ export interface Sight {
   tap?: number;
   /** What comes if the hands stay as they are */
   ahead: Ahead;
+  /** What lies on the snow */
+  items?: readonly Item[];
 }
 
 export const SEE = {
@@ -106,8 +119,9 @@ export const SEE = {
   /** A swap wants room, the board running straight, and a few good turns before it */
   wide: 12,
   flow: 3,
-  /** Metres free ahead for a carve */
+  /** Metres free ahead for a carve, and how fast one had better be for it */
   free: 26,
+  carves: 5,
   /** Metres that the places before and behind a sheet of ice reach, and from where on one that is
    *  met slowly enough says so */
   brakes: 7,
@@ -169,6 +183,10 @@ function lying({ ride, can }: Sight): Moment[] {
 const grown = (seconds: number, before: number): number => 0.25 + 0.75 * clamp(1 - seconds / before);
 
 function flying({ ride, ahead }: Sight): Moment[] {
+  // Up by one's own jump: now it can be turned round
+  if (ride.jumped && follows(ride, "help") === "half" && !ahead.landing) {
+    return [{ id: "half", tone: "good", ripe: true, press: TAP("help"), marks: [] }];
+  }
   if (!ahead.landing || ride.moon || ride.spin > 0) return [];
   const off = ride.yaw - ride.course;
   const askew = Math.abs(off - 2 * Math.PI * Math.round(off / (2 * Math.PI))) * DEG;
@@ -246,6 +264,28 @@ function blocked({ ride, ahead }: Sight): Moment[] {
   return found;
 }
 
+/** The next move after the one just done, as long as it still belongs to it */
+function onward({ ride }: Sight): Moment[] {
+  const next = follows(ride, "switch");
+  if (next === "slide" || next === "butter") return [{ id: next, tone: "good", ripe: true, press: TAP("switch"), marks: [] }];
+  if (!ride.linkable) return [];
+  const marks: Mark[] = [{ kind: "edge", side: -ride.side as Side, tone: "good", level: 1 }];
+  return [{ id: "link", tone: "good", ripe: true, press: TAP("carve"), marks }];
+}
+
+/** A log across the way, and the place before it from where one jumps */
+function logs({ ride, items, can }: Sight): Moment[] {
+  if (!items || !can("ollie") || !ride.turning || ride.load > 0) return [];
+  const log = logAhead(items, ride);
+  if (!log || log.seconds > LOG.told) return [];
+  const { x, z, yaw } = log.item;
+  const [sin, cos] = [Math.sin(yaw), -Math.cos(yaw)];
+  const from = ride.speed * LOG.jump[1];
+  const ripe = log.seconds < LOG.jump[1] && log.seconds > LOG.jump[0];
+  const marks: Mark[] = [{ kind: "band", x: x - sin * from, z: z - cos * from, yaw, long: from * 0.8, wide: LOG.half, tone: ripe ? "good" : "warn", level: 0.9 }];
+  return [{ id: "log", tone: "warn", ripe, press: TAP("help"), marks }];
+}
+
 /** Everything there is to say about this moment, the most pressing first */
 export function moments(sight: Sight): Moment[] {
   const { ride, mountain, can, ahead } = sight;
@@ -253,7 +293,7 @@ export function moments(sight: Sight): Moment[] {
   if (ride.mode === "air") return flying(sight);
   // There no key does any good
   if (ride.icy !== null) return icy(sight);
-  const found = [...icy(sight), ...blocked(sight), ...changing(sight)];
+  const found = [...icy(sight), ...blocked(sight), ...logs(sight), ...onward(sight), ...changing(sight)];
   const danger = found.some((m) => m.tone !== "good");
   if (ride.turning && ahead.flat && ahead.flat.seconds < SEE.before.flat && ride.wavers * FLAT.trips >= FLAT.shakes) {
     const { d, half } = mountain.piste(ride.x, ride.z);
@@ -272,10 +312,12 @@ export function moments(sight: Sight): Moment[] {
     found.push({ id: "leaf", tone: "good", ripe: true, press: HOLD("leaf"), marks: [] });
   }
   if (!danger && ride.turning && ride.carving === 0) {
-    if (can("carve") && ride.charge >= 1 && open(sight)) {
+    const straight = Math.abs(ride.edge) < 0.2 && Math.abs(ride.heading) < 0.25 && half > SEE.wide;
+    // It can be had at any time. It is asked for after a good turn, never before somebody turns at all
+    const best = ride.charge >= 1 || (straight && ride.flow > 0 && ride.flow < SEE.flow && ride.speed > SEE.carves);
+    if (can("carve") && best && open(sight)) {
       found.push({ id: "carve", tone: "good", ripe: true, press: TAP("carve"), marks: [] });
     }
-    const straight = Math.abs(ride.edge) < 0.2 && Math.abs(ride.heading) < 0.25 && half > SEE.wide;
     if (can("switch") && straight && !ride.switched && ride.flow >= SEE.flow) {
       found.push({ id: "switch", tone: "good", ripe: true, press: TAP("switch"), marks: [] });
     }
@@ -286,7 +328,7 @@ export function moments(sight: Sight): Moment[] {
 /** Room for a carve: wide, nobody and no ice ahead */
 function open({ ride, mountain, people }: Sight): boolean {
   if (ride.icy !== null || mountain.piste(ride.x, ride.z).half < 9) return false;
-  const far = CARVE.most * 1.6;
+  const far = (CARVE.most + CARVE.gift.most) * 1.6;
   if (iceAhead(ride.sheets, ride.x, ride.z, ride.downhill, far)) return false;
   return !people.some((p) => {
     const gap = ride.z - p.ride.z;
@@ -310,6 +352,8 @@ export function answered({ id, press, to = 1 }: Moment, { controls, held, ride }
       return ride.carving > 0;
     case "switch":
       return ride.spin > 0;
+    case "help":
+      return ride.load > 0 || ride.spin > 0 || ride.mode === "air";
     case "hop":
       return ride.mode === "air";
     case "turn":
@@ -334,6 +378,8 @@ export function resolved(id: MomentId, { ride, controls, held }: Sight): boolean
       return ride.spin > 0;
     case "leaf":
       return held.has("leaf");
+    case "log":
+      return ride.load > 0 || ride.jumped;
     case "people":
       // Over their heads, on light legs
       return ride.moon !== null && ride.mode === "air";
@@ -348,7 +394,6 @@ export function perils(ride: Ride): ReadonlySet<Move> {
   if (ride.mode !== "ride") return bad;
   if (ride.icy !== null && ride.speed > 1) {
     for (const move of ["slip", "turn"] as const) bad.add(move);
-    if (ride.charge >= 1) bad.add("carve");
   }
   if (ride.catching || ride.risk(-ride.side as Side) === "fall") bad.add("turn");
   return bad;
@@ -366,10 +411,10 @@ export const CAUSE: Record<Why, readonly MomentId[]> = {
   landing: ["landing"],
 };
 
-/** Where a fall is practised away; nothing teaches landing alone */
+/** Where a fall is practised away */
 export const REMEDY: Partial<Record<Why, Skill>> = {
   ...({ edge: "turn", flat: "turn", tree: "turn", tower: "turn", hut: "turn" } as const),
-  ...({ ice: "ice", people: "slip" } as const),
+  ...({ ice: "ice", people: "slip", landing: "ollie" } as const),
 };
 
 /** What has made one fall, as signs that stay where they are while it is looked at */

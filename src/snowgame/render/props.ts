@@ -8,7 +8,7 @@ import type { Mountain } from "../sim/mountain";
 import { polesOf } from "../sim/poles";
 import type { Bend, Pole } from "../sim/poles";
 import { panels, signs } from "../sim/solids";
-import { helmet, mug } from "./gadgets";
+import { helmet, log, mug } from "./gadgets";
 import { STROKES } from "./strokes";
 import type { Shared } from "./strokes";
 import { Stock, thingsMaterial } from "./things";
@@ -17,20 +17,25 @@ import { WOOD, glsl } from "./tones";
 /** Metres between two chairs */
 const CHAIRS = 17;
 const NAMES = {
-  flag: 90,
-  arrow: 8,
-  net: 24,
-  "lift-tower": 16,
-  "lift-chair": 90,
+  flag: 190,
+  arrow: 12,
+  net: 36,
+  "lift-tower": 24,
+  "lift-chair": 170,
   "lift-station": 2,
   hut: HUTS.length,
   chapel: 1,
-  coin: 260,
-  pack: 4,
+  coin: 560,
+  pack: 6,
   cocoa: 1,
   helmet: 1,
+  log: 18,
 } as const;
 type Name = keyof typeof NAMES;
+/** Metres down the hill in which small things are seen, and a little up it; and chairs on the rope */
+const SIGHT = { ahead: 280, behind: 60, chairs: 420 } as const;
+/** So many metres on, what lies there is looked up anew */
+export const ANEW = 30;
 const NONE: number[] = [];
 const UPRIGHT: Bend = { x: 0, z: 0, seen: 0 };
 
@@ -47,6 +52,7 @@ export class Props {
   /** Those that something happened to in the last picture */
   private leaning = new Set<number>();
   private readonly bar: Stock;
+  private readonly lie = { y: 0, gx: 0, gz: 0 };
 
   constructor(
     shared: Shared,
@@ -59,6 +65,7 @@ export class Props {
     const yields: Partial<Record<Name, RawShaderMaterial>> = {
       net: thingsMaterial(shared, 9),
       flag: thingsMaterial(shared, 3.4, true),
+      log: thingsMaterial(shared, undefined, true),
     };
     const geometry = (name: string, part?: string): BufferGeometry => {
       const model = pack.get(name);
@@ -66,7 +73,7 @@ export class Props {
       if (!found) throw new Error(`the pack has no "${name}" ${part ?? ""}`);
       return found;
     };
-    const own: Partial<Record<Name, () => BufferGeometry>> = { cocoa: mug, helmet };
+    const own: Partial<Record<Name, () => BufferGeometry>> = { cocoa: mug, helmet, log };
     const stock = (name: Name): Stock =>
       new Stock(own[name]?.() ?? geometry(name), yields[name] ?? material, NAMES[name]);
     this.stocks = Object.fromEntries(
@@ -79,8 +86,8 @@ export class Props {
     for (const one of all) one.done();
     this.rope = ropes(shared, rope);
     this.meshes = [...all.map((s) => s.mesh), this.rope];
-    this.shadows = (["flag", "arrow", "net", "lift-tower", "lift-station", "hut"] as const).map(
-      (name) => this.stocks[name].twin(name === "flag" ? thingsMaterial(shared, "depth", true) : depth),
+    this.shadows = (["flag", "arrow", "net", "lift-tower", "lift-station", "hut", "log"] as const).map(
+      (name) => this.stocks[name].twin(name === "flag" || name === "log" ? thingsMaterial(shared, "depth", true) : depth),
     );
   }
 
@@ -100,7 +107,7 @@ export class Props {
     stocks["lift-station"].put(ax, m.height(ax, az - 1), az - 6.4, Math.PI);
     stocks["lift-station"].put(bx, m.height(bx, bz), bz + 6.4);
     for (const [x, z, , w] of HUTS) stocks.hut.put(x, m.height(x, z) - 0.2, z, 0, w / 12);
-    stocks.chapel.put(88, m.height(88, -684) - 0.5, -684, 0.4, 1.15);
+    stocks.chapel.put(88, m.height(88, -1344) - 0.5, -1344, 0.4, 1.15);
   }
 
   /** The flags as they lean now; says which of them lean otherwise than in the last picture */
@@ -114,18 +121,28 @@ export class Props {
     return moved;
   }
 
-  /** Coins, packs and other things that nobody has taken yet */
-  lay(items: readonly Item[]): void {
-    const { coin, pack, cocoa, helmet: hard } = this.stocks;
-    for (const one of [coin, pack, cocoa, hard]) one.clear();
+  /** Coins, packs and other things that nobody has taken yet, as far as one sees them from a place;
+   *  logs all of them, as they throw shadows that are drawn only once */
+  lay(items: readonly Item[], z = 0): void {
+    const { coin, pack, cocoa, helmet: hard, log: trunk } = this.stocks;
+    const laid = [coin, pack, cocoa, hard, trunk];
+    for (const one of laid) one.clear();
     items.forEach((item, i) => {
-      if (item.taken) return;
-      if (item.kind === "coin") coin.put(item.x, item.y, item.z, i * 0.35, 1, "#ffffff", true);
+      if (item.taken || (item.kind !== "log" && (item.z > z + SIGHT.behind || item.z < z - SIGHT.ahead))) return;
+      if (item.kind === "coin") coin.put(item.x, item.y, item.z, i * 0.35, 0.8, "#ffffff", true);
       if (item.kind === "pack") pack.put(item.x, item.y, item.z, 0, 1.35, "#ffffff", true);
       if (item.kind === "cocoa") cocoa.put(item.x, item.y, item.z, 0, 1.1, "#ffffff", true);
+      if (item.kind === "log") {
+        // As the snow lies there, or one end would hang in the air
+        const { y, gx, gz } = this.mountain.ground(item.x, item.z, this.lie);
+        const steep = Math.hypot(gx, gz);
+        const by = steep > 0 ? Math.atan(steep) / steep : 0;
+        trunk.put(item.x, y, item.z, -item.yaw);
+        trunk.bend(trunk.count - 1, -gx * by, -gz * by, 0);
+      }
       if (item.kind === "helmet") hard.put(item.x, item.y, item.z, 0, 1.05, "#ffffff", true);
     });
-    for (const one of [coin, pack, cocoa, hard]) one.done();
+    for (const one of laid) one.done();
   }
 
   /** All of them, for what moves them all */
@@ -134,7 +151,7 @@ export class Props {
   }
 
   /** The chairs, a little further round; `own`: metres the rider's own chair has come */
-  chairs(rope: Rope, time: number, own: number | null): void {
+  chairs(rope: Rope, time: number, own: number | null, eye: { z: number }): void {
     const chairs = this.stocks["lift-chair"];
     chairs.clear();
     this.bar.clear();
@@ -149,6 +166,7 @@ export class Props {
         const grip = rope.at(mine ? Math.max(0, at / rope.length) : u, side);
         // Out of the station it comes from behind, level, before the rope begins to climb
         const z = grip.z + (mine ? Math.min(0, at) : 0);
+        if (!mine && Math.abs(z - eye.z) > SIGHT.chairs) continue;
         const yaw = side > 0 ? Math.PI : 0;
         chairs.put(grip.x, grip.y, z, yaw);
         if (mine) this.bar.put(grip.x, grip.y, z, yaw);

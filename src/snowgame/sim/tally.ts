@@ -42,7 +42,8 @@ export class Tally {
 
   hear(event: RideEvent): void {
     if (event.kind === "fall") this.now = 0;
-    if (event.kind !== "change" || event.verdict === "shaky") return;
+    const turned = event.kind === "link" || (event.kind === "change" && event.verdict !== "shaky");
+    if (!turned) return;
     this.now += 1;
     this.since = 0;
     this.row = Math.max(this.row, this.now);

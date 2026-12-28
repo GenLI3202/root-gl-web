@@ -9,6 +9,7 @@ import type { DeerMesh } from "../render/deer";
 import type { Mountainside } from "../play/scene";
 import { PICTURE, PENCILS, WOOD, blendTones } from "../render/tones";
 import type { Tones } from "../render/tones";
+import { FIELD } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
 import { MARK, RUNS } from "../sim/prints";
 import type { Prints } from "../sim/prints";
@@ -116,7 +117,7 @@ export class Drawing {
     this.start.set(rider.x, rider.y, rider.z);
     this.write();
     for (const stock of view.props.all) stock.keep();
-    for (let z = 30; z >= -700; z -= 26) {
+    for (let z = 30; z >= FIELD.north; z -= 40) {
       for (let x = -135; x <= 135; x += 27) this.points.push(new Vector3(x, 0, z));
     }
   }

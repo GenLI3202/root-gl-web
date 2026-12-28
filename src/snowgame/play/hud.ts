@@ -6,13 +6,17 @@ import type { State, Tag } from "./types";
 import { COST, FELL, MEANS, NOW, REASON, VAIN } from "./coaching";
 import type { Fall, Line } from "./coach";
 import type { MomentId, Tone } from "./moments";
+import type { Face } from "./moves";
 import { MOVE_KEYS } from "./input";
 import type { Hands, Move, Name } from "./input";
 import { DAY } from "../sim/day";
 import { GIFTS } from "../cave/gifts";
 import type { Gift } from "../cave/gifts";
 import type { Cue, Encounter, Mark, Meeting, Press } from "./encounter";
-import { HINTS, MEET, PRAISE, TAKEN, USE } from "./tips";
+import { HINDERS } from "./hinders";
+import type { Hindrance } from "./hinders";
+import { keyOf } from "./hints";
+import { HINTS, MEET, PRAISE, USE } from "./tips";
 import type { Text } from "./tips";
 import type { Skill } from "../sim/skills";
 import { language, say } from "./words";
@@ -26,6 +30,8 @@ const STAYS = { good: 1000, plain: 2300, bad: 1900 } as const;
 
 /** Milliseconds one can read how a move is used that has just been taken */
 const TELLS = 5000;
+/** … and why a key does nothing now */
+const EXPLAINS = 2400;
 
 /** Milliseconds a press from the keyboard holds a round button */
 const TAP = 250;
@@ -41,7 +47,14 @@ const NAMES = {
   carve: ["C", "keyCarve"],
   switch: ["X", "keySwitch"],
   hop: ["R", "keyHop"],
+  ollie: ["F", "keyOllie"],
 } as const satisfies Record<string, readonly [string, Word]>;
+
+/** What stands on a key while it does something else than its own move */
+const FACES: Partial<Record<Face, Word>> = {
+  ...{ help: "keyFall", rise: "keyRise", ollie: "keyOllie", half: "keyHalf" },
+  ...{ link: "keyLink", slide: "keySlide", butter: "keyButter" },
+};
 
 /** Whole metres, and not a new number with every picture */
 const metres = (left: number | undefined): number | null => (left === undefined ? null : Math.max(0, Math.ceil(left)));
@@ -79,6 +92,8 @@ export class Hud {
   private warned = 0;
   /** Said while something else had the word: it comes after that */
   private later: [string, "good" | "bad" | "plain"] | null = null;
+  /** What each key bears now */
+  private readonly faces: Partial<Record<Move, Face>> = {};
   private was: Partial<Record<string, string | number | boolean | null | undefined>> = {};
 
   constructor(
@@ -146,9 +161,14 @@ export class Hud {
 
   /** A move has just been taken: how it is used */
   tell(skill: Skill, turns: boolean): void {
-    const text = TAKEN[skill] ?? USE[skill === "leaf" && !turns ? "drift" : skill];
     this.told = performance.now() + TELLS;
-    this.tip(this.use(text, skill), "");
+    this.tip(this.use(USE[skill === "leaf" && !turns ? "drift" : skill], skill), "");
+  }
+
+  /** A key was pressed that does nothing now: what is in its way, beside the keys */
+  refuse(move: Move, why: Hindrance): void {
+    this.told = performance.now() + EXPLAINS;
+    this.tip(this.use(HINDERS[why], move), "no");
   }
 
   /** The word beside the keys; `of`: which key it is about */
@@ -193,11 +213,17 @@ export class Hud {
       this.root.dataset.run = String(run);
     });
     for (const move of MOVES) {
-      const { known, locked, ready, now, held, bad = false, fill = 0 } = state.moves[move];
+      const { known, locked, ready, now, held, face, again, bad = false, fill = 0 } = state.moves[move];
+      this.faces[move] = face;
       this.on(`${move}-fill`, Math.round(fill * 20) / 20, (v) => {
         this.find(`move="${move}"`).style.setProperty("--fill", String(v));
       });
-      this.on(move, `${known}${locked}${ready}${now}${held}${bad}`, () => {
+      this.on(`${move}-face`, face, () => {
+        this.find(`move="${move}"`).querySelectorAll<HTMLElement>("[data-face]").forEach((name) => {
+          name.hidden = name.dataset.face !== face;
+        });
+      });
+      this.on(move, `${known}${locked}${ready}${now}${held}${bad}${again}`, () => {
         const button = this.find(`move="${move}"`);
         button.classList.toggle("absent", !known);
         button.classList.toggle("locked", locked);
@@ -205,6 +231,7 @@ export class Hud {
         button.classList.toggle("lit", now);
         button.classList.toggle("held", held);
         button.classList.toggle("bad", bad);
+        button.classList.toggle("again", again);
       });
     }
     this.on("gifts", state.gifts, (gifts) => {
@@ -218,15 +245,13 @@ export class Hud {
       this.find("lens").style.opacity = String(v * 0.8);
       this.find('gift="lens"').classList.toggle("on", v > 0.3);
     });
-    this.on("lying", state.lying, (lying) => {
-      this.find('move="help"').classList.toggle("lying", lying);
-    });
+    this.on("lying", state.lying, () => undefined);
     const telling = ["riding", "lift"].includes(state.phase) && performance.now() < this.told;
     this.on("hint", telling ? "told" : state.hint && `${state.hint}${state.lying}`, (hint) => {
       if (hint === "told") return;
       const which = state.hint === "help" && state.lying ? "rise" : state.hint;
       const text = which && HINTS[which][this.thumbs ? "thumbs" : "keys"];
-      this.tip(text ? this.use(text, state.hint ?? "") : null, state.hint ?? "");
+      this.tip(text ? this.use(text, keyOf(state.hint) ?? "") : null, state.hint ?? "");
     });
     this.on("shows-book", !telling && state.hint === "book", (on) => this.root.classList.toggle("shows-book", on));
     const { asks, fall } = state;
@@ -437,8 +462,9 @@ export class Hud {
 
   /** What stands on a move's key, or on its round button */
   private cap(move: Move): string {
-    const [letter, name] = NAMES[move === "help" && this.was.lying === true ? "rise" : move];
-    return this.thumbs ? say(name) : letter === "␣" ? say("keySpace") : letter;
+    const [letter, name] = NAMES[move];
+    const face = this.faces[move];
+    return this.thumbs ? say((face && FACES[face]) ?? name) : letter === "␣" ? say("keySpace") : letter;
   }
 
   /** Everything let go: which keys those are, if any is down */
@@ -512,13 +538,18 @@ export class Hud {
 
   /** Names a move by its key, or by what stands on its round button; `{key}` is that of `own` */
   private use(text: Text, own = ""): string {
-    const names = { ...NAMES, help: ["F", this.was.lying ? "keyRise" : "keyFall"] } as const;
+    const { help = "help" } = this.faces;
+    const names = { ...NAMES, help: ["F", FACES[help] ?? "keyFall"] } as const;
     const zh = language() === "zh";
+    // The key it is about bears another name while the next move is due
+    const face = this.faces[own as Move];
+    const [letter] = NAMES[own as keyof typeof NAMES] ?? [""];
+    const now = face && FACES[face] ? (this.thumbs ? `“${say(FACES[face])}”` : zh ? ` ${letter} ` : letter) : `{${own}}`;
     return text[language()]
-      .replace("{key}", `{${own}}`)
+      .replace("{key}", now)
       .replace("{press}", say(this.thumbs ? "pressTouch" : "pressKey"))
       .replace("{steer}", this.thumbs ? say("steerTouch") : zh ? " ← → " : "← →")
-      .replace(/\{(slip|leaf|turn|fall|rise|carve|switch|help|hop)\}/g, (_, id: keyof typeof names) => {
+      .replace(/\{(slip|leaf|turn|fall|rise|carve|switch|help|hop|ollie)\}/g, (_, id: keyof typeof names) => {
         const [key, name] = names[id];
         if (this.thumbs) return language() === "de" ? `„${say(name)}“` : `“${say(name)}”`;
         if (key === "␣") return say("space");

@@ -128,6 +128,14 @@ export interface Ground {
   gz: number;
 }
 
+/** How much the sides of a piste are lifted at a place; walls grow out of the snow and into it again */
+function liftOf({ spec, length }: Line, s: number): number {
+  const level = 0.32;
+  if (!spec.walls) return level;
+  const u = Math.min(1, Math.max(0, (Math.min(s, length - s) - 28) / 55));
+  return level + (spec.walls - level) * u * u * (3 - 2 * u);
+}
+
 /** How high the untouched snow lies over the piste, so many metres beyond its edge */
 const shoulderAt = (past: number): number =>
   2.3 * (1 - Math.exp(-past / 6)) + 0.08 * past + (past / 62) ** 2 * 10;
@@ -169,7 +177,11 @@ export class Mountain {
       mid: "wide",
       ice: "mid",
       kickers: "mid",
-      home: "kickers",
+      saddle: "kickers",
+      bowl: "saddle",
+      gully: "saddle",
+      last: "bowl",
+      home: "last",
     };
     for (const spec of PISTES) {
       const before = after[spec.id];
@@ -268,7 +280,8 @@ export class Mountain {
           const far = Math.min(1, Math.abs(p.over) / 40);
           const says = apart ? 1 - far * far * (3 - 2 * far) : 1;
           const w = (1 / (1 + away * away) ** 2 + 1e-6) * says;
-          const dish = Math.min(1.4, (Math.abs(p.d) / half) ** 2 * 0.32);
+          const lifted = liftOf(line, mix(line.s));
+          const dish = Math.min(Math.max(1.4, lifted * 1.3), (Math.abs(p.d) / half) ** 2 * lifted);
           // Beyond its end a piste goes on falling, or it would hold up a level spot there
           const fall = (line.high[p.i + 1] - line.high[p.i]) / (line.s[p.i + 1] - line.s[p.i]);
           sum += w * (mix(line.high) + fall * p.over + dish);
@@ -300,6 +313,12 @@ export class Mountain {
         this.icy[at] = icy / weight;
         this.fresh[at] = fresh / weight;
       }
+    }
+    // Behind the summit, before the first row that a piste reaches, the ground is as it is there
+    for (const grid of [this.high, this.beyond, this.along, this.across]) {
+      let first = 0;
+      while (first < grid.length && Number.isNaN(grid[first])) first += NX;
+      for (let at = first - 1; at >= 0; at--) grid[at] = grid[at + NX];
     }
   }
 

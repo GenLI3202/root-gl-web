@@ -13,7 +13,7 @@ export const HARD: Record<(typeof HOURS)[number], number> = { dawn: 0.35, noon: 
 export const DAY = {
   lives: 3,
   /** Seconds of riding and lifts after which the lift takes nobody up any more */
-  closes: 262,
+  closes: 560,
   /** So many seconds before, the last call */
   call: 30,
   pack: 1,

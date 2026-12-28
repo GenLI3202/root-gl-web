@@ -4,6 +4,9 @@
  * one in front makes room.
  */
 import { Guide, WAYS } from "./guide";
+import type { Item } from "./course";
+import { logAhead } from "./logs";
+import { LODGE } from "./map";
 import type { Mountain } from "./mountain";
 import { random } from "./noise";
 import { Ride } from "./ride";
@@ -29,6 +32,8 @@ export const PEOPLE = {
   easy: 6,
   /** So near behind somebody they look round and make way */
   yields: 13,
+  /** Seconds before a log they jump */
+  jumps: 0.4,
 } as const;
 
 /** Run by run: metres from the summit where people wait, and their lane */
@@ -38,6 +43,9 @@ const WHERE: readonly (readonly (readonly [number, number])[])[] = [
     [150, 7],
     [265, -7],
     [430, 7],
+    [770, -8],
+    [900, 9],
+    [1090, 7],
   ],
   [
     [120, -7],
@@ -45,8 +53,16 @@ const WHERE: readonly (readonly (readonly [number, number])[])[] = [
     [330, 8],
     [455, -7],
     [545, 7],
+    [720, 8],
+    [830, -9],
+    [945, 9],
+    [1060, -7],
+    [1180, 7],
   ],
-  [[310, 8]],
+  [
+    [310, 8],
+    [880, -9],
+  ],
 ];
 
 export interface Person {
@@ -100,6 +116,8 @@ export function handsOf({ ride, guide }: Pick<Person, "ride" | "guide">, player:
 
 export class People {
   readonly all: Person[] = [];
+  /** What lies on the snow: they jump over it as well */
+  items: readonly Item[] = [];
 
   constructor(
     private readonly mountain: Mountain,
@@ -111,7 +129,7 @@ export class People {
     WHERE[run].forEach(([metres, own], i) => {
       // Whoever still has to pass it keeps to the other side from the start
       const lane = beside && metres < beside.run ? -Math.sign(beside.side) * Math.abs(own) : own;
-      const ride = new Ride(mountain, { goofy: next() > 0.5 });
+      const ride = new Ride(mountain, { goofy: next() > 0.5, ollie: true });
       let left = metres;
       for (const id of WAYS.open) {
         const line = mountain.lines.find((l) => l.spec.id === id);
@@ -133,11 +151,13 @@ export class People {
     for (const p of this.all) {
       const { ride } = p;
       const far = Math.hypot(ride.x - player.x, ride.z - player.z);
-      if (far > PEOPLE.awake || ride.z < -590) {
+      if (far > PEOPLE.awake || ride.z < LODGE + 14) {
         p.awake = false;
         continue;
       }
       p.awake = true;
+      const log = this.items.length && ride.mode === "ride" ? logAhead(this.items, ride) : null;
+      if (log && log.seconds < PEOPLE.jumps) ride.pop();
       ride.step(handsOf(p, player));
       ride.events.length = 0;
       // Until somebody has met the player for the first time that is left for `meet` to judge

@@ -4,6 +4,7 @@ import type { Gift } from "../cave/gifts";
 import type { Skill, SkillBook } from "../sim/skills";
 import type { Fall, Line } from "./coach";
 import type { Encounter, Mark, Meeting } from "./encounter";
+import type { Hindrance } from "./hinders";
 import type { Hint } from "./hints";
 import type { Move } from "./input";
 import type { Tone } from "./moments";
@@ -107,6 +108,8 @@ export interface GameOptions {
   onState: (state: State) => void;
   /** A move was asked for that the player does not have; the ride waits */
   onLocked: (skill: Skill) => void;
+  /** A key was pressed that does nothing now, and why */
+  onRefused: (move: Move, why: Hindrance) => void;
   /** The chair has a lesson to show */
   onLesson: (skill: Skill) => void;
   /** What has happened where a move is practised */

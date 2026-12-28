@@ -1,4 +1,5 @@
 /** Starts the snow game on its page and joins the page's buttons to it. */
+import { SNOW_IDS } from "@/data/snow/ids";
 import SNOW from "@/training/snow.json";
 import type { Caption } from "./drawing/paper";
 import { LETTERING } from "./page/title/lettering";
@@ -77,6 +78,7 @@ async function start(root: HTMLElement): Promise<void> {
         if (trainer) hud?.meeting(trainer);
       },
       onLocked: (skill) => over?.offer(skill),
+      onRefused: (move, why) => hud?.refuse(move, why),
       onLesson: (skill) => lesson(root, skill),
       gate: "caves" in root.dataset && query.get("caves") !== "0" ? find("gate") : null,
       onGifts: (gifts) => hud?.bring(gifts),
@@ -218,7 +220,7 @@ function moves(root: HTMLElement, book: SkillBook): void {
     entry?.classList.toggle("trained", practised(book, skill));
     entry?.querySelector("[data-have]")?.toggleAttribute("disabled", known);
     root.querySelector(`[data-has="${skill}"]`)?.classList.toggle("known", known);
-    root.querySelector(`[data-knows="${skill}"]`)?.toggleAttribute("hidden", !known);
+    root.querySelectorAll(`[data-knows="${skill}"]`).forEach((line) => line.toggleAttribute("hidden", !known));
   }
   // Letting it run is quicker only for whoever drifts
   root.querySelector("[data-drifts]")?.toggleAttribute("hidden", has(book, "turn"));
@@ -372,7 +374,10 @@ function won(root: HTMLElement, game: SnowGame): void {
   const main = between || following === null ? back : next;
   next?.toggleAttribute("hidden", following === null);
   for (const button of [next, back]) button?.classList.toggle("main", button === main);
-  root.querySelector(".won [data-lesson-link]")?.setAttribute("href", home(trainer.skill));
+  const link = root.querySelector(".won [data-lesson-link]");
+  link?.setAttribute("href", home(trainer.skill));
+  // Its lesson may still have to be written
+  link?.toggleAttribute("hidden", !(SNOW_IDS as readonly string[]).includes(LESSON[trainer.skill]));
   root.classList.add("passed");
   focusSoon(main);
 }

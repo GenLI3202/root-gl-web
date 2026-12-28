@@ -107,7 +107,9 @@ import { TIERS } from "@/snowgame/sim/skills";
 
   h2 {
     margin-right: auto;
-    font-family: var(--font-hand);
+    font-family: var(--sg-sport);
+    font-style: italic;
+    font-weight: 800;
     font-size: 1.8rem;
     line-height: 1.1;
   }
@@ -318,15 +320,49 @@ import { TIERS } from "@/snowgame/sim/skills";
     }
   }
 
-  /* All thirteen in one look */
+  /* All of them in one look */
   @media (min-width: 1160px) {
     .book {
       width: min(80rem, 100%);
     }
 
     .flowing {
-      columns: 3;
-      column-gap: 2rem;
+      columns: 4;
+      column-gap: 1.5rem;
+    }
+
+    .tiers {
+      padding: 0 1.3rem 0.6rem;
+    }
+
+    h3 {
+      padding: 0.45rem 0 0.15rem;
+    }
+
+    li {
+      padding-block: 0.15rem 0.3rem;
+      row-gap: 0;
+    }
+
+    li {
+      grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+      column-gap: 0.45rem;
+    }
+
+    li i {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    li button {
+      padding-inline: 0.65rem;
+      font-size: 0.92rem;
+    }
+
+    dl {
+      gap: 0;
+      font-size: 0.84rem;
+      line-height: 1.3;
     }
   }
 

@@ -17,10 +17,16 @@ export const SKILLS = [
   "ice",
   "carve",
   "switch",
+  "carve-link",
+  "ollie",
+  "hop-half",
+  "slide-half",
+  "butter",
 ] as const;
 export type Skill = (typeof SKILLS)[number];
 
-/** The lesson of the course behind each skill */
+/** The lesson of the course behind each skill, by the name it has on the skill tree; some are not
+ *  written yet */
 export const LESSON: Record<Skill, string> = {
   slip: "slip-heel",
   leaf: "leaf-heel",
@@ -35,6 +41,11 @@ export const LESSON: Record<Skill, string> = {
   ice: "snow",
   carve: "carve",
   switch: "switch",
+  "carve-link": "carve-link",
+  ollie: "ollie",
+  "hop-half": "hop-half",
+  "slide-half": "slide-half",
+  butter: "butter",
 };
 
 /** Lessons that share the ground of another one */
@@ -50,6 +61,7 @@ export const TIERS = [
   { id: "go", skills: ["leaf", "leafToe", "traverse"] },
   { id: "bend", skills: ["turn", "shape", "ice"] },
   { id: "play", skills: ["switch", "carve"] },
+  { id: "chain", skills: ["carve-link", "ollie", "hop-half", "slide-half", "butter"] },
   { id: "always", skills: ["fall", "rise", "lift"] },
 ] as const satisfies readonly { id: string; skills: readonly Skill[] }[];
 export type Tier = (typeof TIERS)[number]["id"];
@@ -62,7 +74,15 @@ const NEEDS: Partial<Record<Skill, readonly Skill[]>> = {
   shape: ["turn"],
   carve: ["turn"],
   switch: ["turn"],
+  "carve-link": ["carve", "turn"],
+  ollie: ["turn"],
+  "hop-half": ["ollie", "switch", "turn"],
+  "slide-half": ["switch", "turn"],
+  butter: ["slide-half", "switch", "turn"],
 };
+/** The moves there were before one could lead on to the next: whoever had all of them, or had asked
+ *  for all there are, has the later ones as well */
+const FIRST_MOVES: readonly Skill[] = SKILLS.slice(0, SKILLS.indexOf("carve-link"));
 
 export interface Learned {
   seen: boolean;
@@ -120,10 +140,15 @@ export function parseBook(raw: string | null): SkillBook {
       const { seen, passed, own } = one as Record<string, unknown>;
       book.skills[skill] = { seen: seen === true, passed: passed === true, ...(own === true && { own }) };
     }
-    return book;
+    return grown(book);
   } catch {
     return book;
   }
+}
+
+function grown(book: SkillBook): SkillBook {
+  const all = book.way === "all" || FIRST_MOVES.every((skill) => has(book, skill));
+  return all ? take(book, SKILLS) : book;
 }
 
 /** The move is the player's: taken, or learned on its training ground */
@@ -216,6 +241,7 @@ export function merge(a: SkillBook, b: SkillBook): SkillBook {
 const ORDER: readonly Skill[] = [
   ...["turn", "fall", "rise", "slip", "leaf", "lift"],
   ...["carve", "shape", "switch", "ice", "traverse", "slipToe", "leafToe"],
+  // The chair shows lessons: the moves that lead on from these come as soon as theirs are written
 ] as Skill[];
 export const nextSkill = (book: SkillBook, offered: readonly Skill[] = []): Skill | null =>
   ORDER.find((skill) => !has(book, skill) && !offered.includes(skill)) ?? null;

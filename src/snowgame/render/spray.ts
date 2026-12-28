@@ -16,8 +16,8 @@ import type { Ride } from "../sim/ride";
 import { STROKES } from "./strokes";
 import type { Shared } from "./strokes";
 
-const FLAKES = 260;
-const WINDS = 26;
+const FLAKES = 620;
+const WINDS = 44;
 
 const FLAKE_VERTEX = /* glsl */ `
 precision highp float;
@@ -68,7 +68,7 @@ void main() {
   vec4 b = viewMatrix * vec4(from.xyz + way, 1.0);
   vec2 d = normalize(b.xy - a.xy + 1e-5);
   vec4 p = mix(a, b, position.x);
-  p.xy += vec2(-d.y, d.x) * position.y * 0.012;
+  p.xy += vec2(-d.y, d.x) * position.y * 0.016;
   vAt = position.xy;
   vFade = from.w;
   gl_Position = projectionMatrix * p;
@@ -83,7 +83,7 @@ out vec4 colour;
 void main() {
   float grain = texture(tNoise, vec2(vAt.x * 0.9, vAt.y * 0.08 + vFade)).a;
   float a = (1.0 - vAt.y * vAt.y) * sin(3.14159 * vAt.x) * smoothstep(0.35, 0.6, grain);
-  colour = vec4(mix(uPen, uLit, 0.35), a * vFade * 0.6);
+  colour = vec4(mix(uPen, uLit, 0.3), a * vFade * 0.8);
 }
 `;
 
@@ -217,12 +217,14 @@ export class Spray {
     // Deep snow flies wherever the board goes, ice hardly at all
     const ice = ride.mountain.ice(ride.x, ride.z);
     const more = (1 + 1.3 * ride.soft) * (1 - 0.6 * ice);
-    const scrape = onSnow ? aside * (0.25 + Math.abs(ride.edge)) * more + 0.28 * ride.soft * ride.speed : 0;
-    this.owed = Math.min(14, this.owed + scrape * 34 * dt * (this.calm ? 0.35 : 1));
+    // A carve hardly scrapes, and still throws up a long fan behind its edge
+    const fan = ride.carving > 0 ? 0.32 * Math.abs(ride.edge) * ride.speed : 0;
+    const scrape = onSnow ? (aside * (0.3 + Math.abs(ride.edge)) + fan) * more + 0.28 * ride.soft * ride.speed : 0;
+    this.owed = Math.min(26, this.owed + scrape * 58 * dt * (this.calm ? 0.2 : 1));
     while (this.owed > 1) {
       this.owed -= 1;
       const side = Math.sign(ride.edge) || (this.next() > 0.5 ? 1 : -1);
-      this.throw(ride, side, Math.min(6, Math.max(aside, 2.2 * ride.soft)), 0.75 * ride.soft);
+      this.throw(ride, side, Math.min(7.5, Math.max(aside * 1.15, fan, 2.2 * ride.soft)), Math.max(0.75 * ride.soft, 0.4 * Math.min(1, scrape / 6)));
     }
     this.drift(dt);
     this.blow(ride, eye, dt);
@@ -291,7 +293,7 @@ export class Spray {
 
   private blow(ride: Ride, eye: Vector3, dt: number): void {
     const speed = ride.speed;
-    const fast = this.calm ? 0 : Math.min(1, Math.max(0, (speed - 9.5) / 7));
+    const fast = this.calm ? 0 : Math.min(1, Math.max(0, (speed - 7.5) / 6));
     this.wind.visible = fast > 0.02 || this.winds.some((w) => w.on > 0.02);
     if (!this.wind.visible) return;
     const dx = ride.vx / (speed || 1);
@@ -309,7 +311,7 @@ export class Spray {
         w.on = 0.01;
       }
       w.on = Math.min(fast, w.on + dt * 2.5);
-      const long = 0.6 + speed * 0.075;
+      const long = 0.7 + speed * 0.13;
       this.from.setXYZW(i, w.x, w.y, w.z, w.on);
       this.way.setXYZ(i, -dx * long, (-ride.vy / (speed || 1)) * long, -dz * long);
     });
