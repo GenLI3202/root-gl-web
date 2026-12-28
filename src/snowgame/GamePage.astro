@@ -7,38 +7,34 @@ import { t } from "@/data/snow/text";
 import CaveLayer from "@/snowgame/page/CaveLayer.astro";
 import Coach from "@/snowgame/page/Coach.astro";
 import Help from "@/snowgame/page/Help.astro";
-import LessonCard from "@/snowgame/page/LessonCard.astro";
 import Meet from "@/snowgame/page/Meet.astro";
 import MoveBook from "@/snowgame/page/MoveBook.astro";
-import MoveIcon from "@/snowgame/page/MoveIcon.astro";
-import MoveOffer from "@/snowgame/page/MoveOffer.astro";
 import Purse from "@/snowgame/page/Purse.astro";
 import SlowSwitch from "@/snowgame/page/SlowSwitch.astro";
 import Title from "@/snowgame/page/Title.astro";
 import { WORDS } from "@/snowgame/play/words";
+import type { Move } from "@/snowgame/play/input";
 import type { Face } from "@/snowgame/play/moves";
 import type { Word } from "@/snowgame/play/words";
-import { SKILLS, TIERS } from "@/snowgame/sim/skills";
-import type { Skill } from "@/snowgame/sim/skills";
 import "@/snowgame/tokens.css";
 
 /**
  * The snow game's page: the mountain fills the window, a few pencilled things lie on top. The
  * language and the front foot are the snow school's own settings. The 3D code loads after the
- * first paint, the player of the lessons with the first lesson on the chair.
+ * first paint.
  */
 const word = (id: Word) => WORDS[id];
-/** Where there is no room for all of them: these, and how many more there are */
-const FIRST: readonly Skill[] = ["slip", "turn", "carve", "switch"];
+/** The two keys, what is on the keyboard for each, and what each bears while it does something else */
 const MOVES = [
-  { id: "slip", key: null, faces: { slip: "keySlip" } },
-  { id: "leaf", key: "Q", faces: { leaf: "keyLeaf" } },
-  { id: "turn", key: "E", faces: { turn: "keyTurn" } },
-  { id: "carve", key: "C", faces: { carve: "keyCarve", link: "keyLink" } },
-  { id: "switch", key: "X", faces: { switch: "keySwitch", slide: "keySlide", butter: "keyButter" } },
-  { id: "help", key: "F", faces: { help: "keyFall", rise: "keyRise", ollie: "keyOllie", half: "keyHalf" } },
-  { id: "hop", key: "R", faces: { hop: "keyHop" } },
-] as const satisfies readonly { id: string; key: string | null; faces: Partial<Record<Face, Word>> }[];
+  { id: "across", key: "↓", faces: { across: "keyAcross" } },
+  { id: "low", key: null, faces: { low: "keyLow", roll: "keyRoll", rise: "keyRise" } },
+] as const satisfies readonly { id: Move; key: string | null; faces: Partial<Record<Face, Word>> }[];
+/** All there is to know before one is off */
+const FIRST = [
+  { keys: ["←", "→"], touch: "helpLeft", does: "helpTurn" },
+  { keys: ["keySpace"], touch: "keyLow", does: "posterLow" },
+  { keys: ["↓"], touch: "keyAcross", does: "posterBrake" },
+] as const;
 ---
 
 <TrainingLayout
@@ -106,6 +102,7 @@ const MOVES = [
     {/* Where the moves are, all the time one rides */}
     <button class="opens" type="button" data-book>
       <SnowText text={word("skills")} /> <b data-count></b>
+      <span class="newly"><span aria-hidden="true">✓</span> <span data-newly></span></span>
     </button>
     <p class="tip" data-tip aria-live="polite"></p>
 
@@ -123,16 +120,15 @@ const MOVES = [
       {
         MOVES.map(({ id, key, faces }) => (
           <button type="button" class="move" data-move={id}>
-            <svg class="lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 0 1 6 0v2" /><rect x="3" y="7" width="10" height="7" rx="1.6" /></svg>
             <kbd>{key ?? <SnowText text={word("keySpace")} />}</kbd>
             {Object.entries(faces).map(([face, name], i) => (
               <span class="name" data-face={face} hidden={i > 0}><SnowText text={word(name)} /></span>
             ))}
-            <i class="more" aria-hidden="true"></i>
           </button>
         ))
       }
     </div>
+    <div class="pad" data-pad aria-hidden="true"><i></i></div>
     <ol class="flow" data-flow aria-hidden="true">
       {Array.from({ length: 6 }, () => <li />)}
       <b>×2</b>
@@ -143,42 +139,33 @@ const MOVES = [
         <Title />
       </div>
       <div class="foot">
-        <button type="button" class="strip" data-book>
-          <span class="said"><SnowText text={word("skills")} /> <span data-count></span></span>
-          <b class="many"><SnowText text={word("allMoves")} /></b>
-          {TIERS.flatMap((tier) => tier.skills).map((skill) => (
-            <span class:list={["one", { first: FIRST.includes(skill) }]} data-has={skill}>
-              <i><MoveIcon skill={skill} /></i>
-              <SnowText text={word(skill)} />
-            </span>
+        <dl class="first">
+          {FIRST.map(({ keys, touch, does }) => (
+            <div>
+              <dt class="fine">
+                {keys.map((key) => <kbd>{key === "keySpace" ? <SnowText text={word("keySpace")} /> : key}</kbd>)}
+              </dt>
+              <dt class="coarse"><SnowText text={word(touch)} /></dt>
+              <dd><SnowText text={word(does)} /></dd>
+            </div>
           ))}
-          <b class="rest" aria-hidden="true">+{SKILLS.length - FIRST.length}</b>
-        </button>
+        </dl>
         <div class="row choice">
           <button type="button" class="main" data-start="all"><SnowText text={word("startAll")} /></button>
           <button type="button" data-start="learn"><SnowText text={word("startLearn")} /></button>
         </div>
         <p class="go fine"><SnowText text={word("begin")} /></p>
         <p class="go coarse"><SnowText text={word("touch")} /></p>
-        <div class="help-on"><SlowSwitch /></div>
+        <div class="help-on">
+          <button type="button" data-book><SnowText text={word("skills")} />&nbsp;<b data-count></b></button>
+          <SlowSwitch />
+        </div>
       </div>
     </section>
 
     <p class="opening" aria-live="polite"><SnowText text={word("opening")} />…</p>
 
     <CaveLayer />
-
-    <section class="card lesson" data-card="card">
-      <button type="button" class="pass" data-later>
-        <span aria-hidden="true">×</span>
-        <span class="said"><SnowText text={word("pass")} /></span>
-      </button>
-      <div class="told"><LessonCard /></div>
-      <div class="row">
-        <button type="button" class="main" data-own><SnowText text={word("haveNow")} /></button>
-        <button type="button" data-practise><SnowText text={word("practise")} /></button>
-      </div>
-    </section>
 
     <section class="card question" data-card="ask">
       <h2><SnowText text={word("caveAsk")} /></h2>
@@ -232,7 +219,6 @@ const MOVES = [
     </section>
 
     <MoveBook />
-    <MoveOffer />
 
     <p class="failed" data-failed hidden><SnowText text={word("failed")} /></p>
   </main>
@@ -406,7 +392,7 @@ const MOVES = [
     right: max(0.9rem, env(safe-area-inset-right));
   }
 
-  :is([data-phase="loading"], [data-phase="failed"], [data-phase="star"], [data-phase="card"], [data-phase="ask"], [data-phase="learning"]) .sound {
+  :is([data-phase="loading"], [data-phase="failed"], [data-phase="star"], [data-phase="ask"], [data-phase="learning"]) .sound {
     display: none;
   }
 
@@ -417,7 +403,7 @@ const MOVES = [
   }
 
   /* One thing at a time */
-  .stage:is(.asking, [data-over="book"], [data-over="offer"]) :is(.paused, .ready, .done, .word, .tip) {
+  .stage:is(.asking, [data-over="book"]) :is(.paused, .ready, .done, .word, .tip) {
     visibility: hidden;
   }
 
@@ -449,12 +435,36 @@ const MOVES = [
     display: none;
   }
 
-  .stage.shows-book .opens {
-    border-color: var(--sg-gold);
-    background: var(--sg-gold-soft);
+  /* Something has been ticked: what it was hangs under the button for a moment */
+  .newly {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    padding: 0.2rem 0.8rem;
+    background: var(--sg-leaf);
+    color: var(--sg-paper);
+    font-weight: 700;
+    opacity: 0;
+    visibility: hidden;
+    transform: skewX(var(--sg-slant)) translateX(18px);
+    transition:
+      opacity 0.2s ease,
+      visibility 0.2s,
+      transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
   }
 
-  /* What the key that is lit is good for; about the book it hangs under its button */
+  .stage:global(.ticks) .newly {
+    opacity: 1;
+    visibility: visible;
+    transform: skewX(var(--sg-slant));
+  }
+
+  .stage:global(.ticks) .opens {
+    border-color: var(--sg-leaf);
+  }
+
+  /* What the key that is lit is good for */
   .tip {
     position: absolute;
     right: max(1rem, env(safe-area-inset-right));
@@ -478,30 +488,13 @@ const MOVES = [
     opacity: 1;
   }
 
-  /* Why a key does nothing now: no green, there is nothing to press */
-  .tip[data-of="no"] {
-    border-color: var(--sg-ink-soft);
-    background: var(--sg-paper);
-  }
-
   .stage:not([data-phase="riding"], [data-phase="lift"]) .tip {
     display: none;
-  }
-
-  .tip[data-of="book"] {
-    right: calc(max(0.9rem, env(safe-area-inset-right)) + 156px);
-    top: calc(max(0.9rem, env(safe-area-inset-top)) + 52px);
-    bottom: auto;
   }
 
   @media (max-width: 640px) {
     .opens {
       top: calc(max(0.9rem, env(safe-area-inset-top)) + 52px);
-      right: max(0.9rem, env(safe-area-inset-right));
-    }
-
-    .tip[data-of="book"] {
-      top: calc(max(0.9rem, env(safe-area-inset-top)) + 104px);
       right: max(0.9rem, env(safe-area-inset-right));
     }
   }
@@ -532,14 +525,14 @@ const MOVES = [
     display: grid;
     justify-items: center;
     gap: 0.15rem;
-    min-width: 4rem;
-    padding: 0.4rem 0.5rem 0.45rem;
+    min-width: 6.4rem;
+    padding: 0.45rem 0.9rem 0.5rem;
     border: 1.5px solid var(--sg-line);
     border-radius: 0.8rem;
     background: var(--sg-paper-soft);
     color: var(--sg-ink);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     cursor: pointer;
     touch-action: none;
     transition:
@@ -552,6 +545,7 @@ const MOVES = [
   /* On the keyboard's row the keys are cut at a slant, what stands on them stands upright */
   @media (pointer: fine) {
     .move {
+      overflow: hidden;
       border-radius: 0.35rem;
       transform: skewX(var(--sg-slant));
     }
@@ -559,6 +553,10 @@ const MOVES = [
     .move > * {
       transform: skewX(calc(var(--sg-slant) * -1));
     }
+  }
+
+  .pad {
+    display: none;
   }
 
   .move kbd {
@@ -603,75 +601,25 @@ const MOVES = [
     color: var(--sg-paper);
   }
 
-  /* Good turns saved up make the next one longer: the key fills from its foot */
-  .move[data-move="carve"]:not(.held) {
-    background-image: linear-gradient(
-      to top,
-      var(--sg-gold-soft) calc(var(--fill, 0) * 100%),
-      transparent calc(var(--fill, 0) * 100%)
-    );
+  /* Pressed, it fills: how deep the edge bites, how much spring there is in one's legs, how far the
+     board has come across */
+  .move::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 4px;
+    background: var(--sg-gold);
+    transform: scaleX(var(--fill, 0));
+    transform-origin: left;
   }
 
-  /* Not on this rider's board at all: what a cave gives, or not asked for on this ground */
+  /* Not asked for where this move is practised */
   .move.absent {
     display: none;
   }
 
-  /* There for the asking */
-  .move.locked {
-    border-style: dashed;
-    border-color: var(--sg-ink-soft);
-    background: var(--sg-paper-thin);
-    opacity: 0.8;
-  }
-
-  .lock {
-    display: none;
-    width: 0.95rem;
-    height: 0.95rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-  }
-
-  .lock rect {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .move.locked .lock {
-    display: block;
-    position: absolute;
-    top: 0.3rem;
-    right: 0.35rem;
-  }
-
   .move .name[hidden] {
     display: none;
-  }
-
-  /* It goes on: another name on the key, a firm edge, and a second dot beside the first. Green comes
-     on top of that at the moment itself */
-  .move.again:not(.lit, .held) {
-    border-color: var(--sg-ink);
-    background: var(--sg-paper);
-    font-weight: 700;
-  }
-
-  .move .more {
-    display: none;
-    position: absolute;
-    top: 0.32rem;
-    right: 0.4rem;
-    width: 0.36rem;
-    height: 0.36rem;
-    border-radius: 50%;
-    background: var(--sg-coral);
-    box-shadow: -0.55rem 0 0 var(--sg-coral);
-  }
-
-  .move.again .more {
-    display: block;
   }
 
   .word {
@@ -681,7 +629,7 @@ const MOVES = [
     margin: 0;
     transform: translate(calc(-50% - 34px), 0);
     font-family: var(--sg-sport);
-    font-size: clamp(1.35rem, 3vw, 2.1rem);
+    font-size: calc(clamp(1.45rem, 3.2vw, 2.4rem) * (1 + 0.07 * var(--row, 0)));
     font-style: italic;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -706,11 +654,6 @@ const MOVES = [
   /* Clear of what a new colour means */
   :global(.stage:has([data-coach].explains)) .word {
     top: 25%;
-  }
-
-  /* Under the book's own tip */
-  .shows-book .word {
-    top: 31%;
   }
 
   /* On a low upright window right under the buttons, so that a tip has its place below it */
@@ -770,7 +713,7 @@ const MOVES = [
     background: linear-gradient(99deg, var(--sg-ink) 0 0.7em, var(--sg-coral) 0.7em);
   }
 
-  .stage:is([data-phase="above"], [data-phase="drawn"], [data-phase="card"], [data-phase="paused"], .coached)
+  .stage:is([data-phase="above"], [data-phase="drawn"], [data-phase="paused"], .coached)
     .word {
     opacity: 0;
   }
@@ -1034,69 +977,60 @@ const MOVES = [
     gap: 0.8rem;
   }
 
-  /* Every move there is, in one look; whoever wants to know more opens the book with it */
-  .card.ready .strip {
+  /* What the hands do, in one look: three keys */
+  .first {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.3rem 0.35rem;
-    max-width: min(94vw, 76rem);
-    padding: 0.55rem 1.1rem 0.5rem;
-    border-radius: 1.6rem;
+    gap: 0.4rem 1.5rem;
+    margin: 0;
+    padding: 0.6rem 1.4rem 0.65rem;
+    border-radius: 0.6rem;
     background: var(--sg-paper-soft);
-    pointer-events: auto;
   }
 
-  /* Each with its name: a drawing alone says nothing to somebody new */
-  .strip .one {
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: 0.15rem;
-    width: 3.6rem;
-    font-size: 0.76rem;
-    line-height: 1.15;
-    opacity: 0.45;
-    hyphens: auto;
+  .first div {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
   }
 
-  .strip i {
-    width: 1.9rem;
-    height: 1.9rem;
+  .first dd {
+    margin: 0;
   }
 
-  .strip .one.known,
-  .stage.choosing .strip .one {
-    opacity: 1;
+  .first dt {
+    font-weight: 700;
   }
 
-  .strip :is(.many, .rest) {
-    display: none;
+  .first kbd {
+    display: inline-block;
+    min-width: 2.1rem;
+    padding: 0.1rem 0.55rem 0.2rem;
+    border: 1.5px solid var(--sg-line);
+    border-bottom-width: 3px;
+    border-radius: 0.45rem;
+    background: var(--sg-paper);
+    font: inherit;
+    font-weight: 700;
+    text-align: center;
   }
 
-  @media (max-width: 1250px), (max-height: 480px) {
-    .card.ready .strip {
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 0.2rem 0.4rem;
-      padding-inline: 1rem;
+  @media (max-width: 640px) {
+    .first {
+      display: grid;
+      gap: 0.3rem;
+      padding-inline: 1.1rem;
     }
 
-    .strip .one:not(.first) {
-      display: none;
+    .first div {
+      display: grid;
+      grid-template-columns: 7.4rem 1fr;
+      text-align: left;
     }
 
-    .strip .one {
-      width: 3.6rem;
-    }
-
-    .strip :is(.many, .rest) {
-      display: block;
-    }
-
-    .strip .many {
-      max-width: 5.6rem;
-      line-height: 1.2;
+    .first dt {
+      text-align: right;
     }
   }
 
@@ -1106,14 +1040,9 @@ const MOVES = [
     background: var(--sg-paper-soft);
   }
 
-  @media (max-width: 430px) {
-    .strip .one {
-      width: 3rem;
-    }
-
-    .strip .many {
-      font-size: 0.9rem;
-    }
+  /* The card lets a touch through to the mountain, its buttons do not */
+  .help-on button {
+    pointer-events: auto;
   }
 
   /* Sideways the rider needs the room */
@@ -1122,13 +1051,8 @@ const MOVES = [
       gap: 0.4rem;
     }
 
-    .card.ready .strip {
-      padding-block: 0.15rem;
-    }
-
-    .strip i {
-      width: 1.45rem;
-      height: 1.45rem;
+    .first {
+      padding-block: 0.3rem;
     }
   }
 
@@ -1223,7 +1147,6 @@ const MOVES = [
   }
 
   [data-phase="ready"] [data-card="ready"],
-  [data-phase="card"] [data-card="card"],
   [data-phase="ask"] [data-card="ask"],
   [data-phase="paused"] [data-card="paused"],
   :is([data-phase="above"], [data-phase="drawn"]) [data-card="drawn"],
@@ -1247,60 +1170,6 @@ const MOVES = [
 
   :is([data-phase="ready"], [data-phase="loading"]) .ready {
     pointer-events: none;
-  }
-
-  .card button.pass {
-    position: absolute;
-    top: 0.4rem;
-    right: 0.4rem;
-    justify-content: center;
-    width: 44px;
-    padding: 0;
-    border-color: transparent;
-    background: none;
-    font-size: 1.5rem;
-    line-height: 1;
-    z-index: 1;
-  }
-
-  /* What is told scrolls if it has to; what one can press is always in sight */
-  .lesson {
-    bottom: auto;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    grid-template-rows: minmax(0, 1fr) auto;
-    width: min(33rem, 94vw);
-    max-height: 94svh;
-    background: var(--sg-paper);
-  }
-
-  .told {
-    width: 100%;
-    max-height: 100%;
-    padding-bottom: 6px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    touch-action: pan-y;
-  }
-
-  /* Sideways the picture has the whole height, and the buttons stand beside it */
-  @media (max-height: 480px) and (min-width: 560px) {
-    [data-phase="card"] .lesson {
-      grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
-      gap: 1rem;
-      width: min(42rem, 94vw);
-      padding: 0.7rem 1.1rem;
-    }
-
-    .lesson .row {
-      flex-direction: column;
-      align-items: stretch;
-      padding-top: 2.6rem;
-    }
-
-    .lesson .row button {
-      justify-content: center;
-    }
   }
 
   /* There the teacher has the word */
@@ -1368,13 +1237,21 @@ const MOVES = [
       background: var(--sg-paper-soft);
     }
 
-    /* Round the right thumb: the brake under it, the others in an arc */
+    /* Two words stand under each other */
+    .move .name {
+      max-width: 5.6rem;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    /* Under the right thumb: the large one, and the brake beside it. The left thumb steers anywhere on
+       its half */
     .moves {
       display: block;
-      width: 14.4rem;
-      height: 15.8rem;
-      right: env(safe-area-inset-right);
-      bottom: env(safe-area-inset-bottom);
+      width: 15rem;
+      height: 9.5rem;
+      right: max(0.6rem, env(safe-area-inset-right));
+      bottom: max(0.8rem, env(safe-area-inset-bottom));
       pointer-events: none;
     }
 
@@ -1382,82 +1259,125 @@ const MOVES = [
       position: absolute;
       align-content: center;
       min-width: 0;
-      width: 4.1rem;
-      height: 4.1rem;
       padding: 0;
       border-radius: 50%;
-      font-size: 0.8rem;
       pointer-events: auto;
     }
 
-    .move.locked .lock {
-      position: static;
-      margin: 0 auto -0.05rem;
+    .move[data-move="low"] {
+      right: 0;
+      bottom: 0.4rem;
+      width: 7.4rem;
+      height: 7.4rem;
+      font-size: 1.1rem;
+      font-weight: 700;
     }
 
-    /* Over the arc of keys, on the side of the thumb it is about */
+    /* Round a round button it goes as a ring */
+    .move::after {
+      inset: -1.5px;
+      height: auto;
+      border-radius: 50%;
+      background: conic-gradient(var(--sg-gold) calc(var(--fill, 0) * 1turn), transparent 0);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+      transform: none;
+      pointer-events: none;
+    }
+
+    .move[data-move="across"] {
+      right: 7.8rem;
+      bottom: 0;
+      width: 5.6rem;
+      height: 5.6rem;
+      font-size: 1rem;
+    }
+
+    .pad {
+      position: absolute;
+      left: calc(max(0.6rem, env(safe-area-inset-left)) + 5.2rem);
+      top: calc(100% - max(0.8rem, env(safe-area-inset-bottom)) - 4.2rem);
+      display: block;
+      width: 8.4rem;
+      height: 3.4rem;
+      margin: -1.7rem 0 0 -4.5rem;
+      border: 1.5px solid var(--sg-line);
+      border-radius: 99px;
+      background: var(--sg-paper-thin);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .pad::before {
+      content: "←　　　　→";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pad i {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2.7rem;
+      height: 2.7rem;
+      margin: -1.35rem;
+      border-radius: 50%;
+      background: var(--sg-paper);
+      box-shadow: 0 0 0 1.5px var(--sg-line);
+      transform: translateX(calc(var(--aside, 0) * 2.7rem));
+    }
+
+    /* Whoever has found it once needs it only under the thumb */
+    .pad:global(.known:not(.on)),
+    .stage:not([data-phase="riding"], [data-phase="learning"]) .pad,
+    .stage.passed .pad {
+      display: none;
+    }
+
+    /* No room for the pad and both buttons side by side: the brake goes above the other one */
+    @media (max-width: 380px) {
+      .moves {
+        width: 7.4rem;
+        height: 13.8rem;
+      }
+
+      .move[data-move="across"] {
+        right: 0;
+        bottom: 8.2rem;
+      }
+    }
+
+    /* Over the two buttons, on the side of the thumb it is about */
     .tip {
-      bottom: calc(env(safe-area-inset-bottom) + 15.9rem);
+      bottom: calc(env(safe-area-inset-bottom) + 10rem);
     }
 
-    .tip:is([data-of="steer"], [data-of="drift"]) {
+    .tip[data-of="steer"] {
       right: auto;
       left: max(1rem, env(safe-area-inset-left));
     }
 
     /* Upright the rider stands beside that arc and lies in the middle: it goes over their head */
     @media (orientation: portrait) {
-      .tip:not([data-of="book"]) {
+      .tip {
         bottom: 64%;
         max-width: calc(100vw - 2rem);
       }
     }
 
+    /* Sideways there is room on either side of the rider */
     @media (max-height: 480px) {
       .tip {
-        max-width: calc(100vw - 2rem);
+        max-width: calc(50vw - 4.5rem);
         padding-block: 0.15rem 0.2rem;
         font-size: 0.92rem;
       }
     }
 
-    .move[data-move="slip"] {
-      right: 0.9rem;
-      bottom: 1rem;
-      width: 5.2rem;
-      height: 5.2rem;
-      font-size: 0.95rem;
-    }
-
-    .move[data-move="leaf"] {
-      right: 6.7rem;
-      bottom: 0.8rem;
-    }
-
-    .move[data-move="turn"] {
-      right: 5.7rem;
-      bottom: 5.4rem;
-    }
-
-    .move[data-move="help"] {
-      right: 1.2rem;
-      bottom: 7rem;
-    }
-
-    .move[data-move="hop"] {
-      right: 1rem;
-      bottom: 11.4rem;
-    }
-
-    .move[data-move="carve"] {
-      right: 5.6rem;
-      bottom: 9.9rem;
-    }
-
-    .move[data-move="switch"] {
-      right: 10rem;
-      bottom: 4.4rem;
-    }
   }
 
   @media (max-width: 640px) {
@@ -1551,6 +1471,7 @@ const MOVES = [
   @media (prefers-reduced-motion: reduce) {
     .view,
     .word,
+    .newly,
     .flow,
     .move,
     .hurry {

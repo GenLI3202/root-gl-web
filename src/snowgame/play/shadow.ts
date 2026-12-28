@@ -8,7 +8,8 @@ import { RATE, Track, emptyGhost, readGhost, writeGhost } from "../sim/ghost";
 import type { GhostBook } from "../sim/ghost";
 import type { Mountain } from "../sim/mountain";
 import { RUNS } from "../sim/prints";
-import { Ride } from "../sim/ride";
+import type { Ride } from "../sim/ride";
+import { StanceRide } from "../sim/stance";
 import { STEP } from "../sim/tuning";
 import type { Mountainside } from "./scene";
 
@@ -27,7 +28,7 @@ export class Shadow {
   private run = 0;
   private clock = 0;
   private readonly body = new Body();
-  private puppet: Ride | null = null;
+  private puppet: StanceRide | null = null;
   private matches = false;
 
   constructor(
@@ -113,13 +114,14 @@ export class Shadow {
       this.view.sketch(null);
       return;
     }
-    const ride = (this.puppet ??= new Ride(this.mountain));
+    const ride = (this.puppet ??= new StanceRide(this.mountain));
     const { vx, vz, ax, az } = track.motion(this.clock);
-    ride.turns = now.turning;
     ride.switched = now.goofy;
     const y = this.mountain.height(now.x, now.z) + now.lift;
-    const { x, z, yaw, edge, crouch, drift, mode, t, tumble } = now;
-    Object.assign(ride, { x, y, z, yaw, edge, crouch, drift, mode, t, tumble, vx, vz });
+    const { x, z, yaw, edge, stands, drift, mode, t, tumble } = now;
+    Object.assign(ride, { x, y, z, yaw, edge, drift, mode, t, tumble, vx, vz });
+    const [cut, across, low] = stands;
+    Object.assign(ride.stance, { cut, across, low });
     [ride.pushX, ride.pushZ, ride.time] = [ax, az, this.clock];
     this.view.sketch(this.body.figure(ride, edge, Math.max(dt, 1e-4)), x, y, z);
   }

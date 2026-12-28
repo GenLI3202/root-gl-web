@@ -20,6 +20,8 @@ const WIDER = 0.035;
 /** How far a skid's strokes reach to each side, and half the board's width */
 const REACH = 0.26;
 const WAIST = 0.13;
+/** A board put right across the way leaves half its length to each side */
+const ACROSS = 0.62;
 /** Half the width of a line of stars at least */
 const STARRY = 0.17;
 /** After so many marks in one run they stand further and further apart, so that four runs fit */
@@ -96,8 +98,12 @@ export class Prints {
     const skid = Math.abs(Math.sin(ride.skid));
     const flat = lying ? 0 : 1 - Math.min(1, Math.abs(ride.edge) * 2.5);
     // A carve is one thin line, a flat base a few faint ones, a skid a loose band of strokes
-    const scrape = lying ? 1 : Math.min(1, Math.max(0, skid - 0.1) * 1.9);
-    const line = lying ? 0.3 + 0.1 * Math.sin(this.metres * 5) : 0.045 + 0.07 * flat + REACH * scrape;
+    // Moved by the body's own keys a turn that is not cut is a broad rough band from its first metre
+    const own = ride.stance ? 0.62 * Math.min(1, Math.abs(ride.edge) * 1.4) * (1 - ride.stance.cut) : 0;
+    const scrape = lying ? 1 : Math.min(1, Math.max(own, Math.max(0, skid - 0.1) * 1.9));
+    // Whose board is put across sweeps the snow aside as wide as it is long
+    const reach = REACH + (ACROSS - REACH) * (ride.stance?.across ?? 0) * skid;
+    const line = lying ? 0.3 + 0.1 * Math.sin(this.metres * 5) : 0.045 - 0.015 * (ride.stance?.cut ?? 0) + 0.07 * flat + reach * scrape;
     const wide = this.stars ? Math.max(line, STARRY) : line;
     const side = Math.sign(ride.edge) || ride.side;
     // The edge lies beside the middle of the board

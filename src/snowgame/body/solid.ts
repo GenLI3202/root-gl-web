@@ -7,11 +7,12 @@ import type { Pose } from "./rider";
 import { add, along, clamp, cross, dot, flat, len, mix, mul, norm, sub } from "./vec";
 import type { V3 } from "./vec";
 
-/** A round stick from `a` to `b`, so thick at either end */
+/** A round stick from `a` to `b`, so thick at either end, and in the middle when it is drawn in there */
 export interface Stick {
   a: V3;
   b: V3;
   ra: number;
+  rm?: number;
   rb: number;
 }
 
@@ -24,51 +25,60 @@ export interface Off {
 export type Side = "L" | "R";
 export const SIDES: readonly Side[] = ["L", "R"];
 
-/** Half the thickness of each part in its clothes, at its upper and its lower end */
+/** Half the thickness of each part in its clothes, at its upper end, in the middle and at its lower end */
 const THICK = {
-  upperArm: [6.7, 5.3],
-  forearm: [5.3, 5.5],
-  mitten: [4.8, 4.8],
-  thigh: [9.9, 7.6],
-  shin: [7.6, 8.2],
-  boot: [6.4, 6.4],
+  upperArm: [9.4, 9.6, 9.6],
+  forearm: [9.6, 9.8, 9.6],
+  mitten: [4.8, 4.8, 4.8],
+  thigh: [12.4, 12.2, 11.8],
+  shin: [11.8, 10.8, 13.6],
+  boot: [6.8, 6.8, 6.8],
 } as const;
 export type LimbPart = keyof typeof THICK;
 export const LIMBS = Object.keys(THICK) as LimbPart[];
 
-/** From the elbow to the middle of the fist and to its round end */
-const FIST = [24, 29.5] as const;
-/** The trouser leg ends so far over the ankle */
-const CUFF = 9;
+/** From the elbow to where the sleeve is drawn in, to the wrist and to the round end of the mitten */
+const SLEEVE = 15;
+const FIST = [22, 31] as const;
+/** The trouser leg piles up so far over the ankle */
+const CUFF = 10;
+/** Wide trousers stand off more to the outer side: so far their middle lies beside the bone */
+const ASIDE = { hip: 1.2, knee: 0.7, cuff: 1.4 } as const;
 
 /** One part of a limb as a stick, from its upper to its lower end */
 export function stickOf(P: Pose, side: Side, part: LimbPart): Stick {
   const s = P[side];
-  const [ra, rb] = THICK[part];
-  const at = (a: V3, b: V3): Stick => ({ a, b, ra, rb });
+  const [ra, rm, rb] = THICK[part];
+  const at = (a: V3, b: V3): Stick => ({ a, b, ra, rm, rb });
   if (part === "upperArm") return at(s.sh, s.elbow);
-  if (part === "thigh") return at(s.hip, s.knee);
-  if (part === "shin") return at(s.knee, along(s.ankle, norm(sub(s.knee, s.ankle)), CUFF));
+  if (part === "thigh" || part === "shin") {
+    const up = norm(part === "thigh" ? sub(s.hip, s.knee) : sub(s.knee, s.ankle));
+    // The way the knee bends is the front of the leg, as the picture turns it
+    const bend = along(sub(s.knee, mix(s.hip, s.ankle, 0.5)), s.boot.d, 6);
+    const out = mul(cross(up, flat(bend, up)), side === "L" ? 1 : -1);
+    if (part === "thigh") return at(along(s.hip, out, ASIDE.hip), along(s.knee, out, ASIDE.knee));
+    return at(along(s.knee, out, ASIDE.knee), along(along(s.ankle, up, CUFF), out, ASIDE.cuff));
+  }
   if (part === "boot") {
     const sole = along(s.ankle, s.boot.n, -0.4);
     return at(along(sole, s.boot.d, -1), along(sole, s.boot.d, 10.5));
   }
   const way = norm(sub(s.hand, s.elbow));
-  if (part === "forearm") return at(s.elbow, along(s.elbow, way, FIST[0]));
+  if (part === "forearm") return at(s.elbow, along(s.elbow, way, SLEEVE));
   return at(along(s.elbow, way, FIST[0]), along(s.elbow, way, FIST[1]));
 }
 
 /** The jacket: heights over the hips, half its breadth, its depth in front and behind */
 const JACKET: readonly (readonly [number, number, number, number])[] = [
-  [-12, 11, 7, 7],
-  [-8.5, 18.4, 13.2, 13.6],
-  [0, 17.6, 12.4, 12.8],
-  [10, 16.6, 11.8, 11.8],
-  [22, 17, 12.2, 12],
-  [34, 18.1, 13, 13],
-  [46, 18.6, 12.6, 13.4],
-  [55, 15.8, 10, 11.4],
-  [58, 12, 8.4, 9.4],
+  [-10, 21, 11.4, 13.2],
+  [-6, 24.4, 13, 16.4],
+  [0, 23.6, 13.2, 16.2],
+  [12, 22.2, 13.3, 15.8],
+  [26, 21, 13.3, 15.4],
+  [38, 20.2, 13.1, 15.2],
+  [46, 19.2, 12.3, 14.8],
+  [52, 18.4, 11, 13.6],
+  [58, 17, 10, 11.6],
 ];
 /** How square its outline is: 2 would be an ellipse */
 const SQUARE = 2.5;
@@ -114,10 +124,20 @@ export function offTrunk(t: Trunk, p: V3): Off {
   return { far: Math.hypot(side, over), out: norm(add(mul(way, side), mul(lid, over))) };
 }
 
+/** The jacket hangs lower than that on somebody who stands: down to its hem, so far over the hips as
+ *  it is made. Over raised thighs, crouching or sitting, it rides up to half of it */
+const HEM = { up: 0.5, from: 0.1, to: 0.75 } as const;
+export function hemOf(P: Pose): number {
+  const up = norm(sub(P.sc, P.pel));
+  // 1 where a thigh goes on straight down from the trunk, 0 where it stands off square
+  const hangs = SIDES.map((side) => -dot(norm(sub(P[side].knee, P[side].hip)), up));
+  return HEM.up + (1 - HEM.up) * clamp((Math.min(...hangs) - HEM.from) / (HEM.to - HEM.from), 0, 1);
+}
+
 /** The hood on the back, a soft roll */
 export function hoodOf(t: Trunk): Stick {
-  const at = add(along(t.at, t.up, 49), mul(t.front, -12.5));
-  return { a: along(at, t.side, -6.5), b: along(at, t.side, 6.5), ra: 4.6, rb: 4.6 };
+  const at = add(along(t.at, t.up, 57), mul(t.front, -13));
+  return { a: along(at, t.side, -13), b: along(at, t.side, 13), ra: 7.4, rb: 7.4 };
 }
 
 /** The seat of the trousers under the jacket */
@@ -130,8 +150,8 @@ export function seatOf(P: Pose): Stick {
 /** The helmet with its goggles, and the chin under it */
 export function headOf(P: Pose): Stick {
   const up = flat(P.headUp, P.gaze);
-  const at = along(P.head, up, 2.4);
-  return { a: at, b: along(at, up, -0.01), ra: 14.8, rb: 14.8 };
+  const at = along(P.head, up, 3.4);
+  return { a: at, b: along(at, up, -0.01), ra: 17.4, rb: 17.4 };
 }
 export function chinOf(P: Pose): Stick {
   const up = flat(P.headUp, P.gaze);
@@ -151,14 +171,17 @@ export function nearest(p: Stick, q: Stick): [number, number] {
   return [s, t];
 }
 
-export const thick = (s: Stick, u: number): number => s.ra + (s.rb - s.ra) * u;
+export function thick(s: Stick, u: number): number {
+  const { ra, rb, rm = (ra + rb) / 2 } = s;
+  return u < 0.5 ? ra + (rm - ra) * u * 2 : rm + (rb - rm) * (u * 2 - 1);
+}
 export const placeOn = (s: Stick, u: number): V3 => mix(s.a, s.b, u);
 /** What is left of a stick without its first `cut` centimetres */
 export function beyond(s: Stick, cut: number): Stick | null {
   const long = len(sub(s.b, s.a));
   if (cut >= long) return null;
   const u = Math.max(0, cut) / long;
-  return { a: placeOn(s, u), b: s.b, ra: thick(s, u), rb: s.rb };
+  return { a: placeOn(s, u), b: s.b, ra: thick(s, u), rm: thick(s, (1 + u) / 2), rb: s.rb };
 }
 
 /** How far a place is off a stick */

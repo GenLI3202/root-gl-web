@@ -1,19 +1,17 @@
 ---
-/** How it is played, for whoever asks: the keys one has by now, and four things worth knowing */
+/** How it is played, for whoever asks: what the two arrows and the two keys do, and a few things worth knowing */
 import SnowText from "@/components/snow/SnowText.astro";
 import { STAR_GAME } from "@/data/snow/doors";
 import { WORDS } from "../play/words";
 
+/** `how`: what is done with it; `keys`: on the keyboard; `touch`: with two thumbs */
 const KEYS = [
-  { keys: ["←", "→"], touch: "helpLeft", does: "helpTurn", skill: null },
-  { keys: ["keySpace"], touch: "helpBrake", does: "keySlip", skill: null },
-  { keys: ["↑"], touch: "helpUp", does: "helpFast", skill: null, drifts: true },
-  { keys: ["Q"], touch: "keyLeaf", does: "helpDrift", skill: "leaf" },
-  { keys: ["E"], touch: "keyTurn", does: "helpEdge", skill: "turn" },
-  { keys: ["F"], touch: "keyFall", does: "helpRoll", skill: "fall" },
-  { keys: ["F"], touch: "keyOllie", does: "helpOllie", skill: "ollie" },
-  { keys: ["C"], touch: "keyCarve", does: "helpCarve", skill: "carve" },
-  { keys: ["X"], touch: "keySwitch", does: "helpSwitch", skill: "switch" },
+  { how: null, keys: ["←", "→"], touch: "helpLeft", does: "helpTurn" },
+  { how: "hold", keys: ["keySpace"], touch: "keyLow", does: "helpCarve" },
+  { how: "letGo", keys: ["keySpace"], touch: "keyLow", does: "helpJump" },
+  { how: "inAir", keys: ["←", "→"], touch: "helpLeft", does: "helpSpin" },
+  { how: "hold", keys: ["↓"], touch: "keyAcross", does: "helpBrake" },
+  { how: "tapIt", keys: ["keySpace"], touch: "keyLow", does: "helpRoll" },
 ] as const;
 const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.open ? (["helpCave"] as const) : [])] as const;
 ---
@@ -22,9 +20,10 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
   <div class="sheet">
     <dl>
       {
-        KEYS.map(({ keys, touch, does, skill, ...key }) => (
-          <div data-knows={skill} data-drifts={"drifts" in key ? "" : undefined} hidden={skill !== null}>
+        KEYS.map(({ how, keys, touch, does }) => (
+          <div>
             <dt>
+              {how && <small><SnowText text={WORDS[how]} /></small>}
               <span class="fine">
                 {keys.map((key) => (
                   <kbd>{key === "keySpace" ? <SnowText text={WORDS.keySpace} /> : key}</kbd>
@@ -32,18 +31,13 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
               </span>
               <span class="coarse"><SnowText text={WORDS[touch]} /></span>
             </dt>
-            <dd>
-              {skill && <b class="fine"><SnowText text={WORDS[touch]} /></b>}
-              <SnowText text={WORDS[does]} />
-            </dd>
+            <dd><SnowText text={WORDS[does]} /></dd>
           </div>
         ))
       }
     </dl>
     <ul>
       {FACTS.map((fact) => <li><SnowText text={WORDS[fact]} /></li>)}
-      <li class="fine" data-knows="ollie"><SnowText text={WORDS.helpAgain} /></li>
-      <li class="coarse" data-knows="ollie"><SnowText text={WORDS.helpAgainTouch} /></li>
     </ul>
     <button type="button" data-understood><SnowText text={WORDS.helpClose} /></button>
   </div>
@@ -70,7 +64,7 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
     display: grid;
     gap: 1rem;
     justify-items: center;
-    width: min(23rem, 100%);
+    width: min(27rem, 100%);
     padding: 1.4rem 1.5rem 1.2rem;
     border: 1px solid var(--sg-line);
     border-radius: 1.1rem;
@@ -92,19 +86,22 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
 
   dl div {
     display: grid;
-    grid-template-columns: 7rem 1fr;
+    grid-template-columns: minmax(8rem, auto) 1fr;
     align-items: center;
     gap: 1rem;
-  }
-
-  /* A move stands here once it is learned */
-  dl div[hidden] {
-    display: none;
   }
 
   dt {
     text-align: right;
     font-weight: 700;
+    line-height: 1.25;
+  }
+
+  dt small {
+    margin-right: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--sg-ink-soft);
   }
 
   kbd {
@@ -153,10 +150,10 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
     }
 
     .sheet {
-      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
       gap: 0.8rem 1.4rem;
       align-items: center;
-      width: min(41rem, 100%);
+      width: min(46rem, 100%);
       padding: 0.9rem 1.3rem;
     }
 
@@ -166,7 +163,7 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
     }
 
     dl div {
-      grid-template-columns: 6.6rem 1fr;
+      grid-template-columns: minmax(7.6rem, auto) 1fr;
       gap: 0.8rem;
     }
 
@@ -191,12 +188,28 @@ const FACTS = ["helpSigns", "helpLives", "helpDay", "helpRow", ...(STAR_GAME.ope
     }
 
     dl {
-      gap: 0.25rem;
+      gap: 0.35rem;
     }
 
     ul {
       gap: 0.2rem;
       padding-top: 0.6rem;
+    }
+  }
+
+  /* Upright on a phone what one does stands over what comes of it */
+  @media (max-width: 559px) {
+    dl div {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    dt {
+      text-align: left;
+    }
+
+    dd {
+      line-height: 1.35;
     }
   }
 

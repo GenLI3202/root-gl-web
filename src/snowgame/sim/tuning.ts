@@ -58,7 +58,7 @@ export const CHANGE = {
   round: 20,
   /** Sideways speed toward the new edge at which an early press shakes, and at which it trips */
   shake: 2.9,
-  trip: 4.1,
+  trip: 5.4,
   /** With the nose nearer to the fall line than this, in degrees, it only shakes */
   far: 34,
   /** Letting go within this many seconds saves an edge that is about to trip */
@@ -72,6 +72,8 @@ export const CHANGE = {
   flow: 6,
   /** Seconds a row of good turns lasts without another */
   keeps: 4,
+  /** So much of the good moment is left with the other foot in front */
+  other: 0.7,
 } as const;
 
 /** Straight on a flat base: fine for a moment, never for long */
@@ -86,26 +88,6 @@ export const FLAT = {
   over: 3,
   waver: 26,
   cost: 0.6,
-} as const;
-
-/** The falling leaf: drifting along one edge, the board across the hill */
-export const LEAF = {
-  /** Down the hill, m/s: hands off, drifting to a side, standing tall */
-  idle: 4,
-  down: 6,
-  tall: 8.8,
-  drift: 6.6,
-  /** Letting go for a moment before drifting back the other way swings a little further */
-  swing: 0.065,
-  swings: 5,
-  rest: [0.12, 0.65],
-  gather: 6.4,
-  brake: 7,
-  /** The board's angle to the fall line at rest, and how much the leading end drops */
-  across: 90,
-  dip: 17,
-  /** How much the way of the piste counts against the lie of the snow under the board */
-  way: 0.6,
 } as const;
 
 export const AIR = {
@@ -139,7 +121,10 @@ export const NET = { from: 2.2, holds: 0.45, safe: 1.6, along: 1.8 } as const;
 /** Running into something as firm as a tower or a hut throws one clear of its snow, m/s */
 export const CLEAR = 3;
 
-/** What a learned skill changes */
+/** What a stumble over a log leaves of one's speed */
+export const STUMBLE = 0.62;
+
+/** What somebody can do who knows their way about */
 export const SKILLED = {
   /** Seconds in which a fall can still be rolled off, and how much shorter the rest is then */
   save: 0.62,
@@ -147,9 +132,6 @@ export const SKILLED = {
   /** Pressing on while lying: seconds won by each press, and the most of them */
   up: 0.3,
   presses: 4,
-  /** Without the lesson the leaf drifts less far and the edge brakes later */
-  leaf: 0.8,
-  brake: 0.62,
   /** Pressed in on the toe edge it holds so much more; across the hill it glides on with so much
    *  less to hold it back; on ice so much of the slipping is left */
   toe: 1.7,

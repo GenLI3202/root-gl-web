@@ -33,7 +33,9 @@ export function packShape(): BufferGeometry {
         };
         const n = [0, 0, 0];
         n[axis] = s;
-        face([at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], n as unknown as P3, paint);
+        // Counted against the clock from outside, on either side
+        const round: P3[] = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
+        face(s > 0 ? round : round.reverse(), n as unknown as P3, paint);
       }
     }
   };

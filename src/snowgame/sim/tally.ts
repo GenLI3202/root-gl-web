@@ -27,23 +27,22 @@ export class Tally {
   private now = 0;
   private since = 0;
 
-  step(dt: number, ride: Pick<Ride, "mode" | "speed" | "edge" | "side" | "heel" | "goofy" | "turning">): void {
+  step(dt: number, ride: Pick<Ride, "mode" | "speed" | "edge" | "side" | "heel" | "goofy">): void {
     this.since += dt;
     if (this.since > TALLY.apart || (ride.mode === "ride" && ride.speed < TALLY.moves)) this.now = 0;
     if (ride.mode !== "ride" || ride.speed < TALLY.moves) return;
     if (ride.goofy) this.right += dt;
     else this.left += dt;
-    // The leaf lies on one edge all the way; in turns the base is flat between them
-    if (ride.turning && Math.abs(ride.edge) < TALLY.tipped) return;
-    const side = ride.turning ? Math.sign(ride.edge) : ride.side;
+    // Between two turns the base is flat
+    if (Math.abs(ride.edge) < TALLY.tipped) return;
+    const side = Math.sign(ride.edge);
     if (side === ride.heel) this.heel += dt;
     else this.toe += dt;
   }
 
   hear(event: RideEvent): void {
     if (event.kind === "fall") this.now = 0;
-    const turned = event.kind === "link" || (event.kind === "change" && event.verdict !== "shaky");
-    if (!turned) return;
+    if (event.kind !== "change" || event.verdict === "shaky") return;
     this.now += 1;
     this.since = 0;
     this.row = Math.max(this.row, this.now);

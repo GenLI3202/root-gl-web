@@ -6,7 +6,7 @@
 import { wander } from "../sim/noise";
 import { wrap } from "../sim/ride";
 import type { Ride } from "../sim/ride";
-import { TRICK } from "../sim/tricks";
+import type { Stance } from "../sim/riding";
 import { FALL } from "../sim/tuning";
 import { boardAt, slope } from "./board";
 import type { Board, BoardInput, Slope } from "./board";
@@ -26,10 +26,38 @@ const MOST = 1150;
 /** As far toward nose or tail as the hips can go over two feet, as a share of the hold */
 const OVER_FOOT = 0.24;
 
+/** A body moved by the keys directly stands three ways that nobody mixes up: tall over a board that slides
+ *  out behind; low and far over on a cut edge, a hand by the snow; braced against a board across the way.
+ *  Degrees the board is tipped at least, by speed and at most, the bend of the knees, what the body may
+ *  lean against, how far the trunk bends over the toes, and where the hands are from the shoulders */
+const WAYS = {
+  plain: { tip: [10, 0.7, 19], knee: 28, most: 380, trunk: 6, arms: { out: 25, fwd: 17, down: 25 } },
+  cut: { tip: [32, 2, 58], knee: 108, most: 1750, trunk: 17, arms: { out: 27, fwd: 16, down: 34 } },
+  across: { tip: [22, 0.4, 28], knee: 70, most: 1500, trunk: 12, arms: { out: 36, fwd: 14, down: 6 } },
+} as const;
+
+/** What is between those three just now */
+function between(stance: Stance, speed: number): { tip: number; knee: number; most: number; trunk: number; over: number; arms: { out: number; fwd: number; down: number } } {
+  const { across, low, rise } = stance;
+  const cut = stance.cut * (1 - across);
+  const mixed = (get: (way: (typeof WAYS)["plain"] | (typeof WAYS)["cut"] | (typeof WAYS)["across"]) => number): number =>
+    lerp(lerp(get(WAYS.plain), get(WAYS.cut), cut), get(WAYS.across), across);
+  return {
+    tip: mixed(({ tip }) => Math.min(tip[2], tip[0] + tip[1] * speed)),
+    // Down at once, before the edge has begun to bite, and tall again between two turns
+    knee: lerp(mixed((w) => w.knee), WAYS.cut.knee, low * (1 - across)) - 24 * rise * (1 - low),
+    most: mixed((w) => w.most),
+    // Scraping to a walk pushes one along the board: whoever stands tall gives way to that hardly at all
+    over: lerp(0.05, OVER_FOOT, Math.max(cut, across, low)),
+    trunk: mixed((w) => w.trunk) + 9 * low * (1 - cut),
+    arms: { out: mixed((w) => w.arms.out), fwd: mixed((w) => w.arms.fwd), down: mixed((w) => w.arms.down) },
+  };
+}
+
 /** The lean kept over the board: hips that go past a foot would put the knee into the snow */
-function balanced(lean: V3, b: Board): V3 {
+function balanced(lean: V3, b: Board, share = OVER_FOOT): V3 {
   const past = dot(lean, b.f0);
-  return along(lean, b.f0, clamp(past, -HOLD * OVER_FOOT, HOLD * OVER_FOOT) - past);
+  return along(lean, b.f0, clamp(past, -HOLD * share, HOLD * share) - past);
 }
 
 /** A moment of the rider: the figure in the slope's own axes and where those lie in the world */
@@ -48,7 +76,11 @@ function tumble(name: FallName, up: readonly TimedKey[], from: PoseKey, to: Pose
   const quick = 0.8;
   const padded = (keys: readonly TimedKey[], own: Partial<Record<number, Partial<TimedKey>>>): TimedKey[] =>
     keys.map((k) => ({ ...k, ...own[k.t] }));
-  const lying = padded(FALLS[name].filter((k) => k.t <= 1.45), PADDED[name]).map((k) => ({ ...k, t: k.t * quick }));
+  // The first of it comes no sooner than an arm can get there
+  const lying = padded(FALLS[name].filter((k) => k.t <= 1.45), PADDED[name]).map((k, i) => ({
+    ...k,
+    t: Math.max(i === 0 ? 0.16 : 0, k.t * quick),
+  }));
   const rising = padded(up.filter((k) => k.t >= 2), up === RISE.heel ? PADDED.heel : PADDED.toe);
   const first = rising[0].t;
   const last = rising[rising.length - 1].t;
@@ -63,38 +95,35 @@ function tumble(name: FallName, up: readonly TimedKey[], from: PoseKey, to: Pose
   ];
 }
 
-/** How the body goes with a jump of its own, or with a turn over the tail: how far the nose is up, in
- *  degrees, how much of the weight has gone back to the tail, how low one is, how far the knees are
- *  drawn up; each 0 … 1 but the first */
+/** How the body goes with a jump of its own: how far the nose is up, in degrees, how much of the
+ *  weight has gone back to the tail, how far the knees are drawn up; each 0 … 1 but the first */
 interface Springs {
   nose: number;
   back: number;
-  low: number;
   drawn: number;
 }
 /** Degrees the nose is up as the tail lets go */
 const NOSE = 21;
-const CALM: Springs = { nose: 0, back: 0, low: 0, drawn: 0 };
+const CALM: Springs = { nose: 0, back: 0, drawn: 0 };
 
+/** Up off the tail: the front knee leads, the back foot follows, and the board is level at the top */
 function springs(ride: Ride): Springs {
-  // Down first, the hips over the back foot, so that the nose comes up and the tail bends
-  if (ride.load > 0) {
-    const u = 1 - ride.load / TRICK.ollie.load;
-    return { nose: NOSE * u * u, back: u, low: Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5) * (1 - 0.35 * u), drawn: 0 };
-  }
-  // Up off the tail: the front knee leads, the back foot follows, and the board is level at the top
-  if (ride.mode === "air" && ride.jumped) {
-    const up = clamp01(1 - ride.t / 0.4);
-    const tuck = clamp01(ride.t / 0.16) * clamp01(1.5 - ride.t / 0.55);
-    return { nose: NOSE * up ** 1.5, back: up * up, low: 0, drawn: tuck };
-  }
-  // Round over the tail: the back knee bends, the front leg grows long
-  if (ride.spin > 0 && ride.twirl === "butter") {
-    const u = Math.sin(Math.PI * ride.spin) ** 0.6;
-    return { nose: 14 * u, back: 0.85 * u, low: 0.35 * u, drawn: 0 };
-  }
-  if (ride.spin > 0 && ride.twirl === "slide") return { ...CALM, low: 0.4 * Math.sin(Math.PI * ride.spin) };
-  return CALM;
+  if (ride.mode !== "air" || !ride.jumped) return CALM;
+  const up = clamp01(1 - ride.t / 0.4);
+  const tuck = clamp01(ride.t / 0.16) * clamp01(1.5 - ride.t / 0.55);
+  return { nose: NOSE * up ** 1.5, back: up * up, drawn: tuck };
+}
+
+/** The hands of somebody whose body is moved directly: in a cut turn the inner ones go down to the snow */
+function reaching(arms: { out: number; fwd: number; down: number }, cut: number, edge: number, wave: number, swing: number, spring: Springs): Riding["arms"] {
+  const { out, fwd, down } = arms;
+  const [toes, heels] = [cut * clamp01(edge), cut * clamp01(-edge)];
+  return {
+    out: out + 9 * wave + 7 * Math.max(spring.back, spring.drawn),
+    fwd: fwd + 18 * toes - 34 * heels,
+    down: lerp(down, 6, 0.7 * wave) + 14 * toes + 12 * heels,
+    front: { out: out + 4 * wave - 6 * toes, fwd: fwd + 24 * toes + 8 * heels, down: lerp(down, -14 + 20 * swing, wave) + 8 * toes - 24 * heels },
+  };
 }
 
 export class Body {
@@ -107,9 +136,12 @@ export class Body {
   private sink = 0;
   private readonly spring = { ...CALM };
   private readonly force = { x: 0, z: 0 };
+  /** The stance as far as the body has come into it */
+  private readonly stood: Stance = { cut: 0, across: 0, low: 0, rise: 0 };
 
   reset(): void {
     this.fall = null;
+    Object.assign(this.stood, { cut: 0, across: 0, low: 0, rise: 0 });
     this.last = null;
     this.sink = 0;
     Object.assign(this.spring, CALM);
@@ -143,36 +175,46 @@ export class Body {
     const ease = (rate: number): number => 1 - Math.exp(-dt * rate);
     const edge = mirror * ride.edge;
     const speed = ride.speed;
-    const tip = ride.turning ? Math.min(40, 9 + 1.7 * speed + 7 * ride.crouch) : 34;
+    const { stood } = this;
+    if (ride.stance) {
+      for (const way of ["cut", "across", "low", "rise"] as const) stood[way] += (ride.stance[way] - stood[way]) * ease(14);
+    }
+    const own = ride.stance && between(stood, speed);
+    const tip = own ? own.tip : Math.min(40, 9 + 1.7 * speed + 7 * ride.crouch);
     const phi = ride.mode === "air" ? edge * 8 : edge * tip;
     const air = ride.mode === "air" ? 1 : 0;
     this.sink += (0 - this.sink) * ease(7);
     const { spring } = this;
     const goal = springs(ride);
-    for (const part of ["nose", "back", "low", "drawn"] as const) spring[part] += (goal[part] - spring[part]) * ease(55);
+    for (const part of ["nose", "back", "drawn"] as const) spring[part] += (goal[part] - spring[part]) * ease(55);
+    const bent = own
+      ? own.knee
+      : 62 +
+        9 * clamp01((speed - 6) / 9) +
+        14 * Math.abs(edge) +
+        24 * ride.crouch -
+        12 * ride.tall -
+        10 * ride.idle;
     const knee =
-      62 +
-      9 * clamp01((speed - 6) / 9) * (ride.turning ? 1 : 0) +
-      14 * Math.abs(edge) +
-      24 * ride.crouch -
-      12 * ride.tall -
-      10 * ride.idle +
+      bent +
       22 * air +
-      30 * spring.low +
-      24 * spring.drawn +
+      46 * spring.drawn +
       5 * Math.min(1, speed / 9) * wander(ride.x * 0.35, ride.z * 0.35) +
       this.sink;
     this.knee += (clamp(knee, 14, 108) - this.knee) * ease(13);
 
     const course = (mirror * wrap(ride.course - down)) / DEG;
-    const wanted = ride.turning ? course * 0.6 + mirror * steer * 48 : mirror * ride.drift * 66;
+    // With the board across one looks where one is drifting to
+    const across = ride.stance?.across ?? 0;
+    const wanted = lerp(course * 0.6 + mirror * steer * 48, mirror * ride.drift * 66, across);
     // The eyes go where the ride goes, as far as the neck allows
     this.look += clamp(wrap((wanted - this.look) * DEG) / DEG, -80, 80) * ease(7);
-    this.turn += ((ride.turning ? 17 + 9 * edge : 14 * -edge) - this.turn) * ease(6);
+    this.turn += (lerp(17 + 9 * edge, 14 * -edge, across) - this.turn) * ease(6);
 
     const push = clamp01(1 - air) * 100;
-    const fx = clamp(ride.pushX * push, -MOST, MOST);
-    const fz = clamp(ride.pushZ * push, -MOST, MOST);
+    const most = own?.most ?? MOST;
+    const fx = clamp(ride.pushX * push, -most, most);
+    const fz = clamp(ride.pushZ * push, -most, most);
     this.force.x += (fx - this.force.x) * ease(11);
     this.force.z += (fz - this.force.z) * ease(11);
     const along = this.force.x * downX + this.force.z * downZ;
@@ -183,16 +225,16 @@ export class Body {
     const swing = Math.sin(ride.time * 17);
     const sail = ride.idle;
     const p: Partial<Riding> = {
-      w: ride.turning ? 0.53 - 0.36 * spring.back : 0.5 + mirror * ride.drift * 0.14 * Math.sign(psi || -1),
+      w: lerp(0.53 - 0.36 * spring.back, 0.5 + mirror * ride.drift * 0.14 * Math.sign(psi || -1), across),
       knee: this.knee,
-      lean: 15 - 7 * clamp(phi / 12, -1, 1) - 6 * sail,
+      lean: (own?.trunk ?? 15) - 7 * clamp(phi / 12, -1, 1) - 6 * sail + (ride.stance ? (edge > 0 ? 5 : 24) * stood.cut * edge : 0),
       side: 7 * wave * swing,
       hips: this.turn * 0.5,
       sh: this.turn + 26 * wave * Math.sin(ride.time * 11),
       look: this.look,
       down: 5,
       off: [6 * wave * swing, 0],
-      arms: {
+      arms: own ? reaching(own.arms, stood.cut, edge, wave, swing, spring) : {
         out: 25 + 9 * wave + 11 * sail + 6 * air + 7 * Math.max(spring.back, spring.drawn),
         fwd: lerp(19, 6, sail),
         down: lerp(23 - 6 * Math.abs(edge), 6, Math.max(sail, 0.7 * wave)),
@@ -201,7 +243,7 @@ export class Body {
     };
     const o: BoardInput = { a: 0, c: 0, psi, phi, th: ride.jumped ? spring.nose : air * 3 + spring.nose };
     const b = boardAt(sl, o);
-    const P = roomy(riding(sl, b, balanced(lean, b), p), { sl: air ? null : sl, board: b });
+    const P = roomy(riding(sl, b, balanced(lean, b, own?.over), p), { sl: air ? null : sl, board: b });
     this.last = { P, b, ...frame };
     return this.last;
   }

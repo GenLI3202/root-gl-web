@@ -29,6 +29,7 @@ const FRAGMENT = /* glsl */ `
 ${STROKES}
 in vec3 vP;
 in vec2 vAt, vSize;
+uniform float uStark;
 out vec4 colour;
 void main() {
   float d = distance(uEye, vP);
@@ -42,6 +43,8 @@ void main() {
   float shine = smoothstep(0.42, 0.62, texture(tNoise, vec2(vAt.x * 0.05 + e.x * 0.6, vAt.y * 0.21 + e.z * 0.4)).r);
   vec3 c = mix(vec3(0.62, 0.77, 0.9), vec3(0.95, 0.985, 1.0), shine * 0.85) * mix(vec3(1.0), uLit, 0.5);
   c = mix(c, uPen, hatchAt(vec2(vAt.x * 0.4, vAt.y * 1.7), foot, 0.3, 0.06) * 0.5);
+  // Told apart from far off: a deeper grey blue with bright streaks over it
+  c = mix(c, mix(vec3(0.37, 0.55, 0.73), vec3(0.97, 1.0, 1.0), 0.75 * smoothstep(0.8, 1.0, shine)), uStark);
   // Its rim is a thin blue pencil line
   float rim = smoothstep(0.02, 0.1, edge + shore * 0.55) * (1.0 - smoothstep(0.12, 0.34, edge + shore * 0.55));
   c = mix(c, uPen, rim * 0.6);
@@ -51,6 +54,8 @@ void main() {
 
 export class IceSheet {
   readonly mesh: Mesh<BufferGeometry, RawShaderMaterial>;
+  /** How much it stands out from the snow, 0 … 1, beyond the way it is drawn on the hard piste */
+  readonly stark = { value: 0 };
   private lies = "";
 
   constructor(
@@ -61,7 +66,7 @@ export class IceSheet {
       glslVersion: GLSL3,
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      uniforms: shared,
+      uniforms: { ...shared, uStark: this.stark },
       side: DoubleSide,
       transparent: true,
       depthWrite: false,

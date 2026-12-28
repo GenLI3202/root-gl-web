@@ -82,13 +82,6 @@ export interface Extra extends Special {
   flakes?: Float32Array;
 }
 
-/** Still so much of half a turn away from where one looks: 1 … 0 */
-function round(left: number): (v: V3) => V3 {
-  const angle = Math.PI * left * left * (3 - 2 * left);
-  const [c, s] = [Math.cos(angle), Math.sin(angle)];
-  return ({ x, y, z }) => ({ x: x * c - z * s, y, z: x * s + z * c });
-}
-
 export class Mountainside {
   readonly renderer: WebGLRenderer;
   readonly camera = new PerspectiveCamera(60, 1, 0.3, 3200);
@@ -287,7 +280,8 @@ export class Mountainside {
   }
 
   /** The ice that lies across the way */
-  ice(sheets: readonly Sheet[]): void {
+  ice(sheets: readonly Sheet[], stark = 0): void {
+    this.sheet.stark.value = stark;
     this.sheet.lay(sheets);
   }
 
@@ -301,12 +295,12 @@ export class Mountainside {
   }
 
   /** Where the player is now; between two steps of the ride the picture lies between them too */
-  place(figure: Figure, x: number, y: number, z: number, spin = 0): void {
+  place(figure: Figure, x: number, y: number, z: number): void {
     this.placed = [x, y, z];
     this.shared.uWho.value.set(x, y + 0.9, z);
     this.riders.clear();
     this.mountain.ground(x, z, this.snowUnder);
-    this.riders.add(figure, x, y, z, this.snowUnder, 0, spin > 0 ? { turn: round(spin) } : {});
+    this.riders.add(figure, x, y, z, this.snowUnder);
   }
 
   /** Somebody else on the piste */

@@ -32,8 +32,9 @@ export const PEOPLE = {
   easy: 6,
   /** So near behind somebody they look round and make way */
   yields: 13,
-  /** Seconds before a log they jump */
+  /** Seconds before a log they jump, and how hard, m/s */
   jumps: 0.4,
+  hops: 4.3,
 } as const;
 
 /** Run by run: metres from the summit where people wait, and their lane */
@@ -129,7 +130,7 @@ export class People {
     WHERE[run].forEach(([metres, own], i) => {
       // Whoever still has to pass it keeps to the other side from the start
       const lane = beside && metres < beside.run ? -Math.sign(beside.side) * Math.abs(own) : own;
-      const ride = new Ride(mountain, { goofy: next() > 0.5, ollie: true });
+      const ride = new Ride(mountain, { goofy: next() > 0.5 });
       let left = metres;
       for (const id of WAYS.open) {
         const line = mountain.lines.find((l) => l.spec.id === id);
@@ -157,7 +158,7 @@ export class People {
       }
       p.awake = true;
       const log = this.items.length && ride.mode === "ride" ? logAhead(this.items, ride) : null;
-      if (log && log.seconds < PEOPLE.jumps) ride.pop();
+      if (log && log.seconds < PEOPLE.jumps) ride.hop(PEOPLE.hops);
       ride.step(handsOf(p, player));
       ride.events.length = 0;
       // Until somebody has met the player for the first time that is left for `meet` to judge

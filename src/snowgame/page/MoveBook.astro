@@ -1,20 +1,21 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
 import MoveIcon from "@/snowgame/page/MoveIcon.astro";
+import Named from "@/snowgame/page/Named.astro";
 import SlowSwitch from "@/snowgame/page/SlowSwitch.astro";
-import { NOT } from "@/snowgame/play/coaching";
-import { TIER, WHEN } from "@/snowgame/play/tips";
+import { HOW, TIER } from "@/snowgame/play/tips";
 import { WORDS } from "@/snowgame/play/words";
 import { TIERS } from "@/snowgame/sim/skills";
 
-/** Every move, in the order of the course: when it is good and when it is not; take it, or practise
- *  it. The same book everywhere */
+/** Every move, by what the body does for it: how one rides it, and a tick once one has. The same book
+ *  everywhere */
 ---
 
 <div class="leafing" data-leafing role="dialog" aria-modal="true" aria-labelledby="move-book">
   <div class="book">
     <header>
       <h2 id="move-book"><SnowText text={WORDS.skills} /> <span data-count></span></h2>
+      <p class="says"><SnowText text={WORDS.bookSays} /></p>
       <button type="button" class="over" data-over-again>
         <span class="ask"><SnowText text={WORDS.overAgain} /></span>
         <span class="sure"><SnowText text={WORDS.overSure} /></span>
@@ -22,10 +23,6 @@ import { TIERS } from "@/snowgame/sim/skills";
       <button type="button" class="shut" data-shut>
         <span aria-hidden="true">×</span>
         <span class="said"><SnowText text={WORDS.close} /></span>
-      </button>
-      <button type="button" class="all" data-have-all>
-        <span class="ask"><SnowText text={WORDS.haveAll} /></span>
-        <span class="done"><SnowText text={WORDS.allHad} /></span>
       </button>
     </header>
     <div class="tiers">
@@ -40,17 +37,10 @@ import { TIERS } from "@/snowgame/sim/skills";
                   <i><MoveIcon skill={skill} /></i>
                   <p>
                     <b><SnowText text={WORDS[skill]} /></b>
-                    <span class="drilled"><SnowText text={WORDS.drilled} /></span>
+                    <span class="tick"><span aria-hidden="true">✓</span><span class="said"><SnowText text={WORDS.rode} /></span></span>
                   </p>
-                  <button type="button" class="have" data-have={skill}>
-                    <span class="ask"><SnowText text={WORDS.have} /></span>
-                    <span class="done"><SnowText text={WORDS.had} /></span>
-                  </button>
                   <button type="button" class="go" data-drill={skill}><SnowText text={WORDS.practiseNow} /></button>
-                  <dl>
-                    <div class="good"><dt><SnowText text={WORDS.useWhen} /></dt><dd><SnowText text={WHEN[skill]} /></dd></div>
-                    <div class="bad"><dt><SnowText text={WORDS.notWhen} /></dt><dd><SnowText text={NOT[skill]} /></dd></div>
-                  </dl>
+                  <p class="how"><Named text={HOW[skill]} /></p>
                 </li>
               ))}
             </ul>
@@ -106,7 +96,7 @@ import { TIERS } from "@/snowgame/sim/skills";
   }
 
   h2 {
-    margin-right: auto;
+    flex: none;
     font-family: var(--sg-sport);
     font-style: italic;
     font-weight: 800;
@@ -138,17 +128,11 @@ import { TIERS } from "@/snowgame/sim/skills";
     transform: translateY(1px);
   }
 
-  .all {
-    order: 1;
-    border-color: var(--sg-coral);
-    background: var(--sg-coral);
-    color: var(--sg-paper);
-    font-weight: 700;
-  }
-
-  .all:hover {
-    border-color: var(--sg-ink);
-    background: var(--sg-ink);
+  .says {
+    margin-right: auto;
+    color: var(--sg-ink-soft);
+    line-height: 1.3;
+    text-wrap: balance;
   }
 
   .over {
@@ -159,7 +143,7 @@ import { TIERS } from "@/snowgame/sim/skills";
   }
 
   .shut {
-    order: 2;
+    flex: none;
     width: 44px;
     padding: 0;
     font-size: 1.5rem;
@@ -176,11 +160,7 @@ import { TIERS } from "@/snowgame/sim/skills";
   }
 
   .sure,
-  .done,
-  .over:global(.unsure) .ask,
-  .book:global(.full) .all .ask,
-  li:global(.known) .have .ask,
-  .drilled {
+  .over:global(.unsure) .ask {
     display: none;
   }
 
@@ -189,18 +169,8 @@ import { TIERS } from "@/snowgame/sim/skills";
     color: var(--sg-coral);
   }
 
-  .over:global(.unsure) .sure,
-  .book:global(.full) .all .done,
-  li:global(.known) .have .done,
-  li:global(.trained) .drilled {
+  .over:global(.unsure) .sure {
     display: inline;
-  }
-
-  .book:global(.full) .all {
-    border-color: transparent;
-    background: none;
-    color: var(--sg-leaf);
-    pointer-events: none;
   }
 
   /* Wide windows show the whole way at once, in two columns; a phone scrolls down it */
@@ -228,7 +198,7 @@ import { TIERS } from "@/snowgame/sim/skills";
 
   li {
     display: grid;
-    grid-template-columns: 2.3rem minmax(0, 1fr) auto auto;
+    grid-template-columns: 2.3rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.1rem 0.7rem;
     padding-block: 0.35rem 0.55rem;
@@ -238,40 +208,38 @@ import { TIERS } from "@/snowgame/sim/skills";
   li i {
     width: 2.3rem;
     height: 2.3rem;
-    opacity: 0.55;
-  }
-
-  li:global(.known) i {
-    opacity: 1;
   }
 
   li p {
     line-height: 1.25;
   }
 
-  dl {
+  .how {
     grid-column: 2 / -1;
-    display: grid;
-    gap: 0.1rem;
-    font-size: 0.88rem;
+    font-size: 0.92rem;
     line-height: 1.35;
+    text-wrap: pretty;
   }
 
-  dl div {
-    display: flex;
-    gap: 0.5rem;
+  /* Ridden: a stamp beside the name */
+  .tick {
+    display: none;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-left: 0.4rem;
+    border-radius: 0.3rem;
+    background: var(--sg-leaf);
+    color: var(--sg-paper);
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: 0.05rem;
+    transform: skewX(var(--sg-slant));
   }
 
-  /* The two colours of the signs on the snow */
-  dt {
-    flex: none;
-    min-width: 2.1rem;
-    font-weight: 700;
-    color: var(--sg-leaf);
-  }
-
-  .bad dt {
-    color: var(--sg-coral);
+  li:global(.ticked) .tick {
+    display: inline-grid;
   }
 
   /* Always in sight: the switch, and that the list goes on */
@@ -292,27 +260,6 @@ import { TIERS } from "@/snowgame/sim/skills";
     display: inline-block;
   }
 
-  .drilled {
-    margin-left: 0.35rem;
-    padding: 0.05rem 0.5rem;
-    border-radius: 99px;
-    background: var(--sg-gold-soft);
-    font-size: 0.75rem;
-  }
-
-  li .have {
-    border-color: var(--sg-coral);
-    color: var(--sg-coral);
-    font-weight: 700;
-  }
-
-  li:global(.known) .have {
-    border-color: transparent;
-    background: none;
-    color: var(--sg-leaf);
-    pointer-events: none;
-  }
-
   @media (min-width: 740px) {
     .flowing {
       columns: 2;
@@ -327,7 +274,7 @@ import { TIERS } from "@/snowgame/sim/skills";
     }
 
     .flowing {
-      columns: 4;
+      columns: 3;
       column-gap: 1.5rem;
     }
 
@@ -345,7 +292,7 @@ import { TIERS } from "@/snowgame/sim/skills";
     }
 
     li {
-      grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+      grid-template-columns: 2rem minmax(0, 1fr) auto;
       column-gap: 0.45rem;
     }
 
@@ -359,9 +306,8 @@ import { TIERS } from "@/snowgame/sim/skills";
       font-size: 0.92rem;
     }
 
-    dl {
-      gap: 0;
-      font-size: 0.84rem;
+    .how {
+      font-size: 0.9rem;
       line-height: 1.3;
     }
   }
@@ -374,13 +320,10 @@ import { TIERS } from "@/snowgame/sim/skills";
       padding: 0.5rem 0.5rem 0.7rem 0.9rem;
     }
 
-    .shut {
-      order: 0;
-    }
-
-    .all {
+    .says {
       grid-column: 1 / -1;
-      margin-right: 0.4rem;
+      grid-row: 2;
+      font-size: 0.92rem;
     }
 
     /* The name of the book in one piece; what is asked beside it takes two lines */
@@ -393,10 +336,6 @@ import { TIERS } from "@/snowgame/sim/skills";
       padding-inline: 0.3rem;
       max-width: min(9.5rem, 28vw);
       line-height: 1.2;
-    }
-
-    .book:global(.full) .all {
-      display: none;
     }
 
     .tiers {

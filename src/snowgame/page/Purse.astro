@@ -56,7 +56,6 @@
       .stage:not(
           [data-phase="riding"],
           [data-phase="lift"],
-          [data-phase="card"],
           [data-phase="rewind"],
           [data-phase="walk"]
         )
@@ -164,10 +163,18 @@
     }
   }
 
-  /* On a low window the lesson's card needs the whole of it */
-  @media (max-height: 700px) {
-    :global(.stage[data-phase="card"]) .purse {
-      display: none;
+  @media (max-width: 350px) {
+    .purse {
+      padding-inline: 0.45rem;
+    }
+
+    .lives svg {
+      width: 1.1rem;
+      height: 1.02rem;
+    }
+
+    .coins {
+      font-size: 1.15rem;
     }
   }
 

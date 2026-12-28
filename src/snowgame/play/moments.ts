@@ -5,7 +5,7 @@
  * to do. Of all that is found only one thing is asked for at a time: `asked` says which, `signs`
  * what is then drawn, and the words and the lit key follow the same one.
  */
-import { CARVE } from "../sim/carve";
+import { airLeft } from "../sim/air";
 import { iceAhead } from "../sim/ice";
 import type { Sheet } from "../sim/ice";
 import { LOG, logAhead } from "../sim/logs";
@@ -15,9 +15,9 @@ import type { Person } from "../sim/people";
 import type { Controls, Ride, Side, Tree, Why } from "../sim/ride";
 import type { Skill } from "../sim/skills";
 import { nearest } from "../sim/solids";
-import { follows } from "../sim/tricks";
+import type { Limbs, StanceRide } from "../sim/stance";
 import { CHANGE, FLAT } from "../sim/tuning";
-import { BRAKE, TURN, steerTo } from "./ahead";
+import { BRAKE, steerTo } from "./ahead";
 import type { Ahead, Cure } from "./ahead";
 import type { Press } from "./encounter";
 import type { Move } from "./input";
@@ -42,7 +42,7 @@ export type MomentId =
   /** A fall that can still be rolled off; an edge set too early that can still be let go */
   | "save"
   | "early"
-  /** On ice with a key down; ice ahead and too fast for it */
+  /** On ice with the edge pressed in; ice ahead, and one is on an edge */
   | "ice"
   | "iceAhead"
   | "landing"
@@ -54,15 +54,11 @@ export type MomentId =
   /** The turn has come all the way round: time to let go */
   | "round"
   | "fast"
-  | "leaf"
+  /** Room to press this turn in; the pressed turn is round: up, and over onto the other edge */
   | "carve"
-  | "switch"
-  /** The next move after one: over onto the other edge as the carve is round; round in the air, on
-   *  the base, over the tail */
   | "link"
+  /** High enough to turn round in the air */
   | "half"
-  | "slide"
-  | "butter"
   /** A log across the way: over it */
   | "log"
   /** Standing there, because a key is held */
@@ -71,7 +67,7 @@ export type MomentId =
 /** The most pressing first */
 export const MOMENTS: readonly MomentId[] = [
   ...(["save", "early", "ice", "landing", "people", "tree", "iceAhead", "log", "side", "flat"] as const),
-  ...(["half", "slide", "butter", "link", "change", "round", "fast", "leaf", "carve", "switch", "stands"] as const),
+  ...(["half", "link", "change", "round", "fast", "carve", "stands"] as const),
 ];
 
 export interface Moment {
@@ -80,6 +76,8 @@ export interface Moment {
   /** This is the moment itself, not only its coming */
   ripe: boolean;
   press: Press;
+  /** Another key that goes with it */
+  with?: Move;
   /** The side it leads to */
   to?: Side;
   marks: Mark[];
@@ -89,16 +87,11 @@ export interface Moment {
 
 /** Everything a moment is read from */
 export interface Sight {
-  ride: Ride;
+  ride: StanceRide;
   mountain: Pick<Mountain, "piste" | "past" | "height">;
   people: readonly (Pick<Person, "ride" | "awake"> & Partial<Pick<Person, "guide" | "passed">> & { hands?: Partial<Controls> })[];
   trees: (x: number, z: number) => readonly Tree[];
-  controls: Controls;
-  held: ReadonlySet<Move>;
-  can: (skill: Skill) => boolean;
-  /** A tap goes on steering by itself: nothing one could let go of; for so many seconds more */
-  latched: boolean;
-  tap?: number;
+  controls: Limbs;
   /** What comes if the hands stay as they are */
   ahead: Ahead;
   /** What lies on the snow */
@@ -106,24 +99,18 @@ export interface Sight {
 }
 
 export const SEE = {
-  /** Metres per second at which one had better brake, and slow enough for ice */
-  fast: 12.5,
-  ice: 5,
+  /** Metres per second at which one had better brake */
+  fast: 14,
   /** Seconds before it happens in which one is told */
-  before: { tree: 1.6, people: 1.8, side: 1.4, flat: 2.2, iceAhead: 2.1 },
+  before: { tree: 1.6, people: 1.8, side: 1.4, flat: 2.2, iceAhead: 1.6 },
   /** Degrees round at which a turn is finished */
-  round: 62,
-  /** Half a piste as narrow as this is one to drift down, slower than this */
-  narrow: 7,
-  slow: 8.5,
-  /** A swap wants room, the board running straight, and a few good turns before it */
-  wide: 12,
-  flow: 3,
-  /** Metres free ahead for a carve, and how fast one had better be for it */
-  free: 26,
-  carves: 5,
-  /** Metres that the places before and behind a sheet of ice reach, and from where on one that is
-   *  met slowly enough says so */
+  round: 48,
+  /** Metres free ahead for a carve, half a piste at least so wide, how fast one had better be, and at
+   *  most how far round already, degrees */
+  carve: { free: 26, half: 9, speed: 5, round: 24 },
+  /** Seconds one had better be in the air to turn round */
+  spin: 0.62,
+  /** Metres that the places before and behind a sheet of ice reach, and from where on they are named */
   brakes: 7,
   after: 8,
   slowly: 9,
@@ -132,7 +119,9 @@ export const SEE = {
 const DEG = 180 / Math.PI;
 const clamp = (x: number): number => Math.min(1, Math.max(0, x));
 const HOLD = (key: Press["key"]): Press => ({ key, how: "hold" });
-const TAP = (key: Press["key"]): Press => ({ key, how: "tap" });
+const TAP: Press = { key: "low", how: "tap" };
+/** Up again: the edge is not pressed in any more */
+export const UP: Press = { key: "low", how: "off" };
 export const FREE: Press = { key: "none", how: "free" };
 
 /** The one thing asked for now */
@@ -150,16 +139,19 @@ export function signs(found: readonly Moment[]): readonly Mark[] {
 
 /** The green of a key: the edge that is good now, or the way to steer, or to be let go into */
 export function green({ key }: Press, ride: Ride): Mark[] {
-  if (key === "turn") return [{ kind: "edge", side: -ride.side as Side, tone: "good", level: 1 }];
-  if (key === "left" || key === "right") return [{ kind: "arrow", yaw: ride.course + (key === "left" ? -0.7 : 0.7), tone: "good", level: 1 }];
+  if (key === "left" || key === "right") {
+    const side: Side = key === "left" ? -1 : 1;
+    if (side !== ride.side && ride.mode === "ride") return [{ kind: "edge", side, tone: "good", level: 1 }];
+    return [{ kind: "arrow", yaw: ride.course + 0.7 * side, tone: "good", level: 1 }];
+  }
   if (key === "none" && ride.icy === null) return [{ kind: "arrow", yaw: ride.downhill, tone: "good", level: 0.8 }];
   return [];
 }
 
 const arrow = (side: Side): Press => HOLD(side < 0 ? "left" : "right");
 
-/** Neither braking nor steering */
-export const free = ({ steer, crouch }: Controls): boolean => Math.abs(steer) < 0.15 && crouch < 0.3;
+/** Nothing pressed at all */
+export const free = ({ steer, crouch, low = 0 }: Partial<Limbs>): boolean => Math.abs(steer ?? 0) < 0.15 && (crouch ?? 0) < 0.3 && low < 0.5;
 
 /** The three places round a sheet of ice: where one brakes, the ice itself, where one stops */
 export function places(sheet: Sheet, before: number = SEE.brakes): { brake: Sheet; ice: Sheet; stop: Sheet } {
@@ -174,45 +166,50 @@ export function places(sheet: Sheet, before: number = SEE.brakes): { brake: Shee
 }
 
 /** Down in the snow there is one thing to do, or nothing */
-function lying({ ride, can }: Sight): Moment[] {
-  if (ride.mode !== "fall" || ride.saving <= 0 || !can("fall")) return [];
-  return [{ id: "save", tone: "good", ripe: true, press: TAP("help"), marks: [] }];
+function lying({ ride }: Sight): Moment[] {
+  if (ride.mode !== "fall" || ride.saving <= 0) return [];
+  return [{ id: "save", tone: "good", ripe: true, press: TAP, marks: [] }];
 }
 
 /** How far something has grown that comes in so many seconds and is told so long before */
 const grown = (seconds: number, before: number): number => 0.25 + 0.75 * clamp(1 - seconds / before);
 
-function flying({ ride, ahead }: Sight): Moment[] {
-  // Up by one's own jump: now it can be turned round
-  if (ride.jumped && follows(ride, "help") === "half" && !ahead.landing) {
-    return [{ id: "half", tone: "good", ripe: true, press: TAP("help"), marks: [] }];
+/** In the air: high enough one can turn round; as the snow comes, whoever still turns lets go, and the
+ *  board looks for its way by itself */
+function flying({ ride, controls, ahead }: Sight): Moment[] {
+  if (ahead.landing && Math.abs(controls.steer) > 0.3) {
+    const marks: Mark[] = [
+      { kind: "arrow", yaw: ride.course, tone: "good", level: 1 },
+      { kind: "bar", yaw: ride.yaw, tone: "warn", level: 1 },
+    ];
+    return [{ id: "landing", tone: "warn", ripe: true, press: FREE, marks }];
   }
-  if (!ahead.landing || ride.moon || ride.spin > 0) return [];
-  const off = ride.yaw - ride.course;
-  const askew = Math.abs(off - 2 * Math.PI * Math.round(off / (2 * Math.PI))) * DEG;
-  // Backwards is straight as well
-  const back: Side = askew < 90 === Math.sin(off) > 0 ? -1 : 1;
-  const press = arrow(back);
-  const marks: Mark[] = [
-    { kind: "arrow", yaw: ride.course, tone: "good", level: 1 },
-    { kind: "bar", yaw: ride.yaw, tone: "warn", level: 1 },
-  ];
-  return [{ id: "landing", tone: "warn", ripe: true, press, marks }];
+  if (!ride.jumped || ride.t > 0.25 || ride.t + airLeft(ride) < SEE.spin) return [];
+  return [{ id: "half", tone: "good", ripe: true, press: HOLD("steer"), marks: [] }];
 }
 
 /** The change of edges: when it is good, and which edge would catch before that */
-function changing({ ride, controls, can, latched }: Sight): Moment[] {
+function changing({ ride, controls }: Sight): Moment[] {
   const { catching } = ride;
   if (catching) {
     const marks: Mark[] = [{ kind: "edge", side: catching, tone: "bad", level: 1 }];
-    return [{ id: "early", tone: "bad", ripe: !latched, press: FREE, marks }];
+    return [{ id: "early", tone: "bad", ripe: true, press: FREE, marks }];
   }
-  if (!ride.turning || ride.carving > 0 || ride.speed < CHANGE.calm) return [];
+  if (ride.speed < CHANGE.calm || controls.crouch > 0.3) return [];
   const to = -ride.side as Side;
-  if (ride.ripe && !ride.changing) return [{ id: "change", tone: "good", ripe: can("turn"), press: TURN, marks: green(TURN, ride) }];
+  if (ride.springing > 0) {
+    // Up out of a pressed turn there is nothing to wait for
+    const press = arrow(to);
+    return [{ id: "link", tone: "good", ripe: true, press, with: "low", to, marks: green(press, ride) }];
+  }
+  if (ride.linkable) return [{ id: "link", tone: "good", ripe: true, press: UP, marks: [{ kind: "edge", side: to, tone: "good", level: 1 }] }];
+  if (ride.ripe && !ride.changing) {
+    const press = arrow(to);
+    return [{ id: "change", tone: "good", ripe: true, press, to, marks: green(press, ride) }];
+  }
   const found: Moment[] = [];
   const turned = ride.side * ride.heading * DEG;
-  if (controls.steer * ride.side > 0.4 && turned > SEE.round && ride.speed > 4 && controls.crouch < 0.3) {
+  if (controls.steer * ride.side > 0.4 && turned > SEE.round && ride.speed > 4 && ride.stance.cut < 0.5) {
     found.push({ id: "round", tone: "good", ripe: true, press: FREE, marks: green(FREE, ride) });
   }
   // Off the edge and not down yet: the board still slides toward the edge that comes next
@@ -223,24 +220,22 @@ function changing({ ride, controls, can, latched }: Sight): Moment[] {
   return found;
 }
 
+/** Flat over ice nothing happens. Pressed in, the edge shoots away; steering only slides wide */
 function icy({ ride, controls, ahead }: Sight): Moment[] {
+  const low = controls.low > 0.5;
   if (ride.icy !== null) {
-    const ripe = !!ahead.ice && !free(controls);
+    const ripe = low && (Math.abs(controls.steer) > 0.3 || !!ahead.ice);
     const marks: Mark[] = ripe ? [{ kind: "edge", side: ride.side, tone: "bad", level: 0.45 + 0.55 * ride.slipping }] : [];
-    return [{ id: "ice", tone: ripe ? "bad" : "good", ripe, press: FREE, marks, left: ride.icy }];
+    return [{ id: "ice", tone: ripe ? "bad" : "good", ripe, press: UP, marks, left: ride.icy }];
   }
   if (ride.speed < 1.5 || !ride.sheets.length) return [];
-  const band = (sheet: Sheet, tone: Tone, level: number): Mark[] => [{ ...places(sheet).brake, kind: "band", tone, level }];
-  // Slow enough, and the strip says so; else it grows until one brakes
-  if (ride.speed <= SEE.ice) {
-    const next = iceAhead(ride.sheets, ride.x, ride.z, ride.course, SEE.slowly);
-    return next ? [{ id: "iceAhead", tone: "good", ripe: false, press: BRAKE, marks: band(next.sheet, "good", 0.9) }] : [];
-  }
   const comes = ahead.iceAhead;
   const { before } = SEE;
-  if (!comes || comes.speed <= SEE.ice || comes.seconds > before.iceAhead) return [];
-  const marks = band(comes.sheet, "warn", grown(comes.seconds, before.iceAhead));
-  return [{ id: "iceAhead", tone: "warn", ripe: true, press: BRAKE, marks }];
+  if (!comes || comes.seconds > before.iceAhead) return [];
+  const presses = low || Math.abs(controls.steer) > 0.3;
+  const { brake } = places(comes.sheet);
+  const marks: Mark[] = [{ ...brake, kind: "band", tone: presses ? "warn" : "good", level: presses ? grown(comes.seconds, before.iceAhead) : 0.9 }];
+  return [{ id: "iceAhead", tone: presses ? "warn" : "good", ripe: presses, press: low ? UP : FREE, marks }];
 }
 
 /** What stands or rides in the way, and the end of the piste */
@@ -250,12 +245,12 @@ function blocked({ ride, ahead }: Sight): Moment[] {
   const { people, tree, side } = ahead;
   const warns = (id: MomentId, { press: key, to }: Cure, marks: Mark[]): void => {
     // Never the key that would make one fall
-    const press = key === TURN && ride.risk(-ride.side as Side) === "fall" ? BRAKE : key;
+    const press = to !== undefined && to !== ride.side && ride.risk(to) === "fall" ? BRAKE : key;
     found.push({ id, tone: "warn", ripe: true, press, to, marks: [...marks, ...green(press, ride)] });
   };
   if (people && people.seconds < before.people) {
     const { x, z } = people.who;
-    warns("people", { press: ride.moon ? TAP("hop") : BRAKE }, [{ kind: "ring", x, z, r: 1.45, tone: "warn", level: grown(people.seconds, before.people) }]);
+    warns("people", { press: ride.moon ? TAP : BRAKE }, [{ kind: "ring", x, z, r: 1.45, tone: "warn", level: grown(people.seconds, before.people) }]);
   }
   if (tree && tree.seconds < before.tree) {
     const { x, z, r, cure } = tree;
@@ -264,18 +259,9 @@ function blocked({ ride, ahead }: Sight): Moment[] {
   return found;
 }
 
-/** The next move after the one just done, as long as it still belongs to it */
-function onward({ ride }: Sight): Moment[] {
-  const next = follows(ride, "switch");
-  if (next === "slide" || next === "butter") return [{ id: next, tone: "good", ripe: true, press: TAP("switch"), marks: [] }];
-  if (!ride.linkable) return [];
-  const marks: Mark[] = [{ kind: "edge", side: -ride.side as Side, tone: "good", level: 1 }];
-  return [{ id: "link", tone: "good", ripe: true, press: TAP("carve"), marks }];
-}
-
 /** A log across the way, and the place before it from where one jumps */
-function logs({ ride, items, can }: Sight): Moment[] {
-  if (!items || !can("ollie") || !ride.turning || ride.load > 0) return [];
+function logs({ ride, items, controls }: Sight): Moment[] {
+  if (!items) return [];
   const log = logAhead(items, ride);
   if (!log || log.seconds > LOG.told) return [];
   const { x, z, yaw } = log.item;
@@ -283,103 +269,84 @@ function logs({ ride, items, can }: Sight): Moment[] {
   const from = ride.speed * LOG.jump[1];
   const ripe = log.seconds < LOG.jump[1] && log.seconds > LOG.jump[0];
   const marks: Mark[] = [{ kind: "band", x: x - sin * from, z: z - cos * from, yaw, long: from * 0.8, wide: LOG.half, tone: ripe ? "good" : "warn", level: 0.9 }];
-  return [{ id: "log", tone: "warn", ripe, press: TAP("help"), marks }];
+  return [{ id: "log", tone: "warn", ripe, press: controls.low > 0.5 ? UP : TAP, marks }];
 }
 
 /** Everything there is to say about this moment, the most pressing first */
 export function moments(sight: Sight): Moment[] {
-  const { ride, mountain, can, ahead } = sight;
+  const { ride, mountain, controls, ahead } = sight;
   if (ride.mode === "fall" || ride.mode === "rise") return lying(sight);
   if (ride.mode === "air") return flying(sight);
   // There no key does any good
   if (ride.icy !== null) return icy(sight);
-  const found = [...icy(sight), ...blocked(sight), ...logs(sight), ...onward(sight), ...changing(sight)];
+  const found = [...icy(sight), ...blocked(sight), ...logs(sight), ...changing(sight)];
   const danger = found.some((m) => m.tone !== "good");
-  if (ride.turning && ahead.flat && ahead.flat.seconds < SEE.before.flat && ride.wavers * FLAT.trips >= FLAT.shakes) {
+  if (ahead.flat && ahead.flat.seconds < SEE.before.flat && ride.wavers * FLAT.trips >= FLAT.shakes) {
     const { d, half } = mountain.piste(ride.x, ride.z);
     const back: Side = d > 0 ? -1 : 1;
     // Either side will do, except off the piste
     const out = -ride.side !== back && Math.abs(d) > half * 0.55;
-    const { press, to } = steerTo(ride, out ? back : (-ride.side as Side), can) ?? { press: arrow(back), to: back };
+    const { press, to } = steerTo(ride, out ? back : (-ride.side as Side)) ?? { press: arrow(back), to: back };
     const level = clamp((ride.wavers * FLAT.trips - FLAT.shakes) / (FLAT.trips - FLAT.shakes));
     found.push({ id: "flat", tone: "warn", ripe: true, press, to, marks: [{ kind: "arc", tone: "warn", level }, ...green(press, ride)] });
   }
-  if (ride.speed > SEE.fast && ride.carving === 0 && ride.boost === 0 && ride.icy === null) {
+  // Whoever goes from one carve into the next is fast on purpose
+  const { cut, across, low, rise } = ride.stance;
+  if (ride.speed > SEE.fast && cut + across + low + rise < 0.2 && ride.boost === 0) {
     found.push({ id: "fast", tone: "warn", ripe: true, press: BRAKE, marks: [] });
   }
-  const { half } = mountain.piste(ride.x, ride.z);
-  if (!danger && ride.turning && can("leaf") && half < SEE.narrow && ride.speed < SEE.slow) {
-    found.push({ id: "leaf", tone: "good", ripe: true, press: HOLD("leaf"), marks: [] });
-  }
-  if (!danger && ride.turning && ride.carving === 0) {
-    const straight = Math.abs(ride.edge) < 0.2 && Math.abs(ride.heading) < 0.25 && half > SEE.wide;
-    // It can be had at any time. It is asked for after a good turn, never before somebody turns at all
-    const best = ride.charge >= 1 || (straight && ride.flow > 0 && ride.flow < SEE.flow && ride.speed > SEE.carves);
-    if (can("carve") && best && open(sight)) {
-      found.push({ id: "carve", tone: "good", ripe: true, press: TAP("carve"), marks: [] });
-    }
-    if (can("switch") && straight && !ride.switched && ride.flow >= SEE.flow) {
-      found.push({ id: "switch", tone: "good", ripe: true, press: TAP("switch"), marks: [] });
-    }
+  if (!danger && begins(ride, controls) && open(sight)) {
+    found.push({ id: "carve", tone: "good", ripe: true, press: HOLD("low"), marks: [] });
   }
   return found.sort((a, b) => MOMENTS.indexOf(a.id) - MOMENTS.indexOf(b.id));
 }
 
+/** A turn that has only just begun can still be pressed in all the way */
+function begins(ride: StanceRide, { steer, crouch }: Limbs): boolean {
+  const { round, speed } = SEE.carve;
+  return steer * ride.side > 0.4 && crouch < 0.3 && Math.abs(ride.edge) > 0.4 && ride.stance.low < 0.2 && ride.side * ride.heading * DEG < round && ride.speed > speed;
+}
+
 /** Room for a carve: wide, nobody and no ice ahead */
 function open({ ride, mountain, people }: Sight): boolean {
-  if (ride.icy !== null || mountain.piste(ride.x, ride.z).half < 9) return false;
-  const far = (CARVE.most + CARVE.gift.most) * 1.6;
+  const { free: far, half } = SEE.carve;
+  if (mountain.piste(ride.x, ride.z).half < half) return false;
   if (iceAhead(ride.sheets, ride.x, ride.z, ride.downhill, far)) return false;
   return !people.some((p) => {
     const gap = ride.z - p.ride.z;
-    return p.awake && gap > -1 && gap < SEE.free && Math.abs(p.ride.x - ride.x) < 6;
+    return p.awake && gap > -1 && gap < far && Math.abs(p.ride.x - ride.x) < 6;
   });
 }
 
 /** Whether what a moment asks for is being done */
-export function answered({ id, press, to = 1 }: Moment, { controls, held, ride }: Sight): boolean {
+export function answered({ id, press }: Pick<Moment, "id" | "press">, { controls, ride }: Sight): boolean {
   // Straight on, either side will do; elsewhere only the one that leads away
-  if (id === "flat") return Math.abs(controls.steer) > 0.4;
+  if (id === "flat" || press.key === "steer") return Math.abs(controls.steer) > 0.4;
   switch (press.key) {
     case "none":
       return free(controls);
-    case "slip":
+    case "across":
       return controls.crouch > 0.5;
-    case "left":
-    case "right":
-      return controls.steer < 0 === (press.key === "left") && Math.abs(controls.steer) > 0.4;
-    case "carve":
-      return ride.carving > 0;
-    case "switch":
-      return ride.spin > 0;
-    case "help":
-      return ride.load > 0 || ride.spin > 0 || ride.mode === "air";
-    case "hop":
-      return ride.mode === "air";
-    case "turn":
-      return ride.changing || controls.steer * to > 0.4;
+    case "low":
+      return press.how === "off" ? controls.low < 0.5 : press.how === "tap" ? ride.mode === "air" || controls.low > 0.5 : controls.low > 0.5;
     default:
-      return held.has(press.key as Move);
+      return controls.steer < 0 === (press.key === "left") && Math.abs(controls.steer) > 0.4;
   }
 }
 
 /** Whether a moment is over because what it asked for was done, and not because it passed by */
-export function resolved(id: MomentId, { ride, controls, held }: Sight): boolean {
+export function resolved(id: MomentId, { ride, controls }: Sight): boolean {
   switch (id) {
     case "early":
       return ride.mode === "ride" && ride.catching === null;
     case "ice":
-      return ride.mode === "ride" && ride.icy !== null && free(controls);
+      return ride.mode === "ride" && ride.icy !== null && controls.low < 0.5;
     case "round":
       return ride.mode === "ride" && free(controls);
     case "carve":
-      return ride.carving > 0;
-    case "switch":
-      return ride.spin > 0;
-    case "leaf":
-      return held.has("leaf");
+      return ride.stance.cut > 0.3;
     case "log":
-      return ride.load > 0 || ride.jumped;
+      return ride.jumped;
     case "people":
       // Over their heads, on light legs
       return ride.moon !== null && ride.mode === "air";
@@ -389,15 +356,8 @@ export function resolved(id: MomentId, { ride, controls, held }: Sight): boolean
 }
 
 /** Keys that would make one fall if they were pressed now */
-export function perils(ride: Ride): ReadonlySet<Move> {
-  const bad = new Set<Move>();
-  if (ride.mode !== "ride") return bad;
-  if (ride.icy !== null && ride.speed > 1) {
-    for (const move of ["slip", "turn"] as const) bad.add(move);
-  }
-  if (ride.catching || ride.risk(-ride.side as Side) === "fall") bad.add("turn");
-  return bad;
-}
+export const perils = (ride: Ride): ReadonlySet<Move> =>
+  new Set<Move>(ride.mode === "ride" && ride.icy !== null && ride.speed > 1 ? ["low"] : []);
 
 /** What a fall comes from, as the moment in which it could have been helped */
 export const CAUSE: Record<Why, readonly MomentId[]> = {
@@ -414,7 +374,7 @@ export const CAUSE: Record<Why, readonly MomentId[]> = {
 /** Where a fall is practised away */
 export const REMEDY: Partial<Record<Why, Skill>> = {
   ...({ edge: "turn", flat: "turn", tree: "turn", tower: "turn", hut: "turn" } as const),
-  ...({ ice: "ice", people: "slip", landing: "ollie" } as const),
+  ...({ ice: "ice", people: "slip", landing: "hop-half" } as const),
 };
 
 /** What has made one fall, as signs that stay where they are while it is looked at */

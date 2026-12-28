@@ -127,25 +127,6 @@ export function blendTones(a: Tones, b: Tones, u: number): Tones {
 /** One pencil for each run of the day; blue is left out, as it means shade on this mountain */
 export const PENCILS = ["#e2603f", "#d9960f", "#2f9e7e", "#8a4fc0"] as const;
 
-/** The rider's clothes, as they are modelled, and the board */
-export const RIDER = {
-  coat: "#6345f0",
-  trousers: "#2b3066",
-  board: "#ff5a3c",
-  base: "#fff1e6",
-  ink: "#20244f",
-  line: "#fbfaff",
-} as const;
-
-/** What the others wear; the first is the player */
-export const LOOKS = [
-  RIDER,
-  { coat: "#16a3a8", trousers: "#3a3f58", board: "#ffc02e" },
-  { coat: "#ffb020", trousers: "#26406e", board: "#28a6e0" },
-  { coat: "#e8476a", trousers: "#3b3f55", board: "#4fd0b0" },
-  { coat: "#2f86ea", trousers: "#4a3768", board: "#ff8a4a" },
-] as const;
-
 /** A mug of cocoa and a helmet to find */
 export const GADGET = {
   mug: "#7fb2d8",

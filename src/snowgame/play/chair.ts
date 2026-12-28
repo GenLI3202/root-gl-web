@@ -21,8 +21,6 @@ import type { Mountain } from "../sim/mountain";
 export const CHAIR = {
   line: 1.6,
   sit: 2.6,
-  /** The next lesson is offered here, off the ground */
-  lesson: 4.2,
   over: 6.4,
   top: 10.2,
   stand: 13.2,
@@ -90,7 +88,7 @@ const RISING: Partial<TimedKey> = {
 const SITS = 0.9;
 const STANDS = 0.95;
 /** Whoever waits for the chair stands so far up the hill of it that it touches their legs, metres */
-const AHEAD = 0.64;
+const AHEAD = 0.68;
 /** The free boot: beside the board, or on it behind the front one */
 const FREE: { at: Triple; way: Triple } = { at: [17, 44, 15.5], way: [0.15, 1, -0.12] };
 const PAD: { at: Triple; way: Triple } = { at: [0, -12, 12], way: [0.95, 0.2, 0] };
@@ -156,8 +154,6 @@ export type ChairEvent = "seated" | "well" | "off";
 
 export class ChairRide {
   t = 0;
-  /** Stands still while a lesson is being looked at */
-  hold = false;
   /** Whoever has missed the seat lies where they stood, before the chair */
   missed: (() => { figure: Figure; x: number; y: number; z: number }) | null = null;
   private pressed = false;
@@ -228,7 +224,6 @@ export class ChairRide {
 
   /** Lets time pass; says what has just happened */
   step(dt: number): ChairEvent | null {
-    if (this.hold) return null;
     const before = this.t;
     this.t += dt;
     if (before < CHAIR.sit && this.t >= CHAIR.sit) return "seated";

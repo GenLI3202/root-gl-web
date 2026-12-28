@@ -1,6 +1,5 @@
 /** What goes into a ride and what comes out of it. */
 import type { Sheet } from "./ice";
-import type { Trick } from "./tricks";
 
 export interface Controls {
   /** -1 left … 1 right */
@@ -11,6 +10,18 @@ export interface Controls {
   tall: number;
 }
 
+/** What one sees of a body that the keys move directly, each 0 … 1 */
+export interface Stance {
+  /** How cleanly the edge cuts along its own line: 1 is a carve, nothing slides aside any more */
+  cut: number;
+  /** How far the board has been put across the way */
+  across: number;
+  /** How low one is */
+  low: number;
+  /** Springing up out of a turn, on to the next one */
+  rise: number;
+}
+
 export type Side = -1 | 1;
 export type Mode = "ride" | "air" | "fall" | "rise";
 export type Verdict = "perfect" | "clean" | "late" | "early" | "shaky";
@@ -19,13 +30,9 @@ export type Tumble = "front" | "back";
 export type Thing = "tower" | "hut" | "net" | "sign";
 export type Why = "edge" | "flat" | "tree" | "tower" | "hut" | "people" | "landing" | "ice";
 
-/** Not round yet as one landed, on an edge, or too fast for it */
-export type Waver = "late" | "edge" | "fast";
-
 export type RideEvent =
   /** `round`: how far the nose had come round before it, in degrees */
   | { kind: "change"; verdict: Verdict; side: Side; flow: number; round: number }
-  | { kind: "swing"; count: number }
   | { kind: "caught"; edge: Side; angle: number }
   | { kind: "fall"; how: Tumble; why: Why }
   /** Rolled off in time, or not */
@@ -42,16 +49,9 @@ export type RideEvent =
   /** `hopped`: up on one's own legs, not over a roll */
   | { kind: "land"; hard: number; hopped: boolean }
   | { kind: "up" }
-  /** Onto the edge alone, and off it again; the other foot in front */
-  | { kind: "carve" }
-  | { kind: "carved" }
-  | { kind: "swap" }
-  /** Over onto the other edge as the bend was round: so many in a row */
-  | { kind: "link"; count: number }
-  /** Off the tail into the air; turned round and rode on; landed crooked and wavered */
+  /** Off the snow on one's own legs; landed crooked and wavered */
   | { kind: "ollie" }
-  | { kind: "trick"; trick: Trick }
-  | { kind: "waver"; why: Waver }
+  | { kind: "waver" }
   /** Into a log that lies across the way */
   | { kind: "stumble" };
 
@@ -72,30 +72,16 @@ export interface Tree {
 export interface RideOptions {
   /** The left foot in front, or the right one */
   goofy?: boolean;
-  /** Whether the edge change has been learned */
-  turns?: boolean;
   pardons?: number;
   /** How hard the piste is frozen, 0 … 1 */
   hard?: number;
-  /** Other moves learned: braking on the edge, the full leaf, rolling off a fall, getting up */
-  slip?: boolean;
-  leaf?: boolean;
+  /** What somebody can do: rolling off a fall, getting up quickly, a firm toe edge, across the hill
+   *  without losing way, calm on ice */
   save?: boolean;
   rise?: boolean;
-  /** From the later lessons: a firm toe edge, the leaf on it as well, across the hill without losing way, calm on ice */
-  slipToe?: boolean;
-  leafToe?: boolean;
-  traverse?: boolean;
+  toe?: boolean;
+  across?: boolean;
   ice?: boolean;
-  /** The edge alone, and either foot in front */
-  carve?: boolean;
-  switch?: boolean;
-  /** What comes after them: linked carves, a jump, turning round in the air, on the base, on the tail */
-  link?: boolean;
-  ollie?: boolean;
-  half?: boolean;
-  slide?: boolean;
-  butter?: boolean;
   /** Trees near a point */
   trees?: (x: number, z: number) => readonly Tree[];
   /** Sheets of ice on which this rider's edges slip */

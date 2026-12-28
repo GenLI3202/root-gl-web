@@ -10,6 +10,7 @@ import type { SkillBook } from "../sim/skills";
 import { CAUSE, FREE, answered, asked, culprit, free, moments, resolved, signs } from "./moments";
 import type { Mark, Moment, MomentId, Sight, Tone } from "./moments";
 import type { Press } from "./encounter";
+import type { Move } from "./input";
 
 export const COACH = {
   /** How fast time goes in a slowed moment, and seconds of the clock on the wall it lasts at most */
@@ -53,12 +54,14 @@ export const COACH = {
 } as const;
 
 /** The ride itself says whether an edge was changed well, and a fall rolled off */
-const JUDGED: readonly MomentId[] = ["change", "save", "early", "stands", "link", "half", "slide", "butter"];
+const JUDGED: readonly MomentId[] = ["change", "save", "early", "stands", "link", "half"];
 
 /** What a slowed moment says */
 export interface Line {
   id: MomentId;
   press: Press;
+  /** Another key that goes with it */
+  with?: Move;
   left?: number;
 }
 
@@ -74,8 +77,10 @@ export interface Fall {
   roll: boolean;
   /** Known once it can be rolled off no more */
   cost: Cost | null;
-  /** The key for it came too late, or is not the player's yet */
-  vain: "late" | "locked" | null;
+  /** The key for it came too late */
+  late: boolean;
+  /** Coins that rolling it off has taken */
+  coins?: number;
 }
 
 interface Slowed {
@@ -185,7 +190,7 @@ export class Coach {
     this.causes = culprit(why, sight, edge);
     const { ride } = sight;
     const side = edge ?? ride.side;
-    this.fall = { why, heel: side === ride.heel, short: often > COACH.told, roll: false, cost: null, vain: null };
+    this.fall = { why, heel: side === ride.heel, short: often > COACH.told, roll: false, cost: null, late: false };
     for (const id of CAUSE[why]) this.owed.add(id);
     const full = this.on && !this.fall.short;
     this.hold = full ? COACH.hold : COACH.held;
@@ -194,16 +199,16 @@ export class Coach {
   }
 
   /** What the fall has come to */
-  paid(cost: Cost): void {
-    if (this.fall) this.fall = { ...this.fall, cost, vain: null };
+  paid(cost: Cost, coins = 0): void {
+    if (this.fall) this.fall = { ...this.fall, cost, coins, late: false };
     this.costs = 0;
   }
 
   /** The key for rolling it off, pressed when that does nothing any more */
-  vain(why: "late" | "locked"): void {
+  late(): void {
     const { fall } = this;
-    if (!fall || fall.cost === "saved" || (why === "late" && (!fall.cost || this.costs > COACH.late))) return;
-    this.fall = { ...fall, vain: why };
+    if (!fall || !fall.cost || fall.cost === "saved" || this.costs > COACH.late) return;
+    this.fall = { ...fall, late: true };
   }
 
   /** A key or a touch: nobody is kept waiting */
@@ -233,7 +238,7 @@ export class Coach {
     this.time += dt;
     this.heldFor += dt;
     this.hold = Math.max(0, this.hold - dt);
-    const roll = sight.ride.mode === "fall" && sight.ride.saving > 0 && sight.can("fall");
+    const roll = sight.ride.mode === "fall" && sight.ride.saving > 0;
     if (!roll) this.stays = Math.max(0, this.stays - dt);
     if (this.fall && this.fall.roll !== roll) this.fall = { ...this.fall, roll };
     if (this.stays === 0 && this.hold === 0) [this.fall, this.causes] = [null, []];
@@ -258,7 +263,7 @@ export class Coach {
     if (this.slowed) return this.slowed.line;
     const { ask } = this;
     if (!ask || this.fall || !["flat", "stands"].includes(ask.id) || this.met.get(ask.id) === "done") return null;
-    return { id: ask.id, press: ask.press };
+    return { id: ask.id, press: ask.press, with: ask.with };
   }
 
   /** What a colour means, said once a day while it is new */
@@ -317,10 +322,12 @@ export class Coach {
 
   private choose(dt: number): void {
     const { slowed } = this;
-    if (slowed) {
+    // An edge about to trip one does not wait until something else has been said
+    if (slowed && slowed.id !== "early" && this.ask?.id === "early" && this.fresh("early")) this.end();
+    else if (slowed) {
       slowed.since += dt;
       const still = this.now.find((m) => m.id === slowed.id && m.ripe);
-      if (still) slowed.line = { id: still.id, press: still.press, left: still.left };
+      if (still) slowed.line = { id: still.id, press: still.press, with: still.with, left: still.left };
       if (!still || slowed.since > COACH.most) this.end();
       return;
     }
@@ -328,15 +335,16 @@ export class Coach {
     if (!this.on) return;
     const due = this.ask;
     if (!due || due.id === "stands" || this.met.get(due.id) === "done") return;
-    const { id, press, left } = due;
+    const { id } = due;
+    const line: Line = { id, press: due.press, with: due.with, left: due.left };
     if (id === "save" && this.hold > 0) return;
     // A fall is slowed every time: that is how one gets to its key at all
     if (id !== "save") {
-      if (!this.fresh(id) || (this.wait > 0 && !this.owed.has(id))) return;
-      // When to let go only matters to whoever has set the other edge once
-      if (id === "round" && timesRight(this.book(), "change") === 0) return;
+      // Whoever has never changed edges holds the first arrow for ever: that cannot wait
+      const first = id === "round" && timesRight(this.book(), "change") === 0;
+      if (!this.fresh(id) || (this.wait > 0 && id !== "early" && !first && !this.owed.has(id))) return;
     }
-    this.slowed = { id, line: { id, press, left }, since: 0 };
+    this.slowed = { id, line, since: 0 };
   }
 
   /** Seconds still to go at full speed; whoever begins to learn is helped sooner */
@@ -387,8 +395,8 @@ export class Coach {
     return most;
   }
 
-  /** Something pressing is on: other hints keep quiet */
+  /** Something pressing is said here: other hints keep quiet */
   get busy(): boolean {
-    return this.slowed !== null || this.fall !== null || (this.ask !== null && this.ask.tone !== "good");
+    return this.slowed !== null || this.fall !== null || (this.on && this.ask !== null && this.ask.tone !== "good");
   }
 }

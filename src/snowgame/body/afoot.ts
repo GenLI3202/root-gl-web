@@ -139,7 +139,7 @@ export function afoot(stance: Stance, yaw: number): Figure {
     R: { boot: boot(stance.fR, stance.tR), kp: V(1, 0.35, 0.12), hand: at(stance.hR), ep: V(-0.5, -0.5, 1) },
   });
   return {
-    P: roomy({ ...P, mass: massOf(P), T, chest: cross(lat, T) }, { sl: null, board: null }),
+    P: roomy({ ...P, mass: massOf(P), T, chest: cross(T, lat) }, { sl: null, board: null }),
     b: boardAt(sl, { a: 0, c: 0, psi: 0, phi: 0 }),
     sl,
     downX: Math.sin(yaw),

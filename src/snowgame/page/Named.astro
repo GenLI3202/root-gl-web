@@ -1,0 +1,31 @@
+---
+import SnowText from "@/components/snow/SnowText.astro";
+import { named } from "@/snowgame/play/named";
+import type { Text } from "@/snowgame/play/tips";
+
+/** A sentence that names keys: as they stand on the keyboard, or on a phone on the round buttons */
+interface Props {
+  text: Text;
+}
+
+const { text } = Astro.props;
+const as = (thumbs: boolean): Text => ({ zh: named(text, "zh", thumbs), en: named(text, "en", thumbs), de: named(text, "de", thumbs) });
+---
+
+<span class="keys"><SnowText text={as(false)} /></span><span class="thumbs"><SnowText text={as(true)} /></span>
+
+<style>
+  .thumbs {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .keys {
+      display: none;
+    }
+
+    .thumbs {
+      display: inline;
+    }
+  }
+</style>

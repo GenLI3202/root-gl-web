@@ -6,10 +6,11 @@ import type { Mountain } from "./mountain";
 import { RUNS } from "./prints";
 import { wrap } from "./ride";
 import type { Mode, Ride, Tumble } from "./ride";
+import type { Stance } from "./riding";
 
 /** Places kept in a second */
 export const RATE = 10;
-/** Whole numbers for one place: x, z, height over the snow, yaw, edge, crouch, drift, the rest */
+/** Whole numbers for one place: x, z, height over the snow, yaw, edge, how one stands, drift, the rest */
 const WIDTH = 8;
 /** Seconds of one run at most */
 const LONGEST = 200;
@@ -25,19 +26,28 @@ export interface Moment {
   lift: number;
   yaw: number;
   edge: number;
-  crouch: number;
+  /** How deep the edge cuts, how far the board is across, how low one is */
+  stands: readonly [cut: number, across: number, low: number];
   drift: number;
   mode: Mode;
   /** Seconds in this mode */
   t: number;
   /** Which way one fell */
   tumble: Tumble;
-  /** Riding on both edges, and with the right foot in front */
-  turning: boolean;
+  /** With the right foot in front */
   goofy: boolean;
 }
 
 const whole = (x: number): number => Math.max(-32767, Math.min(32767, Math.round(x)));
+
+/** Three shares in one number, each in twentieths */
+const PARTS = 21;
+const packed = (stance: Stance | null): number =>
+  stance ? [stance.cut, stance.across, stance.low].reduce((sum, u, i) => sum + Math.round(u * (PARTS - 1)) * PARTS ** i, 0) : 0;
+const unpacked = (sum: number): [number, number, number] => {
+  const part = (i: number): number => (Math.floor(sum / PARTS ** i) % PARTS) / (PARTS - 1);
+  return [part(0), part(1), part(2)];
+};
 
 /** One run */
 export class Track {
@@ -54,7 +64,6 @@ export class Track {
     if (this.count > LONGEST * RATE) return;
     const flags =
       MODES.indexOf(ride.mode) +
-      (ride.turning ? 4 : 0) +
       (ride.goofy ? 8 : 0) +
       (ride.tumble === "front" ? 16 : 0);
     const t = Math.min(100, whole(ride.t / UNIT.t));
@@ -64,7 +73,7 @@ export class Track {
       whole((ride.y - mountain.height(ride.x, ride.z)) / UNIT.lift),
       whole(wrap(ride.yaw) / UNIT.yaw),
       whole(ride.edge / UNIT.edge),
-      whole(ride.crouch * 100),
+      packed(ride.stance),
       whole(ride.drift / UNIT.drift),
       flags + t * 32,
     );
@@ -77,19 +86,18 @@ export class Track {
 
   private place(i: number): Moment {
     const at = Math.min(this.count - 1, Math.max(0, i)) * WIDTH;
-    const [x, z, lift, yaw, edge, crouch, drift, rest] = this.data.slice(at, at + WIDTH);
+    const [x, z, lift, yaw, edge, stands, drift, rest] = this.data.slice(at, at + WIDTH);
     return {
       x: x * UNIT.x,
       z: z * UNIT.x,
       lift: lift * UNIT.lift,
       yaw: yaw * UNIT.yaw,
       edge: edge * UNIT.edge,
-      crouch: crouch / 100,
+      stands: unpacked(stands),
       drift: drift * UNIT.drift,
       mode: MODES[rest & 3],
       t: (rest >> 5) * UNIT.t,
       tumble: rest & 16 ? "front" : "back",
-      turning: (rest & 4) > 0,
       goofy: (rest & 8) > 0,
     };
   }
@@ -110,7 +118,7 @@ export class Track {
       lift: mix(a.lift, b.lift),
       yaw: a.yaw + wrap(b.yaw - a.yaw) * u,
       edge: mix(a.edge, b.edge),
-      crouch: mix(a.crouch, b.crouch),
+      stands: [mix(a.stands[0], b.stands[0]), mix(a.stands[1], b.stands[1]), mix(a.stands[2], b.stands[2])],
       drift: mix(a.drift, b.drift),
       t: a.t + u / RATE,
     };
@@ -147,17 +155,18 @@ export function writeGhost({ on, runs }: GhostBook): string {
     for (const byte of bytes) raw += String.fromCharCode(byte);
     return btoa(raw);
   };
-  return JSON.stringify({ v: 1, on, runs: runs.map((r) => r && { s: r.seconds, d: text(r.data) }) });
+  return JSON.stringify({ v: 2, on, runs: runs.map((r) => r && { s: r.seconds, d: text(r.data) }) });
 }
 
-/** Reads what was stored; anything that is not a day counts as none */
+/** Reads what was stored; anything that is not a day counts as none, and so does a day ridden with the
+ *  keys there were before: that is another game to ride against */
 export function readGhost(raw: string | null): GhostBook {
   const book = emptyGhost();
   if (!raw) return book;
   try {
     const value = JSON.parse(raw) as { v?: unknown; on?: unknown; runs?: unknown } | null;
-    if (value?.v !== 1 || !Array.isArray(value.runs)) return book;
-    book.on = value.on !== false;
+    if (value) book.on = value.on !== false;
+    if (value?.v !== 2 || !Array.isArray(value.runs)) return book;
     value.runs.slice(0, RUNS).forEach((run: { s?: unknown; d?: unknown } | null, i) => {
       if (typeof run?.d !== "string") return;
       const bytes = Uint8Array.from(atob(run.d), (c) => c.charCodeAt(0));

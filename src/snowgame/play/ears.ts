@@ -57,7 +57,7 @@ export class Ears {
     const { phase, ride } = game;
     const riding = phase === "riding" || phase === "learning";
     sound.ride(riding ? heard(game) : null, game.pacing);
-    const lifting = phase === "lift" || phase === "card";
+    const lifting = phase === "lift";
     let near = lifting && game.chair.seated ? 0.75 : 0;
     if (riding) {
       const far = Math.min(...game.towers.map((t) => Math.hypot(t.x - ride.x, t.z - ride.z)));
@@ -112,6 +112,6 @@ export function heard(game: SnowGame): Heard {
     hard: ride.hard,
     air: ride.mode === "air",
     down: lying,
-    carving: ride.carving > 0,
+    carving: ride.stance.cut > 0.7,
   };
 }

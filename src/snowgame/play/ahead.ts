@@ -12,8 +12,11 @@ import type { Person } from "../sim/people";
 import { Ride } from "../sim/ride";
 import type { Controls, Side, Tree, Why } from "../sim/ride";
 import { nearest } from "../sim/solids";
+import { StanceRide } from "../sim/stance";
+import type { Limbs } from "../sim/stance";
 import { CHANGE, STEP } from "../sim/tuning";
 import type { Press } from "./encounter";
+import { STILL } from "./input";
 import type { Sight } from "./moments";
 
 export interface Comes {
@@ -49,8 +52,6 @@ const LOOK = {
   /** Whoever is told needs so long to press, and has to be out of it for so long afterwards */
   answers: 0.35,
   after: 0.9,
-  /** Seconds that a tap on the key for the other edge steers */
-  taps: 1.1,
   /** Metres beyond the edge of a piste: a board that only cuts across it is no matter */
   off: 1.2,
   /** People further away than this do not matter */
@@ -59,27 +60,20 @@ const LOOK = {
   coarse: 0.6,
 } as const;
 
-const OFF: Controls = { steer: 0, crouch: 0, tall: 0 };
 const HITS: readonly Why[] = ["tree", "tower", "hut"];
 const HOLD = (key: Press["key"]): Press => ({ key, how: "hold" });
 const FREE: Press = { key: "none", how: "free" };
-export const TURN: Press = { key: "turn", how: "tap" };
-export const BRAKE: Press = HOLD("slip");
+export const BRAKE: Press = HOLD("across");
 
-/** The one key that steers to a side now: the one for the other edge, if that is what it takes, or
- *  the arrow; nothing if that edge would catch */
-export function steerTo(ride: Ride, to: Side, can: Sight["can"]): Cure | null {
-  if (ride.risk(to) || ride.catching) return null;
-  const other = ride.mode === "ride" && ride.turning && ride.carving === 0 && to !== ride.side && can("turn");
-  return { press: other ? TURN : HOLD(to < 0 ? "left" : "right"), to };
+/** The arrow to a side; nothing if that edge would catch now */
+export function steerTo(ride: Ride, to: Side): Cure | null {
+  return ride.risk(to) || ride.catching ? null : { press: HOLD(to < 0 ? "left" : "right"), to };
 }
 
-/** The hands that do what is asked, `t` seconds after they have begun to */
-function doing({ press, to = 1 }: Cure): (t: number) => Controls {
-  if (press.key === "slip") return () => ({ ...OFF, crouch: 1 });
-  if (press.key === "turn") return (t) => (t < LOOK.taps ? { ...OFF, steer: to } : OFF);
-  if (press.key === "left" || press.key === "right") return () => ({ ...OFF, steer: to });
-  return () => OFF;
+/** The hands that do what is asked */
+function doing({ press, to = 1 }: Cure): Limbs {
+  if (press.key === "across") return { ...STILL, crouch: 1 };
+  return press.key === "left" || press.key === "right" ? { ...STILL, steer: to } : STILL;
 }
 
 /** The mountain for a double: the same snow, but where on which piste one is, the one question that
@@ -102,11 +96,11 @@ interface Double {
 }
 
 export class Seer {
-  private self: Ride | null = null;
+  private self: StanceRide | null = null;
   private readonly doubles = new WeakMap<Ride, Double>();
   /** Whose way is looked at, and with what hands the last time */
   private of: Ride | null = null;
-  private hands: Controls = OFF;
+  private hands: Limbs = STILL;
   private looked = -9;
   /** What is coming, when, and when it was last seen to come: seconds of the ride */
   private readonly seen = new Map<Kind, { at: number; last: number }>();
@@ -123,7 +117,8 @@ export class Seer {
     if (ride !== this.of || ride.time < this.looked) this.cut();
     this.of = ride;
     const now = ride.time;
-    const moved = Math.abs(controls.steer - this.hands.steer) + Math.abs(controls.crouch - this.hands.crouch) > 0.5;
+    const { hands } = this;
+    const moved = Math.abs(controls.steer - hands.steer) + Math.abs(controls.crouch - hands.crouch) + Math.abs(controls.low - hands.low) > 0.5;
     if (now === this.looked) return this.ahead;
     const down = ride.mode === "fall" || ride.mode === "rise";
     if (down || ride.speed < CHANGE.calm) {
@@ -133,7 +128,7 @@ export class Seer {
     const due = moved || now - this.looked >= LOOK.every;
     if (due) {
       [this.looked, this.hands] = [now, { ...controls }];
-      const found = this.run(sight, (t) => (sight.tap !== undefined && t > sight.tap ? { ...controls, steer: 0 } : controls), LOOK.far);
+      const found = this.run(sight, () => controls, LOOK.far);
       if (moved) this.seen.clear();
       this.keep(found, sight, now);
     }
@@ -164,18 +159,16 @@ export class Seer {
     this.ahead = ahead;
   }
 
-  /** What helped a moment ago still does; once over on the other edge the same way goes on by arrow */
+  /** What helped a moment ago still does */
   private goes(cure: Cure | undefined, ride: Ride): Cure | undefined {
-    if (cure?.press !== TURN || cure.to === undefined) return cure;
+    if (cure?.to === undefined) return cure;
     // By now that edge would catch: another key has to be found
-    if (ride.risk(cure.to) || ride.catching) return undefined;
-    if (cure.to !== ride.side) return cure;
-    return { ...cure, press: HOLD(ride.side < 0 ? "left" : "right") };
+    return ride.risk(cure.to) || ride.catching ? undefined : cure;
   }
 
   /** Of the keys one could press, the first that really spares one this */
   private cure(kind: "tree" | "side", sight: Omit<Sight, "ahead">, found: Found): Cure {
-    const { ride, controls, mountain, can } = sight;
+    const { ride, controls, mountain } = sight;
     const on = mountain.piste(ride.x, ride.z);
     const [back, out]: Side[] = on.d > 0 ? [-1, 1] : [1, -1];
     const { tree } = found;
@@ -184,21 +177,21 @@ export class Seer {
     const away: Side = kind === "side" ? back : aside > 0 ? -1 : 1;
     // Whoever steers that way lets go first
     const steers = controls.steer * away < -0.3;
-    const ways = [steers ? { press: FREE } : null, steerTo(ride, away, can), { press: BRAKE }, kind === "tree" ? steerTo(ride, -away as Side, can) : null];
+    const ways = [steers ? { press: FREE } : null, steerTo(ride, away), { press: BRAKE }, kind === "tree" ? steerTo(ride, -away as Side) : null];
     const keys = ways.filter((way): way is Cure => way !== null);
     const far = (found[kind]?.seconds ?? 1) + LOOK.after;
     const spares = keys.find((way) => {
       const hands = doing(way);
-      const then = this.run(sight, (t) => (t < LOOK.answers ? controls : hands(t - LOOK.answers)), far);
+      const then = this.run(sight, (t) => (t < LOOK.answers ? controls : hands), far);
       return !then.tree && !then.people && !then[kind];
     });
-    return spares ?? (kind === "side" ? (steerTo(ride, back, can) ?? { press: FREE }) : { press: BRAKE });
+    return spares ?? (kind === "side" ? (steerTo(ride, back) ?? { press: FREE }) : { press: BRAKE });
   }
 
   /** The next seconds with these hands: what happens first of each kind */
-  private run(sight: Omit<Sight, "ahead">, hands: (t: number) => Controls, far: number): Found {
+  private run(sight: Omit<Sight, "ahead">, hands: (t: number) => Limbs, far: number): Found {
     const { ride, mountain, people, trees } = sight;
-    const self = (this.self ??= new Ride(cheaper(ride.mountain)));
+    const self = (this.self ??= new StanceRide(cheaper(ride.mountain)));
     self.follow(ride);
     // Whom one has met or passed already is no danger any more
     const others = people.filter((p) => p.awake && !p.passed && p.ride.z < ride.z + 3 && Math.hypot(p.ride.x - ride.x, p.ride.z - ride.z) < LOOK.near);
@@ -211,7 +204,9 @@ export class Seer {
       const { x, z } = self;
       self.step(hands(t));
       for (const p of folk) {
-        p.ride.step(p.guide ? handsOf({ ride: p.ride, guide: p.guide }, self) : { ...OFF, ...p.hands });
+        // Whoever only stands there stays there
+        if (p.guide) p.ride.step(handsOf({ ride: p.ride, guide: p.guide }, self));
+        else if (p.hands) p.ride.step({ ...STILL, ...p.hands });
         p.ride.events.length = 0;
       }
       if (dry && self.icy !== null) found.iceAhead ??= { seconds: t, speed: self.speed, sheet: under(self) };

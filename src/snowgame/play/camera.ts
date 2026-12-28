@@ -2,7 +2,8 @@
  * The eye behind the rider. It follows the way the rider goes, not where the board points, so the
  * board is seen turning: when its nose points straight away from the eye, the time has come to
  * change edges. It looks a little into the bend of the piste, and banks with the board as one does
- * oneself: more the faster it goes, most in a carve.
+ * oneself: more the faster it goes, most in a carve, into which it goes down with the rider. Off the
+ * snow it stays below, so that one sees how high the jump goes.
  * Sideways it takes its time: the rider swings across the picture, not the mountain.
  */
 import type { PerspectiveCamera } from "three";
@@ -12,19 +13,28 @@ import { wrap } from "../sim/ride";
 import type { Ride } from "../sim/ride";
 
 const EYE = {
-  back: 4.9,
-  high: 2,
+  back: 4.35,
+  tallBack: 4.95,
+  high: 1.82,
   /** Upright what is said lies over the rider: from a little higher up there is room for it */
   tallHigh: 2.65,
   /** Further back and wider with speed, and in low over the snow */
-  far: 1.3,
+  far: 1.35,
   drop: 0.35,
+  /** In a carve so much nearer and lower, metres */
+  near: 0.45,
+  dives: 0.4,
+  /** How quickly it follows up and down, per second: on the snow, and off it */
+  rises: 12,
+  flies: 2.6,
+  /** Springing up out of a turn, or off the snow, the picture widens for a moment, degrees */
+  kick: 6,
   lens: 60,
   wide: 15,
   tallLens: 74,
   tallWide: 9,
   /** How far it banks with the board, radians: on a full edge at speed, and in a carve; how quickly */
-  bank: [0.05, 0.13],
+  bank: [0.05, 0.17],
   banks: 4.5,
   /** How far ahead on the piste it looks, metres, and how much that counts */
   ahead: 20,
@@ -44,7 +54,7 @@ const EYE = {
   /** How quickly it follows sideways, per second, and how many metres it may lag */
   drift: 2.1,
   lag: 2.1,
-  tallLag: 0.85,
+  tallLag: 0.7,
   /** Something worth seeing stays within this share of the picture's half width; it turns its head
    *  so far for that, radians, and never so far that the rider would leave it */
   within: 0.6,
@@ -129,16 +139,18 @@ export class ChaseCamera {
     const way = this.way;
     const go = ride.speed > 1.2 && !lying ? ride.course : way;
     // Standing or drifting across, it looks down the hill; the faster, the more along the path
-    const trust = clamp((this.speed - 2) / 8, 0, 1) * (ride.turning ? 0.5 : 0.3);
+    const trust = clamp((this.speed - 2) / 8, 0, 1) * 0.5;
     const want = way + clamp(wrap(go - way), -1.25, 1.25) * (trust * (1 - EYE.bend) + 0.08);
     this.yaw = this.ready ? this.yaw + wrap(want - this.yaw) * ease(EYE.swing) : want;
     this.turned = this.ready ? this.turned + (this.toward() - this.turned) * ease(3) : 0;
 
     const fast = clamp((this.speed - 5) / 13, 0, 1);
-    const back = EYE.back + EYE.far * fast;
+    const { cut = 0, rise = 0 } = ride.stance ?? {};
+    const dives = this.calm ? 0 : cut * fast;
+    const tall = this.camera.aspect < 0.9;
+    const back = (tall ? EYE.tallBack : EYE.back) + EYE.far * fast - (tall ? 0 : EYE.near * dives);
     const sin = Math.sin(this.yaw);
     const cos = -Math.cos(this.yaw);
-    const tall = this.camera.aspect < 0.9;
     if (this.ready) this.aside += (x - this.lastX) * -cos + (z - this.lastZ) * sin;
     else this.aside = 0;
     this.lastX = x;
@@ -151,11 +163,12 @@ export class ChaseCamera {
     const beside = this.aside - this.leaned;
     const fx = x + cos * beside;
     const fz = z - sin * beside;
-    this.y = this.ready ? this.y + (y - this.y) * ease(12) : y;
+    const flies = ride.mode === "air" && ride.jumped && !this.calm;
+    this.y = this.ready ? this.y + (y - this.y) * ease(flies ? EYE.flies : EYE.rises) : y;
     const ex = fx - sin * back;
     const ez = fz - cos * back;
     const under = this.mountain.height(ex, ez);
-    const usual = Math.max(this.y + (tall ? EYE.tallHigh : EYE.high) - EYE.drop * fast, under + EYE.low);
+    const usual = Math.max(this.y + (tall ? EYE.tallHigh : EYE.high) - EYE.drop * fast - EYE.dives * dives, under + EYE.low);
     let clear = this.over(x, y + EYE.body, z, ex, ez, EYE.room);
     if (lying) {
       const [hx, hz] = [x + sin * EYE.long, z + cos * EYE.long];
@@ -183,14 +196,14 @@ export class ChaseCamera {
     this.at.y = this.ready ? this.at.y + (ly - this.at.y) * ease(8) : ly;
     const level = lying || ride.mode === "air";
     const [some, much] = EYE.bank;
-    const lean = this.calm || level ? 0 : ride.edge * fast * (ride.carving > 0 ? much : some);
+    const lean = this.calm || level ? 0 : ride.edge * fast * (some * 0.5 + (much - some * 0.5) * cut);
     this.banked = this.ready ? this.banked + (lean - this.banked) * ease(EYE.banks) : 0;
     // Its own up leans to the side the board turns to
     this.camera.up.set(-cos * Math.sin(this.banked), Math.cos(this.banked), sin * Math.sin(this.banked));
     this.camera.lookAt(this.at);
     this.camera.up.set(0, 1, 0);
 
-    const lens = (tall ? EYE.tallLens : EYE.lens) + (this.calm ? 0 : (tall ? EYE.tallWide : EYE.wide) * fast);
+    const lens = (tall ? EYE.tallLens : EYE.lens) + (this.calm ? 0 : (tall ? EYE.tallWide : EYE.wide) * fast + EYE.kick * Math.max(rise, flies ? 1 - Math.min(1, ride.t / 0.5) : 0));
     this.lens = this.ready ? this.lens + (lens - this.lens) * ease(2.5) : lens;
     if (Math.abs(this.camera.fov - this.lens) > 0.01) {
       this.camera.fov = this.lens;

@@ -8,8 +8,8 @@ import type { Way } from "./guide";
 import { LODGE } from "./map";
 import type { PisteId } from "./map";
 import type { Mountain } from "./mountain";
-import { Ride } from "./ride";
-import { reachOf } from "./carve";
+import type { Ride } from "./ride";
+import { StanceRide } from "./stance";
 import { LOG } from "./logs";
 import { STEP } from "./tuning";
 
@@ -37,22 +37,20 @@ export const STRIP = { long: 11, wide: 3 } as const;
 /** How near one has to come, metres */
 export const REACH = { coin: 1.9, pack: 2, cocoa: 2.1, helmet: 2.1, high: 2.7, up: 2 } as const;
 
-/** Where a run begins: at the summit; the first one of somebody who only drifts below the mid station */
-export const START = {
-  dawn: { piste: "last", s: 104, d: 2 },
-  summit: { piste: "top", s: 6, d: 5 },
-} as const;
+/** Where a run begins */
+export const START = { piste: "top", s: 6, d: 5 } as const;
+
+/** From how deep a cut on coins come to the board, how near they have to be, and how much further
+ *  each carve that hangs on the one before draws them, metres */
+export const DRAWS = { cut: 0.7, reach: 3.4, grows: 0.5, most: 2.4 } as const;
 
 /** Every run's own habit: how round its turns are, how many coins in one, which ways have them */
 const RUN = [
-  { round: 0, every: 2, coins: 4, ways: [WAYS.open], strips: 0, logs: 0 },
+  { round: 46, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 6, logs: 4 },
   { round: 42, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 8, logs: 6 },
   { round: 38, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 11, logs: 8 },
   { round: 34, every: 2, coins: 4, ways: [WAYS.open, WAYS.daring], strips: 9, logs: 7 },
 ] as const;
-
-/** The first run of somebody who can turn: all the way from the summit, wide turns, one row of coins */
-const MORNING = { round: 46, every: 2, coins: 5, ways: [WAYS.open, WAYS.daring], strips: 6, logs: 4 } as const;
 
 /** Metres down the run before which no log lies, between two of them, and from the next sheet of ice */
 const LOGS = { first: 95, apart: 75, ice: 30, side: 4 } as const;
@@ -89,32 +87,6 @@ const FINDS: readonly ({ kind: "cocoa" | "helmet"; piste: PisteId; s: number; d:
 
 const END = LODGE + 8;
 
-/** The falling leaf down the first slope: long drifts from side to side */
-function leafRun(mountain: Mountain): Item[] {
-  const ride = new Ride(mountain, { turns: false });
-  const from = mountain.place(START.dawn.piste, START.dawn.s, START.dawn.d);
-  ride.put(from.x, from.z);
-  const items: Item[] = [];
-  let side = -1;
-  let rest = 0;
-  let metres = 0;
-  for (let t = 0; t < 90 && ride.z > END; t += STEP) {
-    const on = mountain.piste(ride.x, ride.z);
-    if (rest > 0) rest -= STEP;
-    else if (on.d * side > on.half * 0.42) {
-      side = -side;
-      rest = 0.4;
-    }
-    ride.step({ steer: rest > 0 ? 0 : side, crouch: 0, tall: 0 });
-    metres += ride.speed * STEP;
-    if (metres < 3.1 || t < 1.4) continue;
-    metres = 0;
-    // A gap at every change of direction, so that each drift is a row of its own
-    if (Math.abs(ride.drift) > 0.75) items.push(coin(mountain, ride.x, ride.z));
-  }
-  return items;
-}
-
 const coin = (mountain: Mountain, x: number, z: number): Item => ({
   kind: "coin",
   x,
@@ -134,11 +106,11 @@ function log(mountain: Mountain, x: number, z: number, yaw: number): Item[] {
   return [{ kind: "log", x, y: mountain.height(x, z) + LOG.high / 2, z, yaw, taken: false }, ...coins];
 }
 
-function turnRun(mountain: Mountain, way: Way, habit: (typeof RUN)[number] | typeof MORNING): Item[] {
+function turnRun(mountain: Mountain, way: Way, habit: (typeof RUN)[number]): Item[] {
   const { round, every, coins, strips, logs } = habit;
-  const ride = new Ride(mountain, {});
+  const ride = new StanceRide(mountain);
   const guide = new Guide(mountain, { round, lane: 0, way });
-  const from = mountain.place(START.summit.piste, START.summit.s, START.summit.d);
+  const from = mountain.place(START.piste, START.s, START.d);
   ride.put(from.x, from.z, 5);
   const items: Item[] = [];
   let turn = 0;
@@ -149,7 +121,7 @@ function turnRun(mountain: Mountain, way: Way, habit: (typeof RUN)[number] | typ
   let [all, lain, lastLog] = [0, 0, LOGS.first - LOGS.apart];
   const clear = (x: number, z: number): boolean => mountain.sheets.every((s) => Math.hypot(s.x - x, s.z - z) > LOGS.ice);
   for (let t = 0; t < 240 && ride.z > END; t += STEP) {
-    ride.step({ steer: 0, crouch: 0, tall: 0, ...guide.steer(ride) });
+    ride.step({ steer: 0, crouch: 0, tall: 0, low: 0, ...guide.steer(ride) });
     metres += ride.speed * STEP;
     sinceStrip += ride.speed * STEP;
     all += ride.speed * STEP;
@@ -193,12 +165,11 @@ function down(mountain: Mountain, way: Way, run: number, d: number): { x: number
   return mountain.place("home", 0, d);
 }
 
-/** Everything that lies on the snow in one run. Whoever `turns` rides the first one from the summit, too */
-export function layCourse(mountain: Mountain, run: number, turns = false): Item[] {
+/** Everything that lies on the snow in one run */
+export function layCourse(mountain: Mountain, run: number): Item[] {
   const items: Item[] = [];
-  const habit = run === 0 ? MORNING : RUN[run];
-  if (run === 0 && !turns) items.push(...leafRun(mountain));
-  else for (const way of habit.ways) items.push(...turnRun(mountain, way, habit));
+  const habit = RUN[run];
+  for (const way of habit.ways) items.push(...turnRun(mountain, way, habit));
   for (const pack of PACKS[run]) {
     const p = down(mountain, pack.way, pack.run, pack.d);
     const y = mountain.height(p.x, p.z) + 0.95;
@@ -252,8 +223,9 @@ const CALLED = 19;
 
 /** Coins fly to a board that draws them: on the edge alone, or with a gift from out there. True
  *  when one has moved */
-export function callCoins(items: readonly Item[], ride: Ride, own: number, dt: number): boolean {
-  const reach = Math.max(own, reachOf(ride));
+export function callCoins(items: readonly Item[], ride: StanceRide, own: number, dt: number): boolean {
+  const cuts = ride.stance.cut >= DRAWS.cut ? DRAWS.reach + Math.min(DRAWS.most, DRAWS.grows * ride.chain) : 0;
+  const reach = Math.max(own, cuts);
   if (reach === 0) return false;
   let moved = false;
   for (const item of items) {

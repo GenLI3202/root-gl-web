@@ -3,57 +3,51 @@
  * ring round the chair's seat, the steps of a training ground. It only shows; the game decides.
  */
 import type { State, Tag } from "./types";
-import { COST, FELL, MEANS, NOW, REASON, VAIN } from "./coaching";
+import { COST, FELL, LATE, LOST, MEANS, NOW, REASON } from "./coaching";
 import type { Fall, Line } from "./coach";
 import type { MomentId, Tone } from "./moments";
 import type { Face } from "./moves";
-import { MOVE_KEYS } from "./input";
+import { MOVES } from "./input";
 import type { Hands, Move, Name } from "./input";
-import { DAY } from "../sim/day";
 import { GIFTS } from "../cave/gifts";
 import type { Gift } from "../cave/gifts";
 import type { Cue, Encounter, Mark, Meeting, Press } from "./encounter";
-import { HINDERS } from "./hinders";
-import type { Hindrance } from "./hinders";
-import { keyOf } from "./hints";
-import { HINTS, MEET, PRAISE, USE } from "./tips";
+import { HINTS, MEET, PRAISE } from "./tips";
 import type { Text } from "./tips";
 import type { Skill } from "../sim/skills";
+import type { Did } from "../sim/stance";
+import { named } from "./named";
 import { language, say } from "./words";
 import type { Word } from "./words";
 
-const MOVES: readonly Move[] = ["slip", "leaf", "turn", "carve", "switch", "help", "hop"];
-/** The key that does the same as each round button */
-const MOVE_CODES = Object.fromEntries(Object.entries(MOVE_KEYS).map(([code, move]) => [move, code]));
+/** What each key is called on the keyboard's own event */
+const CODES: Record<Move, string> = { low: "Space", across: "ArrowDown" };
 /** Milliseconds a word stays, by how much it matters */
 const STAYS = { good: 1000, plain: 2300, bad: 1900 } as const;
 
-/** Milliseconds one can read how a move is used that has just been taken */
-const TELLS = 5000;
-/** … and why a key does nothing now */
-const EXPLAINS = 2400;
+/** Milliseconds the book's button shows that a tick is new */
+const TICKS = 2600;
+
+/** From so many carves in a row on the word grows no more */
+const ROW = 6;
 
 /** Milliseconds a press from the keyboard holds a round button */
 const TAP = 250;
+/** Whose press that is; fingers and the mouse have numbers from 0 on */
+const KEYBOARD = -1;
 
-/** Each move by its key, and by what stands on its round button */
-const NAMES = {
-  slip: ["␣", "keySlip"],
-  leaf: ["Q", "keyLeaf"],
-  turn: ["E", "keyTurn"],
-  fall: ["F", "keyFall"],
-  rise: ["F", "keyRise"],
-  help: ["F", "keyFall"],
-  carve: ["C", "keyCarve"],
-  switch: ["X", "keySwitch"],
-  hop: ["R", "keyHop"],
-  ollie: ["F", "keyOllie"],
-} as const satisfies Record<string, readonly [string, Word]>;
+/** What stands on the round button while it does this or that */
+const FACES: Record<Face, Word> = { low: "keyLow", across: "keyAcross", roll: "keyRoll", rise: "keyRise" };
 
-/** What stands on a key while it does something else than its own move */
-const FACES: Partial<Record<Face, Word>> = {
-  ...{ help: "keyFall", rise: "keyRise", ollie: "keyOllie", half: "keyHalf" },
-  ...{ link: "keyLink", slide: "keySlide", butter: "keyButter" },
+/** A move by its name, as it is called out */
+const NAMED: Record<Did, Word> = {
+  carve: "carve",
+  slalom: "slalom",
+  ollie: "ollie",
+  half: "hop-half",
+  leaf: "leaf",
+  drift: "drift",
+  switch: "swap",
 };
 
 /** Whole metres, and not a new number with every picture */
@@ -86,8 +80,7 @@ export class Hud {
   private readonly word: HTMLElement;
   private readonly thumbs = window.matchMedia("(pointer: coarse)").matches;
   private hide = 0;
-  /** Until when the tip keeps to what has just been said */
-  private told = 0;
+  private ticks = 0;
   /** Until when a warning keeps the word to itself */
   private warned = 0;
   /** Said while something else had the word: it comes after that */
@@ -102,26 +95,43 @@ export class Hud {
   ) {
     this.root = root;
     this.word = this.find("word");
+    hands.onThumb = (at) => this.pad(at);
     for (const move of MOVES) {
       const button = this.find(`move="${move}"`);
-      const press = (on: boolean) => (e: Event): void => {
+      const press = (e: Event, by: number): void => {
         e.preventDefault();
-        hands.onAny?.(MOVE_CODES[move] ?? null);
-        hands.move(move, on);
+        hands.onAny?.(CODES[move]);
+        hands.move(move, true, by);
       };
-      button.addEventListener("pointerdown", press(true));
-      for (const end of ["pointerup", "pointercancel", "pointerleave"]) {
-        button.addEventListener(end, () => hands.move(move, false));
+      // A thumb that slides off its button still holds it: that happens all the time
+      button.addEventListener("pointerdown", (e) => {
+        press(e, e.pointerId);
+        button.setPointerCapture(e.pointerId);
+      });
+      for (const end of ["pointerup", "pointercancel", "lostpointercapture"] as const) {
+        button.addEventListener(end, (e) => hands.move(move, false, e.pointerId));
       }
+      button.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
       button.addEventListener("contextmenu", (e) => e.preventDefault());
       // The mouse leaves the keyboard's place alone; Enter on the button is a short press
       button.addEventListener("mousedown", (e) => e.preventDefault());
       button.addEventListener("click", (e) => {
         if (e.detail !== 0) return;
-        press(true)(e);
-        window.setTimeout(() => hands.move(move, false), TAP);
+        press(e, KEYBOARD);
+        window.setTimeout(() => hands.move(move, false, KEYBOARD), TAP);
       });
     }
+  }
+
+  /** The left thumb's own place: where it lies, and how far it has gone aside */
+  private pad(at: { x: number; y: number; aside: number } | null): void {
+    const pad = this.find("pad");
+    pad.classList.toggle("on", at !== null);
+    if (!at) return;
+    pad.classList.add("known");
+    pad.style.left = `${at.x}px`;
+    pad.style.top = `${at.y}px`;
+    pad.style.setProperty("--aside", String(at.aside));
   }
 
   private find(name: string): HTMLElement {
@@ -154,21 +164,29 @@ export class Hud {
     this.warned = tone === "bad" ? now + 1200 : 0;
     this.word.textContent = text;
     this.word.dataset.tone = tone;
+    this.word.style.setProperty("--row", "0");
+    // Said anew it comes in anew
+    this.word.classList.remove("on");
+    void this.word.offsetWidth;
     this.word.classList.add("on");
     window.clearTimeout(this.hide);
     this.hide = window.setTimeout(() => this.word.classList.remove("on"), STAYS[tone]);
   }
 
-  /** A move has just been taken: how it is used */
-  tell(skill: Skill, turns: boolean): void {
-    this.told = performance.now() + TELLS;
-    this.tip(this.use(USE[skill === "leaf" && !turns ? "drift" : skill], skill), "");
+  /** What has been ridden, by its name */
+  named(what: Did, row: number, coins: number): void {
+    const times = row > 1 ? ` ×${row}` : "";
+    this.speak(`${say(NAMED[what])}${times}${coins ? ` +${coins}` : ""}`, "good");
+    // A row grows as it goes on
+    this.word.style.setProperty("--row", String(Math.min(ROW, Math.max(0, row - 1))));
   }
 
-  /** A key was pressed that does nothing now: what is in its way, beside the keys */
-  refuse(move: Move, why: Hindrance): void {
-    this.told = performance.now() + EXPLAINS;
-    this.tip(this.use(HINDERS[why], move), "no");
+  /** New ticks: the button of the book shows them for a moment */
+  ticked(skills: readonly Skill[]): void {
+    this.find("newly").textContent = skills.map((skill) => say(skill)).join(" · ");
+    this.root.classList.add("ticks");
+    window.clearTimeout(this.ticks);
+    this.ticks = window.setTimeout(() => this.root.classList.remove("ticks"), TICKS);
   }
 
   /** The word beside the keys; `of`: which key it is about */
@@ -182,7 +200,7 @@ export class Hud {
   /** What was brought back from a cave, one after the other */
   bring(gifts: readonly Gift[]): void {
     const words: Record<Gift, Word> = {
-      moon: this.thumbs ? "bring1Touch" : "bring1",
+      moon: "bring1",
       lens: "bring2",
       meteor: "bring3",
     };
@@ -213,25 +231,17 @@ export class Hud {
       this.root.dataset.run = String(run);
     });
     for (const move of MOVES) {
-      const { known, locked, ready, now, held, face, again, bad = false, fill = 0 } = state.moves[move];
+      const { known, ready, now, held, face, bad, fill } = state.moves[move];
       this.faces[move] = face;
-      this.on(`${move}-fill`, Math.round(fill * 20) / 20, (v) => {
-        this.find(`move="${move}"`).style.setProperty("--fill", String(v));
-      });
+      this.on(`${move}-fill`, Math.round(fill * 25) / 25, (v) => this.find(`move="${move}"`).style.setProperty("--fill", String(v)));
       this.on(`${move}-face`, face, () => {
         this.find(`move="${move}"`).querySelectorAll<HTMLElement>("[data-face]").forEach((name) => {
           name.hidden = name.dataset.face !== face;
         });
       });
-      this.on(move, `${known}${locked}${ready}${now}${held}${bad}${again}`, () => {
+      this.on(move, `${known}${ready}${now}${held}${bad}`, () => {
         const button = this.find(`move="${move}"`);
-        button.classList.toggle("absent", !known);
-        button.classList.toggle("locked", locked);
-        button.classList.toggle("ready", ready);
-        button.classList.toggle("lit", now);
-        button.classList.toggle("held", held);
-        button.classList.toggle("bad", bad);
-        button.classList.toggle("again", again);
+        for (const [name, on] of Object.entries({ absent: !known, ready, lit: now, held, bad })) button.classList.toggle(name, on);
       });
     }
     this.on("gifts", state.gifts, (gifts) => {
@@ -245,15 +255,9 @@ export class Hud {
       this.find("lens").style.opacity = String(v * 0.8);
       this.find('gift="lens"').classList.toggle("on", v > 0.3);
     });
-    this.on("lying", state.lying, () => undefined);
-    const telling = ["riding", "lift"].includes(state.phase) && performance.now() < this.told;
-    this.on("hint", telling ? "told" : state.hint && `${state.hint}${state.lying}`, (hint) => {
-      if (hint === "told") return;
-      const which = state.hint === "help" && state.lying ? "rise" : state.hint;
-      const text = which && HINTS[which][this.thumbs ? "thumbs" : "keys"];
-      this.tip(text ? this.use(text, keyOf(state.hint) ?? "") : null, state.hint ?? "");
+    this.on("hint", state.hint, (hint) => {
+      this.tip(hint ? this.use(HINTS[hint][this.thumbs ? "thumbs" : "keys"]) : null, hint ?? "");
     });
-    this.on("shows-book", !telling && state.hint === "book", (on) => this.root.classList.toggle("shows-book", on));
     const { asks, fall } = state;
     const key = asks && `${asks.id} ${asks.press.key} ${asks.press.how === "free" ? this.hands.names.join(" ") : ""}`;
     this.on("asks", key, () => this.asks(asks));
@@ -298,7 +302,7 @@ export class Hud {
     const { id, press } = line;
     this.find("coach").dataset.tone = TONES[id] ?? "good";
     phrases(this.find("coach-say"), this.use(NOW[id]));
-    this.find("coach-key").replaceChildren(...this.press(press));
+    this.find("coach-key").replaceChildren(...this.press(press, null, line.with));
     const reason = this.find("coach-why");
     reason.textContent = REASON[id]?.[language()] ?? "";
   }
@@ -320,18 +324,19 @@ export class Hud {
     const card = this.find("fell");
     card.classList.toggle("on", !!fall);
     if (!fall) return;
-    const { what, next } = FELL[fall.why === "edge" ? (fall.heel ? "heel" : "toe") : fall.why];
+    const { what, next } = FELL[fall.why];
     phrases(this.find("fell-what"), fall.short ? "" : this.use(what));
     const line = this.find("fell-next");
     phrases(line, this.use(fall.roll ? NOW.save : next));
     card.classList.toggle("roll", fall.roll);
     const cost = this.find("fell-cost");
     cost.dataset.cost = fall.roll ? "" : (fall.cost ?? "");
-    const vain = fall.vain && !fall.roll ? `${this.use(VAIN[fall.vain])} · ` : "";
-    cost.textContent = fall.cost && !fall.roll ? vain + COST[fall.cost][language()].replace("{coins}", String(DAY.saved)) : "";
+    const vain = fall.late && !fall.roll ? `${this.use(LATE)} · ` : "";
+    const coins = fall.coins ? LOST[language()].replace("{n}", String(fall.coins)) : "";
+    cost.textContent = fall.cost && !fall.roll ? vain + COST[fall.cost][language()].replace("{coins}", coins) : "";
     if (!fall.roll) return;
     const key = document.createElement("b");
-    key.append(...this.press({ key: "help", how: "tap" }));
+    key.append(...this.press({ key: "low", how: "tap" }));
     line.append(key);
   }
 
@@ -442,15 +447,7 @@ export class Hud {
       return;
     }
     const keeps = !due && cue.press.how === "hold" && !met.chair;
-    const parts = this.press(keeps ? { ...cue.press, how: "keep" } : cue.press, met);
-    // The other key stays down: both of them, side by side
-    if (cue.with) {
-      const other = document.createElement("kbd");
-      other.textContent = this.cap(cue.with);
-      // One word for both where it is the same one
-      if (cue.press.how === "hold" && !this.thumbs) parts.splice(1, 0, other, "+");
-      else parts.unshift(MEET.hold[lang], other, "+");
-    }
+    const parts = this.press(keeps ? { ...cue.press, how: "keep" } : cue.press, met, cue.with);
     const spans = parts.map((part) => {
       if (typeof part !== "string") return part;
       const span = document.createElement("span");
@@ -460,46 +457,46 @@ export class Hud {
     box.replaceChildren(...spans);
   }
 
-  /** What stands on a move's key, or on its round button */
+  /** What stands on a key, or on its round button */
   private cap(move: Move): string {
-    const [letter, name] = NAMES[move];
-    const face = this.faces[move];
-    return this.thumbs ? say((face && FACES[face]) ?? name) : letter === "␣" ? say("keySpace") : letter;
+    if (this.thumbs) return say(FACES[this.faces[move] ?? move]);
+    return move === "low" ? say("keySpace") : "↓";
   }
 
   /** Everything let go: which keys those are, if any is down */
   private free(names: readonly Name[] = this.hands.names): (Node | string)[] {
     const lang = language();
     if (!names.length) return [MEET.free[lang]];
-    const arrows = { left: "←", right: "→", up: "↑", down: "↓" } as const;
-    const thumbs = { left: "thumb", right: "thumb", up: "thumbRight", down: "thumbRight" } as const;
-    return [
-      MEET.off[lang],
-      ...names.map((name) => {
-        const cap = document.createElement("kbd");
-        const arrow = name in arrows;
-        const own = name as keyof typeof arrows;
-        cap.textContent = !arrow ? this.cap(name as Move) : this.thumbs ? say(thumbs[own]) : arrows[own];
-        return cap;
-      }),
-    ];
+    return [MEET.off[lang], ...names.map((name) => this.kbd(name))];
   }
 
-  /** "hold →" as one reads it on the key, or with a thumb */
-  private press({ key, how }: Pick<Press, "key"> & { how: Press["how"] | "keep" }, met: Encounter | null = null): (Node | string)[] {
-    const lang = language();
-    const does = MEET[how][lang];
-    if (key === "none") return this.free();
+  private kbd(name: Name): HTMLElement {
     const cap = document.createElement("kbd");
-    cap.textContent = say("keySpace");
-    if (met?.chair) return [MEET[this.thumbs ? "touch" : "tap"][lang], ...(this.thumbs ? [] : [cap])];
-    if (key === "heel" || key === "toe" || key === "left" || key === "right") {
-      const right = key === "right" || (key !== "left" && !!met && met.stage[key] > 0);
-      cap.textContent = right ? "→" : "←";
-      return this.thumbs ? [MEET[right ? "right" : "left"][lang]] : [does, cap];
-    }
-    cap.textContent = this.cap(key);
-    return [does, cap];
+    const arrow = name === "left" ? "←" : name === "right" ? "→" : null;
+    cap.textContent = arrow === null ? this.cap(name as Move) : this.thumbs ? say("thumb") : arrow;
+    return cap;
+  }
+
+  /** "hold →" as one reads it on the key, or with a thumb; `other`: the key that goes with it */
+  private press({ key, how }: Pick<Press, "key"> & { how: Press["how"] | "keep" }, met: Encounter | null = null, other: Press["key"] | null = null): (Node | string)[] {
+    const lang = language();
+    if (key === "none") return this.free();
+    if (met?.chair) return [MEET[this.thumbs ? "touch" : "tap"][lang], ...(this.thumbs ? [] : [this.kbd("low")])];
+    const does = MEET[how][lang];
+    const [a, b] = [this.side(key, met), other && this.side(other, met)];
+    if (!b) return a.thumb ? [a.thumb] : [does, ...a.caps];
+    // Both keys, side by side, and one word for the two
+    if (a.thumb || b.thumb) return [a.thumb ?? b.thumb ?? "", "+", does, ...(a.thumb ? b : a).caps];
+    return [does, ...a.caps, "+", ...b.caps];
+  }
+
+  /** An arrow or a key as it is shown; with thumbs an arrow is a sentence of its own */
+  private side(key: Press["key"], met: Encounter | null): { caps: Node[]; thumb: string | null } {
+    if (key === "low" || key === "across") return { caps: [this.kbd(key)], thumb: null };
+    const lang = language();
+    if (key === "steer") return { caps: [this.kbd("left"), this.kbd("right")], thumb: this.thumbs ? MEET.either[lang] : null };
+    const right = key === "right" || (key !== "left" && !!met && met.stage[key as "heel" | "toe"] > 0);
+    return { caps: [this.kbd(right ? "right" : "left")], thumb: this.thumbs ? MEET[right ? "right" : "left"][lang] : null };
   }
 
   /** Before every picture: what the teacher says now */
@@ -536,25 +533,9 @@ export class Hud {
     this.on("due", `${met.due !== null} ${held}`, () => cue && this.key(cue, met));
   }
 
-  /** Names a move by its key, or by what stands on its round button; `{key}` is that of `own` */
-  private use(text: Text, own = ""): string {
-    const { help = "help" } = this.faces;
-    const names = { ...NAMES, help: ["F", FACES[help] ?? "keyFall"] } as const;
-    const zh = language() === "zh";
-    // The key it is about bears another name while the next move is due
-    const face = this.faces[own as Move];
-    const [letter] = NAMES[own as keyof typeof NAMES] ?? [""];
-    const now = face && FACES[face] ? (this.thumbs ? `“${say(FACES[face])}”` : zh ? ` ${letter} ` : letter) : `{${own}}`;
-    return text[language()]
-      .replace("{key}", now)
-      .replace("{press}", say(this.thumbs ? "pressTouch" : "pressKey"))
-      .replace("{steer}", this.thumbs ? say("steerTouch") : zh ? " ← → " : "← →")
-      .replace(/\{(slip|leaf|turn|fall|rise|carve|switch|help|hop|ollie)\}/g, (_, id: keyof typeof names) => {
-        const [key, name] = names[id];
-        if (this.thumbs) return language() === "de" ? `„${say(name)}“` : `“${say(name)}”`;
-        if (key === "␣") return say("space");
-        return zh ? ` ${key} ` : key;
-      })
-      .trim();
+  /** Names the keys, or what is written on their round buttons just now */
+  private use(text: Text): string {
+    const { low = "low", across = "across" } = this.faces;
+    return named(text, language(), this.thumbs, { low: FACES[low], across: FACES[across] });
   }
 }

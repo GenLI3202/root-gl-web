@@ -2,9 +2,9 @@
 import type { Day } from "../sim/day";
 import type { Gift } from "../cave/gifts";
 import type { Skill, SkillBook } from "../sim/skills";
+import type { Did } from "../sim/stance";
 import type { Fall, Line } from "./coach";
 import type { Encounter, Mark, Meeting } from "./encounter";
-import type { Hindrance } from "./hinders";
 import type { Hint } from "./hints";
 import type { Move } from "./input";
 import type { Tone } from "./moments";
@@ -18,7 +18,6 @@ export type Phase =
   | "ready"
   | "riding"
   | "lift"
-  | "card"
   | "learning"
   | "paused"
   /** In a cave: falling, being asked, among the stars, time running back, on foot */
@@ -55,10 +54,9 @@ export interface State {
   coins: number;
   helmet: boolean;
   flow: number;
-  /** Moves the rider has: would they do something, is this the moment, are they held */
+  /** The two keys: would they do something, is this the moment, are they held */
   moves: Record<Move, Key>;
-  lying: boolean;
-  /** What is explained now, beside its key */
+  /** What is explained now, beside them */
   hint: Hint | null;
   /** The one thing that is asked for in words, and whether time goes slowly for it; what a colour
    *  means that is new; what one has fallen by; what is to be done at places ahead; which way is which */
@@ -106,12 +104,10 @@ export interface GameOptions {
   /** `coins`: what it has brought or cost */
   onWord: (word: Word, tone: "good" | "bad" | "plain", coins?: number, seconds?: number) => void;
   onState: (state: State) => void;
-  /** A move was asked for that the player does not have; the ride waits */
-  onLocked: (skill: Skill) => void;
-  /** A key was pressed that does nothing now, and why */
-  onRefused: (move: Move, why: Hindrance) => void;
-  /** The chair has a lesson to show */
-  onLesson: (skill: Skill) => void;
+  /** A move has been ridden: how many hang together, and what it has brought */
+  onNamed: (what: Did, row: number, coins: number) => void;
+  /** Ticks in the book that were not there before */
+  onTick: (skills: readonly Skill[]) => void;
   /** What has happened where a move is practised */
   onMeet: (news: Meeting, met: Encounter) => void;
   /** Back out of a cave, with these */

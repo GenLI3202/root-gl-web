@@ -8,18 +8,21 @@
  */
 import type { Sheet } from "../sim/ice";
 import type { Item } from "../sim/course";
-import { crossed } from "../sim/logs";
+import { LOG, crossed, logAhead } from "../sim/logs";
 import type { PisteId } from "../sim/map";
 import type { Mountain } from "../sim/mountain";
 import { part } from "../sim/people";
 import type { Person } from "../sim/people";
 import { Prints } from "../sim/prints";
 import { Ride } from "../sim/ride";
-import type { Controls, RideEvent, RideOptions, Side, Tree, Why } from "../sim/ride";
+import type { Controls, RideEvent, Side, Tree, Why } from "../sim/ride";
 import type { Rope } from "../sim/lift";
 import type { Skill } from "../sim/skills";
+import { StanceRide } from "../sim/stance";
+import type { Did, Limbs } from "../sim/stance";
 import { STEP } from "../sim/tuning";
 import { ChairRide } from "./chair";
+import { MOVES, STILL } from "./input";
 import type { Hands, Move, Name } from "./input";
 import { free } from "./moments";
 import type { MomentId } from "./moments";
@@ -29,10 +32,11 @@ import { SITUATIONS } from "./situations";
 
 export type Beat = "see" | "do" | "again";
 
-/** A key as a lesson asks for it: a move, or an arrow: to a side of the picture, or of the board */
+/** What a lesson asks the hands for: one of the two keys, or an arrow: to a side of the picture, of the
+ *  board, or either; to be held, tapped, or let go of */
 export interface Press {
-  key: Move | "heel" | "toe" | "left" | "right" | "none";
-  how: "hold" | "tap" | "often" | "free";
+  key: Move | "heel" | "toe" | "left" | "right" | "steer" | "none";
+  how: "hold" | "tap" | "often" | "free" | "off";
 }
 
 /** One step of an exercise, at its moment */
@@ -44,8 +48,8 @@ export interface Cue {
   body: Text;
   /** The key for it, or the sign for letting go */
   press: Press;
-  /** Another key that has to stay down meanwhile */
-  with?: Move;
+  /** Another key that has to be down as well */
+  with?: Move | "heel" | "toe";
   /** Said once this step is done and its key may be let go; without it the key is to be kept */
   done?: Text;
   /** The key counts only once this has come true; without it as soon as it is down */
@@ -80,17 +84,13 @@ export interface Situation {
   /** What one meets, and how somebody without the move fares: their hands, and what becomes of it */
   see: Text;
   seconds: number;
-  without: (s: Stage) => Partial<Controls>;
+  without: (s: Stage) => Partial<Limbs>;
   wreck?: (s: Stage) => void;
-  /** Whoever cannot turn yet, or drifts all the way */
-  ride?: RideOptions;
-  /** Drifting on one edge: all the time, or while the key for it is held */
-  leaf?: "always" | "held";
   begin?: (s: Stage) => void;
   /** Every step, whoever rides */
   goes?: (s: Stage) => void;
   /** The way to the moment, before the player has the board */
-  lead?: (s: Stage) => Partial<Controls>;
+  lead?: (s: Stage) => Partial<Limbs>;
   cues: readonly Cue[];
   /** Nothing as long as it is open */
   judge: (s: Stage) => "good" | Text | Miss | null;
@@ -160,16 +160,19 @@ export class Stage {
   /** What a situation counts */
   n: Record<string, number> = {};
   events: readonly RideEvent[] = [];
-  controls: Controls = { steer: 0, crouch: 0, tall: 0 };
+  /** Moves ridden in this step, and all of them in this try */
+  did: readonly Did[] = [];
+  readonly rode = new Set<Did>();
+  controls: Limbs = STILL;
   /** What the player presses, whether it counts yet or not */
-  played: Controls = { steer: 0, crouch: 0, tall: 0 };
+  played: Limbs = STILL;
   tapped = false;
   /** When a move was pressed before its time */
   hasty = -9;
 
   constructor(
     readonly mountain: Mountain,
-    readonly ride: Ride,
+    readonly ride: StanceRide,
     readonly what: Situation,
     readonly chair: ChairRide | null,
   ) {}
@@ -214,8 +217,10 @@ export class Stage {
   /** Somebody at a place: standing across the hill, or on their way */
   put(s: number, d: number, speed = 0, hands?: Partial<Controls>): void {
     const { x, z } = this.at(s, d);
-    const ride = new Ride(this.mountain, { turns: speed > 0, goofy: this.people.length % 2 === 1 });
+    const ride = new Ride(this.mountain, { goofy: this.people.length % 2 === 1 });
     ride.put(x, z, speed);
+    // Standing one stands across the hill, on one's heels
+    if (speed === 0) Object.assign(ride, { yaw: ride.downhill + (ride.side * Math.PI) / 2, edge: ride.side * 0.6 });
     this.people.push({ ride, look: this.people.length, awake: true, hands });
   }
 
@@ -226,14 +231,14 @@ export class Stage {
   }
 
   /** Hands that keep the nose so many degrees to the heels' side of the fall line */
-  keep(degrees: number): Partial<Controls> {
+  keep(degrees: number): Partial<Limbs> {
     const off = (degrees - this.round) / 22;
     return { steer: Math.max(-1, Math.min(1, off)) * this.heel };
   }
 }
 
 export class Encounter {
-  readonly ride: Ride;
+  readonly ride: StanceRide;
   readonly prints = new Prints();
   beat: Beat = "see";
   passed = false;
@@ -260,7 +265,7 @@ export class Encounter {
   private said = 0;
   /** What was asked for was being done before it was asked for */
   private already = false;
-  private played: Controls = { steer: 0, crouch: 0, tall: 0 };
+  private played: Limbs = STILL;
   private decided: { good: boolean; left: number; met: boolean } | null = null;
   private misses = 0;
   private readonly taps = new Set<Move>();
@@ -277,7 +282,7 @@ export class Encounter {
     private readonly cut: () => void,
   ) {
     this.what = SITUATIONS[skill];
-    this.ride = new Ride(mountain, { goofy, trees });
+    this.ride = new StanceRide(mountain, { goofy, trees });
     if (skill === "lift") this.chair = new ChairRide(mountain, rope, goofy, mountain.place("top", 6));
     this.stage = new Stage(mountain, this.ride, this.what, this.chair);
     this.start("see");
@@ -295,11 +300,9 @@ export class Encounter {
   /** The same try from its beginning */
   private again(): void {
     const { ride, what, mountain } = this;
-    const able = { save: true, rise: true, slipToe: true, leafToe: true, traverse: true, ice: true, carve: true, switch: true, ollie: true, half: true, slide: true, butter: true, link: this.skill !== "carve" };
-    ride.learn({ ...able, ...what.ride, ...(this.beat === "see" && { save: false }) });
-    Object.assign(ride, { switched: false, spin: 0, carving: 0, charge: 0, power: 0, boost: 0, toes: false, crouch: 0, tall: 0, shake: 0, safe: 0, drift: 0, swings: 0 });
+    ride.can.save = this.beat !== "see";
+    Object.assign(ride, { switched: false, boost: 0, crouch: 0, tall: 0, shake: 0, safe: 0, drift: 0 });
     ride.saving = 0;
-    ride.leafing = what.leaf !== undefined;
     this.stage = new Stage(mountain, ride, what, this.chair);
     const p = this.stage.at(what.at.s, what.at.d);
     ride.put(p.x, p.z, what.speed);
@@ -327,21 +330,13 @@ export class Encounter {
       if (code === null || !PAGE.includes(code)) this.skip();
     }
     // On to the chair one sits down with the space bar, or with a touch anywhere
-    else if (this.chair && (code === null || code === "Space")) this.taps.add("slip");
+    else if (this.chair && (code === null || code === "Space")) this.taps.add("low");
   }
 
-  move(move: Move, hands: Hands): void {
+  move(move: Move): void {
     if (this.beat === "see") return;
-    if (!this.stage.own) {
-      this.stage.hasty = this.stage.t;
-      return;
-    }
-    const { ride } = this;
-    this.taps.add(move);
-    if (move === "turn" && !ride.flip() && ride.turning) hands.tapTo(-ride.side);
-    if (move === "carve") ride.tip();
-    if (move === "switch") ride.swap();
-    if (move === "help" && ride.help() === null) ride.pop();
+    if (this.stage.own) this.taps.add(move);
+    else this.stage.hasty = this.stage.t;
   }
 
   /** Seconds a step is read by whoever was doing the right thing before it was asked for */
@@ -351,17 +346,27 @@ export class Encounter {
   }
 
   /** Whether the key that is due is down, or was pressed since it has been due */
-  private answered(press: Press, controls: Controls): boolean {
+  private answered(press: Press, controls: Limbs): boolean {
     const { heel, toe } = this.stage;
-    if (press.key === "none") return free(controls);
-    if (press.key === "left") return controls.steer < -0.4;
-    if (press.key === "right") return controls.steer > 0.4;
-    if (press.key === "heel") return controls.steer * heel > 0.4;
-    if (press.key === "toe") return controls.steer * toe > 0.4;
-    if (press.key === "slip" && press.how === "hold") return controls.crouch > 0.5;
-    if (press.key === "turn" && this.stage.ride.turning) return this.taps.has("turn") || controls.steer * -this.stage.ride.side > 0.4;
+    const { steer, crouch, low } = controls;
     // Pressing again and again goes on until it has helped
-    return press.how !== "often" && this.taps.has(press.key);
+    if (press.how === "often") return false;
+    switch (press.key) {
+      case "none":
+        return free(controls);
+      case "steer":
+        return Math.abs(steer) > 0.4;
+      case "left":
+      case "right":
+        return steer < 0 === (press.key === "left") && Math.abs(steer) > 0.4;
+      case "heel":
+      case "toe":
+        return steer * (press.key === "heel" ? heel : toe) > 0.4;
+      case "across":
+        return crouch > 0.5;
+      default:
+        return press.how === "off" ? low < 0.5 : press.how === "tap" ? this.taps.has("low") : low > 0.5;
+    }
   }
 
   /** Time as the visitor feels it: a picture has passed */
@@ -462,31 +467,31 @@ export class Encounter {
   /** One step of the ride with the player's hands */
   step(hands: Hands): void {
     const { stage, ride, what } = this;
-    const played = hands.read(ride.time, STEP);
+    const played = hands.read(ride.time);
     this.played = played;
     if (this.passed) {
-      ride.step({ steer: 0, crouch: 1, tall: 0 });
+      ride.step({ ...STILL, crouch: 1 });
+      ride.did.length = 0;
       stage.events = ride.events.splice(0);
       return;
     }
     stage.t += STEP;
-    let controls: Controls = { steer: 0, crouch: 0, tall: 0 };
+    let controls = STILL;
     if (this.beat === "see") controls = { ...controls, ...what.without(stage) };
     else if (!stage.own) controls = { ...controls, ...what.lead?.(stage) };
     else {
       controls = played;
       stage.since += STEP;
     }
-    if (this.decided?.good) controls = { ...controls, crouch: Math.max(controls.crouch, 0.4) };
-    if (stage.own && hands.held.has("leaf")) stage.n.drifts = 1;
-    // Until the key for it is found the board stays across a moment longer
-    const waits = !stage.n.drifts && stage.since < TIME.drifts;
-    ride.leafing = what.leaf === "always" || (what.leaf === "held" && (waits || hands.held.has("leaf")));
+    if (this.decided?.good) controls = { ...controls, crouch: 1 };
     stage.controls = controls;
     stage.played = played;
     stage.tapped = this.taps.size > 0;
     const was = { x: ride.x, z: ride.z };
+    ride.leaps = controls.low < 0.5 && (logAhead(stage.items, ride)?.seconds ?? 9) < LOG.jump[1];
     ride.step(controls);
+    stage.did = ride.did.splice(0);
+    for (const did of stage.did) stage.rode.add(did);
     for (const item of stage.items) if (crossed(item, ride, was) === "into") ride.stumble();
     for (const p of stage.people) {
       if (p.hands) p.ride.step({ steer: 0, crouch: 0, tall: 0, ...p.hands });
@@ -515,7 +520,7 @@ export class Encounter {
   }
 
   /** The teacher's words, each at its moment; without them the moments count all the same */
-  private cues(played: Controls): void {
+  private cues(played: Limbs): void {
     const { stage, what } = this;
     const asked = what.cues[this.next - 1];
     const read = this.said >= this.reads;
@@ -545,9 +550,8 @@ export class Encounter {
 
   /** Which round buttons a phone has to show for this */
   get asks(): readonly Move[] {
-    const arrows: readonly string[] = ["heel", "toe", "left", "right", "none"];
     if (this.chair) return [];
-    return this.what.cues.flatMap(({ press }) => (!arrows.includes(press.key) ? [press.key as Move] : []));
+    return MOVES.filter((move) => this.what.cues.some(({ press, with: other }) => press.key === move || other === move));
   }
 
   aboard(): ChairRide | null {
