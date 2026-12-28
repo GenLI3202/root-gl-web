@@ -36,6 +36,7 @@ export const LAPIERRE_DEEP = rgb("#5a1422");
  */
 export const FIGURE = {
   skin: rgb("#ffd9c2"),
+  hair: rgb("#3a2d5c"),
   top: rgb("#b6a2ff"),
   leg: rgb("#3b2f6b"),
   ink: rgb("#1b1330"),

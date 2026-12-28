@@ -134,6 +134,34 @@
     return { z: 0, pts: [...ring(p0, r, 8), ...ring(p1, r, 8)], planes, draw };
   }
 
+  /* the head: a ball with hair on it and the face left free, so that one sees which way somebody looks and tells their back from
+     their front. The face is a round window on the ball, a little under the way they look; from behind only the nape shows of
+     it. gaze: the way they look, up: out of the top of the head */
+  const HAIR_TONE = "#3a2d5c", FACE_OF = { low: 0.5, wide: 76 };
+  function headBall(cam, at, gaze, up, r = 9.5, op = 1) {
+    const [x, y] = cam.p(at), g = norm(sub(gaze, mul(up, dot(gaze, up)))), axis = norm(sub(g, mul(up, FACE_OF.low))), u = norm(cross(axis, cross(g, up))), v = cross(axis, u), k = Math.cos(FACE_OF.wide * deg), h = Math.sin(FACE_OF.wide * deg), n = 40;
+    const rim = [...Array(n)].map((_, i) => { const a = (i / n) * 2 * Math.PI; return add(mul(axis, k), mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), h)); }), on = (d) => { const q = cam.p(d); return [x + q[0] * r, y + q[1] * r]; }, z = (d) => dot(d, cam.C);
+    let ps = [];
+    if (rim.every((d) => z(d) >= 0)) ps = rim.map(on);
+    else if (rim.some((d) => z(d) >= 0)) {
+      /* the window runs over the edge of the ball: along the edge, on the side that lies in the window */
+      const first = rim.findIndex((d, i) => z(d) >= 0 && z(rim[(i + n - 1) % n]) < 0), seen = []; for (let i = 0; i < n && z(rim[(first + i) % n]) >= 0; i++) seen.push(rim[(first + i) % n]);
+      const angle = (d) => { const q = cam.p(d); return Math.atan2(q[1], q[0]); }, a = angle(seen[seen.length - 1]), b = angle(seen[0]), edge = (w) => add(mul(cam.R, Math.cos(w)), mul(cam.U, -Math.sin(w))); let turnBy = b - a; while (turnBy < 0) turnBy += 2 * Math.PI; if (dot(edge(a + turnBy / 2), axis) < k) turnBy -= 2 * Math.PI;
+      ps = seen.map(on); for (let i = 0; i <= 12; i++) { const w = a + (turnBy * i) / 12; ps.push([x + r * Math.cos(w), y + r * Math.sin(w)]); }
+    } else if (z(axis) > 0) ps = null;
+    const ball = (fill, line) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${fill}" stroke="${line}" stroke-width="1.8"/>`;
+    return `<g opacity="${op.toFixed(2)}">${ball(HAIR_TONE, INK)}${ps && ps.length ? `<path d="${ps.map((q, i) => `${i ? "L" : "M"}${f1(q[0])} ${f1(q[1])}`).join("")}Z" fill="${SKIN}"/>` : ""}${ball("none", INK)}</g>`;
+  }
+
+  /* an upper arm grows out of the trunk, so its depth alone does not say which of the two hides the other. What does is where it goes from the
+     plate of the trunk, in front of the chest or behind the back, out to its side, up over the shoulders, and whether the eye is there too:
+     from behind, what somebody does in front of their chest is done beyond their back. The painter asks for it before it sorts */
+  const chestOf = (P) => P.chest || norm(cross(sub(P.sc, P.pel), sub(P.R.sh, P.L.sh)));
+  function armsRound(P, parts) {
+    const chest = chestOf(P), lat = norm(sub(P.R.sh, P.L.sh)), up = norm(sub(P.sc, P.pel)), over0 = (v) => Math.max(0, v), arms = [["L", -1], ["R", 1]].map(([k, sg]) => [parts.find((x) => x.key === k + ".upper"), sub(lv(P[k].sh, P[k].elbow, 0.75), P.sc), mul(lat, sg)]).filter(([x]) => x);
+    return (cam) => arms.forEach(([x, d, side]) => { const near = 3 * dot(d, chest) * dot(cam.C, chest) + over0(dot(d, side) - 15) * dot(cam.C, side) + over0(dot(d, up) - 5) * dot(cam.C, up); x.over = near >= 0 ? "torso" : null; x.beyond = near < 0 ? "torso" : null; });
+  }
+
   /* the figure: every bone its own part, so a forearm can pass behind the trunk while its upper arm is in front of it.
      The far side is drawn half see-through, so left and right stay apart: the limb on the side of the body away from the
      eye, and a limb that reaches away behind the trunk, unless it is the nearer one of its pair. All of it comes and goes
@@ -161,8 +189,8 @@
     if (wear) for (const x of clothes) { if (x.key === "torso") dress(x, () => 0); else if (x.key === "head") out.push(x); }
     else part("torso", "torso", 2, () => 0, [[P.L.hip, P.R.hip, 10, LAV], [P.L.sh, P.R.sh, 9, LAV], [P.pel, P.sc, 17, LAV]]);
     const h = sub(P.head, tm);
-    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => { const [x, y] = cam.p(P.head);
-      return `<circle cx="${f1(x)}" cy="${f1(y)}" r="9.5" fill="${SKIN}" stroke="${INK}" stroke-width="1.8" opacity="${(1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20))).toFixed(2)}"/>`; } });
+    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => headBall(cam, P.head, chestOf(P), norm(sub(P.head, P.sc)), 9.5, 1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20)))});
+    if (!wear) out.find((x) => x.key === "torso").round = armsRound(P, out);
     /* a highlight along a bone is drawn with that bone; a dot at a joint stands by itself, a little proud of the trunk it
        sits in, and always shows through its own limb */
     for (const g of hot) {
@@ -256,6 +284,8 @@
     if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) return 0;
     if (a.part.over && a.part.over === b.part.limb) return SURE;
     if (b.part.over && b.part.over === a.part.limb) return -SURE;
+    if (a.part.beyond && a.part.beyond === b.part.limb) return -SURE;
+    if (b.part.beyond && b.part.beyond === a.part.limb) return SURE;
     if (a.caps && b.caps) { const d = capsOver(a, b); return d == null ? 0 : Math.abs(d) > 1 ? d : 0.1 * Math.sign(a.part.z - b.part.z || a.i - b.i); }
     if (!meets(cam, a, b)) return 0;
     if (a.caps) { const c = apartBy(cam, b.part, a.ends); return c == null ? capsSolid(cam, a.part.caps, b.part) : c * SURE; }
@@ -280,6 +310,7 @@
   /* body: the figure's joints that a solid in front of them must not hide, each with its weight (a far limb may be hidden) */
   function paint(cam, parts, body = []) {
     const low = [], high = [], xs = [];
+    for (const part of parts) if (part.round) part.round(cam);
     for (const part of parts) {
       if (part.floor) { low.push(part.draw(cam)); continue; }
       if (part.top) { high.push(part.draw(cam)); continue; }
@@ -757,11 +788,13 @@
         out[k] = { sh, hip: add(pel, mul(hipLat, sgOf[k] * D.hipW)) }; }
       return out;
     };
-    const lean0 = -Math.tan((o.lean || 0) * deg), side0 = Math.tan((o.side || 0) * deg);
+    const nape = add(mul(N, 0.12 + (o.chin || 0)), mul(SIDE, o.nod || 0)), lean0 = -Math.tan((o.lean || 0) * deg), side0 = Math.tan((o.side || 0) * deg);
     const miss = (x) => {
       const q = shape(x), r = [x[0] * 0.9, x[1] * 0.5, x[2] * 1.1, (x[3] - side0) * (o.stiff || 7), (x[4] - lean0) * (o.stiff || 7), x[5] * 9];
       for (const k of KEY) {
         const h = o.hands[k], f = o.feet[k], arm = o["arm" + k];
+        /* a long arm goes up beside the head, and the hand of a bent one is on its own side of the breastbone: the trunk goes over for them */
+        if (h.p) { const l = len(sub(h.p, q[k].sh)), on = (h.on || 0.4) * (1 - (h.free || 0)); r.push(1.4 * on * past(15 - offBone(add(q.sc, mul(norm(add(q.T, nape)), 19)), q[k].sh, h.p))); r.push(0.8 * on * clamp01((50 - l) / 16) * past(5 - sgOf[k] * dot(sub(h.p, q.sc), q.shLat))); }
         /* a hand in front of the chest needs its room between the chest and the wood */
         if (h.p) r.push(1.6 * (h.on || 0.4) * past(16 - offBone(h.p, q.pel, q.sc)));
         if (h.p) { const l = len(sub(h.p, q[k].sh)); r.push(6 * past(17 - l)); if (arm != null) r.push(1.3 * h.on * (l - arm * REACH.arm)); }
@@ -770,20 +803,20 @@
         for (const [p, k2] of f.reach || []) r.push(30 * k2 * past(len(sub(p, q[k].hip)) - REACH.leg));
         r.push(3 * past(8 - w.high(q[k].sh)), 3 * past(7.5 - w.high(q[k].hip)));
       }
-      if (o.prior) o.prior.forEach((v, i) => r.push((x[i] - v) * (i < 3 ? 2.4 : i < 5 ? 60 : 40)));
+      if (o.prior) o.prior.slice(0, 6).forEach((v, i) => r.push((x[i] - v) * (i < 3 ? 2.4 : i < 5 ? 60 : 40)));
       r.push(3 * past(13 - w.high(q.sc)), 3 * past(12.5 - w.high(q.pel)), 2 * past(13 - w.high(add(q.sc, mul(q.T, 19)))));
       return r;
     };
-    let x = settle(miss, o.prior || [0, 0, 0, side0, lean0, 0]), q = shape(x);
+    let x = settle(miss, o.prior ? o.prior.slice(0, 6) : [0, 0, 0, side0, lean0, 0]), q = shape(x);
     const short = () => Math.max(0, ...KEY.flatMap((k) => [...(o.hands[k].reach || []).map(([p, j]) => (j > 0.9 ? len(sub(p, q[k].sh)) - REACH.arm : 0)), ...(o.feet[k].reach || []).map(([p, j]) => (j > 0.9 ? len(sub(p, q[k].hip)) - REACH.leg : 0))]));
     for (let i = 1; i < 4 && short() > 0.4; i++) { x = settle(miss, x.map((v, j) => v + [0.7, -1.1, 0.9, 0.03, -0.04, 0.02][j] * i), 40); q = shape(x); }
     const T = q.T, chest = cross(T, q.shLat), belly = cross(T, q.hipLat);
-    let headDir = norm(add(T, add(mul(N, 0.12 + (o.chin || 0)), mul(SIDE, o.nod || 0)))), head = add(q.sc, mul(headDir, 19));
+    let headDir = norm(add(T, nape)), head = add(q.sc, mul(headDir, 19));
     const P = { pel: q.pel, sc: q.sc, head, T, chest, belly, hipLat: q.hipLat, shLat: q.shLat };
     for (const k of KEY) {
       const sg = sgOf[k], h = o.hands[k], f = o.feet[k], sh = q[k].sh, hip = q[k].hip;
       const own = (r, lat, fwd, from) => add(from, add(add(mul(lat, sg * r[0]), mul(T, r[1])), mul(fwd, r[2])));
-      let hand = h.p, pole = h.pole; if (h.rel) { const b = own(h.rel, q.shLat, chest, sh), pb = add(add(mul(T, -0.5), mul(q.shLat, sg * 0.45)), mul(chest, -0.9)); hand = hand ? add(lv(hand, b, h.free), mul(N, h.lift || 0)) : b; pole = pole ? lv(pole, pb, h.free) : pb; hand = add(hand, mul(N, past(6.5 - w.high(hand)) * h.free)); }
+      let hand = h.p, pole = h.pole; if (h.rel) { const b = own(h.rel, q.shLat, chest, sh), pb = add(add(mul(T, -0.5), mul(q.shLat, sg * 0.45)), mul(chest, -0.9)); hand = hand ? add(lv(hand, b, h.free), add(mul(N, h.lift || 0), mul(SIDE, h.out || 0))) : b; pole = pole ? lv(pole, pb, h.free) : pb; hand = add(hand, mul(N, past(6.5 - w.high(hand)) * h.free)); }
       let foot = f.foot; if (f.rel) { const a = own(f.rel, q.hipLat, belly, hip), d = norm(add(mul(belly, 0.55), add(mul(UP, -0.75), mul(q.hipLat, sg * 0.25)))), n = flat(add(mul(UP, 0.5), mul(belly, 0.8)), d), b = footFrom(add(add(a, mul(d, SHOE_AT.fore)), mul(n, -SHOE_AT.high)), d, n);
         foot = foot ? footFrom(add(lv(foot.tip, b.tip, f.free), mul(N, f.lift || 0)), norm(lv(foot.d, b.d, f.free)), flat(norm(lv(foot.n, b.n, f.free)), norm(lv(foot.d, b.d, f.free))), foot.flat * (1 - f.free), poleOf(foot, b, f.free)) : b; const deep = past(5 - w.high(foot.tip)) * f.free; if (deep) foot = footFrom(add(foot.tip, mul(N, deep)), foot.d, foot.n, foot.flat, foot.pole); }
       /* a hand on its way does not go past the ear: it goes up beside the head and no further back than the shoulder, the elbow out to its side */
@@ -802,9 +835,10 @@
       const gone = sub(leg.end, foot.ankle);
       P[k] = { sh, elbow: arm.mid, hand: arm.end, hip, knee: leg.mid, ankle: leg.end, toe: add(foot.toe, gone), heel: add(foot.heel, gone), foot: { ...foot, tip: add(foot.tip, gone) }, missH: len(sub(arm.end, hand)), missF: len(gone) };
     }
-    /* the head gives way to a hand or a forearm that comes close, as far as a neck bends */
-    { let d = headDir; for (let i = 0; i < 5; i++) for (const k of KEY) { const s = P[k], at = add(q.sc, mul(d, 19)), b = lv(s.elbow, s.hand, 0.35), w2 = sub(s.hand, b), h = clamp01(dot(sub(at, b), w2) / (dot(w2, w2) || 1)), off = sub(at, add(b, mul(w2, h))), l = len(off), need = past(17.5 - l); if (need) d = norm(add(d, mul(flat(l > 0.5 ? off : mul(q.shLat, -sgOf[k]), d), (need * 0.6) / 19))); }
-      const bend = Math.acos(Math.min(1, Math.max(-1, dot(d, headDir)))) / deg, most = 34; if (bend > 0.1) { headDir = norm(lv(headDir, d, Math.min(1, (most * (1 - Math.exp(-bend / most))) / bend))); P.head = add(q.sc, mul(headDir, 19)); } const deep = past(10.5 - w.high(P.head)); if (deep) P.head = add(q.sc, mul(norm(add(sub(P.head, q.sc), mul(N, deep * 1.2))), 19)); }
+    { const deep = past(10.5 - w.high(P.head)); if (deep) P.head = add(q.sc, mul(norm(add(sub(P.head, q.sc), mul(N, deep * 1.2))), 19)); }
+    const loose = Object.fromEntries(KEY.map((k) => { const h = o.hands[k], f = o.feet[k], on = (m) => (m.by ? Math.sin(Math.PI * m.by) ** 0.5 : 0); return [k, [Math.max(h.free ?? 0, on(h)), Math.max(f.free ?? 0, on(f))]]; }));
+    for (const k of KEY) if (o.hands[k].palm) P[k].palm = o.hands[k].palm;
+    if (o.plain) { P.mass = massOf(P); return P; } Object.assign(P, untangle(w, P, loose, o.inWay, o.prior ? o.prior.slice(6) : null)); x = [...x.slice(0, 6), ...P.way]; x.loose = [...loose.L, ...loose.R];
     P.mass = massOf(P); P.give = Math.hypot(x[0], x[1], x[2]); P.x = x;
     return P;
   }
@@ -840,10 +874,99 @@
     }
     P.mass = massOf(P); P.give = 0; return P;
   }
+  /* ── nobody goes through themselves ──
+     A posture says where hands and feet are and where the trunk is; between them an elbow may lie anywhere on a circle round the
+     line from shoulder to hand, a knee on one round the line from hip to ankle. Here they are swung on that circle, away from
+     whatever they would run into: the head, the trunk, the other limbs, a hold, the wood. The head gives way as far as a neck
+     bends, and a hand or a foot that is on its way or hangs goes round. All of it by least squares: no further from the posture
+     asked for than it takes. The bars are as thick as the climber on the standing wall (tests/climb_clash.mjs measures the same). */
+  const BULK = { head: 9.7, trunk: 6.1, uarm: [4.2, 3.8], farm: [3.8, 2.6], palm: 2.8, thigh: [6.2, 5.4], shank: [5, 4.3], shoe: 3.6 };
+  /* how far apart two bones are, and where: [distance, along the first, along the second] */
+  function bonesGap(a, b, c, d) {
+    const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, vx = d.x - c.x, vy = d.y - c.y, vz = d.z - c.z, wx = a.x - c.x, wy = a.y - c.y, wz = a.z - c.z;
+    const A = ux * ux + uy * uy + uz * uz, B = ux * vx + uy * vy + uz * vz, C = vx * vx + vy * vy + vz * vz, E = ux * wx + uy * wy + uz * wz, F = vx * wx + vy * wy + vz * wz, den = A * C - B * B;
+    let s = den > 1e-9 ? clamp01((B * F - C * E) / den) : 0, t = C > 1e-9 ? (B * s + F) / C : 0;
+    if (t < 0) { t = 0; s = A > 1e-9 ? clamp01(-E / A) : 0; } else if (t > 1) { t = 1; s = A > 1e-9 ? clamp01((B - E) / A) : 0; }
+    return [Math.hypot(wx + ux * s - vx * t, wy + uy * s - vy * t, wz + uz * s - vz * t), s, t];
+  }
+  const barsInto = (p, q) => { const [d, s, t] = bonesGap(p.a, p.b, q.a, q.b); return p.ra + (p.rb - p.ra) * s + q.ra + (q.rb - q.ra) * t - d; };
+  /* the trunk is a plate: at any height a straight line from its left edge to its right one */
+  function barIntoTrunk(p, q) {
+    const at = (h) => { const [d, s] = bonesGap(p.a, p.b, lv(q.l0, q.l1, h), lv(q.r0, q.r1, h)); return p.ra + (p.rb - p.ra) * s + BULK.trunk - d; };
+    let best = 0, deep = at(0); for (const h of [0.33, 0.67, 1]) { const v = at(h); if (v > deep) { deep = v; best = h; } }
+    for (const k of [0.17, 0.08]) for (const h of [best - k, best + k]) if (h > 0 && h < 1) { const v = at(h); if (v > deep) { deep = v; best = h; } }
+    return deep;
+  }
+  /* a hold is a block; a bar is looked at in seven places, in the block's own three ways */
+  function barIntoHold(p, h) {
+    const m = h.mid, on = (v, w) => (v.x - m.x) * w.x + (v.y - m.y) * w.y + (v.z - m.z) * w.z, ax = on(p.a, h.along), ay = on(p.a, h.dir), az = on(p.a, h.N), bx = on(p.b, h.along) - ax, by = on(p.b, h.dir) - ay, bz = on(p.b, h.N) - az;
+    let deep = -99; for (let i = 0; i <= 6; i++) { const e = i / 6, x = Math.abs(ax + bx * e) - h.ha, y = Math.abs(ay + by * e) - h.hb, z = Math.abs(az + bz * e) - h.hc, u = x > 0 ? x : 0, v = y > 0 ? y : 0, w = z > 0 ? z : 0, out = Math.sqrt(u * u + v * v + w * w), d = p.ra + (p.rb - p.ra) * e - (out > 0 ? out : Math.max(x, y, z)); if (d > deep) deep = d; }
+    return deep;
+  }
+  /* how far a point is from a bar: a hold that is far from it is left out before anything is worked out for the two */
+  const farFrom = (q, { a, b }) => { const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z, wx = q.x - a.x, wy = q.y - a.y, wz = q.z - a.z, l = ux * ux + uy * uy + uz * uz, e = l > 0 ? clamp01((ux * wx + uy * wy + uz * wz) / l) : 0; return Math.hypot(wx - ux * e, wy - uy * e, wz - uz * e); };
+  const blockOf = (h) => (h.block ||= { mid: add(h.c, mul(h.N, h.k.deep * h.big * 0.42)), along: h.along, dir: h.dir, N: h.N, ha: h.k.w * 0.45 * h.big, hb: h.k.d * 0.45 * h.big, hc: h.k.deep * 0.42 * h.big });
+  /* P: the figure; loose: {L: [hand, foot], R: …} how free each is to go elsewhere, 0 on its hold … 1; holds: those in the way, for
+     each limb ("LH", …). was: the answer it should stay close to. → the figure, with `way`: the answer */
+  const UNTANGLED = 18, ROOM = 1.3;
+  function untangle(w, P, loose, holds = null, was = null) {
+    const T = P.T, side = P.shLat, chest = P.chest, head0 = norm(sub(P.head, P.sc)), waist = (sg) => add(add(P.pel, mul(P.hipLat, sg * 6.6)), mul(T, 6)), neck = (k) => add(lv(P[k].sh, P.sc, 0.24), mul(T, -1.5)), plate = { l0: neck("L"), r0: neck("R"), l1: waist(-1), r1: waist(1) };
+    const bent = (root, j, end) => { const u = norm(sub(end, root)), d = sub(j, root); return norm(sub(d, mul(u, dot(d, u)))); };
+    const base = Object.fromEntries(["L", "R"].map((k) => { const s = P[k]; return [k, { arm: bent(s.sh, s.elbow, s.hand), leg: bent(s.hip, s.knee, s.ankle), palm: s.palm ? sub(s.palm, s.hand) : null }]; }));
+    /* 0, 1 the head to the side and forward; then for each side [elbow, hand × 3, knee, foot × 3]. A figure is five pieces, each with
+       numbers of its own: the head, then arm and leg, left and right */
+    const PIECES = [[0, 1], [2, 3, 4, 5], [6, 7, 8, 9], [10, 11, 12, 13], [14, 15, 16, 17]], pieceOf = (n) => (n === "head" ? 0 : 1 + (n[0] === "R" ? 2 : 0) + ("tso".includes(n[1]) ? 1 : 0)), bar = (a, b, r) => ({ a, b, ra: r[0], rb: r[1] });
+    const put = (c, d) => {
+      if (!c) { const h = add(P.sc, mul(norm(add(head0, add(mul(side, d[0]), mul(chest, d[1])))), 19)); return { at: { head: h }, head: { a: h, b: h, ra: BULK.head, rb: BULK.head } }; }
+      const k = c < 3 ? "L" : "R", sg = c < 3 ? -1 : 1, s = P[k], [n] = PIECES[c], [fh, ff] = loose[k], swung = (root, end, a, b, pole, x) => ik(root, end, a, b, spin(pole, norm(sub(end, root)), x * sg));
+      if (c % 2) { const hand = fh ? add(s.hand, mul(add(add(mul(side, sg * d[n + 1]), mul(T, d[n + 2])), mul(chest, d[n + 3])), fh)) : s.hand, arm = swung(s.sh, hand, D.uarm, D.farm, base[k].arm, d[n]), palm = add(arm.end, base[k].palm || mul(norm(sub(arm.end, arm.mid)), 7));
+        return { at: { elbow: arm.mid, hand: arm.end }, u: bar(s.sh, arm.mid, BULK.uarm), f: bar(arm.mid, arm.end, BULK.farm), p: bar(arm.end, palm, [BULK.palm, BULK.palm]) }; }
+      const off = ff ? mul(add(add(mul(P.hipLat, sg * d[n + 1]), mul(T, d[n + 2])), mul(P.belly, d[n + 3])), ff) : null, leg = swung(s.hip, off ? add(s.ankle, off) : s.ankle, D.thigh, D.shank, base[k].leg, d[n]), F = (f, h) => add(add(leg.end, mul(s.foot.d, f)), mul(s.foot.n, h));
+      return { at: { knee: leg.mid, ankle: leg.end, off: sub(leg.end, s.ankle) }, t: bar(s.hip, leg.mid, BULK.thigh), s: bar(leg.mid, leg.end, BULK.shank), o: bar(F(-4.5, -4.4), F(11, -5.4), [BULK.shoe, BULK.shoe]) };
+    };
+    const tail = (p, e) => (e ? { a: lv(p.a, p.b, e), b: p.b, ra: p.ra + (p.rb - p.ra) * e, rb: p.rb } : p), of = (B, n) => (n === "head" ? B[0].head : B[pieceOf(n)][n[1]]);
+    const zero = Array(UNTANGLED).fill(0), d0 = was || zero, B0 = PIECES.map((_, c) => put(c, d0));
+    /* what has to hold, each with the pieces it is about; only what is near enough to matter */
+    const rules = TANGLES.map(([m, n, e]) => ({ on: n === "trunk" ? [pieceOf(m)] : [pieceOf(m), pieceOf(n)], f: n === "trunk" ? (B) => barIntoTrunk(tail(of(B, m), e), plate) : (B) => barsInto(tail(of(B, m), e), tail(of(B, n), e)), k: 2.6, room: ROOM }));
+    if (holds) for (const l in holds) for (const h of holds[l]) { const c = pieceOf(l[0] + (l[1] === "H" ? "f" : "t")), q = blockOf(h), wide = Math.hypot(q.ha, q.hb, q.hc) + 20; for (const b of c % 2 ? ["f", "u"] : ["s", "t", "o"]) if (farFrom(q.mid, B0[c][b]) < wide) rules.push({ on: [c], f: (B) => barIntoHold(B[c][b], q), k: 2.6, room: ROOM }); }
+    const near = rules.filter((r) => r.f(B0) > -16);
+    /* the wood; and what joints do: an elbow does not cross far in front of the chest or behind the back, a knee does not bend back */
+    for (const [k, sg, c] of [["L", -1, 1], ["R", 1, 3]]) { const s = P[k];
+      near.push({ on: [c], f: (B) => 5.4 - w.high(B[c].at.elbow), k: 6, room: 0 }, { on: [c + 1], f: (B) => 7.8 - w.high(B[c + 1].at.knee), k: 6, room: 0 }, { on: [c], f: (B) => -sg * dot(sub(B[c].at.elbow, s.sh), side) - 6, k: 0.5, room: 0 }, { on: [c], f: (B) => -dot(sub(B[c].at.elbow, s.sh), chest) - 14, k: 0.4, room: 0 },
+        { on: [c + 1], f: (B) => { const q = B[c + 1].at, m = sub(q.knee, lv(s.hip, q.ankle, 0.5)), b = dot(m, P.belly); return s.foot.pole ? 0 : 1.6 - Math.max(b, b + 0.9 * sg * dot(m, P.hipLat)); }, k: 1.2, room: 0 },
+        /* an ankle bends so far */ { on: [c + 1], f: (B) => (s.foot.hook ? -0.16 : 0.09) - dot(norm(sub(B[c + 1].at.knee, B[c + 1].at.ankle)), s.foot.n), k: 40, room: 0 }); }
+    ["L", "R"].forEach((k, i) => { const fh = loose[k][0], c = 1 + 2 * i; if (fh > 0.01) near.push({ on: [c], f: (B) => BULK.palm - w.high(B[c].p.b), k: 2.6 * fh, room: 0.5 }); });
+    const worth = (r, B) => r.k * past(r.f(B) + r.room), kind = (i) => (i < 2 ? 2 : (i - 2) % 8 === 0 ? 0 : (i - 2) % 8 === 4 ? 1 : 3), REST = [2.2, 2.6, 5, 0.14], KEEP = [9, 9, 20, 0.6];
+    const own = (x, i) => { const n = kind(i); return was ? (x * REST[n]) ** 2 + ((x - was[i]) * KEEP[n]) ** 2 : (x * REST[n]) ** 2; };
+    let way = d0, B = B0, r = near.map((q) => worth(q, B));
+    if (r.some((v) => v > 0.02)) {
+      /* Levenberg's steps; a number is tried only where its own piece is in it, and only pieces that are in the way, or stand beside one, move */
+      const busy = new Set(); near.forEach((q, i) => { if (r[i] > 0) q.on.forEach((c) => busy.add(c)); });
+      for (let round = 0; round < 2; round++) near.forEach((q) => { if (q.on.some((c) => busy.has(c)) && q.f(B) > -6) q.on.forEach((c) => busy.add(c)); });
+      const use = PIECES.flatMap((l, c) => (busy.has(c) ? l : [])).filter((i) => kind(i) !== 3 || loose[i < 10 ? "L" : "R"][(i - 2) % 8 < 4 ? 0 : 1] > 0.01), piece = (i) => PIECES.findIndex((l) => l.includes(i));
+      const sum = (d, r) => r.reduce((s, v) => s + v * v, 0) + use.reduce((s, i) => s + own(d[i], i), 0); let cost = sum(way, r), damp = 1e-3;
+      for (let it = 0; it < (was ? 5 : 14); it++) {
+        const J = use.map((i) => { const c = piece(i), d = [...way], C = [...B]; d[i] += 1e-3; C[c] = put(c, d); return near.map((q, n) => (q.on.includes(c) ? (worth(q, C) - r[n]) / 1e-3 : 0)); });
+        const H = J.map((a, m) => J.map((b, n) => { let s = 0; for (let q = 0; q < a.length; q++) if (a[q] && b[q]) s += a[q] * b[q]; return m === n ? s + REST[kind(use[m])] ** 2 + (was ? KEEP[kind(use[m])] ** 2 : 0) : s; }));
+        const g = J.map((a, m) => { const i = use[m], n = kind(i); return -a.reduce((s, v, q) => s + v * r[q], 0) - way[i] * REST[n] ** 2 - (was ? (way[i] - was[i]) * KEEP[n] ** 2 : 0); });
+        let better = false;
+        for (let k = 0; k < 8 && !better; k++) { const dx = linear(H.map((row, i) => row.map((v, j) => (i === j ? v * (1 + damp) + 1e-9 : v))), g), d = [...way]; use.forEach((i, m) => (d[i] += Math.max(-0.7, Math.min(0.7, kind(i) === 3 ? dx[m] / 12 : dx[m])) * (kind(i) === 3 ? 12 : 1)));
+          const C = PIECES.map((_, c) => (busy.has(c) ? put(c, d) : B[c])), q = near.map((n) => worth(n, C)), e = sum(d, q); if (e < cost) { const small = cost - e < 1e-3 * cost + 1e-4; better = true; way = d; B = C; r = q; cost = e; damp = Math.max(1e-6, damp / 5); if (small) it = 99; } else damp = damp * 8 + 1e-3; }
+        if (!better) break;
+      }
+    }
+    const out = { ...P, head: B[0].at.head, way }, Q = { L: { ...B[1].at, ...B[2].at }, R: { ...B[3].at, ...B[4].at } };
+    for (const k of ["L", "R"]) { const s = P[k], q = Q[k]; out[k] = { ...s, elbow: q.elbow, hand: q.hand, knee: q.knee, ankle: q.ankle, toe: add(s.toe, q.off), heel: add(s.heel, q.off), foot: { ...s.foot, tip: add(s.foot.tip, q.off) } }; }
+    return out;
+  }
+  /* what may run into what; the number leaves out the part of a bone next to its joint */
+  const TANGLES = ["L", "R"].flatMap((k) => { const o = k === "L" ? "R" : "L", l = k === "L"; return [["head", k + "u"], ["head", k + "f"], ["head", k + "p"], [k + "u", "trunk", 0.6], [k + "f", "trunk"], [k + "p", "trunk"], [k + "t", "trunk", 0.55], [k + "s", "trunk"], [k + "o", "trunk"],
+    ...["u", "f", "p"].flatMap((a) => ["t", "s", "o"].flatMap((b) => [[k + a, k + b], [k + a, o + b]])), ["head", k + "t"], ["head", k + "s"], [k + "t", o + "s"], [k + "t", o + "o"], [k + "s", o + "o"], [k + "u", o + "f"], [k + "u", o + "p"], [k + "f", o + "p"],
+    ...(l ? [["Lu", "Ru"], ["Lf", "Rf"], ["Lp", "Rp"], ["Lt", "Rt", 0.35], ["Ls", "Rs"], ["Lo", "Ro"]] : [])]; });
   /* ── a jump ──
      fly: {low: when the body is lowest, off: when the feet leave, early: how long before that the hands let go, to: the hold,
      mid: the posture in the middle of the flight, hang: [u, below the hold, out, twist] and legs at the catch, tuck: the legs
-     once the body is tense, over: how much higher than needed it goes, power: less than 1 falls short, rest: when the feet go
+     once the body is tense, over: how much higher than needed it goes, nod: the head to the right of the arms, power: less than 1 falls short, rest: when the feet go
      back to the wall, home: how long that takes}.
      The push speeds the centre of mass up evenly from its lowest point; in the air it goes along a parabola, and its speed at
      take-off follows from the height alone: v² = 2 g h. With `over` 0 the hands take the hold at the very top, where nothing
@@ -861,18 +984,18 @@
       const r = clearOf(w, w.near(s.sh).s.N, s.sh, add(s.sh, mul(d, lerp(1, lim / (l || 1), loose))), D.uarm, D.farm, add(add(mul(P.shLat, sg * 0.5), mul(P.T, -1.1)), mul(P.chest, -0.3)), 5.5);
       out[k] = { ...s, elbow: r.mid, hand: r.end, missH: 0 };
     }
-    out.mass = massOf(out); return out;
+    const free = untangle(w, out, { L: [0, 0], R: [0, 0] }); free.mass = massOf(free); return free;
   }
   function leapOf({ w, T, holdsAt, posture, gripOn, starts }, f) {
     const g = G, hold = holdsAt(f.off)[f.to], N = hold.N, U = hold.U, KEYS = [["L", -1], ["R", 1]], both = (fn) => Object.fromEntries(KEYS.map(([k, sg]) => [k, fn(k, sg)]));
-    const A0 = posture(f.low).P, B0 = posture(f.off).P, goal = both((_, sg) => gripOn(hold, sg, sg * PALM).W), from = both((k) => A0[k].hand);
+    const A0 = posture(f.low).P, B0 = posture(f.off).P, goal = both((_, sg) => { const at = gripOn(hold, sg, sg * PALM).W; return (f.power ?? 1) < 1 ? add(at, add(add(mul(U, -6), mul(N, 3)), mul(SIDE, 9 * sg))) : at; }) /* too short: the hands end up just under the hold */, from = both((k) => A0[k].hand);
     const hangs = (rel) => both((k) => ({ rel: rel[k === "L" ? 0 : 1], free: 1, on: 0 }));
     const held = both((k, sg) => ({ p: goal[k], on: 1, reach: [[goal[k], 1]], pole: add(mul(SIDE, sg), mul(UP, -0.6)) }));
-    const hung = (legs, [u, below, out, tw, side]) => climber(w, { ...BASE, pel: [u, hold.v - below, out], twist: tw, side, armL: 1, armR: 1, chin: 0.1, stiff: 3, hands: held, feet: hangs(legs) });
-    const C0 = hung(f.legs, f.hang), F0 = climber(w, { ...BASE, ...f.mid, stiff: 30, armL: null, armR: null, hands: hangs([[2, 40, 14], [2, 40, 14]]), feet: hangs(f.mid.legs) });
+    const hung = (legs, [u, below, out, tw, side]) => climber(w, { ...BASE, pel: [u, hold.v - below, out], twist: tw, side, armL: 1, armR: 1, chin: 0.1, nod: f.nod || 0, stiff: 3, hands: held, feet: hangs(legs) });
+    const C0 = hung(f.legs, f.hang), F0 = climber(w, { ...BASE, nod: f.nod || 0, ...f.mid, stiff: 30, armL: null, armR: null, hands: hangs([[2, 40, 14], [2, 40, 14]]), feet: hangs(f.mid.legs) });
 
     /* the hands: off their hold a little before the feet, out past the face, and onto the lip from above */
-    const let0 = f.off - (f.early || 0), c1 = C0.mass, power = f.power ?? 1, over = power < 1 ? 0 : f.over || 0;
+    const let0 = f.off - (f.early || 0), c1 = rearm(w, between2(C0, C0, 0), goal).mass, power = f.power ?? 1, over = power < 1 ? 0 : f.over || 0;
     let t1 = f.off + 0.25;
     const reach = (t) => { const a = clamp01((t - let0) / (t1 - let0)), s = Math.sin((a * Math.PI) / 2) ** 1.35, q = 1 - s; return both((k) => { const p0 = from[k], p3 = goal[k], p1 = add(p0, add(mul(U, 26), add(mul(N, 9), mul(SIDE, k === "L" ? -14 : 14)))), p2 = add(p3, add(mul(U, -8), add(mul(N, 17), mul(SIDE, k === "L" ? -5 : 5)))); return add(add(mul(p0, q * q * q), mul(p1, 3 * q * q * s)), add(mul(p2, 3 * q * s * s), mul(p3, s * s * s))); }); };
     const armed = (P, t) => (t <= let0 ? rearm(w, P, from) : rearm(w, P, reach(t), 1 - ease(clamp01((t - t1 + 0.07) / 0.07))));
@@ -937,15 +1060,15 @@
        fx, fy     the toes; toe: how far the shoes point up, in degrees; apart: half the way between the feet; lag: how much higher the left foot is
        hand       [out to its side, up the trunk, forward] from the shoulder, as three keys hu, hv, hf; fist: 0 open … 1 a fist
        prop       0 … 1 the hands on the mat behind, at px; with a fist they have hold of something there
-       knee       how far the knees fall out to the sides
+       knee       how far the knees fall out to the sides; kneel: the left one, when it does something else
      till: from then on the wall's postures again, gone over to in `over` seconds; px, py, pc ± pz: where the hands go with `prop`
      Whoever writes the keys sees to it that nothing sinks into the mat (the tests look). */
-  const ON_MAT = { x: -60, y: 90, back: 0, chin: 10, fx: -46, fy: 4, toe: 0, apart: 12, lag: 0, hu: 6, hv: -20, hf: 22, fist: 0, prop: 0, px: -130, py: 4, pz: 26, pc: 0, lagx: 0, toel: null, knee: 0.25, side: 0 };
+  const ON_MAT = { x: -60, y: 90, back: 0, chin: 10, fx: -46, fy: 4, toe: 0, apart: 12, lag: 0, hu: 6, hv: -20, hf: 22, fist: 0, prop: 0, px: -130, py: 4, pz: 26, pc: 0, lagx: 0, toel: null, knee: 0.25, kneel: null, side: 0 };
   function bodyOnMat(o) {
       const a = o.back * deg, T3 = V(-Math.sin(a), Math.cos(a), 0), fwd = V(Math.cos(a), Math.sin(a), 0), pel = V(o.x, o.y, o.side), sc = add(pel, mul(T3, D.torso)), k = o.chin * deg;
       const P = { pel, sc, head: add(sc, mul(add(mul(T3, Math.cos(k)), mul(fwd, Math.sin(k))), 19)), T: T3, chest: fwd, belly: fwd, hipLat: SIDE, shLat: SIDE };
       for (const [n, sg] of [["L", -1], ["R", 1]]) {
-        const sh = add(sc, mul(SIDE, sg * D.shW)), hip = add(pel, mul(SIDE, sg * D.hipW)), b = (sg < 0 ? o.toel ?? o.toe : o.toe) * deg, d = V(Math.cos(b), Math.sin(b), 0), foot = footFrom(V(o.fx + (sg < 0 ? o.lagx : 0), o.fy + (sg < 0 ? o.lag : 0), o.side + sg * o.apart), d, V(-d.y, d.x, 0)), leg = ik(hip, foot.ankle, D.thigh, D.shank, add(add(add(mul(fwd, 1), mul(T3, 0.25)), mul(UP, 1.6 * clamp01(-o.back / 40))), mul(SIDE, sg * o.knee))), gone = sub(leg.end, foot.ankle);
+        const sh = add(sc, mul(SIDE, sg * D.shW)), hip = add(pel, mul(SIDE, sg * D.hipW)), b = (sg < 0 ? o.toel ?? o.toe : o.toe) * deg, d = V(Math.cos(b), Math.sin(b), 0), foot = footFrom(V(o.fx + (sg < 0 ? o.lagx : 0), o.fy + (sg < 0 ? o.lag : 0), o.side + sg * o.apart), d, V(-d.y, d.x, 0)), leg = ik(hip, foot.ankle, D.thigh, D.shank, add(add(add(mul(fwd, 1), mul(T3, 0.25)), mul(UP, 1.6 * clamp01(-o.back / 40))), mul(SIDE, sg * (sg < 0 ? o.kneel ?? o.knee : o.knee)))), gone = sub(leg.end, foot.ankle);
         const free = add(sh, add(add(mul(SIDE, sg * o.hu), mul(T3, o.hv)), mul(fwd, o.hf))), hand = lv(free, V(o.px, o.py, o.side + o.pc + sg * o.pz), o.prop), arm = ik(sh, hand, D.uarm, D.farm, add(add(mul(T3, -0.6), mul(SIDE, sg * 0.7)), mul(fwd, -0.7)));
         P[n] = { sh, elbow: arm.mid, hand: arm.end, hip, knee: leg.mid, ankle: leg.end, toe: add(foot.toe, gone), heel: add(foot.heel, gone), foot: { ...foot, tip: add(foot.tip, gone) }, missH: 0, missF: 0 };
       }
@@ -1022,13 +1145,16 @@
     }
     /* the turn of a foot that nobody set: out like a frog's close to the wall, straighter further off; when a hip turns in,
        its own foot goes over onto the outside edge */
-    const footTurn = (o, sg) => { const b = o.frog == null ? lerp(64, 32, clamp01((o.out - 15) / 38)) : lerp(12, 66, o.frog), k = sg * o.twist; return Math.max(-78, Math.min(82, b - (k > 0 ? 1.25 * k : 0.5 * k))); };
+    /* two feet side by side on holds near each other point more straight at the wall, or their heels would cross */
+    const heels = (t, hs) => { const spot = (p) => (p.hold && hs[p.hold] && !p.hook ? [hs[p.hold].u + (p.du || 0), hs[p.hold].v] : p.at ? p.at : p.floor ? [p.floor[1], 0] : null), at = ["LF", "RF"].map((l) => { const m = limb(l, t), a = spot(m.a), b = m.b ? spot(m.b) : null; return a && b ? [lerp(a[0], b[0], m.e), lerp(a[1], b[1], m.e), 0] : m.b ? (a ? [...a.slice(0, 2), m.e] : b ? [...b.slice(0, 2), 1 - m.e] : null) : a && [a[0], a[1], 0]; });
+      if (!at[0] || !at[1]) return 82; const most = Math.asin(clamp01((at[1][0] - at[0][0] - 9) / 40)) / deg; return lerp(Math.max(4, most), 82, Math.max(at[0][2], at[1][2], ease(clamp01((Math.abs(at[1][1] - at[0][1]) - 22) / 18)))); };
+    const footTurn = (o, sg, most = 82) => { const b = o.frog == null ? lerp(64, 32, clamp01((o.out - 15) / 38)) : lerp(12, 66, o.frog), k = sg * o.twist; return Math.max(-78, Math.min(most, b - (k > 0 ? 1.25 * k : 0.5 * k))); };
     /* the hand on a hold, once for every place it is asked for */
     const grips = {}, gripOn = (h, sg, du = 0, grip = undefined, slip = 0) => { const id = [h.id, f1(h.open ?? 90), sg, du, grip, slip.toFixed(2)].join(); if (!tilt) return (grips[id] ||= handOn(h, sg, du, grip, slip));
       /* the wall leans about its foot, and the hand on it with it */
       const H = (grips[id] ||= handOn(holdOf(wallOf(0), { ...x.holds[h.id], id: h.id }), sg, du, grip, slip)), on = (v) => add(add(mul(h.U, v.y), mul(h.N, -v.x)), mul(SIDE, v.z)); return { ...H, W: on(H.W), F: on(H.F), P: on(H.P), T: on(H.T), at: on(H.at), thumb: H.thumb.map(on), fingers: H.fingers.map((j) => j.map(on)) }; };
     /* a hand being shaken out: the arm swings a little, the hand flaps at the wrist a moment later */
-    const wag = (t, late = 0) => Math.sin(2 * Math.PI * 2.6 * t - late), wagged = (r, t, o) => (o.shake ? [r[0] + 2.2 * o.shake * wag(t), r[1], r[2] + 1.6 * o.shake * wag(t, 0.6)] : r);
+    const wag = (t, late = 0) => Math.sin(2 * Math.PI * 2.6 * t - late), wagged = (r, t, o) => (o.shake ? [r[0] + 4.5 * o.shake + 2.2 * o.shake * wag(t), r[1], r[2] + 1.6 * o.shake * wag(t, 0.6)] : r);
     function handOf(l, sg, t, o, hs) {
       const w = W(t), m = limb(l, t), spot = (p) => { if (p.rel) return null; const h = p.hold && hs[p.hold], q = h ? gripOn(h, sg, p.du, p.grip, p.slip).W : w.at(...p.at), s = w.seg(h ? h.v : p.at[1]); const d = h ? h.dir : s.U, dv = dot(d, s.U), dz = d.z;
         /* the elbow lies the way the hand pulls: under a jug, out past a hold that is pushed away, and never above the hand */
@@ -1037,19 +1163,19 @@
       const A = spot(m.a), B = m.b ? spot(m.b) : null, lift = m.arc * Math.sin(Math.PI * m.e);
       if (!m.b) return A ? { p: A.p, pole: A.pole, on: m.on, reach: [[A.p, 1]] } : { rel: wagged(m.a.rel, t, o), free: 1, on: 0 };
       const by = m.e;
-      if (A && B) return { by, p: add(lv(A.p, B.p, m.e), mul(A.N, lift)), pole: lv(A.pole, B.pole, m.e), on: 0, reach: [[A.p, past(1 - 2 * m.e) ** 2], [B.p, m.e ** 2]] };
-      if (A) return { by, p: A.p, pole: A.pole, rel: m.b.rel, free: m.e, lift, on: 0, reach: [[A.p, past(1 - 2 * m.e) ** 2]] };
-      if (B) return { by, p: B.p, pole: B.pole, rel: m.a.rel, free: 1 - m.e, lift, on: 0, reach: [[B.p, m.e ** 2]] };
+      if (A && B) return { by, p: add(add(lv(A.p, B.p, m.e), mul(A.N, lift)), mul(SIDE, sg * (m.swing || 0) * Math.sin(Math.PI * m.e))), pole: lv(A.pole, B.pole, m.e), on: 0, reach: [[A.p, past(1 - 2 * m.e) ** 2], [B.p, m.e ** 2]] };
+      if (A) return { by, p: A.p, pole: A.pole, rel: m.b.rel, free: m.e, lift, out: sg * (m.swing || 0) * Math.sin(Math.PI * m.e), on: 0, reach: [[A.p, past(1 - 2 * m.e) ** 2]] };
+      if (B) return { by, p: B.p, pole: B.pole, rel: m.a.rel, free: 1 - m.e, lift, out: sg * (m.swing || 0) * Math.sin(Math.PI * m.e), on: 0, reach: [[B.p, m.e ** 2]] };
       return { rel: m.a.rel.map((v, i) => lerp(v, m.b.rel[i], m.e) + (i || !m.swing ? 0 : m.swing * Math.sin(Math.PI * m.e))), free: 1, on: 0 }; /* out to the side, not past the face */
     }
     const stoodOn = (h, p) => (p.du ? add(h.foot, mul(SIDE, p.du)) : h.foot);
     function footOf(l, sg, t, o, hs) {
-      const w = W(t), m = limb(l, t), auto = footTurn(o, sg), spot = (p) => { if (p.rel) return null; if (p.floor) return footFrom(V(p.floor[0], 4 + (p.floor[2] || 0), p.floor[1]), norm(V(Math.cos((p.turn ?? 14) * deg), 0, sg * Math.sin((p.turn ?? 14) * deg))), UP, 0, p.knee && V(-p.knee[2], p.knee[1], sg * p.knee[0])); const h = p.hold && hs[p.hold], s = w.seg(h ? h.v : p.at[1]), knee = (f) => (p.knee ? { ...f, pole: add(mul(SIDE, sg * p.knee[0]), add(mul(s.U, p.knee[1]), mul(s.N, p.knee[2]))) } : f); if (p.hook) return knee(footHook(s, h, sg, p.hook)); return knee(footOn(s, h ? stoodOn(h, p) : w.at(p.at[0], p.at[1], p.at[2] ?? 1), sg, p.turn ?? auto, p.drop ?? -6 - o.toes, p.past)); };
+      const w = W(t), m = limb(l, t), auto = footTurn(o, sg, heels(t, hs)), spot = (p) => { if (p.rel) return null; if (p.floor) return footFrom(V(p.floor[0], 4 + (p.floor[2] || 0), p.floor[1]), norm(V(Math.cos((p.turn ?? 14) * deg), 0, sg * Math.sin((p.turn ?? 14) * deg))), UP, 0, p.knee && V(-p.knee[2], p.knee[1], sg * p.knee[0])); const h = p.hold && hs[p.hold], s = w.seg(h ? h.v : p.at[1]), knee = (f) => (p.knee ? { ...f, pole: add(mul(SIDE, sg * p.knee[0]), add(mul(s.U, p.knee[1]), mul(s.N, p.knee[2]))) } : f); if (p.hook) return knee(footHook(s, h, sg, p.hook)); return knee(footOn(s, h ? stoodOn(h, p) : w.at(p.at[0], p.at[1], p.at[2] ?? 1), sg, p.turn ?? auto, p.drop ?? -6 - o.toes, p.past)); };
       const A = spot(m.a), B = m.b ? spot(m.b) : null, lift = m.arc * Math.sin(Math.PI * m.e), N = (o.face == null ? w.seg(o.v) : w.segs[o.face]).N, must = (f, p, k) => (p.at ? [] : [[f.ankle, k]]);
       if (!m.b) return A ? { foot: A, on: m.on, reach: must(A, m.a, 1) } : { rel: m.a.rel, free: 1, on: 0 };
-      if (A && B) { const d = norm(lv(A.d, B.d, m.e)), n = flat(lv(A.n, B.n, m.e), d); return { foot: footFrom(add(add(lv(A.tip, B.tip, m.e), mul(N, lift)), mul(UP, (m.up || 0) * Math.sin(Math.PI * m.e))), d, n, lerp(A.flat, B.flat, m.e), poleOf(A, B, m.e)), on: 0, reach: [...must(A, m.a, past(1 - 2 * m.e) ** 2), ...must(B, m.b, m.e ** 2)] }; }
-      if (A) return { foot: A, rel: m.b.rel, free: m.e, lift, on: 0, reach: must(A, m.a, past(1 - 2 * m.e) ** 2) };
-      if (B) return { foot: B, rel: m.a.rel, free: 1 - m.e, lift, on: 0, reach: must(B, m.b, m.e ** 2) };
+      const by = m.e; if (A && B) { const d = norm(lv(A.d, B.d, m.e)), n = flat(lv(A.n, B.n, m.e), d); return { by, foot: footFrom(add(add(lv(A.tip, B.tip, m.e), mul(N, lift)), mul(UP, (m.up || 0) * Math.sin(Math.PI * m.e))), d, n, lerp(A.flat, B.flat, m.e), poleOf(A, B, m.e)), on: 0, reach: [...must(A, m.a, past(1 - 2 * m.e) ** 2), ...must(B, m.b, m.e ** 2)] }; }
+      if (A) return { by, foot: A, rel: m.b.rel, free: m.e, lift, on: 0, reach: must(A, m.a, past(1 - 2 * m.e) ** 2) };
+      if (B) return { by, foot: B, rel: m.a.rel, free: 1 - m.e, lift, on: 0, reach: must(B, m.b, m.e ** 2) };
       return { rel: m.a.rel.map((v, i) => lerp(v, m.b.rel[i], m.e)), free: 1, on: 0 };
     }
     /* the hands of a posture: on their holds, on their way between two (the fingers open, let go, and close again at the end),
@@ -1070,23 +1196,32 @@
     const lineOf = (P, [h, f]) => { const p = P[f[0]].foot.tip, q = P[h[0]].hand; return { p, q, a: norm(sub(q, p)) }; };
     const moment = (P, ax) => { const { p, a } = lineOf(P, ax); return dot(a, cross(mul(sub(P.mass, p), 0.01), V(0, -1, 0))); };
     function posture(t, set, raw) {
-      const w = W(t), o = values(t, set), hs = holdsAt(t), hands = { L: handOf("LH", -1, t, o, hs), R: handOf("RH", 1, t, o, hs) }, feet = { L: footOf("LF", -1, t, o, hs), R: footOf("RF", 1, t, o, hs) };
-      const at = (u, prior) => climber(w, { ...o, pel: [u, o.v, o.out], hands, feet, prior });
+      const w = W(t), o = values(t, set); if (raw) o.shake = 0; const hs = holdsAt(t), hands = { L: handOf("LH", -1, t, o, hs), R: handOf("RH", 1, t, o, hs) }, feet = { L: footOf("LF", -1, t, o, hs), R: footOf("RF", 1, t, o, hs) };
+      /* the holds a limb may run into: not the one it is on or on its way to */
+      const inWay = Object.fromEntries(LIMBS.map((l) => { const m = limb(l, t), own = [m.a, m.b].map((p) => p?.hold && hs[p.hold]); return [l, Object.values(hs).filter((h) => !own.some((p) => p && len(sub(p.c, h.c)) < 1))]; }));
+      const at = (u, prior, plain) => climber(w, { ...o, pel: [u, o.v, o.out], hands, feet, prior, inWay, plain });
       if (raw) return { o, at };
       return { o, hs, P: at(o.u + (o.bal > 0.001 ? o.bal * poise(t) : 0), set ? null : drift(t)) };
     }
     /* where the trunk ends up, worked out ten times a second when first asked for and evened out over half a second: it moves
        like something heavy, whatever the hands and feet do */
     const seen = {}, TICK = 0.1, tick = (i) => (seen[i] ||= (() => { const t = Math.min(T, Math.max(0, i * TICK)), { o, at } = posture(t, null, true); return at(o.u + (o.bal > 0.001 ? o.bal * poise(t) : 0)).x; })());
-    const evened = {}, even5 = (i) => (evened[i] ||= [0, 1, 2, 3, 4, 5].map((k) => (tick(i - 2)[k] + 2 * tick(i - 1)[k] + 3 * tick(i)[k] + 2 * tick(i + 1)[k] + tick(i + 2)[k]) / 9));
+    /* a hand or a foot that holds has nowhere to go to: only the moments when it is loose have a say in where it goes round */
+    const HEAVY = [1, 2, 3, 2, 1], evened = {}, even5 = (i) => (evened[i] ||= (() => { const near = HEAVY.map((_, j) => tick(i - 2 + j)); return near[2].map((_, k) => { const m = k - 8, l = m < 0 || m % 4 === 0 ? null : m < 4 ? 0 : m < 8 ? 1 : m < 12 ? 2 : 3; let s = 0, n = 0; near.forEach((q, j) => { const h = HEAVY[j] * (l == null ? 1 : q.loose[l] + 1e-6); s += h * q[k]; n += h; }); return s / n; }); })());
     const drift = (t) => { const a = t / TICK, i = Math.floor(a), e = a - i, p = [-1, 0, 1, 2].map((k) => even5(i + k)); return p[1].map((_, k) => ((1 - e) ** 3 * p[0][k] + (3 * e ** 3 - 6 * e * e + 4) * p[1][k] + (-3 * e ** 3 + 3 * e * e + 3 * e + 1) * p[2][k] + e ** 3 * p[3][k]) / 6); };
     /* how far the pelvis has to go to the side for the body not to turn about its axis: worked out five times a second, when
        first asked for, and evened out in between */
     const found = {}, STEP = 0.2;
     function poiseAt(i) {
       if (found[i] != null) return found[i];
-      const t = Math.min(T, Math.max(0, i * STEP)), { o, at } = posture(t, null, true), f = (d) => moment(at(o.u + d), axisAt(t)); let a = 0, ma = f(0), b = ma > 0 ? 8 : -8, mb = f(b), best = Math.abs(ma) < Math.abs(mb) ? [a, ma] : [b, mb];
-      for (let k = 0; k < 7 && Math.abs(best[1]) > 2e-4; k++) { const step = Math.abs(mb - ma) < 1e-7 ? 0 : (-mb * (b - a)) / (mb - ma), c = Math.max(-34, Math.min(34, b + Math.max(-14, Math.min(14, step)))); if (Math.abs(c - b) < 1e-3) break; a = b; ma = mb; b = c; mb = f(b); if (Math.abs(mb) < Math.abs(best[1])) best = [b, mb]; }
+      const t = Math.min(T, Math.max(0, i * STEP)), { o, at } = posture(t, null, true), exact = (d) => moment(at(o.u + d), axisAt(t)), rough = (d) => moment(at(o.u + d, null, true), axisAt(t));
+      /* the limbs that go round something weigh too, but they are dear to work out: the way there is found without them, then set right with them, as often as it takes */
+      let best = [0, 0], aside = 0, off = 1;
+      for (let round = 0; round < 4 && Math.abs(off) > 1.5e-3; round++) {
+        if (round) aside = off - rough(best[0]); const f = (d) => rough(d) + aside; let a = best[0], ma = round ? off : f(a), b = a + (ma > 0 ? 8 : -8) * (round ? 0.25 : 1), mb = f(b); best = Math.abs(ma) < Math.abs(mb) ? [a, ma] : [b, mb];
+        for (let k = 0; k < 7 && Math.abs(best[1]) > 2e-4; k++) { const step = Math.abs(mb - ma) < 1e-7 ? 0 : (-mb * (b - a)) / (mb - ma), c = Math.max(-34, Math.min(34, b + Math.max(-14, Math.min(14, step)))); if (Math.abs(c - b) < 1e-3) break; a = b; ma = mb; b = c; mb = f(b); if (Math.abs(mb) < Math.abs(best[1])) best = [b, mb]; }
+        off = exact(best[0]);
+      }
       return (found[i] = best[0]);
     }
     const poise = (t) => { const x0 = t / STEP, i = Math.floor(x0), e = x0 - i, even = (j) => (poiseAt(j - 1) + 2 * poiseAt(j) + poiseAt(j + 1)) / 4, p = [-1, 0, 1, 2].map((k) => even(i + k)), m = [(p[2] - p[0]) / 2, (p[3] - p[1]) / 2], e2 = e * e, e3 = e2 * e; return (2 * e3 - 3 * e2 + 1) * p[1] + (e3 - 2 * e2 + e) * m[0] + (3 * e2 - 2 * e3) * p[2] + (e3 - e2) * m[1]; };
@@ -1150,11 +1285,11 @@
   /* ── holds-direction: one hold, turned on its bolt, and where the body has to be for each way it can face ──
      A station is a posture for one direction. The right hand is on the hold, the left holds a good one only while the
      right hand, the feet and the hips change over. */
-  const FREE = { rel: [9, -46, 3] }, LET = { rel: [16, -16, 14] };
-  const CHIPS = Object.fromEntries(Object.entries({ m0: [-50, 60], mm: [-5, 42], m1: [10, 42], m2: [38, 50], m3: [52, 40], h1: [-14, 70], h2: [27, 76] }).map(([k, [u, v]]) => [k, { kind: "foot", u, v }]));
+  const FREE = { rel: [9, -46, 3] }, LET = { rel: [16, -24, 19] };
+  const CHIPS = Object.fromEntries(Object.entries({ m0: [-50, 60], mm: [-5, 42], m1: [10, 42], m2: [36, 52], m3: [52, 40], h1: [-14, 70], h2: [27, 76] }).map(([k, [u, v]]) => [k, { kind: "foot", u, v }]));
   const STATION = {
     top: { open: 90, u: 26, v: 86, out: 21, twist: 0, side: 0, arm: 1, LF: "m1", RF: "m3" },
-    side: { open: 0, u: -20, v: 128, out: 26, twist: 22, side: -16, arm: 1, LF: "m1", RF: "m2" },
+    side: { open: 0, u: -20, v: 128, out: 28, twist: 22, side: -13, arm: 1, LF: "m1", RF: "m2" },
     gaston: { open: 180, u: 4, v: 132, out: 19, twist: 0, side: 4, arm: 0.66, LF: "m0", RF: "mm" },
     under: { open: 270, u: 10, v: 153, out: 24, twist: 6, side: 0, arm: 0.6, LF: "h1", RF: "h2" },
   };
@@ -1163,12 +1298,12 @@
      weight goes over, then the right hand lets go; the hips are over the foot that stands before the other one steps; and the
      right hand takes the turned hold last. */
   function stations(stops) {
-    const keys = Object.fromEntries(["u", "v", "out", "twist", "side", "armR"].map((k) => [k, []])), open = [], moves = [], go = (t, dur, limb, to, arc) => moves.push({ t, dur, limb, to, arc }); let feet = null, held = null;
+    const keys = Object.fromEntries(["u", "v", "out", "twist", "side", "armR"].map((k) => [k, []])), open = [], moves = [], go = (t, dur, limb, to, arc, swing) => moves.push({ t, dur, limb, to, arc, swing }); let feet = null, held = null;
     const val = (p, k) => p[k === "armR" ? "arm" : k];
     stops.forEach((s, i) => { const p = STATION[s.st], next = stops[i + 1], from = s.at - 0.35;
       for (const k in keys) keys[k].push([i ? from : 0, val(p, k)], [s.till + 0.15, val(p, k)]);
       if (!feet) feet = { LF: p.LF, RF: p.RF };
-      if (i) { go(s.at - 0.7, 0.7, "RH", "x", 5); if (!s.stay) { go(s.at + 0.35, 1.1, "LH", FREE, 15); held = null; } }
+      if (i) { go(s.at - 0.7, 0.7, "RH", "x", 5); if (!s.stay) { go(s.at + 0.25, 1.1, "LH", FREE, 22, 14); held = null; } }
       if (!i) open.push([0, p.open]);
       if (!next) { open.push([s.till, p.open]); return; }
       if (held !== next.lh) { go(s.till - 0.95, 0.85, "LH", next.lh, 15); held = next.lh; }
@@ -1179,7 +1314,7 @@
       both.forEach((l, k) => { const x = both.length > 1 ? 0.24 + 0.36 * k : 0.42; go(t(x), span * 0.2, l, q[l], 8); feet[l] = q[l]; for (const n in keys) keys[n].push(...[0, 0.17].map((d) => [t(x + d), n === "u" ? next.via[k] : lerp(val(p, n), val(q, n), clamp01((x + d - 0.1) / 0.72))])); }); });
     return { keys, open, moves, end: stops[stops.length - 1].till, start: { LH: FREE, RH: "x", LF: STATION[stops[0].st].LF, RF: STATION[stops[0].st].RF } };
   }
-  const ROUND = stations([{ st: "top", at: 0, till: 2.6 }, { st: "side", at: 5.6, till: 8, lh: "j", via: [4] }, { st: "gaston", at: 11.6, till: 14, lh: "j", via: [14, -24] }, { st: "under", at: 17.4, till: 20, lh: "k", via: [-4, -10] },
+  const ROUND = stations([{ st: "top", at: 0, till: 2.6 }, { st: "side", at: 5.6, till: 8, lh: "j", via: [4] }, { st: "gaston", at: 11.6, till: 14, lh: "k", via: [14, -24] }, { st: "under", at: 17.4, till: 20, lh: "k", via: [-4, -10] },
     { st: "gaston", at: 23, till: 23.8, stay: 1, lh: "k", via: [-10, -4] }, { st: "top", at: 26.8, till: 27.6, stay: 1, lh: "j", via: [-16, 34] }, { st: "side", at: 30, till: 31.6, stay: 1, lh: "j", via: [6] }]);
   const TURNED = { kind: "jug", u: 34, v: 192, size: 1.15, like: { cut: 24, grip: 50 } };
 
@@ -1247,7 +1382,7 @@
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
       moves: [{ t: 7.9, dur: 0.9, limb: "RF", to: "e", arc: 8 }],
       keys: { out: [[0, 58], [2.2, 58], [3.8, 50], [4.4, 50], [6, 16], [6.6, 16], [7.7, 34], [9, 34], [10.4, 16], [13, 16]], frog: [[0, 0], [2.2, 0], [3.7, 1], [13, 1]], u: [[0, 0], [6.6, 0], [7.6, -17], [9, -17], [10.4, 0], [13, 0]],
-        twist: [[0, 0], [6.6, 0], [7.6, -16], [9, -16], [10.4, 0], [13, 0]], chin: [[0, 0.2], [2, 0.2], [4, 0], [6.6, 0], [7.5, -0.2], [9, -0.2], [10.2, 0], [13, 0]], nod: [[0, 0], [6.6, 0], [7.5, 0.55], [9, 0.55], [10.2, 0], [13, 0]] },
+        twist: [[0, 0], [6.6, 0], [7.6, -16], [9, -16], [10.4, 0], [13, 0]], chin: [[0, 0.2], [2, 0.2], [4, 0], [6.6, 0], [7.5, -0.2], [9, -0.2], [10.2, 0], [13, 0]], nod: [[0, 0], [6.6, 0], [7.5, 0.3], [9, 0.3], [10.2, 0], [13, 0]] },
       tie: { v: { by: "out", keys: [[12, 93], [20, 93], [40, 101], [64, 110]] }, armL: { by: "out", keys: [[12, 0.9], [20, 0.92], [36, 1], [64, 1]] }, armR: { by: "out", keys: [[12, 0.9], [20, 0.92], [36, 1], [64, 1]] } },
       dial: { key: "out", t: 5.9, from: 14, to: 60, start: 58, also: { frog: [[14, 1], [40, 0.7], [60, 0]], chin: [[14, 0], [60, 0.2]] } },
       beats: [{ id: "out", t: 0, still: 1, bad: 1 }, { id: "open", t: 2.2, still: 4.1 }, { id: "in", t: 4.4, still: 6.4 }, { id: "peek", t: 6.6, still: 8.3, gaze: "e" }, { id: "back", t: 9, still: 11.5 }].map((b) => ({ ...b, show: ["force", "mass", "gap", ...(b.gaze ? ["gaze"] : [])] })),
@@ -1263,14 +1398,14 @@
       wall: 0, dur: 18, cam: [-46, 16], tall: 126, wide: 112, eye: [6, 77, 16], gaze: "x", panels: [], notes: [{ at: "L.foot", from: 10.2, say: "markL", to: [-14, 22] }, { at: "R.foot", from: 10.2, say: "markR", to: [20, 20] }],
       holds: { a: { kind: "jug", u: -16, v: 226 }, b: { kind: "jug", u: 22, v: 226 }, c: { kind: "foot", u: -22, v: 42 }, o: { kind: "foot", u: 20, v: 24 }, x: { kind: "foot", u: 10, v: 58, size: 1.5 }, f: { kind: "foot", u: 42, v: 48 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "o" },
-      moves: [{ t: 0.9, dur: 1, limb: "RF", to: { at: [18, 64, 17], turn: 38 }, arc: 6 }, { t: 2.6, dur: 1.1, limb: "RF", to: "x", arc: 1 }, { t: 11.2, dur: 0.6, limb: "RF", to: { hold: "x", du: 6, turn: 8 }, arc: 2.5 }, { t: 13.2, dur: 1.2, limb: "LF", to: { hold: "x", du: -5, turn: 8 }, arc: 14, up: 9 }, { t: 14.9, dur: 0.9, limb: "RF", to: "f", arc: 8 }],
+      moves: [{ t: 0.9, dur: 1, limb: "RF", to: { at: [18, 64, 17], turn: 38 }, arc: 6 }, { t: 2.6, dur: 1.1, limb: "RF", to: "x", arc: 1 }, { t: 11.2, dur: 0.6, limb: "RF", to: { hold: "x", du: 7.5, turn: 8 }, arc: 2.5 }, { t: 13.2, dur: 1.2, limb: "LF", to: { hold: "x", du: -6, turn: 6 }, arc: 14, up: 9 }, { t: 14.9, dur: 0.9, limb: "RF", to: "f", arc: 8 }],
       keys: { u: [[0, -14], [3.9, -14], [5.4, 10], [9.8, 10], [11, -10], [11.9, -10], [13.1, 14], [14.5, 14], [15.9, 8], [18, 10]], v: [[0, 120], [3.9, 120], [5.4, 127], [9.8, 127], [11, 122], [13.1, 130], [15.9, 132], [18, 132]], out: [[0, 28], [3.9, 28], [5.4, 22], [18, 23]], armL: null, armR: null, frog: [[0, 0.55], [3.9, 0.55], [5.6, 0.88], [9.8, 0.88], [11, 0.55], [18, 0.55]], twist: [[0, 0], [5.7, 0], [6.8, 35], [7.4, 35], [8.8, -32], [9.3, -32], [10.2, 0], [18, 0]] },
       beats: [{ id: "look", t: 0, still: 2.3, show: ["gaze"] }, { id: "place", t: 2.5, still: 3.8, show: ["gaze", "touch"] }, { id: "weight", t: 3.9, still: 5.5, show: ["force", "touch"] }, { id: "pivot", t: 5.7, still: 7.1, show: ["force", "touch"] }, { id: "clear", t: 10, still: 12 }, { id: "swap", t: 12.6, still: 16.5 }].map((b) => ({ show: ["force"], ...b })),
       mistakes: {
         /* the hold under the arch: the foot lies along the wall and blocks the hips; heel and toe run into the wood */
         arch: { dur: 7, sole: 1, notes: [], start: { RF: "o" }, moves: [{ t: 0.4, dur: 0.9, limb: "RF", to: { hold: "x", past: 12, turn: 78, drop: 0 }, arc: 12 }], keys: { u: [[0, -14], [1.4, -14], [2.6, 8], [7, 8]], v: 122, out: 26, frog: 0.8, twist: [[0, 0], [2.8, 0], [3.5, 16], [4, 5], [4.7, 17], [5.2, 6], [5.9, 16], [6.4, 4], [7, 4]] }, beats: [{ t: 0, show: ["force", "touch"] }] },
         /* the eyes elsewhere: the foot feels its way up the wall until it bumps into the hold */
-        scrape: { dur: 7, notes: [], moves: [{ t: 0.4, dur: 0.6, limb: "RF", to: { at: [24, 34, 1], turn: 30 }, arc: 5 }, { t: 1, dur: 0.7, limb: "RF", to: { at: [22, 50, 1], turn: 34 }, arc: 0 }, { t: 1.9, dur: 0.5, limb: "RF", to: { at: [27, 44, 1], turn: 34 }, arc: 3 }, { t: 2.4, dur: 0.7, limb: "RF", to: { at: [25, 62, 1], turn: 30 }, arc: 0 }, { t: 3.4, dur: 0.4, limb: "RF", to: { hold: "x", du: 6, turn: 40 }, arc: 4 }, { t: 4.4, dur: 0.35, limb: "RF", to: { hold: "x", du: 1, turn: 60 }, arc: 3 }], keys: { u: [[0, -14], [5, -14], [6.2, 4], [7, 4]], v: 120, out: 28, twist: 0, chin: 0.4 }, beats: [{ t: 0, show: ["force"] }] },
+        scrape: { dur: 7, notes: [], moves: [{ t: 0.4, dur: 0.6, limb: "RF", to: { at: [24, 34, 1], turn: 30 }, arc: 5 }, { t: 1, dur: 0.7, limb: "RF", to: { at: [28, 48, 1], turn: 34 }, arc: 0 }, { t: 1.9, dur: 0.5, limb: "RF", to: { at: [31, 44, 1], turn: 34 }, arc: 3 }, { t: 2.4, dur: 0.7, limb: "RF", to: { at: [30, 60, 1], turn: 30 }, arc: 0 }, { t: 3.4, dur: 0.4, limb: "RF", to: { hold: "x", du: 6, turn: 40 }, arc: 4 }, { t: 4.4, dur: 0.35, limb: "RF", to: { hold: "x", du: 1, turn: 60 }, arc: 3 }], keys: { u: [[0, -14], [5, -14], [6.2, 4], [7, 4]], v: 120, out: 28, twist: 0, chin: 0.4 }, beats: [{ t: 0, show: ["force"] }] },
       },
     },
 
@@ -1300,7 +1435,7 @@
       wall: 0, dur: 13.5, cam: [-58, 5], tall: 276, eye: [8, 148, 24], read: "hands", panels: [[-150, 330]],
       holds: { a: { kind: "jug", u: -18, v: 210 }, b: { kind: "jug", u: 33, v: 208 }, c: { kind: "foot", u: -20, v: 36 }, d: { kind: "foot", u: 10, v: 32 }, e: { kind: "foot", u: 29, v: 66 }, f: { kind: "foot", u: 0, v: 62 }, g: { kind: "jug", u: 42, v: 258 }, h: { kind: "jug", u: 4, v: 254 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
-      moves: [{ t: 1.4, dur: 1, limb: "RF", to: "e", arc: 14 }, { t: 5.5, dur: 1.3, limb: "LF", to: { at: [0, 56, 3], turn: 40 }, arc: 8 }, { t: 7.8, dur: 0.9, limb: "RH", to: "g", arc: 24 }, { t: 9.7, dur: 0.6, limb: "LF", to: "f", arc: 5 }, { t: 10.8, dur: 0.9, limb: "LH", to: "h", arc: 22 }],
+      moves: [{ t: 1.4, dur: 1, limb: "RF", to: "e", arc: 14 }, { t: 5.5, dur: 1.3, limb: "LF", to: { at: [-16, 50, 3], turn: 40 }, arc: 8 }, { t: 7.8, dur: 0.9, limb: "RH", to: "g", arc: 6, swing: 24 }, { t: 9.7, dur: 0.6, limb: "LF", to: "f", arc: 5 }, { t: 10.8, dur: 0.9, limb: "LH", to: "h", arc: 22 }],
       keys: { u: [[0, -5], [0.4, -5], [1.4, -15], [2.5, -15], [4.2, 24], [5, 29], [7.4, 27], [9, 27], [10.6, 19], [13.5, 17]], v: [[0, 98], [2.6, 98], [4.2, 100], [5.2, 103], [7.4, 159], [9, 160], [10.8, 144], [13.5, 143]], out: [[0, 39], [2.6, 39], [4.2, 36], [5.2, 30], [7.4, 14], [9, 14], [10.6, 19], [13.5, 20]], armL: null, armR: null, chin: [[0, 0.1], [7, 0.1], [7.8, 0.25], [13.5, 0.2]] },
       beats: [{ id: "foot", t: 0, still: 2.5 }, { id: "shift", t: 2.6, still: 4.9 }, { id: "stand", t: 5.2, still: 7.4 }, { id: "reach", t: 7.6, still: 9 }, { id: "settle", t: 9.2, still: 13 }].map((b) => ({ ...b, show: ["force", "mass"] })),
       mistakes: {
@@ -1315,14 +1450,14 @@
        window looks from the thumb's side. */
     edges: {
       wall: 0, dur: 14.5, cam: [-60, 4], tall: 224, eye: [6, 148, 24], read: "grip", lens: { round: 1.2, tall: 16.5 }, panels: [[-150, 330]],
-      holds: { a: { kind: "jug", u: -20, v: 206 }, b: { kind: "jug", u: 16, v: 200 }, x: { kind: "edge", ...CRIMP, u: 26, v: 226 }, y: { kind: "edge", ...CRIMP, u: -14, v: 236 }, c: { kind: "foot", u: -20, v: 50 }, d: { kind: "foot", u: 22, v: 48 } },
+      holds: { a: { kind: "jug", u: -20, v: 206 }, b: { kind: "jug", u: 7, v: 198 }, x: { kind: "edge", ...CRIMP, u: 26, v: 226 }, y: { kind: "edge", ...CRIMP, u: -14, v: 236 }, c: { kind: "foot", u: -20, v: 50 }, d: { kind: "foot", u: 22, v: 48 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
       moves: [{ t: 2.9, dur: 0.9, limb: "RH", to: { hold: "x", grip: "open" }, arc: 14 }, { t: 5.6, dur: 0.8, limb: "RH", to: { hold: "x", grip: "half" } }, { t: 8, dur: 0.9, limb: "RH", to: { hold: "x", grip: "full" } }, { t: 11.3, dur: 1, limb: "RH", to: { hold: "x", grip: "open" } }],
       keys: { u: [[0, 0], [1.8, 0], [2.8, -8], [3.8, -6], [5, 4], [14.5, 4]], v: [[0, 94], [1.8, 94], [2.9, 112], [3.8, 114], [5, 110], [8, 110], [9.2, 115], [11.2, 115], [12.6, 109], [14.5, 109]], out: [[0, 27], [2.8, 25], [14.5, 25]], armL: null, armR: null, shrug: 3, frog: 0.8, chin: [[0, 0.1], [1.8, 0.1], [2.8, 0.3], [5, 0.15], [14.5, 0.15]], nod: [[0, 0], [1.8, 0], [2.8, 0.15], [14.5, 0.12]] },
       beats: [{ id: "jug", t: 0, still: 1.4 }, { id: "open", t: 2, still: 4.9 }, { id: "half", t: 5.4, still: 7.2 }, { id: "full", t: 7.8, still: 10 }, { id: "ease", t: 11.1, still: 13.6 }].map((b) => ({ ...b, hands: 1, show: ["force", "pulley"] })),
       mistakes: {
         /* a full crimp on every hold, one after the other, and tight arms with it */
-        crimp: { dur: 7, start: { LH: { hold: "p", grip: "full" }, RH: { hold: "q", grip: "full" } }, holds: { p: { kind: "edge", u: -20, v: 206 }, q: { kind: "edge", u: 18, v: 202 }, a: { kind: "jug", u: -50, v: 180, tone: "other" }, b: { kind: "jug", u: 54, v: 176, tone: "other" } }, moves: [{ t: 1.8, dur: 0.9, limb: "RH", to: { hold: "x", grip: "full" }, arc: 14 }, { t: 4, dur: 0.9, limb: "LH", to: { hold: "y", grip: "full" }, arc: 14 }],
+        crimp: { dur: 7, start: { LH: { hold: "p", grip: "full" }, RH: { hold: "q", grip: "full" } }, holds: { p: { kind: "edge", u: -20, v: 206 }, q: { kind: "edge", u: 18, v: 202 }, a: { kind: "jug", u: -66, v: 170, tone: "other" }, b: { kind: "jug", u: 62, v: 164, tone: "other" } }, moves: [{ t: 1.8, dur: 0.9, limb: "RH", to: { hold: "x", grip: "full" }, arc: 14 }, { t: 4, dur: 0.9, limb: "LH", to: { hold: "y", grip: "full" }, arc: 14 }],
           keys: { u: [[0, 0], [1.6, -7], [2.8, -5], [3.9, 8], [5, 6], [7, 4]], v: [[0, 116], [1.6, 120], [2.8, 126], [3.9, 130], [5, 136], [7, 136]], out: 25, nod: 0, chin: 0.2 }, beats: [{ t: 0, hands: 1, show: ["force", "pulley"] }] },
         /* a jug squeezed as if it were about to be lost: tight fingers, bent arms, shoulders up */
         squeeze: { dur: 5.5, start: { LH: "a", RH: "b" }, moves: [{ t: 0.8, dur: 0.9, limb: "RH", to: { hold: "b", grip: "clench" } }, { t: 0.9, dur: 0.9, limb: "LH", to: { hold: "a", grip: "clench" } }], keys: { u: 0, v: [[0, 94], [0.8, 94], [2.4, 121], [5.5, 121]], out: 26, shrug: [[0, 3], [0.8, 3], [2.4, 9], [5.5, 9]], chin: 0.1, nod: 0 }, beats: [{ t: 0, hands: 1, show: ["force", "pulley"] }] },
@@ -1335,7 +1470,7 @@
       wall: 0, dur: 17, cam: [-56, 4], tall: 246, eye: [4, 138, 26], lens: { round: 0.45 }, panels: [[-150, 330]], tug: [9.4, 10.5],
       holds: { j: { kind: "jug", u: -26, v: 206 }, x: { kind: "sloper", u: 18, v: 200, size: 1.35 }, p: { kind: "pinch", u: 40, v: 222, size: 1.15 }, c: { kind: "foot", u: -22, v: 44 }, d: { kind: "foot", u: 26, v: 42 } },
       start: { LH: "j", RH: { rel: [10, 14, 26] }, LF: "c", RF: "d" },
-      moves: [{ t: 0.5, dur: 0.9, limb: "RH", to: { hold: "x", du: 5 }, arc: 8 }, { t: 1.8, dur: 0.5, limb: "RH", to: { hold: "x", du: 0 }, arc: 1.2 }, { t: 6, dur: 0.9, limb: "LH", to: DOWN, arc: 14 }, { t: 7.9, dur: 0.8, limb: "LH", to: "j", arc: 12 }, { t: 9.5, dur: 1, limb: "RH", to: { hold: "x", slip: 7 } }, { t: 10.5, dur: 0.45, limb: "RH", to: { rel: [16, -26, 20] }, arc: 12 }, { t: 12.2, dur: 0.9, limb: "RH", to: "p", arc: 12 }],
+      moves: [{ t: 0.5, dur: 0.9, limb: "RH", to: { hold: "x", du: 5 }, arc: 8 }, { t: 1.8, dur: 0.5, limb: "RH", to: { hold: "x", du: 0 }, arc: 1.2 }, { t: 6, dur: 0.9, limb: "LH", to: DOWN, arc: 14 }, { t: 7.9, dur: 0.8, limb: "LH", to: "j", arc: 12 }, { t: 9.5, dur: 1, limb: "RH", to: { hold: "x", slip: 7 } }, { t: 10.5, dur: 0.45, limb: "RH", to: { rel: [16, -26, 20] }, arc: 12 }, { t: 12.2, dur: 0.9, limb: "RH", to: "p", arc: 20 }],
       keys: { u: [[0, 0], [2.6, 0], [4, 2], [5.9, 14], [8, 14], [8.9, 6], [10.4, 8], [11.2, -10], [12.1, -8], [13.6, 14], [17, 16]], v: [[0, 112], [2.6, 112], [4.3, 90], [8.8, 90], [10.3, 124], [11.2, 114], [12.1, 116], [14.2, 106], [17, 106]], out: [[0, 25], [4.3, 24], [8.8, 24], [10.3, 40], [11.2, 34], [12.3, 26], [17, 24]], armL: null, armR: null, shrug: 3, chin: [[0, 0.1], [8.6, 0.1], [9.8, 0.35], [10.8, -0.1], [12, 0.2], [17, 0.1]] },
       beats: [{ id: "wrap", t: 0, still: 2.4, hands: 1 }, { id: "low", t: 2.6, still: 4.8 }, { id: "load", t: 5, still: 7.4 }, { id: "rise", t: 8.8, still: 10.2, bad: 1 }, { id: "pinch", t: 11.8, still: 15.5, hands: 1 }].map((b) => ({ ...b, show: ["force", "mass"] })),
       mistakes: {
@@ -1348,7 +1483,7 @@
 
     direction: {
       wall: 0, dur: ROUND.end, cam: [-82, 3], tall: 262, eye: [6, 128, 30], read: "side", opens: ["x"], panels: [[-150, 250]],
-      holds: { x: { ...TURNED, open: ROUND.open }, j: { kind: "jug", u: 0, v: 206 }, k: { kind: "jug", u: -34, v: 226 }, ...CHIPS },
+      holds: { x: { ...TURNED, open: ROUND.open }, j: { kind: "jug", u: -18, v: 200 }, k: { kind: "jug", u: -38, v: 224 }, ...CHIPS },
       start: ROUND.start, moves: ROUND.moves, keys: { ...ROUND.keys, armL: 0.85 },
       beats: [{ id: "top", t: 0, still: 1.5 }, { id: "side", t: 2.6, still: 7.4, hands: 1 }, { id: "gaston", t: 8, still: 13.4, hands: 1 }, { id: "under", t: 14, still: 19.4, hands: 1 }, { id: "spin", t: 20, still: 23.4 }].map((b) => ({ ...b, show: ["open", "force", "mass"] })),
       mistakes: {
@@ -1363,19 +1498,19 @@
        Then climbed as read. The fourth hold does not stay in the hand; one foot is changed, and it does. */
     route: {
       wall: 0, dur: 26.4, cam: [-62, -3], tall: 306, eye: [4, 148, 30], pace: [[0, 1], [7.7, 1], [8.3, 1.2], [14, 1.2], [14.6, 1], [18.3, 1], [18.9, 1.25], [21.4, 1.25], [22, 1], [26.4, 1]], panels: [],
-      holds: { h1: { kind: "jug", u: -14, v: 164 }, h2: { kind: "jug", u: 18, v: 170 }, h3: { kind: "jug", u: -8, v: 203, size: 1.25 }, h4: { kind: "edge", u: 34, v: 237 }, h5: { kind: "jug", u: 10, v: 270, size: 1.35 },
+      holds: { h1: { kind: "jug", u: -23, v: 160 }, h2: { kind: "jug", u: 18, v: 170 }, h3: { kind: "jug", u: -8, v: 203, size: 1.25 }, h4: { kind: "edge", u: 34, v: 237 }, h5: { kind: "jug", u: 10, v: 270, size: 1.35 },
         p: { kind: "foot", u: -16, v: 34 }, q: { kind: "foot", u: 14, v: 30 }, r: { kind: "foot", u: 14, v: 62 }, s: { kind: "foot", u: -20, v: 66 }, y: { kind: "foot", u: 40, v: 86 } },
-      start: { LH: DOWN, RH: DOWN, LF: { floor: [-72, -51] }, RF: { floor: [-72, -29] } },
+      start: { LH: DOWN, RH: DOWN, LF: { floor: [-72, -61] }, RF: { floor: [-72, -39] } },
       moves: [{ t: 1.9, dur: 0.6, limb: "LH", to: POINT }, { t: 2.6, dur: 0.6, limb: "RH", to: POINT }, { t: 3.3, dur: 0.6, limb: "LH", to: DOWN }, { t: 4, dur: 0.7, limb: "RH", to: DOWN },
         /* up to the wall and on */
-        ...[["LF", { floor: [-48, -18] }], ["RF", { floor: [-36, 12] }]].map(([limb, to], i) => ({ t: 7.8 + 0.55 * i, dur: 0.6, limb, to, arc: 0, up: 5 })), { t: 8.5, dur: 0.8, limb: "LH", to: "h1", arc: 8 }, { t: 8.9, dur: 0.8, limb: "RH", to: "h2", arc: 8 }, { t: 9.7, dur: 0.7, limb: "RF", to: "q" }, { t: 10.4, dur: 0.7, limb: "LF", to: "p" },
+        ...[["LF", { floor: [-48, -20] }], ["RF", { floor: [-36, 12] }]].map(([limb, to], i) => ({ t: 7.8 + 0.55 * i, dur: 0.6, limb, to, arc: 0, up: 5 })), { t: 8.5, dur: 0.8, limb: "LH", to: "h1", arc: 8 }, { t: 8.9, dur: 0.8, limb: "RH", to: "h2", arc: 8 }, { t: 9.7, dur: 0.7, limb: "RF", to: "q" }, { t: 10.4, dur: 0.7, limb: "LF", to: "p" },
         { t: 11.3, dur: 0.7, limb: "RF", to: "r" }, { t: 12.3, dur: 0.8, limb: "LH", to: "h3", arc: 24 }, { t: 13.3, dur: 0.8, limb: "LF", to: "s" }, { t: 14.5, dur: 0.7, limb: "RH", to: "h4", arc: 14 },
         /* off */
         { t: 15.45, dur: 0.4, limb: "RH", to: { rel: [16, -6, 26] }, arc: 12 }, { t: 15.5, dur: 0.4, limb: "LH", to: { rel: [16, -8, 26] }, arc: 10 }, { t: 15.5, dur: OFF.hit - 15.5, limb: "LF", to: { floor: [-54, -15] }, arc: 10 }, { t: 15.5, dur: OFF.hit - 15.5, limb: "RF", to: { floor: [-50, 17] }, arc: 10 }, { t: 16.5, dur: 0.8, limb: "LH", to: DOWN }, { t: 16.5, dur: 0.8, limb: "RH", to: DOWN },
         /* the hard step again, from the hold that can be reached from the mat */
-        { t: 18.6, dur: 0.8, limb: "LH", to: "h3", arc: 8 }, { t: 18.9, dur: 1.1, limb: "RH", to: "h2", arc: 8 }, { t: 19.7, dur: 0.8, limb: "LF", to: "s", arc: 14 }, { t: 20.6, dur: 0.9, limb: "RF", to: "y", arc: 12 }, { t: 22.3, dur: 0.9, limb: "RH", to: "h4", arc: 14 }, { t: 23.7, dur: 0.9, limb: "LH", to: { hold: "h5", du: -PALM }, arc: 26 }, { t: 25.1, dur: 0.8, limb: "RH", to: { hold: "h5", du: PALM }, arc: 14 }],
-      keys: { u: [[0, -40], [7.7, -40], [9, -2], [10.3, -8], [11.2, -4], [12.2, 8], [13.2, 2], [14.3, 4], [15.4, 12], [16.1, 2], [18.4, 2], [19.6, 2], [20.5, -10], [22.1, 22], [23.2, 26], [24.1, 15], [25, 12], [26.4, 12]],
-        v: [[0, 95], [8.8, 95], [9.8, 94], [10.6, 93], [11.2, 94], [12.4, 116], [13.4, 118], [14.6, 142], [15.4, 143], ...OFF.keys, [OFF.still + 0.2, 61], [17.3, 94.5], [18.5, 95], [19.6, 96], [20.5, 97], [21.7, 120], [22.5, 148], [23.6, 150], [24.6, 160], [26.4, 162]],
+        { t: 18.6, dur: 0.8, limb: "LH", to: "h3", arc: 8 }, { t: 18.9, dur: 1.1, limb: "RH", to: "h2", arc: 8, swing: 16 }, { t: 19.7, dur: 0.8, limb: "LF", to: "s", arc: 14 }, { t: 20.6, dur: 0.9, limb: "RF", to: "y", arc: 12 }, { t: 22.3, dur: 0.9, limb: "RH", to: "h4", arc: 14 }, { t: 23.7, dur: 0.9, limb: "LH", to: { hold: "h5", du: -PALM }, arc: 26 }, { t: 25.1, dur: 0.8, limb: "RH", to: { hold: "h5", du: PALM }, arc: 14 }],
+      keys: { u: [[0, -50], [7.7, -50], [9, -2], [10.3, -8], [11.2, -4], [12.2, 8], [13.2, 2], [14.3, 4], [15.4, 12], [16.1, 2], [18.4, 2], [19.6, 2], [20.5, -10], [22.1, 22], [23.2, 26], [24.1, 15], [25, 12], [26.4, 12]],
+        v: [[0, 95], [8.8, 95], [9.8, 94], [10.6, 93], [11.2, 94], [12.4, 116], [13.4, 118], [14.6, 137], [15.4, 143], ...OFF.keys, [OFF.still + 0.2, 61], [17.3, 94.5], [18.5, 95], [19.6, 96], [20.5, 97], [21.7, 120], [22.5, 148], [23.6, 150], [24.6, 160], [26.4, 162]],
         out: [[0, 77], [7.7, 77], [9.2, 38], [10.3, 32], [11.2, 28], [14.5, 25], [15.4, 28], [OFF.hit, 58], [OFF.still, 66], [17.3, 54], [18.4, 52], [19.6, 32], [20.6, 30], [21.8, 26], [26.4, 22]], lean: 0, armL: null, armR: null, shrug: 4, chin: [[0, 0.15], [0.6, 0.5], [7.4, 0.5], [8.4, 0.2], [15.4, 0.3], [16, 0], [17, 0.45], [18.4, 0.4], [26.4, 0.2]], nod: [[0, 0.1], [7.6, 0.1], [8.8, 0], [26.4, 0]] },
       marks: [...["h1", "h2"].map((hold) => ({ hold, from: 0.3, till: 1.9, kind: "start", at: hold === "h1" ? [-25, 0] : [25, 0] })), { hold: "h5", from: 1, till: 1.9, kind: "top", at: [30, 0] },
         ...HAND_MARKS(1.9, undefined, 0.55),
@@ -1384,10 +1519,10 @@
       beats: [{ id: "ends", t: 0, still: 1.6 }, { id: "hands", t: 1.9, still: 4.3 }, { id: "feet", t: 4.6, still: 6 }, { id: "marks", t: 6.1, still: 7.4 }, { id: "climb", t: 7.7, still: 14 }, { id: "revise", t: 15.4, still: 21.9 }].map((b) => ({ ...b, show: ["marks"] })),
       mistakes: {
         /* only the hands were read: on the wall the feet have to be looked for, while the arms hold on */
-        nofeet: { dur: 7.5, pace: null, marks: HAND_MARKS(0), start: { LH: "h1", RH: "h2", LF: "p", RF: "q" }, moves: [{ t: 0.8, dur: 1.1, limb: "LH", to: "h3", arc: 20 }, { t: 2.1, dur: 0.6, limb: "RF", to: { at: [26, 52, 2], turn: 40 } }, { t: 2.9, dur: 0.6, limb: "RF", to: { at: [34, 64, 2], turn: 40 } }, { t: 3.8, dur: 0.7, limb: "RF", to: { at: [4, 56, 2], turn: 30 } }, { t: 5, dur: 0.7, limb: "RF", to: "q" }],
+        nofeet: { dur: 7.5, pace: null, marks: HAND_MARKS(0), start: { LH: "h1", RH: "h2", LF: "p", RF: "q" }, moves: [{ t: 0.8, dur: 1.1, limb: "LH", to: "h3", arc: 20 }, { t: 2.1, dur: 0.6, limb: "RF", to: { at: [30, 48, 2], turn: 40 } }, { t: 2.9, dur: 0.6, limb: "RF", to: { at: [37, 66, 2], turn: 40 } }, { t: 3.8, dur: 0.7, limb: "RF", to: { at: [7, 52, 2], turn: 20 } }, { t: 5, dur: 0.7, limb: "RF", to: "q" }],
           keys: { u: [[0, 0], [0.7, 6], [2, -6], [5, -6], [7.5, 0]], v: [[0, 112], [0.7, 112], [2, 116], [7.5, 112]], out: [[0, 28], [1.6, 28], [2.6, 44], [5.4, 44], [7.5, 38]], chin: [[0, 0.3], [1.4, 0.3], [2.2, -0.35], [7.5, -0.35]], nod: [[0, 0], [1.6, 0], [2.4, 0.3], [3.4, 0.3], [4.2, -0.1], [7.5, 0]] }, beats: [{ t: 0, show: ["marks"] }] },
         /* the plan is gone after two moves: a hand out, back again, the other one, and all the while the arms are bent */
-        forget: { dur: 8, pace: null, marks: HAND_MARKS(0, 1.4), start: { LH: "h1", RH: "h2", LF: "p", RF: "r" }, moves: [{ t: 0.7, dur: 0.9, limb: "LH", to: "h3", arc: 26 }, { t: 2.6, dur: 0.8, limb: "RH", to: { at: [30, 212, 12] }, arc: 8 }, { t: 3.9, dur: 0.7, limb: "RH", to: "h2", arc: 8 }, { t: 5.1, dur: 0.8, limb: "LH", to: { at: [14, 226, 14] }, arc: 8 }, { t: 6.4, dur: 0.7, limb: "LH", to: "h3", arc: 8 }],
+        forget: { dur: 8, pace: null, marks: HAND_MARKS(0, 1.4), start: { LH: "h1", RH: "h2", LF: "p", RF: "r" }, moves: [{ t: 0.7, dur: 0.9, limb: "LH", to: "h3", arc: 26 }, { t: 2.6, dur: 0.8, limb: "RH", to: { at: [30, 212, 12] }, arc: 8 }, { t: 3.9, dur: 0.7, limb: "RH", to: "h2", arc: 8 }, { t: 5.1, dur: 0.8, limb: "LH", to: { at: [5, 226, 14] }, arc: 8 }, { t: 6.4, dur: 0.7, limb: "LH", to: "h3", arc: 8 }],
           keys: { u: [[0, 4], [2.4, 2], [3.4, 0], [4.8, 6], [6, 8], [8, 2]], v: [[0, 116], [2.4, 122], [3.4, 128], [4.6, 122], [5.9, 128], [7.2, 118], [8, 118]], out: 28, chin: 0.4, nod: [[0, 0], [1.6, 0], [2.4, 0.3], [3.6, 0.3], [4.6, -0.3], [5.8, 0.2], [6.8, -0.3], [8, 0]] }, beats: [{ t: 0, show: ["marks"] }] },
       },
     },
@@ -1416,8 +1551,8 @@
       holds: { a: { kind: "jug", u: -24, v: 209 }, b: { kind: "jug", u: 14, v: 215 }, c: { kind: "foot", u: 14, v: 48 }, e: { kind: "jug", u: -26, v: 247 }, f: { kind: "foot", u: -16, v: 58 }, g: { kind: "jug", u: -48, v: 231 } },
       start: { LH: "a", RH: "b", LF: { rel: [4, -66, 10] }, RF: { hold: "c", turn: 50 } },
       moves: [{ t: 2, dur: 0.5, limb: "LH", to: { rel: [16, -30, 16] } }, { t: 5.2, dur: 0.6, limb: "LH", to: "a" }, { t: 6.4, dur: 1.2, limb: "LF", to: { at: [62, 34, 26], turn: -60 }, arc: 46 }, { t: 9.1, dur: 1.1, limb: "LH", to: "e", arc: 10 },
-        { t: 11.4, dur: 0.9, limb: "LH", to: "a", arc: 8 }, { t: 12, dur: 1.1, limb: "LF", to: "f", arc: 50 }, { t: 13.2, dur: 1.1, limb: "RF", to: { at: [106, 80, 4], turn: 74 }, arc: 10 }, { t: 15.4, dur: 1, limb: "LH", to: "g", arc: 10 }],
-      keys: { u: [[0, -6], [6.2, -6], [7.6, 2], [11.6, 2], [13, 0], [14.4, -4], [16.4, -10], [19, -10]], v: [[0, 100], [6.4, 100], [8.2, 104], [9.4, 129], [11.4, 129], [12.4, 104], [15, 110], [16.4, 131], [19, 131]], out: 25, twist: [[0, 0], [6, 0], [7.4, 44], [11.6, 44], [13, 0], [19, 0]], bal: [[0, 0], [6.4, 0], [8, 1], [11.4, 1], [12, 0], [13.4, 0], [14.9, 1], [19, 1]], armR: [[0, 1], [8.2, 1], [9.4, 0.55], [11.4, 0.55], [12.4, 1], [15.2, 1], [16.4, 0.62], [19, 0.62]] },
+        { t: 11.4, dur: 0.9, limb: "LH", to: "a", arc: 8 }, { t: 11.8, dur: 0.75, limb: "LF", to: { rel: [8, -56, -30] }, arc: 24 }, { t: 12.55, dur: 0.75, limb: "LF", to: "f", arc: 16 }, { t: 13.35, dur: 1, limb: "RF", to: { at: [106, 80, 4], turn: 74 }, arc: 10 }, { t: 15.4, dur: 1, limb: "LH", to: "g", arc: 10 }],
+      keys: { u: [[0, -6], [6.2, -6], [7.6, 2], [11.6, 2], [13, 0], [14.4, -4], [16.4, -10], [19, -10]], v: [[0, 100], [6.4, 100], [8.2, 104], [9.4, 126], [11.4, 126], [12.4, 104], [15, 110], [16.4, 131], [19, 131]], out: 25, lean: [[0, 0], [8, 0], [9.2, -14], [11.4, -14], [12.8, 0], [19, 0]], twist: [[0, 0], [6, 0], [7.4, 44], [11.6, 44], [13, 0], [19, 0]], side: [[0, 0], [7.8, 0], [9, -10], [11.4, -10], [12.2, -3], [13.4, 0], [19, 0]], bal: [[0, 0], [6.4, 0], [8, 1], [12.2, 1], [12.7, 0], [13.4, 0], [14.9, 1], [19, 1]], armR: [[0, 1], [8.2, 1], [9.4, 0.66], [11.4, 0.66], [12.4, 1], [15.2, 1], [16.4, 0.62], [19, 0.62]] },
       hinge: { from: 2.1, back: 4.5, shut: 5.5 },
       beats: [{ id: "axis", t: 0, still: 1.2 }, { id: "swing", t: 2, still: 3.6, bad: 1 }, { id: "flag", t: 5.6, still: 8 }, { id: "reach", t: 8.2, still: 10.8 }, { id: "side", t: 11.6, still: 17.5 }].map((b) => ({ ...b, show: ["axis", "mass"] })),
       mistakes: {
@@ -1429,7 +1564,7 @@
     /* balance-turn: the same reach front on and with the right hip turned in; then a knee dropped between two footholds */
     turnin: {
       wall: 6, map: 1, dur: 21, cam: [-64, 8], tall: 286, eye: [[0, 0, 140, 28], [10.4, 0, 140, 28], [12.8, 4, 172, 28], [21, 4, 174, 28]], read: "reach", panels: [[-150, 340]],
-      holds: { a: { kind: "jug", u: -26, v: 227 }, a2: { kind: "jug", u: -18, v: 254 }, b: { kind: "jug", u: 14, v: 192 }, g: { kind: "jug", u: 22, v: 246 }, h: { kind: "jug", u: 16, v: 284 }, c: { kind: "foot", u: -46, v: 42 }, d: { kind: "foot", u: 8, v: 56 }, e: { kind: "foot", u: -34, v: 90 }, f: { kind: "foot", u: 38, v: 92 }, i: { kind: "foot", u: 22, v: 72 } },
+      holds: { a: { kind: "jug", u: -26, v: 227 }, a2: { kind: "jug", u: -18, v: 254 }, b: { kind: "jug", u: 36, v: 190 }, g: { kind: "jug", u: 20, v: 246 }, h: { kind: "jug", u: 16, v: 284 }, c: { kind: "foot", u: -46, v: 42 }, d: { kind: "foot", u: 8, v: 56 }, e: { kind: "foot", u: -34, v: 90 }, f: { kind: "foot", u: 38, v: 92 }, i: { kind: "foot", u: 22, v: 72 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
       moves: [{ t: 0.9, dur: 0.9, limb: "RH", to: { at: [22, 228, 9] }, arc: 10 }, { t: 2.6, dur: 0.8, limb: "RH", to: "b", arc: 10 }, { t: 3.5, dur: 0.7, limb: "RF", to: { at: [15, 47, 22], turn: 0, drop: 0 }, arc: 2 }, { t: 4.2, dur: 0.8, limb: "RF", to: { hold: "d", turn: -50 }, arc: 2 }, { t: 7.3, dur: 0.9, limb: "RH", to: "g", arc: 14 },
         { t: 9.9, dur: 0.9, limb: "LH", to: "a2", arc: 12 }, { t: 10.8, dur: 0.9, limb: "LF", to: "e", arc: 12 }, { t: 12, dur: 1, limb: "RF", to: { hold: "f", turn: -62 }, arc: 14 }, { t: 15.4, dur: 0.9, limb: "RH", to: "h", arc: 12 }, { t: 18, dur: 1.2, limb: "RF", to: { hold: "i", turn: 40 }, arc: 18 }],
@@ -1449,8 +1584,8 @@
       wall: 0, dur: 16, cam: [-62, 8], tall: 300, eye: [[0, 8, 142, 26], [8.6, 8, 142, 26], [11.8, 14, 204, 26], [16, 16, 208, 26]], read: "hands", panels: [[-150, 330]],
       holds: { a: { kind: "jug", u: -10, v: 214 }, b: { kind: "jug", u: 48, v: 216 }, c: { kind: "foot", u: -22, v: 30 }, d: { kind: "foot", u: 14, v: 28 }, e: { kind: "foot", u: -16, v: 48 }, h: { kind: "foot", u: 40, v: 97, size: 1.5 }, g: { kind: "jug", u: 46, v: 296 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
-      moves: [{ t: 0.8, dur: 0.9, limb: "LF", to: { hold: "e", turn: 50 }, arc: 10 }, { t: 3.2, dur: 1.4, limb: "RF", to: { hold: "h", turn: 66, knee: [1, 0.5, -0.1] }, arc: 18 }, { t: 7.9, dur: 1.4, limb: "LF", to: { at: [14, 72, 7], turn: 40 }, arc: 8 }, { t: 12.6, dur: 0.9, limb: "RH", to: "g", arc: 20 }],
-      keys: { u: [[0, -6], [0.7, 0], [1.9, -14], [3, -20], [4.8, -16], [6.8, 18], [8.2, 29], [11.4, 31], [16, 30]], v: [[0, 104], [0.7, 106], [2.4, 118], [4.8, 122], [6.8, 130], [8.4, 136], [9.2, 139], [10.4, 160], [11.8, 189], [16, 190]], out: [[0, 32], [2.4, 32], [3.4, 40], [4.8, 28], [6.8, 22], [8.4, 20], [10.4, 22], [11.6, 19], [16, 16]], armL: null, armR: null, frog: [[0, 0.5], [2.6, 0.5], [3.6, 1], [16, 1]], chin: [[0, -0.3], [4.6, -0.4], [6, 0.1], [11.4, 0.3], [16, 0.3]], nod: [[0, 0], [2.6, 0.1], [3.4, 0.35], [4.8, 0.35], [6.4, 0], [16, 0]] },
+      moves: [{ t: 0.8, dur: 0.9, limb: "LF", to: { hold: "e", turn: 50 }, arc: 10 }, { t: 3.2, dur: 1.4, limb: "RF", to: { hold: "h", turn: 66, knee: [1, 0.5, -0.1] }, arc: 18 }, { t: 7.9, dur: 1.4, limb: "LF", to: { at: [4, 64, 7], turn: 40 }, arc: 8 }, { t: 12.6, dur: 0.9, limb: "RH", to: "g", arc: 6, swing: 20 }],
+      keys: { u: [[0, -6], [0.7, 0], [1.9, -14], [3, -20], [4.8, -16], [6.8, 18], [8.2, 29], [11.4, 31], [16, 30]], v: [[0, 104], [0.7, 106], [2.4, 118], [4.8, 122], [6.8, 130], [8.4, 136], [9.2, 139], [10.4, 160], [11.8, 189], [16, 190]], out: [[0, 32], [2.4, 32], [3.4, 40], [4.8, 28], [6.8, 22], [8.4, 20], [10.4, 22], [11.6, 19], [16, 16]], armL: null, armR: null, frog: [[0, 0.5], [2.6, 0.5], [3.6, 1], [16, 1]], chin: [[0, -0.3], [4.6, -0.4], [6, 0.1], [11.4, 0.3], [16, 0.3]], nod: [[0, 0], [2.6, 0.1], [3.4, 0.2], [4.8, 0.2], [6.4, 0], [16, 0]] },
       beats: [{ id: "prep", t: 0, still: 2.4 }, { id: "lift", t: 2.8, still: 5 }, { id: "rock", t: 5.2, still: 6.9 }, { id: "over", t: 7.2, still: 9.3 }, { id: "stand", t: 9.4, still: 11.6 }, { id: "reach", t: 12.2, still: 14.6 }].map((b) => ({ ...b, show: ["force", "mass"] })),
       mistakes: {
         /* the knee ahead: it meets the wall and pushes the body off it */
@@ -1486,7 +1621,7 @@
       beats: [{ id: "set", t: 0, still: 2.8 }, { id: "pull", t: 3, still: 4.9 }, { id: "shift", t: 5.2, still: 6.8 }, { id: "reach", t: 7.1, still: 9.2 }, { id: "toe", t: 10.4, still: 15.4 }].map((b) => ({ ...b, foot: "R", show: ["force", "mass"] })),
       mistakes: {
         /* laid there and forgotten: the body swings off the wall as soon as a hand leaves, and the heel falls off */
-        lazy: { dur: 7, start: { RF: { hold: "h", hook: "heel" } }, moves: [{ t: 2, dur: 1, limb: "RH", to: { at: [40, 228, 14] }, arc: 12 }, { t: 3, dur: 0.45, limb: "RF", to: { rel: [12, -62, 10] }, arc: 10 }, { t: 3.7, dur: 0.6, limb: "RH", to: "b", arc: 8 }], keys: { u: [[0, 0], [2, 4], [2.9, 8], [3.7, -10], [4.6, -4], [7, -4]], v: [[0, 104], [2, 106], [3, 108], [3.8, 104], [7, 104]], out: [[0, 40], [2, 42], [2.9, 50], [3.7, 64], [4.6, 54], [7, 52]], twist: [[0, -4], [2.8, 0], [3.7, 26], [4.8, 10], [7, 10]], chin: [[0, 0], [1.6, 0.3], [2.8, 0.3], [3.7, -0.3], [7, -0.2]], nod: 0.2, pull: 0.02 }, beats: [{ t: 0, show: ["force", "mass"] }] },
+        lazy: { dur: 7, start: { RF: { hold: "h", hook: "heel" } }, moves: [{ t: 2, dur: 1, limb: "RH", to: { at: [36, 221, 16] }, arc: 12 }, { t: 3, dur: 0.45, limb: "RF", to: { rel: [12, -62, 10] }, arc: 10 }, { t: 3.7, dur: 0.6, limb: "RH", to: "b", arc: 8 }], keys: { u: [[0, 0], [2, 4], [2.9, 8], [3.7, -10], [4.6, -4], [7, -4]], v: [[0, 104], [2, 106], [3, 108], [3.8, 104], [7, 104]], out: [[0, 40], [2, 42], [2.9, 50], [3.7, 64], [4.6, 54], [7, 52]], twist: [[0, -4], [2.8, 0], [3.7, 26], [4.8, 10], [7, 10]], chin: [[0, 0], [1.6, 0.3], [2.8, 0.3], [3.7, -0.3], [7, -0.2]], nod: 0.2, pull: 0.02 }, beats: [{ t: 0, show: ["force", "mass"] }] },
         /* the knee turned in while the foot stays, and yanked */
         twist: { dur: 6, start: { RF: { hold: "h", hook: "heel" } }, moves: [{ t: 1, dur: 0.9, limb: "RF", to: { hold: "h", hook: "heel", knee: [-0.5, -0.75, 0.75] }, arc: 0 }], keys: { u: [[0, 4], [1.8, 6], [2.4, 14], [3, 8], [3.6, 16], [4.2, 9], [4.8, 16], [6, 12]], v: 106, out: [[0, 38], [1.8, 36], [2.4, 26], [3, 33], [3.6, 25], [4.2, 32], [4.8, 25], [6, 28]], twist: [[0, 0], [1, 0], [2, 24], [6, 26]], chin: 0, nod: 0.3, pull: [[0, 0.05], [1.8, 0.05], [2.4, 0.4], [3, 0.1], [3.6, 0.4], [4.2, 0.1], [4.8, 0.4], [6, 0.2]] }, beats: [{ t: 0, show: ["force", "mass", "knee"] }] },
       },
@@ -1505,7 +1640,7 @@
         /* a good high foothold under each foot, knees bent, and still the arms do the lifting */
         stand: { dur: 7, notes: [{ at: "k", from: 2.9, say: "noteUnused", to: [18, 34], bad: 1 }], start: { LF: "e", RF: "k" }, holds: { k: { kind: "foot", u: 24, v: 78, size: 1.4 }, e: { kind: "foot", u: -28, v: 80, size: 1.4 } }, moves: [{ t: 2.4, dur: 0.5, limb: "RF", to: { rel: [6, -64, 8] }, arc: 6 }, { t: 3.6, dur: 1, limb: "LH", to: "g", arc: 14 }], keys: { bend: [[0, 20], [0.8, 20], [2.8, 128], [5.6, 124], [7, 118]], u: [[0, 0], [2.6, 8], [7, 6]], v: [[0, 108], [0.8, 108], [2.8, 136], [5, 138], [7, 134]], out: [[0, 38], [0.8, 38], [2.8, 34], [7, 38]], shrug: 5, lean: 0, chin: 0.35, nod: 0 }, beats: [{ t: 0, show: ["lever"] }] },
         /* the elbow out like a wing and the shoulder up by the ear */
-        wing: { dur: 6.5, start: { LF: "e" }, moves: [{ t: 3, dur: 1, limb: "LH", to: { at: [-14, 238, 12] }, arc: 12 }], keys: { bend: [[0, 20], [0.8, 20], [2.6, 116], [6.5, 112]], wing: [[0, 0], [0.8, 0], [2.4, 1], [6.5, 1]], u: [[0, 2], [2.6, 4], [6.5, 4]], v: [[0, 102], [0.8, 102], [2.6, 130], [6.5, 126]], out: [[0, 34], [2.6, 34], [6.5, 37]], shrug: [[0, 5], [0.8, 5], [2.6, 14], [6.5, 15]], lean: 0, chin: 0.3, nod: 0 }, beats: [{ t: 0, show: ["lever"] }] },
+        wing: { dur: 6.5, start: { LF: "e" }, moves: [{ t: 3, dur: 1, limb: "LH", to: { at: [-16, 231, 15] }, arc: 12 }], keys: { bend: [[0, 20], [0.8, 20], [2.6, 116], [6.5, 112]], wing: [[0, 0], [0.8, 0], [2.4, 1], [6.5, 1]], u: [[0, 2], [2.6, 4], [6.5, 4]], v: [[0, 102], [0.8, 102], [2.6, 130], [6.5, 126]], out: [[0, 34], [2.6, 34], [6.5, 37]], shrug: [[0, 5], [0.8, 5], [2.6, 14], [6.5, 15]], lean: 0, chin: 0.3, nod: 0 }, beats: [{ t: 0, show: ["lever"] }] },
       },
     },
 
@@ -1530,11 +1665,11 @@
     /* top-mantle: from pulling to pushing over the edge of a wall one may climb out on */
     mantle: {
       wall: [[0, 196], [-90, 170]], face: 0, dur: 21, cam: [-34, 9], tall: [[0, 292], [10.5, 292], [11.7, 214], [13.8, 214], [15.2, 292], [21, 292]], notes: [{ at: "R.foot", from: 12.6, till: 14, say: "noteFootUp", to: [22, 26] }], eye: [[0, 0, 140, 20], [6, 0, 150, 20], [9.6, 0, 186, 12], [14, 0, 195.9, 0], [14.2, 0, 197, 0], [17, 0, 218, 50], [21, 0, 236, 56]], panels: [],
-      holds: { a: { kind: "jug", u: -21, v: 188, size: 1.45 }, b: { kind: "jug", u: 21, v: 188, size: 1.45 }, c: { kind: "foot", u: -22, v: 36 }, d: { kind: "foot", u: 22, v: 40 }, e: { kind: "foot", u: -26, v: 84 }, f: { kind: "foot", u: 26, v: 94 }, i: { kind: "foot", u: -12, v: 124 } },
+      holds: { a: { kind: "jug", u: -25, v: 188, size: 1.45 }, b: { kind: "jug", u: 26, v: 188, size: 1.45 }, c: { kind: "foot", u: -22, v: 36 }, d: { kind: "foot", u: 22, v: 40 }, e: { kind: "foot", u: -26, v: 84 }, f: { kind: "foot", u: 26, v: 94 }, i: { kind: "foot", u: -12, v: 124 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
       moves: [{ t: 0.8, dur: 0.9, limb: "LF", to: "e", arc: 12 }, { t: 8.9, dur: 0.9, limb: "LF", to: "i", arc: 12 }, { t: 1.9, dur: 0.9, limb: "RF", to: "f", arc: 12 }, { t: 5.6, dur: 1.1, limb: "RH", to: { hold: "b", grip: "press" } }, { t: 7.6, dur: 1, limb: "LH", to: { hold: "a", grip: "press" } },
-        { t: 10.8, dur: 0.9, limb: "RF", to: { at: [58, 168, 38], turn: 50, knee: [0.9, 0.6, 0.1] }, arc: 6 }, { t: 11.7, dur: 1.1, limb: "RF", to: { floor: [26, 54, 196], turn: 40, knee: [1.3, 0.5, -0.4] }, arc: 4, up: 16 }, { t: 14.3, dur: 0.7, limb: "LH", to: { rel: [16, -30, 14] }, arc: 6 }, { t: 14.8, dur: 0.7, limb: "RH", to: { rel: [16, -30, 14] }, arc: 6 }, { t: 14.3, dur: 0.8, limb: "LF", to: { at: [-10, 192, 40], turn: 15 }, arc: 4 }, { t: 15.1, dur: 0.9, limb: "LF", to: { floor: [36, -10, 196] }, arc: 4, up: 20 }, { t: 16.4, dur: 0.8, limb: "LH", to: DOWN }, { t: 16.4, dur: 0.8, limb: "RH", to: DOWN }, { t: 17.9, dur: 0.8, limb: "RF", to: { floor: [62, 22, 196] }, arc: 0, up: 7 }, { t: 18.8, dur: 0.8, limb: "LF", to: { floor: [76, -10, 196] }, arc: 0, up: 7 }],
-      keys: { u: [[0, 0], [0.7, 6], [1.8, -6], [2.9, 0], [5.4, -4], [7.4, 4], [9, 2], [10.8, -4], [12.6, 14], [14.4, 26], [16.4, 14], [21, 8]], v: [[0, 92], [2.9, 112], [3.4, 114], [5.2, 147], [6.8, 152], [8.6, 164], [10.4, 194], [10.9, 200], [12, 222], [13.4, 226], [14.1, 236], [14.8, 250], [15.6, 271], [16.4, 284], [17.2, 288], [21, 289]], out: [[0, 38], [2.9, 40], [5.2, 25], [8.6, 21], [10.4, 16], [11.6, 22], [12.6, 27], [13.3, 24], [14.1, 12], [14.8, 0], [15.6, -13], [16.6, -25], [17.7, -26], [19.6, -60], [21, -64]],
+        { t: 10.8, dur: 0.9, limb: "RF", to: { at: [58, 168, 38], turn: 50, knee: [0.9, 0.6, 0.1] }, arc: 6 }, { t: 11.7, dur: 1.1, limb: "RF", to: { floor: [26, 54, 196], turn: 40, knee: [1.3, 0.5, -0.4] }, arc: 4, up: 16 }, { t: 14.3, dur: 0.7, limb: "LH", to: { rel: [16, -30, 14] }, arc: 6 }, { t: 14.8, dur: 0.7, limb: "RH", to: { rel: [16, -30, 14] }, arc: 6 }, { t: 13.4, dur: 0.9, limb: "LF", to: { at: [-10, 184, 46], turn: 15 }, arc: 8 }, { t: 15.1, dur: 0.9, limb: "LF", to: { floor: [36, -10, 196] }, arc: 4, up: 20 }, { t: 16.4, dur: 0.8, limb: "LH", to: DOWN }, { t: 16.4, dur: 0.8, limb: "RH", to: DOWN }, { t: 17.9, dur: 0.8, limb: "RF", to: { floor: [62, 22, 196] }, arc: 0, up: 7 }, { t: 18.8, dur: 0.8, limb: "LF", to: { floor: [76, -10, 196] }, arc: 0, up: 7 }],
+      keys: { u: [[0, 0], [0.7, 6], [1.8, -6], [2.9, 0], [5.4, -1], [7.4, 1], [9, 1], [10.8, -4], [12.6, 8], [14.4, 4], [16.4, 12], [21, 8]], v: [[0, 92], [2.9, 112], [3.4, 114], [5.2, 147], [6.8, 152], [8.6, 164], [10.4, 194], [10.9, 200], [12, 222], [13.4, 226], [14.1, 236], [14.8, 250], [15.6, 271], [16.4, 284], [17.2, 288], [21, 289]], out: [[0, 38], [2.9, 40], [5.2, 30], [8.6, 29], [10.4, 23], [11.6, 23], [12.6, 27], [13.3, 24], [14.1, 12], [14.8, 0], [15.6, -13], [16.6, -25], [17.7, -26], [19.6, -60], [21, -64]],
         lean: [[0, 0], [3.4, 0], [5.4, 8], [8.6, 26], [10.4, 24], [12, 60], [13.4, 66], [14.1, 54], [14.9, 38], [16.8, 4], [21, 2]], armL: null, armR: null, stiff: [[0, 7], [5, 9], [21, 14]], shrug: [[0, 5], [5, 4], [8, 0], [21, 0]], chin: [[0, 0.3], [5.4, 0.2], [8, 0.1], [21, 0.1]], frog: [[0, 0.8], [21, 0.8]] },
       beats: [{ id: "high", t: 0, still: 3 }, { id: "pull", t: 3.3, still: 5.2 }, { id: "turn", t: 5.5, still: 7, hands: 1 }, { id: "press", t: 7.5, still: 10.4, hands: 1 }, { id: "foot", t: 10.7, still: 13.2 }, { id: "stand", t: 14, still: 17.6 }].map((b) => ({ ...b, show: ["force", "mass"] })),
       mistakes: {
@@ -1566,7 +1701,7 @@
       keys: { v: 184, out: [[0, 34], [1.6, 40], [6.4, 40]], u: 0, chin: [[0, 0.2], [1.6, 0.2], [6.4, 0.2]] },
       mat: { from: DROP.at, touch: DROP.hit, keys: { ...DROP.y([[0.16, 34], [0.3, 14], [0.44, 11], [0.62, 11], [0.86, 20], [1.06, 27], [1.34, 14], [1.6, 11], [2.5, 12], [2.95, 34], [3.7, 92], [4.3, 95]]), x: DROP.of(-41, -60, [[0.16, -76], [0.3, -92], [0.62, -93], [0.86, -92], [1.06, -96], [1.34, -94], [1.6, -92], [2.5, -88], [2.95, -66], [3.7, -58], [4.3, -58]]),
         back: DROP.of(0, 4, [[0.16, 6], [0.3, 28], [0.44, 52], [0.62, 78], [0.86, 98], [1.06, 108], [1.34, 86], [1.6, 60], [2.5, 34], [2.95, -30], [3.7, 0], [4.3, 0]]), chin: DROP.of(6, 34, [[0.3, 50], [0.6, 70], [1.2, 70], [1.6, 52], [3.7, 8], [4.3, 6]]), fx: DROP.of(-32, -44, [[0.3, -44], [0.5, -42], [0.86, -58], [1.06, -78], [1.34, -52], [1.6, -44], [4.3, -44]]), fy: DROP.of(112, 4, [[0.36, 4], [0.5, 12], [0.86, 72], [1.06, 86], [1.34, 40], [1.62, 4], [4.3, 4]]), toe: DROP.of(0, 0, [[0.36, 0], [0.62, 30], [0.86, 60], [1.06, 74], [1.34, 40], [1.6, 0], [4.3, 0]]),
-        apart: 9, hu: DROP.of(4, -7, [[1.6, -7], [2.5, -4], [3.7, 9], [4.3, 9]]), hv: DROP.of(40, 0, [[1.6, 2], [2.5, -6], [3.7, -48], [4.3, -50]]), hf: DROP.of(20, 17, [[1.6, 17], [2.5, 24], [3.7, 5], [4.3, 3]]), fist: DROP.of(0, 1, [[1.8, 1], [3, 0], [4.3, 0]]), knee: 0.2 } },
+        apart: 9, hu: DROP.of(4, -5, [[1.6, -5], [2.5, -4], [3.7, 9], [4.3, 9]]), hv: DROP.of(40, -8, [[1.6, -8], [2.5, -10], [3.7, -48], [4.3, -50]]), hf: DROP.of(20, 27, [[1.6, 27], [2.5, 26], [3.7, 5], [4.3, 3]]), fist: DROP.of(0, 1, [[1.8, 1], [3, 0], [4.3, 0]]), knee: 0.2 } },
       beats: [{ id: "tuck", t: 0, still: DROP.at + 0.24, show: ["gaze", "chin"] }, { id: "feet", t: DROP.hit - 0.1, still: DROP.hit + 0.02 }, { id: "knees", t: DROP.hit + 0.06, still: DROP.hit + 0.2 }, { id: "roll", t: DROP.hit + 0.3, still: DROP.hit + 0.9, show: ["chin"] }, { id: "arms", t: DROP.hit + 1.1, still: DROP.hit + 1.7 }].map((b) => ({ show: [], ...b })),
       mistakes: {
         /* the arms go back for the mat and take the weight, straight */
@@ -1583,14 +1718,14 @@
       holds: { ...LINE, ...crowdOf(Object.values(LINE), ["blue", "green", "yellow", "other", "blue", "green"]) },
       start: { LH: DOWN, RH: DOWN, LF: { floor: [-104, -74] }, RF: { floor: [-104, -52] } },
       moves: [...[["LF", [-76, -40]], ["RF", [-56, -6]], ["LF", [-40, -20]], ["RF", [-36, 10]]].map(([limb, floor], i) => ({ t: 6 + 0.42 * i, dur: 0.42, limb, to: { floor }, arc: 0, up: 5 })), { t: 7.7, dur: 0.8, limb: "LH", to: "s1", arc: 8 }, { t: 8, dur: 0.8, limb: "RH", to: "s2", arc: 8 }, { t: 8.7, dur: 0.6, limb: "RF", to: "q" }, { t: 9.3, dur: 0.6, limb: "LF", to: "p" },
-        { t: 10.6, dur: 0.8, limb: "RF", to: "r", arc: 10 }, { t: 11.6, dur: 0.8, limb: "LH", to: "h3", arc: 16 }, { t: 12.6, dur: 0.8, limb: "LF", to: "s", arc: 10 }, { t: 13.7, dur: 0.9, limb: "RH", to: "h4", arc: 16 }, { t: 14.8, dur: 0.8, limb: "RF", to: "y", arc: 10 }, { t: 16.2, dur: 0.9, limb: "LH", to: { hold: "top", du: -PALM }, arc: 16 }, { t: 17.3, dur: 0.8, limb: "RH", to: { hold: "top", du: PALM }, arc: 14 }],
+        { t: 10.6, dur: 0.8, limb: "RF", to: "r", arc: 10 }, { t: 11.6, dur: 0.8, limb: "LH", to: "h3", arc: 16 }, { t: 12.6, dur: 0.8, limb: "LF", to: "s", arc: 10 }, { t: 13.7, dur: 0.9, limb: "RH", to: "h4", arc: 10, swing: 8 }, { t: 14.8, dur: 0.8, limb: "RF", to: "y", arc: 15 }, { t: 16.2, dur: 0.9, limb: "LH", to: { hold: "top", du: -PALM }, arc: 16 }, { t: 17.3, dur: 0.8, limb: "RH", to: { hold: "top", du: PALM }, arc: 14 }],
       keys: { u: [[0, -63], [5.9, -63], [7.6, -4], [9.2, 0], [9.9, -4], [10.5, -8], [11.5, 8], [12.5, 0], [13.6, 0], [14.6, 14], [16.1, 6], [17.2, 4], [24, 4]], v: [[0, 95], [8.6, 95], [9.9, 98], [10.6, 100], [11.8, 118], [12.6, 122], [13.9, 146], [14.8, 150], [16.2, 170], [17.4, 180], [24, 180]], out: [[0, 109], [5.9, 109], [7.6, 41], [8.7, 38], [9.9, 32], [11, 27], [24, 26]], armL: null, armR: null, shrug: 4, chin: [[0, 0.45], [5.8, 0.4], [7.6, 0.25], [17.6, 0.25], [19, -0.4], [24, -0.4]], nod: [[0, 0.2], [2, -0.1], [3.6, 0.35], [5.6, 0.2], [7, 0], [18, 0], [19, 0.3], [24, 0.3]] },
       props: [{ kind: "zone", from: 19, x: [-190, -4], z: [-82, 84] }, { kind: "person", from: 0, body: { x: -96, y: 95, side: 138, fx: -86, apart: 11, hu: 9, hv: -50, hf: 2, chin: -14 }, yaw: 16 }],
       marks: [{ hold: "s1", from: 6.2, till: 10.4, kind: "start", at: [-26, 0] }, { hold: "s2", from: 6.2, till: 10.4, kind: "start", at: [27, 0] }, { hold: "top", from: 10.4, kind: "top", at: [34, 0] }],
       beats: [{ id: "all", t: 0, still: 2.4 }, { id: "one", t: 3, still: 5.4 }, { id: "start", t: 5.9, still: 10.1 }, { id: "top", t: 10.4, still: 18.4 }, { id: "zone", t: 18.9, still: 21.5 }].map((b) => ({ ...b, show: ["marks"] })),
       mistakes: {
         /* a hand and a foot go to whatever is nearest */
-        mix: { dur: 8.5, pace: null, dim: null, start: { LH: "s1", RH: "s2", LF: "p", RF: "q" }, holds: { m1: { kind: "jug", u: 48, v: 196, tone: "blue" }, m2: { kind: "foot", u: 46, v: 66, tone: "green" }, m3: { kind: "jug", u: -44, v: 200, tone: "yellow" } }, props: [], moves: [{ t: 0.9, dur: 0.9, limb: "RF", to: "m2", arc: 9 }, { t: 2.3, dur: 0.9, limb: "RH", to: "m1", arc: 14 }, { t: 4.5, dur: 0.9, limb: "LH", to: "m3", arc: 14 }],
+        mix: { dur: 8.5, pace: null, dim: null, start: { LH: "s1", RH: "s2", LF: "p", RF: "q" }, holds: { m1: { kind: "jug", u: 48, v: 196, tone: "blue" }, m2: { kind: "foot", u: 46, v: 66, tone: "green" }, m3: { kind: "jug", u: -44, v: 200, tone: "yellow" }, z22: null }, props: [], moves: [{ t: 0.9, dur: 0.9, limb: "RF", to: "m2", arc: 9 }, { t: 2.3, dur: 0.9, limb: "RH", to: "m1", arc: 14 }, { t: 4.5, dur: 0.9, limb: "LH", to: "m3", arc: 14 }],
           keys: { u: [[0, -2], [0.8, -8], [2.1, 10], [3.4, 16], [4.4, 14], [5.6, 2], [8.5, 0]], v: [[0, 100], [2, 104], [3.3, 116], [5.4, 122], [8.5, 122]], out: 30, chin: 0.3, nod: 0 }, marks: [{ hold: "m2", from: 1.9, kind: "old" }, { hold: "m1", from: 3.3, kind: "old" }, { hold: "m3", from: 5.5, kind: "old" }], beats: [{ t: 0, show: ["marks"] }] },
         /* a chat and a bottle, right under somebody */
         sit: { dur: 7, eye: [2, 116, 44], pace: null, dim: [-2, -1], start: { LH: "h3", RH: "h4", LF: "s", RF: "r" }, moves: [{ t: 1, dur: 0.9, limb: "RF", to: "y", arc: 10 }], keys: { u: [[0, 4], [1, -4], [2.4, 6], [7, 6]], v: [[0, 146], [1, 146], [2.6, 158], [7, 158]], out: 28, chin: 0.3, nod: 0 }, marks: [],
@@ -1610,7 +1745,7 @@
       beats: [{ id: "heat", t: 0, still: 0.7 }, { id: "joints", t: 4.6, still: 8.9 }, { id: "easy", t: 11.6, still: 15 }, { id: "count", t: 16.8, still: 20.4 }, { id: "ramp", t: 22.5, still: 28.6 }].map((b) => ({ ...b, show: [] })),
       mistakes: {
         /* cold hands on small edges, on a wall that leans over */
-        cold: { dur: 7, bad: 1, pace: null, tilt: 20, eye: [0, 134, 40], start: { LH: { hold: "e1", grip: "full" }, RH: { hold: "e2", grip: "full" }, LF: "f0", RF: "g0" }, holds: { e1: { kind: "edge", ...CRIMP, u: -18, v: 196 }, e2: { kind: "edge", ...CRIMP, u: 17, v: 204 }, e3: { kind: "edge", ...CRIMP, u: 8, v: 236 }, l0: { kind: "jug", u: -60, v: 166, tone: "other" }, r0: { kind: "jug", u: 62, v: 190, tone: "other" }, l1: { kind: "jug", u: -66, v: 214, tone: "other" }, r1: { kind: "jug", u: 66, v: 238, tone: "other" }, l2: { kind: "jug", u: -58, v: 262, tone: "other" }, r2: { kind: "jug", u: 58, v: 286, tone: "other" } }, moves: [{ t: 1.6, dur: 0.8, limb: "RH", to: { hold: "e3", grip: "full" }, arc: 12 }],
+        cold: { dur: 7, bad: 1, pace: null, tilt: 20, eye: [0, 134, 40], start: { LH: { hold: "e1", grip: "full" }, RH: { hold: "e2", grip: "full" }, LF: "f0", RF: "g0" }, holds: { e1: { kind: "edge", ...CRIMP, u: -18, v: 196 }, e2: { kind: "edge", ...CRIMP, u: 17, v: 204 }, e3: { kind: "edge", ...CRIMP, u: 8, v: 236 }, f3: null, g3: null, l0: { kind: "jug", u: -60, v: 166, tone: "other" }, r0: { kind: "jug", u: 62, v: 190, tone: "other" }, l1: { kind: "jug", u: -66, v: 214, tone: "other" }, r1: { kind: "jug", u: 66, v: 238, tone: "other" }, l2: { kind: "jug", u: -58, v: 262, tone: "other" }, r2: { kind: "jug", u: 58, v: 286, tone: "other" } }, moves: [{ t: 1.6, dur: 0.8, limb: "RH", to: { hold: "e3", grip: "full" }, arc: 12 }],
           keys: { u: [[0, 0], [1.4, -7], [2.8, 0], [7, 0]], v: [[0, 112], [1.4, 118], [2.6, 128], [4, 122], [7, 120]], out: [[0, 36], [2.6, 34], [4, 42], [7, 42]], frog: 0.6, lean: 0, shake: 0, chin: 0.3, count: [[0, 0], [1.6, 0], [2.4, 1], [7, 1]] }, beats: [{ t: 0, show: [] }, { t: 2.6, show: ["jolt"] }] },
         /* a stretch to one side and to the other, and that was the warm-up */
         stretch: { dur: 7, bad: 1, pace: null, tilt: 0, eye: [4, 104, 50], moves: [{ t: 0.6, dur: 1, limb: "RH", to: { rel: [-8, 50, 2] }, swing: 30 }, { t: 3.4, dur: 0.9, limb: "RH", to: DOWN, swing: 30 }, { t: 3.7, dur: 1, limb: "LH", to: { rel: [-8, 50, 2] }, swing: 30 }], keys: { side: [[0, 0], [0.8, 0], [2, -26], [3.3, -26], [4.9, 26], [7, 26]], stiff: 40, u: [[0, 0], [2, 7], [3.3, 7], [4.9, -7], [7, -7]], v: 95, out: 62, frog: 0.3, lean: 0, shake: 0, chin: 0, count: 0 }, beats: [{ t: 0, show: [] }] },
@@ -1624,12 +1759,12 @@
       props: [{ kind: "box", x: [-136, -61], y: [0, 40], z: [-60, 17] }, { kind: "dust", at: "hand", from: 14.5, till: 15.3 }, { kind: "dust", at: "hand", from: 15.1, till: 16 }, { kind: "dust", at: "hand", from: 15.7, till: 16.6 }],
       start: { LH: DOWN, RH: DOWN, LF: { floor: [-34, -11] }, RF: { floor: [-34, 11] } },
       moves: [{ t: 7.7, dur: 1, limb: "RF", to: { hold: "x", turn: 52 }, arc: 8 }, { t: 10.4, dur: 0.8, limb: "RF", to: { floor: [-34, 11] }, arc: 8 }, { t: 12.2, dur: 0.8, limb: "RH", to: { rel: [-13, -46, -18] }, swing: 8 }, { t: 13.6, dur: 0.8, limb: "RH", to: { rel: [-13, -20, 30] }, swing: 12 }, { t: 13.2, dur: 0.9, limb: "LH", to: { rel: [-13, -20, 30] } },
-        ...[14.45, 15.05, 15.65].flatMap((t) => ["LH", "RH"].flatMap((limb) => [{ t: t - 0.16, dur: 0.16, limb, to: { rel: [-17, -20, 30] } }, { t: t + 0.04, dur: 0.24, limb, to: { rel: [-9, -20, 30] } }])), ...["LH", "RH"].map((limb) => ({ t: 16.7, dur: 0.8, limb, to: { rel: [2, -10, 34] } }))],
+        ...[14.45, 15.05, 15.65].flatMap((t) => ["LH", "RH"].flatMap((limb) => [{ t: t - 0.16, dur: 0.16, limb, to: { rel: [-11.4, -20, 30] } }, { t: t + 0.04, dur: 0.24, limb, to: { rel: [-9, -20, 30] } }])), ...["LH", "RH"].map((limb) => ({ t: 16.7, dur: 0.8, limb, to: { rel: [2, -10, 34] } }))],
       keys: { u: [[0, 0], [7.4, 0], [8.9, 0.5], [10.2, 0.5], [11.4, 0], [21.5, 0]], v: [[0, 95], [5.4, 94], [6.2, 91], [7, 94], [21.5, 94]], out: [[0, 42], [7.4, 42], [8.9, 25], [10.2, 25], [11.6, 42.5], [21.5, 42.5]], armL: null, armR: null, frog: 0.35, shoe: [[0, 0.3], [0.8, 0.3], [2.6, 1], [21.5, 1]], chin: [[0, 0], [7.4, -0.35], [10.4, -0.35], [11.6, 0], [21.5, -0.1]] },
       /* on the bench with the right foot up on its edge: the hands have the shoe by its heel and pull it on; then the foot goes down and he slides forward and stands up */
-      mat: { from: 0, till: UPON, over: 1.4, keys: { x: [[0, -98], [2.8, -98], [SAT, -84], [4.4, -66], [UPON, -43]], y: [[0, 50], [SAT, 50], [4.4, 62], [UPON, 93]], back: [[0, -36], [0.8, -36], [2.6, -24], [SAT, -48], [4.4, -44], [UPON, 0]], chin: [[0, 34], [2.6, 38], [SAT, 26], [UPON, 6]],
-        fx: [[0, -47], [2.8, -47], [3.5, -34], [UPON, -34]], fy: [[0, 45], [0.8, 45], [2.6, 41], [2.8, 41], [3.5, 4], [UPON, 4]], toe: [[0, 12], [0.8, 12], [2.6, 0], [UPON, 0]], toel: 0, lag: [[0, -41], [0.8, -41], [2.6, -37], [2.8, -37], [3.5, 0], [UPON, 0]], lagx: [[0, 23], [2.8, 23], [3.5, 0], [UPON, 0]], apart: 11, side: 0, knee: [[0, 0.9], [2.8, 0.9], [4, 0.5], [UPON, 0.25]],
-        prop: [[0, 1], [2.8, 1], [3.5, 0], [UPON, 0]], px: [[0, -57], [0.8, -57], [2.6, -74], [UPON, -74]], py: [[0, 54], [0.8, 54], [2.6, 52], [UPON, 52]], pz: 7, pc: 11, fist: [[0, 0.62], [2.8, 0.62], [3.6, 0], [UPON, 0]], hu: [[0, 8], [UPON, 9]], hv: [[0, -40], [UPON, -52]], hf: [[0, 16], [UPON, 3]] } },
+      mat: { from: 0, till: UPON, over: 1.4, keys: { x: [[0, -98], [2.8, -98], [SAT, -84], [4.4, -66], [UPON, -43]], y: [[0, 50], [SAT, 50], [4.4, 62], [UPON, 93]], back: [[0, -36], [0.8, -36], [2.6, -25], [SAT, -44], [4.4, -44], [UPON, 0]], chin: [[0, 34], [2.6, 38], [SAT, 26], [UPON, 6]],
+        fx: [[0, -47], [2.8, -47], [3.15, -34], [UPON, -34]], fy: [[0, 45], [0.8, 45], [2.6, 41], [2.8, 41], [3.1, 45], [3.6, 4], [UPON, 4]], toe: [[0, 12], [0.8, 12], [2.6, 0], [UPON, 0]], toel: 0, lag: [[0, -41], [0.8, -41], [2.6, -37], [2.8, -37], [3.1, -41], [3.6, 0], [UPON, 0]], lagx: [[0, 23], [2.8, 23], [3.15, 10], [3.6, 0], [UPON, 0]], apart: [[0, 12], [2.8, 12], [3.6, 11], [UPON, 11]], side: 0, kneel: 0.5, knee: [[0, 4.6], [2.9, 4.6], [3.6, 1], [4.1, 0.5], [UPON, 0.25]],
+        prop: [[0, 1], [2.7, 1], [3.15, 0], [UPON, 0]], px: [[0, -55], [0.8, -55], [2.6, -72], [UPON, -72]], py: [[0, 60], [2.7, 60], [3.3, 72], [UPON, 72]], pz: 12, pc: 4, fist: [[0, 0.62], [2.8, 0.62], [3.6, 0], [UPON, 0]], hu: [[0, 8], [UPON, 9]], hv: [[0, 6], [3.7, 6], [UPON, -52]], hf: [[0, 30], [3.7, 32], [UPON, 3]] } },
       handSay: { from: 0, L: "handOff" }, trinkets: { from: 17.2, ring: 17.9, watch: 19.4 },
       beats: [{ id: "heel", t: 0, still: 2.2, show: [] }, { id: "stand", t: SAT, still: 6.9 }, { id: "toe", t: 7.4, still: 9.4 }, { id: "chalk", t: 10.8, still: 14.85, show: [] }, { id: "strip", t: 16.9, still: 18.4, show: [], hands: "L" }].map((b) => ({ show: ["force"], ...b })),
       mistakes: {
@@ -1658,19 +1793,19 @@
     /* top-fingerboard: four conditions first; then a deep edge, a box to stand on, a short hang, and down when it hurts */
     board: {
       wall: 14, dur: 20, cam: [-58, 5], tall: [[0, 262], [20, 262]], eye: [[0, -48, 140, 40], [5.8, -48, 140, 40], [7.4, -2, 140, 40], [20, -2, 140, 40]], read: "timer", clock: [12, 16.2], panels: [], lens: { round: 1.2, tall: 18 },
-      holds: { l: { ...DEEP, u: -20, v: 218 }, r: { ...DEEP, u: 20, v: 218 }, l2: { ...TINY, u: -20, v: 227 }, r2: { ...TINY, u: 20, v: 227 } },
-      props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 222, w: 84, h: 28 }, { kind: "cards", from: 0.2, till: 6, every: 1.15, at: [-172, 180], gap: 23, list: ["gateYear", "gateAge", "gateFingers", "gateHang"], wide: 126 }],
+      holds: { l: { ...DEEP, u: -20, v: 218 }, r: { ...DEEP, u: 20, v: 218 }, l2: { ...TINY, u: -20, v: 205 }, r2: { ...TINY, u: 20, v: 205 } },
+      props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 213, w: 84, h: 34 }, { kind: "cards", from: 0.2, till: 6, every: 1.15, at: [-172, 180], gap: 23, list: ["gateYear", "gateAge", "gateFingers", "gateHang"], wide: 126 }],
       start: { LH: DOWN, RH: DOWN, LF: { floor: [-62, -11, 20] }, RF: { floor: [-62, 11, 20] } },
-      moves: [...["LH", "RH"].flatMap((limb, i) => [{ t: 6.2 + 0.2 * i, dur: 0.6, limb, to: { rel: [8, 2, 32] } }, { t: 6.85 + 0.25 * i, dur: 0.8, limb, to: { hold: i ? "r" : "l", grip: "open" }, arc: 5 }]), { t: 9.4, dur: 0.8, limb: "RH", to: { hold: "r", grip: "half" } }, { t: 9.4, dur: 0.8, limb: "LH", to: { hold: "l", grip: "half" } },
-        { t: 11.6, dur: 0.6, limb: "LF", to: { rel: [2, -66, -20] }, arc: 4 }, { t: 11.7, dur: 0.6, limb: "RF", to: { rel: [2, -66, -20] }, arc: 4 }, { t: 16.3, dur: 0.6, limb: "LF", to: { floor: [-62, -11, 20] }, arc: 4 }, { t: 16.4, dur: 0.6, limb: "RF", to: { floor: [-62, 11, 20] }, arc: 4 }, { t: 17.4, dur: 0.8, limb: "LH", to: DOWN, arc: 10 }, { t: 17.5, dur: 0.8, limb: "RH", to: DOWN, arc: 10 }],
+      moves: [...["LH", "RH"].flatMap((limb, i) => [{ t: 6.2 + 0.2 * i, dur: 0.6, limb, to: { rel: [8, 2, 32] } }, { t: 6.85 + 0.25 * i, dur: 0.8, limb, to: { hold: i ? "r" : "l", grip: "open" }, arc: 15 }]), { t: 9.4, dur: 0.8, limb: "RH", to: { hold: "r", grip: "half" } }, { t: 9.4, dur: 0.8, limb: "LH", to: { hold: "l", grip: "half" } },
+        { t: 11.6, dur: 0.6, limb: "LF", to: { rel: [2, -60, -20] }, arc: 4 }, { t: 11.7, dur: 0.6, limb: "RF", to: { rel: [2, -60, -20] }, arc: 4 }, { t: 16.3, dur: 0.6, limb: "LF", to: { floor: [-62, -11, 20] }, arc: 4 }, { t: 16.4, dur: 0.6, limb: "RF", to: { floor: [-62, 11, 20] }, arc: 4 }, { t: 17.4, dur: 0.8, limb: "LH", to: DOWN, arc: 10 }, { t: 17.5, dur: 0.8, limb: "RH", to: DOWN, arc: 10 }],
       keys: { u: 0, v: [[0, 115], [6.6, 115], [8.2, 111], [10.8, 110], [12.2, 111], [16.2, 111], [17.2, 111], [18.6, 115], [20, 115]], out: [[0, 41], [6.6, 41], [8.2, 36], [12.4, 29], [16.2, 29], [17.2, 35], [18.6, 41], [20, 41]], armL: null, armR: null, shrug: [[0, 5], [8, 5], [11, 1], [20, 3]], frog: 0.35, chin: [[0, 0.3], [6.4, 0.3], [8, 0.2], [18.4, 0.2], [19, -0.2], [20, -0.2]] },
       beats: [{ id: "gate", t: 0, still: 5.4, show: [] }, { id: "support", t: 6.2, still: 8.6 }, { id: "grip", t: 9, still: 10.8, hands: 1 }, { id: "hang", t: 11.4, still: 14.4 }, { id: "stop", t: 16, still: 17.2, show: ["force", "fingers"] }].map((b) => ({ show: ["force"], ...b })),
       mistakes: {
         /* a month of climbing, and already on the smallest edge */
-        early: { dur: 7, eye: [-46, 140, 40], clock: [1.6, 5], tall: 262, props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 222, w: 84, h: 28 }, { kind: "cards", from: -1.2, every: 0.6, at: [-172, 180], gap: 23, list: ["gateMonth"], miss: 0, wide: 116 }], start: { LH: { hold: "l2", grip: "full" }, RH: { hold: "r2", grip: "full" } }, moves: [{ t: 1.2, dur: 0.6, limb: "LF", to: { rel: [2, -66, -20] }, arc: 4 }, { t: 1.3, dur: 0.6, limb: "RF", to: { rel: [2, -66, -20] }, arc: 4 }, { t: 5, dur: 0.6, limb: "LF", to: { floor: [-62, -11, 20] }, arc: 4 }, { t: 5.1, dur: 0.6, limb: "RF", to: { floor: [-62, 11, 20] }, arc: 4 }], keys: { v: [[0, 116], [1.8, 119], [5, 119], [6, 115], [7, 115]], out: [[0, 36], [1.8, 28], [5, 28], [6, 36], [7, 36]], shrug: [[0, 5], [2, 9], [7, 9]], chin: 0.2 }, beats: [{ t: 0, show: ["force"] }, { t: 2.4, show: ["force", "fingers"] }] },
+        early: { dur: 7, eye: [-46, 140, 40], clock: [1.6, 5], tall: 262, props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 213, w: 84, h: 34 }, { kind: "cards", from: -1.2, every: 0.6, at: [-172, 180], gap: 23, list: ["gateMonth"], miss: 0, wide: 116 }], start: { LH: { hold: "l2", grip: "full" }, RH: { hold: "r2", grip: "full" } }, moves: [{ t: 1.2, dur: 0.6, limb: "LF", to: { rel: [2, -46, -34] }, arc: 4 }, { t: 1.3, dur: 0.6, limb: "RF", to: { rel: [2, -46, -34] }, arc: 4 }, { t: 5, dur: 0.6, limb: "LF", to: { floor: [-62, -11, 20] }, arc: 4 }, { t: 5.1, dur: 0.6, limb: "RF", to: { floor: [-62, 11, 20] }, arc: 4 }], keys: { v: [[0, 97], [1.8, 100], [5, 100], [6, 97], [7, 97]], out: [[0, 36], [1.8, 28], [5, 28], [6, 36], [7, 36]], shrug: [[0, 5], [2, 9], [7, 9]], chin: 0.2 }, beats: [{ t: 0, show: ["force"] }, { t: 2.4, show: ["force", "fingers"] }] },
         /* thumbs over the fingers, and on until they open */
-        failure: { dur: 7.5, eye: [-2, 140, 40], clock: [0.2, 4.6, 6], tall: 262, props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 222, w: 84, h: 28 }], start: { LH: { hold: "l", grip: "full" }, RH: { hold: "r", grip: "full" }, LF: { rel: [2, -66, -20] }, RF: { rel: [2, -66, -20] } }, lapse: [0.2, 4.6],
-          moves: [{ t: 3.6, dur: 1, limb: "RH", to: { hold: "r", grip: "open", slip: 1.4 } }, { t: 4.6, dur: 0.35, limb: "RH", to: { rel: [10, 2, 26] }, arc: 10 }, { t: 4.72, dur: 0.35, limb: "LH", to: { rel: [10, 2, 26] }, arc: 10 }, ...["LF", "RF"].map((limb, i) => ({ t: SLIPPED.hit - 0.24, dur: 0.24, limb, to: { floor: [-62, i ? 13 : -13, 20] }, arc: 2 })), ...["LH", "RH"].map((limb) => ({ t: 5.7, dur: 0.8, limb, to: DOWN }))],
+        failure: { dur: 7.5, eye: [-2, 140, 40], clock: [0.2, 4.6, 6], tall: 262, props: [{ kind: "box", x: [-92, -46], y: [0, 20], z: [-30, 30], fill: "crate" }, { kind: "board", u: 0, v: 213, w: 84, h: 34 }], start: { LH: { hold: "l", grip: "full" }, RH: { hold: "r", grip: "full" }, LF: { rel: [2, -58, -22] }, RF: { rel: [2, -58, -22] } }, lapse: [0.2, 4.6],
+          moves: [{ t: 3.6, dur: 1, limb: "RH", to: { hold: "r", grip: "open", slip: 1.4 } }, { t: 4.6, dur: 0.35, limb: "RH", to: { rel: [10, 2, 26] }, arc: 10 }, { t: 4.72, dur: 0.35, limb: "LH", to: { rel: [10, 2, 26] }, arc: 18 }, ...["LF", "RF"].map((limb, i) => ({ t: SLIPPED.hit - 0.24, dur: 0.24, limb, to: { floor: [-62, i ? 13 : -13, 20] }, arc: 2 })), ...["LH", "RH"].map((limb) => ({ t: 5.7, dur: 0.8, limb, to: DOWN }))],
           keys: { v: [[0, 112], [2, 112], [4.4, 107], ...SLIPPED.keys, [6.2, 112], [7.5, 115]], out: [[0, 29], [4.6, 29], [SLIPPED.still, 44], [7.5, 41]], shrug: [[0, 4], [2.4, 8], [4.4, 14], [7.5, 5]], lean: [[0, 0], [SLIPPED.hit, 0], [SLIPPED.still, 14], [6.2, 0], [7.5, 0]], chin: [[0, 0.1], [4.5, 0.45], [5.4, -0.2], [7.5, -0.2]] }, beats: [{ t: 0, hands: 1, show: ["force", "pulley"] }] },
       },
     },
@@ -1678,16 +1813,16 @@
     /* top-dyno: sink, push, let go, take the hold while still rising, swing and be still again */
     dyno: {
       wall: 14, dur: 9, cam: [-66, -6], tall: 326, eye: [8, 170, 36], read: "fly", panels: [[-150, 250], [150, 120, 44, 60]],
-      holds: { a: { kind: "jug", u: -43, v: 166, size: 1.15 }, b: { kind: "jug", u: -7, v: 171, size: 1.15 }, c: { kind: "foot", u: -44, v: 38 }, d: { kind: "foot", u: -8, v: 34 }, z: { kind: "jug", u: 60, v: 299, size: 1.7 }, f: { kind: "foot", u: 34, v: 120 }, g: { kind: "foot", u: 82, v: 114 } },
+      holds: { a: { kind: "jug", u: -52, v: 165, size: 1.1 }, b: { kind: "jug", u: -18, v: 169, size: 1.1 }, c: { kind: "foot", u: -44, v: 38 }, d: { kind: "foot", u: -8, v: 34 }, z: { kind: "jug", u: 60, v: 299, size: 1.7 }, f: { kind: "foot", u: 34, v: 120 }, g: { kind: "foot", u: 82, v: 114 } },
       start: { LH: "a", RH: "b", LF: "c", RF: "d" },
       moves: [{ t: 2.9, dur: 0.2, limb: "LH", to: { hold: "z", du: -PALM } }, { t: 2.9, dur: 0.2, limb: "RH", to: { hold: "z", du: PALM } }, { t: 5.6, dur: 0.8, limb: "LF", to: "f" }, { t: 5.6, dur: 0.8, limb: "RF", to: "g" }],
-      keys: { u: [[0, -26], [1, -26], [2.4, -32], [2.9, -12], [4, 52], [9, 57]], v: [[0, 84], [1, 84], [1.6, 74], [1.95, 86], [2.4, 64], [2.9, 137], [5, 184], [9, 186]], out: [[0, 24], [1, 24], [2.4, 40], [2.9, 26], [5, 26], [9, 22]], toes: [[0, 0], [2.4, 0], [2.9, 34], [4, 0], [9, 0]], armL: [[0, 1], [2.4, 1], [2.9, 0.6], [5, 1], [9, 1]], armR: [[0, 1], [2.4, 1], [2.9, 0.6], [5, 1], [9, 1]], chin: 0.25 },
+      keys: { u: [[0, -31], [1, -31], [2.4, -36], [2.9, -14], [4, 52], [9, 57]], v: [[0, 84], [1, 84], [1.6, 74], [1.95, 86], [2.4, 64], [2.9, 137], [5, 184], [9, 186]], out: [[0, 24], [1, 24], [2.4, 40], [2.9, 26], [5, 26], [9, 22]], toes: [[0, 0], [2.4, 0], [2.9, 34], [4, 0], [9, 0]], armL: [[0, 1], [2.4, 1], [2.9, 0.6], [5, 1], [9, 1]], armR: [[0, 1], [2.4, 1], [2.9, 0.6], [5, 1], [9, 1]], chin: 0.25 },
       fly: { ...JUMP, over: 10, share: 0.3, rest: 5.6, home: 1.4 },
       pace: JUMP_PACE,
       beats: [{ id: "aim", t: 0, still: 0.8, gaze: "z", show: ["path", "mass", "gaze"] }, { id: "load", t: 1.1, still: 2.4, show: ["path", "mass"] }, { id: "drive", t: 2.5, still: 2.78, show: ["path", "mass", "force"] }, { id: "catch", t: 2.88, still: 3.08, show: ["path", "mass"] }, { id: "swing", t: 3.3, still: 3.7, show: ["mass"] }, { id: "return", t: 5.5, still: 8, show: ["mass"] }],
       mistakes: {
         arms: { dur: 5.4, notes: [{ at: "R.knee", from: 2.3, till: 2.93, say: "noteLegs", to: [30, 10], bad: 1 }], fly: { ...JUMP, power: 0.45, lands: [66, 4], mat: -84 }, moves: [], pace: JUMP_PACE, beats: [{ t: 0, show: ["path", "mass"] }] },
-        short: { dur: 5.4, fly: { ...JUMP, power: 0.88, lands: [66, 26], mat: -84 }, moves: [], pace: JUMP_PACE, beats: [{ t: 0, show: ["path", "mass"] }] },
+        short: { dur: 5.4, fly: { ...JUMP, power: 0.86, nod: 0.4, lands: [66, 26], mat: -84 }, moves: [], pace: JUMP_PACE, beats: [{ t: 0, show: ["path", "mass"] }] },
       },
     },
   };
@@ -1811,7 +1946,8 @@
     const mouth = (r, d) => ring(18, (a) => add(add(at, mul(axis, d)), add(mul(across, r * Math.cos(a)), mul(deepWay, r * 0.86 * Math.sin(a))))), flatOf = (...rs) => hull2(rs.flatMap(([r, d]) => mouth(r, d).map(cam0.p)));
     let cam0 = null; out.push({ key: "bag", limb: "bag", z: 2.3, caps: [[at, add(at, mul(axis, 11)), 5.6]], draw: (cam) => { cam0 = cam; const open = dot(axis, cam.C) < -0.04, seen = dot(back, cam.C) > 0.05, belt = [...Array(9)].map((_, i) => { const a = (i / 8) * Math.PI; return cam.p(add(add(P.pel, mul(P.T, 4.6)), add(mul(P.hipLat, 13.4 * Math.cos(a)), mul(back, 9.6 * Math.sin(a))))); });
       return (seen ? line2(belt, INK, 4.8) + line2(belt, "#5a4797", 1.9) : "") + shape(flatOf([5.7, 0.6], [5.4, 6], [4.9, 10.5], [3, 13.2]), PINK, 2) + shape(flatOf([6.2, -0.6], [6.1, 1.9]), "#ffd3e6", 1.8) + (open ? shape(mouth(5.6, -0.6).map(cam.p), "#c9588c", 1.5) + shape(flatOf([4.7, -0.7], [2.5, -2.2]), "#fff", 1.2) : ""); } });
-    out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => { const [x, y] = cam.p(P.head); return `<circle cx="${f1(x)}" cy="${f1(y)}" r="9.5" fill="${SKIN}" stroke="${INK}" stroke-width="1.8"/>`; } });
+    out.find((x) => x.key === "torso").round = armsRound(P, out);
+    out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => { const up = norm(sub(P.head, P.sc)); return headBall(cam, P.head, P.gaze || P.chest, up); } });
     return out;
   }
   /* light falls from the upper left in front of the wall: every bone once more, flattened onto the wood */
@@ -2225,7 +2361,7 @@
     gear: {
       /* back on the bench: the shoe comes off by the heel, and the foot has room */
       small: { ring: "R.foot", make: { dur: 4.6, tall: 118, wide: 100, eye: [6, 50, 62], moves: [], beats: [{ t: 0, show: [] }], keys: { shoe: [[0, 1], [1, 1], [2.9, 0], [4.6, 0]] },
-        mat: { from: 0, till: 99, keys: { x: -98, y: 50, back: [[0, -24], [1, -24], [2.8, -36], [4.6, -26]], chin: 36, fx: -47, fy: [[0, 41], [1, 41], [2.9, 45], [4.6, 45]], toe: [[0, 0], [1, 0], [2.9, 12], [4.6, 12]], toel: 0, lag: [[0, -37], [1, -37], [2.9, -41], [4.6, -41]], lagx: 23, apart: 11, side: 0, knee: 0.9, prop: 1, px: [[0, -74], [1, -74], [2.9, -57], [4.6, -57]], py: 53, pz: 7, pc: 11, fist: 0.62, hu: 8, hv: -40, hf: 16 } } } },
+        mat: { from: 0, till: 99, keys: { x: -98, y: 50, back: [[0, -25], [1, -25], [2.8, -36], [4.6, -28]], chin: 36, fx: -47, fy: [[0, 41], [1, 41], [2.9, 45], [4.6, 45]], toe: [[0, 0], [1, 0], [2.9, 12], [4.6, 12]], toel: 0, lag: [[0, -37], [1, -37], [2.9, -41], [4.6, -41]], lagx: 23, apart: 12, side: 0, knee: 4.6, kneel: 0.5, prop: 1, px: [[0, -72], [1, -72], [2.9, -55], [4.6, -55]], py: 60, pz: 12, pc: 4, fist: 0.62, hu: 8, hv: -40, hf: 16 } } } },
       socks: { beat: "toe", from: 7.5, to: 9.8, ring: "R.foot" },
     },
     map: {
@@ -2307,7 +2443,7 @@
     },
     lock: {
       /* the same two high footholds: now the legs do it, and the arms stay long */
-      stand: { ring: [[0, "L.foot"], [1.4, "knees"]], make: { dur: 5.4, notes: [], start: { LF: "c", RF: "k" }, holds: { k: { kind: "foot", u: 24, v: 78, size: 1.4 }, e: { kind: "foot", u: -28, v: 80, size: 1.4 } }, moves: [{ t: 0.3, dur: 0.8, limb: "LF", to: "e", arc: 10 }, { t: 3.6, dur: 0.9, limb: "LH", to: "g", arc: 14 }], keys: { bend: null, armR: null, u: [[0, 0], [1.4, 0], [3.4, 4], [5.4, 4]], v: [[0, 110], [1.4, 112], [3.3, 165], [5.4, 166]], out: [[0, 36], [1.4, 36], [3.3, 20], [5.4, 20]], frog: [[0, 0.7], [1.4, 0.7], [3.3, 0.2], [5.4, 0.2]], shrug: 4, lean: 0, chin: 0.35, nod: 0 }, tie: {}, beats: [{ t: 0, show: ["force"] }] } },
+      stand: { ring: [[0, "L.foot"], [1.4, "knees"]], make: { dur: 5.4, notes: [], start: { LF: "c", RF: "k" }, holds: { k: { kind: "foot", u: 24, v: 78, size: 1.4 }, e: { kind: "foot", u: -28, v: 80, size: 1.4 } }, moves: [{ t: 0.3, dur: 0.8, limb: "LF", to: "e", arc: 10 }, { t: 3.6, dur: 0.9, limb: "LH", to: "g", arc: 14 }], keys: { bend: null, armR: null, u: [[0, 0], [1.4, 0], [3.4, -5], [5.4, -5]], v: [[0, 110], [1.4, 112], [3.3, 165], [5.4, 166]], out: [[0, 36], [1.4, 36], [3.3, 20], [5.4, 20]], frog: [[0, 0.7], [1.4, 0.7], [3.3, 0.2], [5.4, 0.2]], shrug: 4, lean: 0, chin: 0.35, nod: 0 }, tie: {}, beats: [{ t: 0, show: ["force"] }] } },
       wing: { beat: "hold", from: 3.2, to: 6.7, ring: "R.elbow" },
     },
     deadpoint: {

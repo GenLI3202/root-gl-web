@@ -29,6 +29,7 @@ export const DAY: Palette = {
   blue: paint("#8fd0ff", "#6cb7f0", "#4a93cf", [0.42, -0.05]),
   plain: paint("#f3ddb8", "#dfc194", "#bd9a6a", [0.42, -0.05]),
   skin: paint("#ffd9c2", "#ffd0b5", "#f0b394", [0.1, -0.45]),
+  hair: paint("#4b3c74", "#3a2d5c", "#2a2046", [0.45, -0.25]),
   coat: paint("#c4b3ff", "#b6a2ff", "#957fe6", [0.45, -0.25]),
   leg: paint("#4a3c80", "#3b2f6b", "#2d2355", [0.5, -0.2]),
   shoe: paint("#ddff5c", "#d4ff3f", "#a9d020", [0.4, -0.35]),

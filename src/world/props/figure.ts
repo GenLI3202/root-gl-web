@@ -1,11 +1,11 @@
 /**
  * The little figure of the valley, the same one that trains in the training room: a round
- * skin head, a lavender capsule for the torso, lavender upper arms and skin forearms, indigo
+ * head with dark hair and a free face, a lavender capsule for the torso, lavender upper arms and skin forearms, indigo
  * legs, ink feet, all in flat paint and of one width from end to end. `addFigure` adds one in
  * a given pose to a geometry; the boat's rower and diver and the people on the bank are all
  * this figure.
  */
-import { SphereGeometry, Vector3 } from "three";
+import { Quaternion, SphereGeometry, Vector3 } from "three";
 import { Geo, MAT } from "../kit";
 import type { Vec3 } from "../kit";
 import { FIGURE } from "../palette";
@@ -39,6 +39,9 @@ const SHOULDER_HALF = 0.15;
 const HIP_HALF = 0.085;
 const HEAD_RISE = 0.685;
 const FOOT_LENGTH = 0.15;
+
+/** The face: how far under the way they look its middle lies, and half its width, as the training room draws it */
+const FACE = { low: 0.5, wide: (76 * Math.PI) / 180 } as const;
 
 /** A symmetric pose; points and hints are given for the +x side and mirrored for the other */
 export interface Pose {
@@ -142,9 +145,22 @@ export function limbsOf(pose: Pose): Limb[] {
 export function addFigure(geo: Geo, pose: Pose): void {
   for (const { name, from, to, radius, color } of limbsOf(pose)) {
     if (name !== "head") capsule(geo, from, to, radius, color);
-    else {
-      geo.add(new SphereGeometry(radius, 18, 14).translate(from.x, from.y, from.z), { color, mat: MAT.skin });
-    }
+    else addHead(geo, pose, from, radius);
+  }
+}
+
+/** The head is one ball in two pieces: the face, a round window a little under the way they look, and hair over the rest */
+function addHead(geo: Geo, { up, front }: Pose, at: Vector3, radius: number): void {
+  const look = front.clone().addScaledVector(up, -front.dot(up)).normalize();
+  const face = look.addScaledVector(up, -FACE.low).normalize();
+  const turned = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), face);
+  const piece = (rows: number, from: number, reach: number): SphereGeometry =>
+    new SphereGeometry(radius, 18, rows, 0, Math.PI * 2, from, reach);
+  for (const [ball, color, mat] of [
+    [piece(6, 0, FACE.wide), FIGURE.skin, MAT.skin],
+    [piece(8, FACE.wide, Math.PI - FACE.wide), FIGURE.hair, MAT.cloth],
+  ] as const) {
+    geo.add(ball.applyQuaternion(turned).translate(at.x, at.y, at.z), { color, mat });
   }
 }
 

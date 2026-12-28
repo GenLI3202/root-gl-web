@@ -62,8 +62,29 @@
       P[k] = { hip, knee: lg.mid, ankle: lg.end, toe, sh, elbow: arm.mid, hand: arm.end };
     }
     P.head = o.head || add(o.sc, mul(norm(sub(o.sc, o.pel)), 19));
+    legsApart(P, o.lat);
     return P;
   }
+  /* the shortest way between two bones */
+  function boneGap(a, b, c, d) {
+    const u = sub(b, a), v = sub(d, c), w = sub(a, c), A = dot(u, u), B = dot(u, v), C = dot(v, v), E = dot(u, w), F = dot(v, w), den = A * C - B * B, at = (x) => Math.min(1, Math.max(0, x));
+    let s = den > 1e-9 ? at((B * F - C * E) / den) : 0, t = C > 1e-9 ? (B * s + F) / C : 0;
+    if (t < 0) { t = 0; s = A > 1e-9 ? at(-E / A) : 0; } else if (t > 1) { t = 1; s = A > 1e-9 ? at((B - E) / A) : 0; }
+    return len(sub(lv(a, b, s), lv(c, d, t)));
+  }
+  /* knees that fall in meet and go no further: hips and feet stay where they are, and both knees are swung out about the line
+     between them until the legs, as thick as they are drawn, only touch. lat: from the left hip to the right one */
+  const LEG_THICK = { thigh: 5.75, shank: 4.25 };
+  function legsApart(P, lat) {
+    const { thigh: a, shank: b } = LEG_THICK, legs = ["L", "R"].map((k, i) => { const s = P[k], line = sub(s.ankle, s.hip), u = norm(line), m = add(s.hip, mul(u, dot(sub(s.knee, s.hip), u))); return { s, u, m, r: sub(s.knee, m), out: mul(lat, i ? 1 : -1) }; });
+    const swung = ({ s, u, m, r, out }, w) => { const q = cross3(u, r), x = Math.sign(dot(q, out)) || 1, at = (v) => add(m, add(mul(r, Math.cos(v)), mul(q, x * Math.sin(v)))), low = Math.min(s.knee.y, a); let v = w; while (v > 0 && at(v).y < low - 1e-6) v = Math.max(0, v - 0.02); return at(v); };   /* and not into the floor */
+    const deep = (w) => { const [K, J] = legs.map((l) => swung(l, w)), [l, r] = legs.map((x) => x.s), tl = lv(l.hip, K, 0.35), tr = lv(r.hip, J, 0.35); return Math.max(2 * a - boneGap(tl, K, tr, J), a + b - boneGap(l.hip, K, J, r.ankle), a + b - boneGap(r.hip, J, K, l.ankle), 2 * b - boneGap(K, l.ankle, J, r.ankle)); };
+    if (deep(0) <= 0.3) return; let lo = 0, hi = 0, best = [deep(0), 0];
+    for (let w = 0.05; w <= 1.8; w += 0.05) { const d = deep(w); if (d < best[0]) best = [d, w]; if (d <= 0.3) { hi = w; break; } lo = w; }
+    if (hi) { for (let i = 0; i < 8; i++) { const w = (lo + hi) / 2; if (deep(w) <= 0.3) hi = w; else lo = w; } } else hi = best[1];
+    legs.forEach((l) => (l.s.knee = swung(l, hi)));
+  }
+  const cross3 = (a, b) => V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
   const mz = (v) => V(v.x, v.y, -v.z);
   function mirror(P) {
     const side = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, mz(v)]));
@@ -172,6 +193,34 @@
     return { z: 0, pts: [...ring(p0, r, 8), ...ring(p1, r, 8)], planes, draw };
   }
 
+  /* the head: a ball with hair on it and the face left free, so that one sees which way somebody looks and tells their back from
+     their front. The face is a round window on the ball, a little under the way they look; from behind only the nape shows of
+     it. gaze: the way they look, up: out of the top of the head */
+  const HAIR_TONE = "#3a2d5c", FACE_OF = { low: 0.5, wide: 76 };
+  function headBall(cam, at, gaze, up, r = 9.5, op = 1) {
+    const [x, y] = cam.p(at), g = norm(sub(gaze, mul(up, dot(gaze, up)))), axis = norm(sub(g, mul(up, FACE_OF.low))), u = norm(cross(axis, cross(g, up))), v = cross(axis, u), k = Math.cos(FACE_OF.wide * deg), h = Math.sin(FACE_OF.wide * deg), n = 40;
+    const rim = [...Array(n)].map((_, i) => { const a = (i / n) * 2 * Math.PI; return add(mul(axis, k), mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), h)); }), on = (d) => { const q = cam.p(d); return [x + q[0] * r, y + q[1] * r]; }, z = (d) => dot(d, cam.C);
+    let ps = [];
+    if (rim.every((d) => z(d) >= 0)) ps = rim.map(on);
+    else if (rim.some((d) => z(d) >= 0)) {
+      /* the window runs over the edge of the ball: along the edge, on the side that lies in the window */
+      const first = rim.findIndex((d, i) => z(d) >= 0 && z(rim[(i + n - 1) % n]) < 0), seen = []; for (let i = 0; i < n && z(rim[(first + i) % n]) >= 0; i++) seen.push(rim[(first + i) % n]);
+      const angle = (d) => { const q = cam.p(d); return Math.atan2(q[1], q[0]); }, a = angle(seen[seen.length - 1]), b = angle(seen[0]), edge = (w) => add(mul(cam.R, Math.cos(w)), mul(cam.U, -Math.sin(w))); let turnBy = b - a; while (turnBy < 0) turnBy += 2 * Math.PI; if (dot(edge(a + turnBy / 2), axis) < k) turnBy -= 2 * Math.PI;
+      ps = seen.map(on); for (let i = 0; i <= 12; i++) { const w = a + (turnBy * i) / 12; ps.push([x + r * Math.cos(w), y + r * Math.sin(w)]); }
+    } else if (z(axis) > 0) ps = null;
+    const ball = (fill, line) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${fill}" stroke="${line}" stroke-width="1.8"/>`;
+    return `<g opacity="${op.toFixed(2)}">${ball(HAIR_TONE, INK)}${ps && ps.length ? `<path d="${ps.map((q, i) => `${i ? "L" : "M"}${f1(q[0])} ${f1(q[1])}`).join("")}Z" fill="${SKIN}"/>` : ""}${ball("none", INK)}</g>`;
+  }
+
+  /* an upper arm grows out of the trunk, so its depth alone does not say which of the two hides the other. What does is where it goes from the
+     plate of the trunk, in front of the chest or behind the back, out to its side, up over the shoulders, and whether the eye is there too:
+     from behind, what somebody does in front of their chest is done beyond their back. The painter asks for it before it sorts */
+  const chestOf = (P) => P.chest || norm(cross(sub(P.sc, P.pel), sub(P.R.sh, P.L.sh)));
+  function armsRound(P, parts) {
+    const chest = chestOf(P), lat = norm(sub(P.R.sh, P.L.sh)), up = norm(sub(P.sc, P.pel)), over0 = (v) => Math.max(0, v), arms = [["L", -1], ["R", 1]].map(([k, sg]) => [parts.find((x) => x.key === k + ".upper"), sub(lv(P[k].sh, P[k].elbow, 0.75), P.sc), mul(lat, sg)]).filter(([x]) => x);
+    return (cam) => arms.forEach(([x, d, side]) => { const near = 3 * dot(d, chest) * dot(cam.C, chest) + over0(dot(d, side) - 15) * dot(cam.C, side) + over0(dot(d, up) - 5) * dot(cam.C, up); x.over = near >= 0 ? "torso" : null; x.beyond = near < 0 ? "torso" : null; });
+  }
+
   /* the figure: every bone its own part, so a forearm can pass behind the trunk while its upper arm is in front of it.
      The far side is drawn half see-through, so left and right stay apart: the limb on the side of the body away from the
      eye, and a limb that reaches away behind the trunk, unless it is the nearer one of its pair. All of it comes and goes
@@ -199,8 +248,8 @@
     if (wear) for (const x of clothes) { if (x.key === "torso") dress(x, () => 0); else if (x.key === "head") out.push(x); }
     else part("torso", "torso", 2, () => 0, [[P.L.hip, P.R.hip, 10, LAV], [P.L.sh, P.R.sh, 9, LAV], [P.pel, P.sc, 17, LAV]]);
     const h = sub(P.head, tm);
-    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => { const [x, y] = cam.p(P.head);
-      return `<circle cx="${f1(x)}" cy="${f1(y)}" r="9.5" fill="${SKIN}" stroke="${INK}" stroke-width="1.8" opacity="${(1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20))).toFixed(2)}"/>`; } });
+    if (!wear) out.push({ key: "head", limb: "head", z: 4, caps: [[P.head, P.head, 10.4]], draw: (cam) => headBall(cam, P.head, chestOf(P), norm(sub(P.head, P.sc)), 9.5, 1 - 0.5 * past3(-dot(h, cam.H)) * (1 - clamp01(cam.pitch / 20)))});
+    if (!wear) out.find((x) => x.key === "torso").round = armsRound(P, out);
     /* a highlight along a bone is drawn with that bone; a dot at a joint stands by itself, a little proud of the trunk it
        sits in, and always shows through its own limb */
     for (const g of hot) {
@@ -294,6 +343,8 @@
     if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) return 0;
     if (a.part.over && a.part.over === b.part.limb) return SURE;
     if (b.part.over && b.part.over === a.part.limb) return -SURE;
+    if (a.part.beyond && a.part.beyond === b.part.limb) return -SURE;
+    if (b.part.beyond && b.part.beyond === a.part.limb) return SURE;
     if (a.caps && b.caps) { const d = capsOver(a, b); return d == null ? 0 : Math.abs(d) > 1 ? d : 0.1 * Math.sign(a.part.z - b.part.z || a.i - b.i); }
     if (!meets(cam, a, b)) return 0;
     if (a.caps) { const c = apartBy(cam, b.part, a.ends); return c == null ? capsSolid(cam, a.part.caps, b.part) : c * SURE; }
@@ -318,6 +369,7 @@
   /* body: the figure's joints that a solid in front of them must not hide, each with its weight (a far limb may be hidden) */
   function paint(cam, parts, body = []) {
     const low = [], high = [], xs = [];
+    for (const part of parts) if (part.round) part.round(cam);
     for (const part of parts) {
       if (part.floor) { low.push(part.draw(cam)); continue; }
       if (part.top) { high.push(part.draw(cam)); continue; }
@@ -492,12 +544,12 @@
   /* ── poses: (e 0…1, side ±1, m 0 good … 1 the common mistake, t seconds for breathing) ── */
   function birdDog(e, s, m) {
     const r = m * e * 16 * deg, lat = V(0, -s * Math.sin(r), Math.cos(r));
-    const pel = V(0, 48, 0), sc = add(pel, mul(norm(V(54, 4, 0)), D.torso));
+    const pel = V(0, 49.5 + 1.6 * m * e, 0), sc = add(pel, mul(norm(V(54, 4 - 3.6 * m * e, 0)), D.torso));
     const o = { pel, sc, lat };
     for (const [k, sg] of [["L", -1], ["R", 1]]) {
       const armMoves = sg === s, legMoves = sg === -s, z = sg * D.hipW;
       const sh = add(sc, mul(lat, sg * D.shW)), a = lerp(-92, 2, armMoves ? e : 0) * deg;
-      const hand = armMoves ? add(sh, V(53 * Math.cos(a), 53 * Math.sin(a), -sg * 2 * e)) : V(sc.x, 2, sg * 17);
+      const hand = armMoves ? add(sh, V(lerp(50, 53, e) * Math.cos(a), lerp(50, 53, e) * Math.sin(a), -sg * 2 * e)) : V(sc.x, 2, sg * 17);
       const k0 = legMoves ? e : 0;
       o[k] = { hand, ep: V(-0.2, 0, sg), ankle: lv(V(-40, 4, z), V(-85, 49, z), k0),
         toe: lv(V(-48, 1, z), V(-89, 42, z), k0), kp: V(1, -0.7, 0) };
@@ -506,7 +558,7 @@
   }
   function plankBase(shY, m, breathe) {
     const base = V(-7, 10, 0), dy = shY - 10, dx = Math.sqrt(138 * 138 - dy * dy), u = norm(V(dx, dy, 0));
-    const sc = add(base, V(dx, dy + breathe * 0.3, 0)), pel = add(add(base, mul(u, 86)), V(0, breathe - 11 * m, 0));
+    const sc = add(base, V(dx, dy + breathe * 0.3, 0)), pel = add(add(base, mul(u, 86)), V(0, breathe - 10 * m, 0));
     return { base, sc, pel, lat: V(0, 0, 1) };
   }
   const feet = (sg) => ({ ankle: V(-7, 10, sg * 8), toe: V(0, 0.5, sg * 8), kp: V(0, -1, 0) });
@@ -537,13 +589,13 @@
     return build(o);
   }
   function touchdown(e, s, m) {
-    const pel = V(lerp(-2, -28, e), lerp(91, 54, e), lerp(3, 4, e)), th = lerp(4, 84, e) * deg;
+    const pel = V(lerp(-2, -28, e), lerp(91, 56, e), lerp(3, 4, e)), th = lerp(4, 81 - 15 * m, e) * deg;
     const sc = add(pel, mul(V(Math.sin(th), Math.cos(th), 0), D.torso)), lat = V(0, 0, 1);
     const hipL = add(pel, mul(lat, -D.hipW)), shL = add(sc, mul(lat, -D.shW)), shR = add(sc, mul(lat, D.shW)), ph = lerp(3, 70, e) * deg;
     const ankL = add(hipL, V(-82 * Math.sin(ph), -lerp(80, 82, e) * Math.cos(ph), 0));
     const P = build({ pel, sc, lat,
-      R: { ankle: V(0, 8, 8), toe: V(17, 1.5, 8), kp: V(1, 0, lerp(0.12, -0.75, m)), hand: add(shR, V(3, -52, 3)), ep: V(-1, 0, 0.3) },
-      L: { ankle: ankL, toe: add(ankL, V(lerp(13, 5, e), lerp(-4, -10, e), 0)), kp: V(1, -0.3, 0), hand: lv(add(shL, V(3, -52, 0)), V(15, 3, 6), e), ep: V(-1, 0.3, 0) } });
+      R: { ankle: V(0, 8, 8), toe: V(17, 1.5, 8), kp: V(1, 0, lerp(0.12, -0.5, m)), hand: add(shR, V(3, -52, 3)), ep: V(-1, 0, 0.3) },
+      L: { ankle: ankL, toe: add(ankL, V(lerp(13, 5, e), lerp(-4, -10, e), 0)), kp: V(1, -0.3, 0), hand: lv(add(shL, V(3, -52, 0)), V(15 + 10 * m, 3 + 8 * m, 6 - 14 * m), e), ep: V(-1, 0.3, 0) } });
     return s < 0 ? mirror(P) : P;
   }
 
@@ -578,7 +630,7 @@
     const th = lerp(2, lerp(72, 38, m), e), pel = V(lerp(0, -20, e), lerp(91, 85, e) - 24 * m * e, 0), lat = V(0, 0, 1);
     const sc = add(pel, mul(spine(th), D.torso));
     const side = (sg) => { const sh = add(sc, mul(lat, sg * D.shW)), a = V(0, 8, sg * 10);
-      return { ankle: a, toe: add(a, V(16, -6.5, 0)), kp: V(1, 0, sg * 0.1), hand: add(sh, V(lerp(2, -10, e), -51.5, -sg * 2)), ep: V(-1, 0, 0) }; };
+      return { ankle: a, toe: add(a, V(16, -6.5, 0)), kp: V(1, 0, sg * 0.1), hand: add(sh, V(lerp(2, -10, e), -51.5, sg * (7 * m * e - 2))), ep: V(-1, 0, 0) }; };
     return build({ pel, sc, lat, head: headAt(sc, th - 16 * e), L: side(-1), R: side(1) });
   }
   const handDbs = (P, axis = V(0, 0, 1)) => [...dumbbell(P.L.hand, axis), ...dumbbell(P.R.hand, axis)];
@@ -593,7 +645,7 @@
     const lead = toes ? add(toe, mul(V(-Math.cos(up), Math.sin(up), 0), Math.hypot(16, 6.5))) : V(26, STEP.h + 8, 9);
     const tr = V(lerp(-16, 22, e), lerp(8, STEP.h + 12, e) + 14 * Math.sin(Math.PI * e), -9);
     const P = build({ pel, sc, lat, head: headAt(sc, th),
-      R: { ankle: lead, toe: toes ? toe : add(lead, V(16, -6.5, 0)), kp: V(1, 0, lerp(0.15, -0.9, cave)), hand: add(add(sc, mul(lat, D.shW)), V(lerp(8, 2, e), -51, 3)), ep: V(-1, 0, 0.3) },
+      R: { ankle: lead, toe: toes ? toe : add(lead, V(16, -6.5, 0)), kp: V(1, 0, lerp(0.15, -0.9, cave)), hand: add(add(sc, mul(lat, D.shW)), V(lerp(8, 2, e), -51, 3 + 9 * fold * (1 - e))), ep: V(-1, 0, 0.3) },
       L: { ankle: tr, toe: add(tr, e > 0.04 && e < 0.96 ? V(13, -10, 0) : V(16, -6.5, 0)), kp: V(1, 0, -0.1), hand: add(add(sc, mul(lat, -D.shW)), V(lerp(-6, 2, e), -51, -3)), ep: V(-1, 0, -0.3) } });
     return s < 0 ? mirror(P) : P;
   }
@@ -608,7 +660,7 @@
     const sc = add(pel, mul(spine(th), D.torso)), toe = V(40, 1.5, 9), up = Math.atan2(6.5, 16) + 36 * toes * deg;
     const a = toes ? add(toe, mul(V(-Math.cos(up), Math.sin(up), 0), Math.hypot(16, 6.5))) : V(24, 8, 9);
     const P = build({ pel, sc, lat, head: headAt(sc, th * 0.7),
-      R: { ankle: a, toe, kp: V(1, 0, lerp(0.15, -0.6, cave)), hand: add(add(sc, mul(lat, D.shW)), V(2, -51, 3)), ep: V(-1, 0, 0.3) },
+      R: { ankle: a, toe, kp: V(1, 0, lerp(0.15, -0.6, cave)), hand: add(add(sc, mul(lat, D.shW)), V(2, -51, 3 + 4 * tip)), ep: V(-1, 0, 0.3) },
       L: { ankle: V(-62, BENCH.h + 8, -9), toe: V(-77, BENCH.h + 2, -9), kp: V(0.25, -1, 0), hand: add(add(sc, mul(lat, -D.shW)), V(2, -51, -3)), ep: V(-1, 0, -0.3) } });
     return s < 0 ? mirror(P) : P;
   }
@@ -645,7 +697,7 @@
   }
   /* side-lying external rotation: lying on the left side (lat points up), right forearm swings from the belly to the ceiling */
   function extRot(e, s, m) {
-    const pel = V(0, 13, 0), sc = V(52, 20, 0), lat = V(0, 1, 0), shR = add(sc, mul(lat, D.shW));
+    const pel = V(0, 15, 0), sc = V(52, 22, 0), lat = V(0, 1, 0), shR = add(sc, mul(lat, D.shW));
     const elbow = add(shR, mul(norm(V(-1, 0.55 * m * e, 0.12)), D.uarm)), a = lerp(-12, 78, e) * deg;
     const P = build({ pel, sc, lat, head: V(72, 17, 1),
       L: { ankle: V(-80, 6, 8), toe: V(-77, 4, 21), kp: V(0, 0, 1), hand: V(98, 5, 5), ep: V(0, 0.3, 1) },
@@ -664,10 +716,10 @@
   function woodChop(e, s, m) {
     const yaw = lerp(32, -38, e) * (1 - 0.85 * m) * deg, fwd = V(Math.cos(yaw), 0, Math.sin(yaw)), lat = V(-Math.sin(yaw), 0, Math.cos(yaw));
     const th = lerp(2, 45, e), pel = V(lerp(0, -8, e), lerp(90, 66, e), 0), sc = add(pel, mul(spine(th, fwd), D.torso));
-    const c = lv(V(14, 166, 30), V(30, 56, -30), e), ax = norm(V(0.2, 1, 0.3));
+    const c = add(lv(V(17, 166, 30), V(30, 56, -30), e), mul(fwd, 5 * Math.sin(Math.PI * e))), ax = norm(V(0.2, 1, 0.3));
     const side = (sg) => { const a = V(0, 8, sg * 16), py = yaw * (sg > 0 ? 0.7 : 0.25);
       return { ankle: a, toe: add(a, V(16 * Math.cos(py), -6.5, sg * 2 + 16 * Math.sin(py))), kp: add(mul(fwd, 1), V(0, 0, sg * 0.3)),
-        hand: add(c, mul(ax, sg * 3)), ep: add(mul(lat, sg), V(0, -0.6, 0)) }; };
+        hand: add(c, mul(ax, sg * 4)), ep: add(add(mul(lat, sg), mul(fwd, 0.6)), V(0, -0.6, 0)) }; };
     const P = build({ pel, sc, lat, head: headAt(sc, th * 0.6, fwd), L: side(-1), R: side(1) });
     return s < 0 ? mirror(P) : P;
   }
@@ -716,9 +768,9 @@
 
   /* ── floor core ── */
   function climber(e, s, m) {
-    const b = plankBase(50, 0, 0), pel = add(b.pel, V(0, 20 * m + 12 * Math.sin(Math.PI * e), 0)), o = { pel, sc: b.sc, lat: b.lat };  /* hips rise a little so the knee can pass under them */
+    const b = plankBase(50, 0, 0), pel = add(b.pel, V(0, 20 * m + 14 * Math.sin(Math.PI * e ** 1.4), 0)), o = { pel, sc: b.sc, lat: b.lat };  /* hips rise a little so the knee can pass under them */
     for (const [k, sg] of [["L", -1], ["R", 1]]) {
-      const drive = sg === s ? e : 0, f = feet(sg), a = add(lv(f.ankle, V(72, 14, sg * 9), drive), V(0, 24 * Math.sin(Math.PI * drive), 0));
+      const drive = sg === s ? e : 0, f = feet(sg), a = add(lv(f.ankle, V(72, 14, sg * 9), drive), V(0, 16 * Math.sin(Math.PI * drive), 0));
       o[k] = { ankle: a, toe: add(a, lv(V(7, -9.5, 0), V(-5, -9, 0), drive)), kp: sg === s ? V(1, -0.3, 0) : V(0, -1, 0), hand: V(122, 1.5, sg * 20), ep: V(-1, 0, sg * 0.4) };
     }
     return build(o);
@@ -736,8 +788,8 @@
     const sc = add(add(pel, V(Math.cos(c) * D.torso, Math.sin(c) * D.torso, 0)), V(0, 0, s * 6 * e)), ha = c + lerp(20, 58, m) * deg;
     const head = add(sc, V(Math.cos(ha) * 19, Math.sin(ha) * 19, 0)), o = { pel, sc, lat, head };
     for (const [k, sg] of [["L", -1], ["R", 1]]) {
-      const tab = V(20, 52, sg * 10), drive = sg === s, a = lv(tab, drive ? V(54, 44, sg * 4) : V(-20, 24, sg * 10), e);
-      o[k] = { ankle: a, toe: add(a, V(-12, 6, 0)), kp: drive ? lv(V(0.4, 1, 0), V(1, 0.6, 0), e) : V(0.4, 1, 0), hand: add(add(head, mul(lat, sg * 9)), V(-3, -1, 0)), ep: add(mul(lat, sg), V(0.3, 0.4, 0)) };
+      const tab = V(20, 52, sg * 10), drive = sg === s, a = lv(tab, drive ? V(32, 47, sg * 5) : V(-20, 24, sg * 10), e);
+      o[k] = { ankle: a, toe: add(a, V(-12, 6, 0)), kp: drive ? lv(V(0.4, 1, 0), V(1, 0.6, 0), e) : V(0.4, 1, 0), hand: add(add(head, mul(lat, sg * 12.5)), V(-3 - 0.8 * e, -1 + 2.5 * e, 0)), ep: add(mul(lat, sg), V(0.3 - 1.5 * e, 0.4 + 0.8 * e, 0)) };
     }
     return build(o);
   }
@@ -874,20 +926,20 @@
     const pel = V(60, 9, 0), lat = V(0, 0, 1), sc = V(110, 9 + 7 * e, 0), o = { pel, sc, lat, head: add(sc, mul(norm(V(1, 0.08 + 0.3 * e + 1.2 * m * e, 0)), 19)) };
     for (const [k, sg] of [["L", -1], ["R", 1]]) {
       const leg = sg === s ? supineLegs(sg) : { ankle: V(-25, 6, sg * 11), toe: V(-29, 15, sg * 11), kp: V(0, 1, 0) };
-      o[k] = { ...leg, elbow: V(84, 4, sg * 26), hand: V(68, 4, sg * 7) };
+      o[k] = { ...leg, elbow: V(84, 4, sg * 27), hand: V(68, 3.5, sg * 11) };
     }
     return build(o);
   }
   /* side-lying base: on the left side, hips under the ribs, the bottom arm under the head, the top hand on the floor in front */
   function sideLying(o, s, roll = 0) {
-    const r = roll * deg, lat = V(0, Math.cos(r), -Math.sin(r)), pel = V(0, 13, 0), sc = add(V(52, 18, 0), mul(lat, 2));
+    const r = roll * deg, lat = V(0, Math.cos(r), -Math.sin(r)), pel = V(0, 15, 0), sc = add(V(52, 20, 0), mul(lat, 2));
     const P = build({ pel, sc, lat, head: V(72, 17, 1), ...o,
       L: { hand: V(98, 5, 5), ep: V(0, 0.3, 1), ...o.L }, R: { hand: V(42, 3, 26), ep: V(0, 1, 0.2), ...o.R } });
     return s < 0 ? mirror(P) : P;
   }
   /* clamshell: hips bent 45°, knees 90°, feet stacked in line with the back; the top knee opens like a shell, the pelvis stays */
   function clamshell(e, s, m) {
-    const kneeOut = V(-0.707, 0, 0.707), footBack = V(-0.707, 0, -0.707), kL = add(V(0, 4, 0), mul(kneeOut, 44)), aL = add(kL, mul(footBack, 42));
+    const kneeOut = V(-0.707, 0, 0.707), footBack = V(-0.707, 0, -0.707), kL = add(V(0, 6, 0), mul(kneeOut, 44)), aL = add(kL, mul(footBack, 42));
     return sideLying({
       L: { ankle: aL, toe: add(aL, V(-5, -1, 12)), kp: V(0, 0, 1) },
       R: { ankle: add(aL, V(0, 9, 0)), toe: add(aL, V(-5, 8, 12)), kp: lv(V(0, -0.35, 1), V(0, 1, 0.45), e) },
@@ -896,7 +948,7 @@
   /* side-lying hip abduction: the bottom knee bent for balance, the top leg straight and slightly behind the body, toes
      forward, raised about 30°. The mistake swings it forward with the toes turned up. */
   function sideAbduction(e, s, m) {
-    const a = lerp(-8, 32, e) * deg, dir = norm(V(-Math.cos(a), Math.sin(a), -0.12 + 0.6 * m * e)), aR = add(V(0, 22, 0), mul(dir, 85.5));
+    const a = lerp(-8, 32, e) * deg, dir = norm(V(-Math.cos(a), Math.sin(a), -0.12 + 0.6 * m * e)), aR = add(V(0, 24, 0), mul(dir, 85.5));
     return sideLying({
       L: { ankle: V(-62, 4, 30), toe: V(-64, 3, 43), kp: V(0, 0, 1) },
       R: { ankle: aR, toe: add(aR, V(-2, lerp(0, 11, m * e), lerp(14, 6, m * e))), kp: V(0, 0, 1) },
@@ -933,7 +985,7 @@
   function wallSit(e, s, m, t) {
     const br = Math.sin(t * Math.PI / 2) * 0.6, pel = V(-38, 52, 0), lat = V(0, 0, 1), sc = add(pel, V(0, D.torso + br, 0));
     const side = (sg) => { const a = V(6, 8, sg * 13);
-      return { ankle: a, toe: add(a, V(16, -6.5, sg * 3)), kp: V(1, 0, sg * lerp(0.15, -0.7, m)), hand: add(add(sc, mul(lat, -sg * 7)), V(11, -13, 0)), ep: V(0.5, -1, sg * 0.7) }; };
+      return { ankle: a, toe: add(a, V(16, -6.5, sg * 3)), kp: V(1, 0, sg * lerp(0.15, -0.7, m)), hand: add(add(sc, mul(lat, -sg * 7)), sg > 0 ? V(18, -14, 0) : V(11.5, -13, 0)), ep: V(0.5, -1, sg * 0.7) }; }; /* one arm lies over the other */
     return build({ pel, sc, lat, L: side(-1), R: side(1) });
   }
   /* skater hop: from one leg, a sideways bound onto the other, landing on the mid-foot and sticking it with the trailing
@@ -1000,7 +1052,7 @@
     const th = lerp(4, 76, e) - 28 * sq, r = 30 * open * deg, lat = norm(V(0, -Math.sin(r), Math.cos(r))), out = norm(add(mul(spine(th), -1), V(0, 0, -0.6 * open)));
     const pel = V(-16 * e + 4 * sq, 91 - 5 * e - 24 * sq, 3), sc = add(pel, mul(spine(th + 26 * round), D.torso * (1 - 0.15 * round)));
     const hipL = add(pel, mul(lat, -D.hipW)), aL = lv(add(hipL, mul(out, lerp(83, 85.5, e))), add(hipL, V(-52, -36, 0)), sq);
-    const hand = (sg) => add(add(sc, mul(lat, sg * D.shW)), V(lerp(2, -6, e), -51.5, -sg * 2));
+    const hand = (sg) => add(add(sc, mul(lat, sg * D.shW)), V(lerp(2, -6, e), -51.5, sg * (7 * sq - 2)));
     const P = build({ pel, sc, lat, head: headAt(sc, th - 14 * e + 60 * round),
       R: { ankle: V(0, 8, 10), toe: V(16, 1.5, 10), kp: V(1, 0, 0.1), hand: hand(1), ep: V(-1, 0, 0.2) },
       L: { ankle: aL, toe: add(aL, mul(norm(V(Math.cos(th * deg), -Math.sin(th * deg), -1.3 * open)), 13)), kp: V(0, -1, 0), hand: hand(-1), ep: V(-1, 0, -0.2) } });
@@ -1655,7 +1707,7 @@
   /* toes to bar: the torso tips back about 45° and the hips fold until the toes reach the bar. Mistake: bent knees and a
      kick */
   function toesToBar(e, s, m) {
-    return hangPose({ scap: 1, lean: lerp(-3, -45, e), hip: lerp(4, 158, e) - 30 * m * e, knee: lerp(10, 12, e) + 75 * m * e });
+    return hangPose({ scap: 1, lean: lerp(-3, -48, e), hip: lerp(4, 154, e) - 30 * m * e, knee: lerp(10, 12, e) + 75 * m * e });
   }
   /* tuck front lever: arms straight, the body turned face-up and level under the bar, knees pulled to the chest; the
      shoulders sit toward the head so the hips stay under the bar. Mistake: the hips drop */
@@ -1680,10 +1732,10 @@
      is the standing leg. Mistake: the standing knee caves in */
   function assistedPistol(e, s, m) {
     const th = lerp(6, 34, e), lat = V(0, 0, 1), pel = V(lerp(0, -24, e), lerp(91, 44, e), 3), sc = add(pel, mul(spine(th), D.torso));
-    const hipL = add(pel, mul(lat, -D.hipW)), a = lerp(70, 8, e) * deg, free = add(hipL, V(84 * Math.cos(a), -84 * Math.sin(a), -2));
+    const hipL = add(pel, mul(lat, -D.hipW)), a = lerp(70, 8, e) * deg, free = add(hipL, V(84 * Math.cos(a), -84 * Math.sin(a), -2 - 20 * m * e));
     const hand = (sg) => V(FRAME.x - 6, sc.y - 6, sg * (FRAME.half - 4));
     const P = build({ pel, sc, lat, head: headAt(sc, th * 0.5),
-      R: { ankle: V(0, 8, 6), toe: V(16, 1.5, 7), kp: V(1, 0, lerp(0.1, -1, m * e)), hand: hand(1), ep: V(-0.3, -1, 0.6) },
+      R: { ankle: V(0, 8, 6), toe: V(16, 1.5, 7), kp: V(1, 0, lerp(0.1, -0.35, m * e)), hand: hand(1), ep: V(-0.3, -1, 0.6) },
       L: { ankle: free, toe: add(free, lv(V(13, -3, 0), V(2, 12, 0), e)), kp: V(0, 1, 0), hand: hand(-1), ep: V(-0.3, -1, -0.6) } });
     return s < 0 ? mirror(P) : P;
   }
@@ -1703,9 +1755,9 @@
   function highStep(e, s, m) {
     const th = lerp(30, 4, e), lat = V(0, 0, 1), pel = V(lerp(-2, 26, e), lerp(86, 143, e), 0), sc = add(pel, mul(spine(th), D.torso));
     const lead = V(28, HIGH.h + 8, 9), lift = Math.sin(Math.PI * Math.min(1, e * 1.25));
-    const tr = V(lerp(-16, 24, e), lerp(8, HIGH.h + 8, e) + 30 * lift, -9);
+    const tr = V(lerp(-16, 24, e), lerp(8, HIGH.h + 8, e) + 30 * lift, -9 - 12 * m * lift);
     const P = build({ pel, sc, lat, head: headAt(sc, th * 0.8),
-      R: { ankle: lead, toe: add(lead, V(16, -6.5, 0)), kp: V(1, 0.2, lerp(0.1, -1, m)), hand: add(add(sc, mul(lat, D.shW)), V(lerp(14, 2, e), -50, 3)), ep: V(-1, 0, 0.3) },
+      R: { ankle: lead, toe: add(lead, V(16, -6.5, 0)), kp: V(1, 0.2, lerp(0.1, -0.4, m)), hand: add(add(sc, mul(lat, D.shW)), V(lerp(14, 2, e), -50, 3)), ep: V(-1, 0, 0.3) },
       L: { ankle: tr, toe: add(tr, e > 0.04 && e < 0.92 ? V(13, -10, 0) : V(16, -6.5, 0)), kp: V(1, 0.4, -0.1), hand: add(add(sc, mul(lat, -D.shW)), V(lerp(-8, 2, e), -50, -3)), ep: V(-1, 0, -0.3) } });
     return s < 0 ? mirror(P) : P;
   }
@@ -2011,7 +2063,7 @@
     const foot = (sg) => lv(add(base, V(0, 8 + h * 0.85, sg * 11)), add(pel, V(12, -30, sg * 11)), tk);
     const knee = (sg) => V(1, 0.9 * tk, sg * lerp(0.25, -0.9, m * c));
     const hand = (sg) => lv(add(add(sc, V(0, 0, sg * D.shW)), V(48 * Math.sin(sw), -48 * Math.cos(sw), sg * 4)), add(pel, V(38, 16, sg * 12)), o.reach || 0);
-    return ctBody({ pel, th, aL: foot(-1), aR: foot(1), tL: toe, tR: toe, kL: knee(-1), kR: knee(1), HL: hand(-1), HR: hand(1) });
+    return ctBody({ pel, th, aL: foot(-1), aR: foot(1), tL: toe, tR: toe, kL: knee(-1), kR: knee(1), HL: hand(-1), HR: hand(1), ...(o.reach && { eL: V(-1, -2 * o.reach, 0.3 + o.reach), eR: V(-1, -2 * o.reach, 0.3 + o.reach) }) });
   }
   /* the usual jump timeline: dip 0….34, flight .34….66, land and stick .66…1 */
   function ctHop(e, depth, land, hMax, back = -50) {
@@ -2191,7 +2243,7 @@
   function nordicPose(e, s, m, t, rp, mk = 0) {
     const bend = m * Math.sin(Math.PI * Math.min(1, e * 1.2)), pk = mk === 0 ? bend : 0, drop = mk === 1 ? m : 0, arch = mk === 2 ? bend : 0;
     const a = lerp(0, 72 + 12 * drop, e) * deg, thigh = a * (1 - 0.45 * pk) + 11 * deg * arch, trunk = a + (40 * pk - 27 * arch) * deg;
-    const pel = V(44 * Math.sin(thigh), 6 + 44 * Math.cos(thigh), 0), up = V(Math.sin(trunk), Math.cos(trunk), 0), sc = add(pel, mul(up, D.torso));
+    const pel = V(44 * Math.sin(thigh), 7.5 + 2.5 * drop * e + 44 * Math.cos(thigh), 0), up = V(Math.sin(trunk), Math.cos(trunk), 0), sc = add(pel, mul(up, D.torso));
     const front = V(Math.cos(trunk), -Math.sin(trunk), 0), c = ease(ctc((e - 0.72) / 0.28));
     const ready = (sg) => add(add(add(sc, mul(front, 20)), mul(up, -14)), V(0, 0, sg * 12)), floor = (sg) => V(sc.x + 8 - 10 * drop, 3, sg * (16 + 4 * drop));
     const side = (sg) => ({ ankle: V(-41, 9, sg * 10), toe: V(-55, 2, sg * 10), kp: V(0.5, -1, 0), hand: lv(ready(sg), floor(sg), c),
@@ -2213,7 +2265,7 @@
     const ph = 32 * e * deg, c = Math.cos(ph), sn = Math.sin(ph), off = m * e, hd = V(11, -13, -25), el = V(0.5, -1, 0.7);
     const ank = (sg) => add(V(-10, 1.5, sg * 11), V(2 * c - 6.5 * sn, 2 * sn + 6.5 * c, 0)), toe = V(18 * c - (2 * c - 6.5 * sn), 18 * sn - (2 * sn + 6.5 * c), 0);
     return ctBody({ pel: V(-47.5 + 12 * off, 84 - 7 * off, 0), th: -1 + 8 * off, aL: ank(-1), tL: toe, aR: ank(1), tR: toe, kL: V(1, 0, -0.1), kR: V(1, 0, 0.1),
-      hL: hd, hR: hd, eL: el, eR: el });
+      hL: hd, hR: add(hd, V(6.5, -1, 0)), eL: el, eR: el }); /* one arm lies over the other */
   }
   const tibWall = () => [box([CT_TW.x0, CT_TW.x1, 0, CT_TW.h, CT_TW.z0, CT_TW.z1], LAV, 0.45)];
 
@@ -2620,8 +2672,8 @@
     let pel = V(-barOff(th).x + 14 * heel, py, 0), sc = add(pel, mul(irUp(th), D.torso)), head = null;
     if (wink) { pel = add(pel, V(6 * wink, -2 * wink, 0)); const r = irRound(pel, add(pel, mul(irUp(th), D.torso)), 1.8 * wink); sc = r.sc; head = r.head; }
     const bar = add(sc, sub(barOff(th), mul(irUp(th), D.torso))), f = irFeet(13), [HL, HR] = irGrip(bar, 38);
-    const ank = (sg) => V(IR_ANK + 5 * heel, 8 + 11 * heel, sg * 13), toe = V(16 - 5 * heel, -6.5 - 11 * heel, 0);
-    const P = irBody({ pel, sc, head: head || add(sc, mul(irUp(th * 0.55), 19)), aL: ank(-1), aR: ank(1), tL: add(toe, f.tL), tR: add(toe, f.tR),
+    const ank = (sg) => V(IR_ANK + 5 * heel, 8 + 11 * heel, sg * 13), toe = (z) => V(16 - 5 * heel, -6.5 - 11 * heel, z);
+    const P = irBody({ pel, sc, head: head || add(sc, mul(irUp(th * 0.55), 19)), aL: ank(-1), aR: ank(1), tL: toe(f.tL.z), tR: toe(f.tR.z),
       kL: V(1, 0, lerp(-0.25, 0.9, cave)), kR: V(1, 0, lerp(0.25, -0.9, cave)), HL, HR, eL: V(-0.5, -1, -0.5), eR: V(-0.5, -1, 0.5) });
     return irKit(P, [...rackPts(), ...barbellPts(barOf(HL, HR))], barOf(HL, HR));
   }
@@ -2640,8 +2692,8 @@
     sx += 6 * drift * Math.sin(Math.PI * q);
     const bar = V(bx, by, 0), sc0 = irHang(bar, sx, 24), pel = sub(sc0, mul(irUp(th), D.torso));
     const r = round ? irRound(pel, sc0, round) : { sc: sc0, head: add(sc0, mul(irUp(th * 0.8), 19)) };
-    const [HL, HR] = irGrip(bar, 24);
-    const P = irBody({ pel, sc: r.sc, head: r.head, ...irFeet(11), kL: V(1, 0, -0.3), kR: V(1, 0, 0.3), HL, HR, eL: V(-1, 0, -0.3), eR: V(-1, 0, 0.3) });
+    const [HL, HR] = irGrip(bar, 25);
+    const P = irBody({ pel, sc: r.sc, head: r.head, ...irFeet(10.5), kL: V(1, 0, -0.12), kR: V(1, 0, 0.12), HL, HR, eL: V(-1, 0, -0.3), eR: V(-1, 0, 0.3) });   /* the knees stay between the arms */
     return irKit(P, barbellPts(barOf(HL, HR)), barOf(HL, HR));
   }
 
@@ -2848,7 +2900,7 @@
   const SROW = { seat: 40, plate: 84, col: 100, py: 34 };
   function seatedRowPose(e, s, m) {
     const th = lerp(14, 0, e) - 22 * m * e, pel = V(0, SROW.seat + 8, 0), sc = add(pel, mul(irUp(th), D.torso));
-    const h = lv(add(sc, V(46, -20, 0)), irOn(pel, th, 0.5, 13), e), [HL, HR] = irGrip(h, 6);
+    const h = lv(add(sc, V(46, -20, 0)), irOn(pel, th, 0.5, 13 + 2 * m), e), [HL, HR] = irGrip(h, 6);
     const P = irBody({ pel, sc, head: add(sc, mul(irUp(th * 0.6), 19)), aL: V(SROW.plate - 10, 24, -12), aR: V(SROW.plate - 10, 24, 12), tL: V(6, 15, 0), tR: V(6, 15, 0),
       kL: V(0, 1, -0.15), kR: V(0, 1, 0.15), HL, HR, eL: V(-1, -0.3, -0.4), eR: V(-1, -0.3, 0.4) });
     P.cable = h;
@@ -2980,7 +3032,7 @@
   const BX_U = V(Math.SQRT1_2, Math.SQRT1_2, 0), BX_A = V(-62, 34, 0);
   function backExtPose(e, s, m) {
     const th = lerp(45, 162, e) - 26 * m * (1 - e), pel = add(BX_A, mul(BX_U, 85.4)), sc = add(pel, mul(irUp(th), D.torso));
-    const hand = (sg) => add(irOn(pel, th, 0.82, 8), V(0, 0, -sg * 6)), ank = (sg) => add(BX_A, V(0, 0, sg * 9)), toe = V(7, -14, 0);
+    const hand = (sg) => add(irOn(pel, th, sg > 0 ? 0.92 : 0.7, 10), V(0, 0, -sg * 6)), ank = (sg) => add(BX_A, V(0, 0, sg * 9)), toe = V(7, -14, 0);
     const P = irBody({ pel, sc, head: add(sc, mul(irUp(th + (e > 0.5 ? 10 : 0)), 19)), aL: ank(-1), aR: ank(1), tL: toe, tR: toe, kL: V(-0.7, 0.7, 0), kR: V(-0.7, 0.7, 0),
       HL: hand(-1), HR: hand(1), eL: add(irFront(th), V(0, 0, -0.8)), eR: add(irFront(th), V(0, 0, 0.8)) });
     return irKit(P, backExtPts(BX_A, BX_U));
@@ -2992,7 +3044,7 @@
     const sq = m * e, th = lerp(2, 64, e) - 28 * sq, Dh = 84 - 26 * sq, px = lerp(-5, -36, e) + 12 * sq;
     const pel = V(px, 8 + Math.sqrt(Dh * Dh - (px - IR_ANK) ** 2), 0), sc = add(pel, mul(irUp(th), D.torso));
     const h = add(sc, mul(norm(lv(V(0.22, -1, 0), V(-0.42, -1, 0), e)), 50)), [HL, HR] = irGrip(h, 4);
-    const P = irBody({ pel, sc, head: add(sc, mul(irUp(th * 0.8), 19)), ...irFeet(15), kL: V(1, 0, -0.3), kR: V(1, 0, 0.3), HL, HR, eL: V(-0.2, -1, -0.5), eR: V(-0.2, -1, 0.5) });
+    const P = irBody({ pel, sc, head: add(sc, mul(irUp(th * 0.8), 19)), ...irFeet(15), kL: V(1, 0, -0.3 - 0.2 * sq), kR: V(1, 0, 0.3 + 0.2 * sq), HL, HR, eL: V(-0.2, -1, -0.5), eR: V(-0.2, -1, 0.5) });
     P.cable = add(h, V(-6, -8, 0));
     return irKit(P, cablePts({ x: PT.col, z: 0 }));
   }
@@ -3031,7 +3083,7 @@
   /* ab wheel: kneeling, e 0 hips over the knees, arms straight down to the wheel under the shoulders … 1 rolled out with the
      body long and the arms reaching ahead. Mistake: the hips sag and the low back arches */
   function abWheelPose(e, s, m) {
-    const kn = V(0, 6, 0), phi = lerp(80, 22, e) * deg, pel = add(add(kn, V(44 * Math.cos(phi), 44 * Math.sin(phi), 0)), V(0, -10 * m * e, 0));
+    const kn = V(0, 6, 0), phi = lerp(80, 22 - 13 * m, e) * deg, pel = add(kn, V(44 * Math.cos(phi), 44 * Math.sin(phi), 0));
     const psi = lerp(15, 10, e) * deg, sc = add(pel, V(D.torso * Math.cos(psi), D.torso * Math.sin(psi) + 6 * m * e, 0));
     const wx = sc.x + Math.sqrt(Math.max(0, 52 * 52 - (sc.y - 9) ** 2)), w = V(wx, 9, 0);
     const P = irBody({ pel, sc, head: add(sc, mul(norm(V(Math.cos(psi), Math.sin(psi) - 0.25, 0)), 19)), aL: V(-42, 7, -10), aR: V(-42, 7, 10), tL: V(-5, -5, 0), tR: V(-5, -5, 0),
@@ -3045,7 +3097,7 @@
   function cableCrunchPose(e, s, m) {
     const hipFold = m * e, pel = add(V(2, 50, 0), V(-16 * hipFold, -14 * hipFold, 0)), th = lerp(12, 92, e) - 20 * hipFold;
     const chord = D.torso * (1 - 0.14 * e * (1 - hipFold)), sc = add(pel, mul(irUp(th), chord)), head = add(sc, mul(irUp(th + 34 * e * (1 - hipFold)), 19));
-    const hand = (sg) => add(head, add(mul(irFront(th), -4), V(0, -2, sg * 11)));
+    const hand = (sg) => add(head, add(mul(irFront(th), -4), V(0, -2, sg * 12.5)));
     const P = irBody({ pel, sc, head, aL: V(-40, 7, -10), aR: V(-40, 7, 10), tL: V(-6, -5, 0), tR: V(-6, -5, 0), kL: V(0.3, -1, 0), kR: V(0.3, -1, 0),
       HL: hand(-1), HR: hand(1), eL: add(irFront(th), V(0, 0, -0.5)), eR: add(irFront(th), V(0, 0, 0.5)) });
     P.L.knee = V(2, 6, -10); P.R.knee = V(2, 6, 10);
@@ -3406,7 +3458,7 @@
     const knee = add(hip, mul(dir, D.thigh)), ank = add(knee, V(-6 * Math.sin(Math.PI * up), -41, 0));
     const waist = (sg) => add(pel, V(2, 6, sg * 15));
     const P = ctBody({ pel, th: 2, roll: -24 * m * open, aL: V(0, 8, -10), aR: V(ank.x, Math.max(8, ank.y), ank.z), tR: add(mul(ctFwd(yaw), 16), V(0, -6.5, 0)), kR: add(dir, V(0.02, 0, 0)), kL: V(1, 0, -0.1),
-      HL: waist(-1), HR: waist(1), eL: V(-0.7, 0, 1), eR: V(-0.7, 0, 1) });
+      HL: waist(-1), HR: add(waist(1), V(-4 * up, 5 * up, 1.5 * up)), eL: V(-0.7, 0, 1), eR: V(-0.7, 0, 1) });
     return s < 0 ? mirror(P) : P;
   }
   /* squat with the arms long: e 0 tall, hands overhead … 1 down, hands low in front. Mistake: the knees cave in */
@@ -3463,7 +3515,7 @@
     const pel = V(0, 90.5 + snBreath(t, 0.3), -4), hip = add(pel, V(0, 0, D.hipW)), w = 30 * m * deg, a = 24 * deg;
     const down = V(-0.05, -Math.cos(w), Math.sin(w)), knee = add(hip, mul(norm(down), D.thigh)), back = norm(add(mul(down, -Math.cos(a)), V(-Math.sin(a), 0, 0)));
     const ank = add(knee, mul(back, D.shank)), foot = mul(norm(add(back, V(0.12, 0, 0))), 17.3);
-    const P = ctBody({ pel, th: 2, aL: V(0, 8, -9), kL: V(1, 0, 0), aR: ank, tR: foot, kR: down, HR: add(add(ank, mul(foot, 0.8)), V(-2, 0, 0)), eR: V(-1, 0, 0.5),
+    const P = ctBody({ pel, th: 2, aL: V(0, 8, -9), kL: V(1, 0, 0), aR: ank, tR: foot, kR: down, HR: add(add(ank, mul(foot, 0.8)), V(-8, 1, 0)), eR: V(-1, 0, 0.5),
       HL: V(QUAD_WALL - 3.2, 130, -17), eL: V(-0.2, -1, -0.2) });
     return s < 0 ? mirror(P) : P;
   }
@@ -3488,10 +3540,10 @@
   function figureFourPose(e, s, m, t) {
     const pel = V(60, 10, 0), sc = V(112 - 4 * m, 9 + 15 * m, 0), a = (54 + snBreath(t, 0.8)) * deg, th = V(Math.cos(a), Math.sin(a), 0), nose = V(Math.sin(a), -Math.cos(a), 0);
     const hipL = add(pel, V(0, 0, -9)), knee = add(hipL, mul(th, D.thigh)), sh = norm(V(-0.92, 0.32, 0)), ankL = add(knee, mul(sh, D.shank));
-    const ankR = add(add(add(hipL, mul(th, 33)), mul(nose, 10.5)), V(0, 0, -4)), grip = (z) => add(add(add(hipL, mul(th, 32)), mul(nose, -7.5)), V(0, 0, z));
+    const ankR = add(add(add(hipL, mul(th, 35)), mul(nose, 11.3)), V(0, 0, -4)), grip = (z) => add(add(add(hipL, mul(th, 17)), mul(nose, -10)), V(0, 0, z));
     const P = build({ pel, sc, lat: V(0, 0, 1), head: add(sc, m ? V(17, 8 * m + 1, 0) : V(19, 1, 0)),
-      L: { ankle: ankL, toe: add(ankL, V(-3, 17, 0)), kp: th, hand: grip(-4), ep: V(0.2, 0.2, -1) },
-      R: { ankle: ankR, toe: add(ankR, V(-3, 9, -14)), kp: V(-0.1, 0.5, 1), hand: grip(7), ep: V(0.2, 0.2, 1) } });
+      L: { ankle: ankL, toe: add(ankL, V(-3, 17, 0)), kp: th, hand: grip(-9), ep: V(-0.6, -0.4, -1.1) },
+      R: { ankle: ankR, toe: add(ankR, V(-3, 9, -14)), kp: V(-0.1, 0.5, 1), hand: grip(6.5), ep: V(0, 0.8, 1.1) } });
     return s < 0 ? mirror(P) : P;
   }
   /* butterfly: sitting tall, the soles together, the knees falling out, hands round the feet. Mistake: the back rounds and
@@ -3504,8 +3556,8 @@
   /* child's pose: the seat on the heels, the trunk between the thighs, the arms long on the floor ahead. Mistake: the seat
      comes up off the heels */
   function childPose(e, s, m, t) {
-    const pel = V(-41 + 13 * m, 21 + 22 * m + snBreath(t, 0.3), 0), sc = add(pel, mul(norm(V(51.5, -5 - 21 * m + snBreath(t, 0.4), 0)), D.torso));
-    const side = (sg) => ({ ankle: V(-43, 6, sg * 7), toe: V(-59, 2, sg * 5), kp: V(1, -0.1, sg * 0.35), hand: V(sc.x + 51, 3, sg * 17), ep: V(0, 0.6, sg) });
+    const pel = V(-41 + 13 * m, 24 + 19 * m + snBreath(t, 0.3), 0), sc = add(pel, mul(norm(V(51.5, -5 - 21 * m + snBreath(t, 0.4), 0)), D.torso));
+    const side = (sg) => ({ ankle: V(-43, 6, sg * 7), toe: V(-59, 2, sg * 5), kp: V(1, 0.1, sg * 0.35), hand: V(sc.x + 51, 3, sg * 17), ep: V(0, 0.6, sg) });
     return build({ pel, sc, lat: V(0, 0, 1), head: V(sc.x + 18.5, 11.5, 0), L: side(-1), R: side(1) });
   }
   /* lying twist: both knees bent and laid over to side s, stacked, the shoulders flat and the arms wide. Mistake: the far
