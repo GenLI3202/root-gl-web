@@ -2476,19 +2476,20 @@
        from, to   the stretch that is played, to end where the difference is plainest; left out: from the step to its own best moment
        ring       what the words speak of: names of places, "L.hand", "pel", "hands", "hold:x", "nose" (of the board), …, or keys [[second, names], …]
                   when it goes from one to the next
+       sign       one of the signs of tale.js beside the ring, for what a ring cannot say
        rate       played this much faster or slower, for a stretch that is long or short
        make       values of the scene put otherwise: with a `dur` of its own it is a short picture drawn for this cure, played whole
        size       how much of the scene is seen, when it is not what the mistake shows
      A lesson that tells the same mistake with another cure asks for it by its name (the page's "cures", {mistake: name}). */
   const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"], forearms: ["L.fore", "R.fore"] };
-  const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12 };
+  const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12, shin: 12, cuff: 12 };
   /* a place on the body or on the wall: [where, how wide a ring goes round it] */
   function placeOf(S, name) {
     if (name.startsWith("hold:")) { const h = S.holds[name.slice(5)]; return [h.c, Math.max(h.k.w, h.k.d) * h.big * 0.5 + 5]; }
     if (name === "nose" || name === "tail") return [S.b.at((name === "nose" ? 1 : -1) * (BOARD.half - 4), 0), 13];
     if (name === "toeedge" || name === "heeledge") return [S.b.at(0, (name === "toeedge" ? 1 : -1) * BOARD.waist), 11];
     const { P } = S, [side, joint] = name.includes(".") ? name.split(".") : [null, name], limb = side && P[side], r = RING_WIDE[joint];
-    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
+    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r]; if (joint === "shin") return [lv(limb.ankle, limb.knee, 0.8), r]; if (joint === "cuff") return [lv(limb.ankle, limb.knee, 0.38), r];
     return [limb ? limb[joint] : P[joint], r];
   }
   const ringAt = (ring, t) => { const now = !ring ? [] : !Array.isArray(ring) ? [ring] : Array.isArray(ring[0]) ? [ring.filter((k) => k[0] <= t + 1e-6).pop()?.[1] || []].flat() : ring; return now.flatMap((n) => LIMB_ENDS[n] || [n]).filter((n) => n !== "read"); };
@@ -2531,7 +2532,7 @@
     /* from where the mistake is seen in its last picture, and as large */
     const last = (v) => (Array.isArray(v) ? v[v.length - 1][1] : v), seen = Object.fromEntries(["tall", "wide", "cam", "sway", "rise"].filter((k) => m[k] != null).map((k) => [k, k === "sway" || k === "rise" ? last(m[k]) : m[k]]));
     const x = { ...seen, ...c.make, ...(c.size && { tall: c.size }) }, tall = x.tall ?? scene.tall, thin = Math.min(1, (typeof tall === "number" ? tall : 262) / 230);
-    const over = (cam, S) => { const names = ringAt(c.ring, S.u ?? S.t); return names.length ? ringSvg(cam, S, names, thin) : ""; }, run = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) });
+    const over = (cam, S) => { const names = ringAt(c.ring, S.u ?? S.t); return (c.sign ? signSvg(cam, S, run, c.sign, 1, thin, false) : "") + (names.length ? ringSvg(cam, S, names, thin) : ""); }, run = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) });
     const from = c.from ?? (own ? 0 : step.t), to = c.to ?? (own ? run.T : step.still ?? lerp(step.t, bs[i + 1]?.t ?? run.T, 0.55));
     return { run, from, to, rate: c.rate || 1, ring: c.ring, own, beat: c.beat || null };
   }
@@ -2716,8 +2717,10 @@
          {turn: name, about: name, by}      the bent way of a place round another, `by` degrees about `axis`
          {way: name, since}                 the way a place has gone since a second, with the arrow's head on it
          {line: [name, name]}               the axle through two places        {gap: [name, name]}   what is missing between them
+         {stand: 1}                         how the trunk stands to the board, seen along it: both lines and the right angle between them,
+                                            or the angle that is off (snow)
        bad: 1 on a sign makes it red, 0 not, also in a shot that is bad.
-     A place is a name of cure.js, "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
+     A place is a name of cure.js ("L.shin" under the knee, "L.cuff" where the leg meets the top of the boot, …), "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
      A way is "down", "up", "left", "right", "in", "out" (the wall), "fall", "uphill", "nose", "toes", "heels" (the hill and the board). */
   const SIGN_RED = "#e02b4c", SIGN_IN = 0.35, NEAR_IN = 0.75;
   function spotOf(S, p) {
@@ -2746,6 +2749,13 @@
   /* where a place has been since a second, up to now: looked up at fixed moments, each once for a run, since a posture takes a while to work out */
   const WAY_STEP = 0.1;
   function wayTo(run, s, now) { const a = s.since ?? 0, seen = ((run.ways ||= {})[`${JSON.stringify(s.way)} ${a}`] ||= []), out = []; for (let i = 0; a + i * WAY_STEP < now - WAY_STEP / 4; i++) out.push((seen[i] ||= spotOf(run.at(a + i * WAY_STEP), s.way))); return out.length ? out : [spotOf(run.at(a), s.way)]; }
+  /* the trunk against the board, without its lean toward toes or heels: where its line meets the board, both directions and the angle that is off */
+  function standOf(S) { const { P, b } = S, T = norm(sub(P.sc, P.pel)), off = Math.atan2(dot(T, b.f), dot(T, b.n)), m = sub(lv(P.pel, P.sc, 0.5), b.c), h = dot(m, b.n); return { foot: b.at(dot(m, b.f) - h * Math.tan(off), 0, 3), line: add(mul(b.f, Math.sin(off)), mul(b.n, Math.cos(off))), off, high: h + 30 }; }
+  function standSvg(cam, S, k, bad, g) {
+    const { foot, line, off, high } = standOf(S), { b } = S, col = bad ? SIGN_RED : LIME, on = (f, n) => cam.p(add(foot, add(mul(b.f, f), mul(b.n, n)))), top = cam.p(add(foot, mul(line, high))), deck = [b.at(-BOARD.eff, 0, 3), b.at(BOARD.eff, 0, 3)].map(cam.p), side = off > 0 ? -1 : 1;
+    const wide = Math.abs(off) > 6 * deg, arc = [...Array(9)].map((_, i) => cam.p(add(foot, mul(add(mul(b.f, Math.sin((off * i) / 8)), mul(b.n, Math.cos((off * i) / 8))), high * 0.62)))), cut = partWay([cam.p(foot), top], Math.max(0.05, g));
+    return strokes(deck, col, k) + (wide ? line2([on(0, 0), on(0, high * 1.15)], "#fff", 5 * k) + line2([on(0, 0), on(0, high * 1.15)], INK, 2.2 * k, `stroke-dasharray="${f1(7 * k)} ${f1(6 * k)}"`) : strokes([on(side * 17, 0), on(side * 17, 17), on(0, 17)], col, k * 0.8)) + strokes(cut, col, k) + (wide && g > 0.9 ? strokes(arc, col, k * 0.8) : "");
+  }
   /* the points of a sign in the picture, for the drawing and for the rules it is tested by. run: for the way a place has gone */
   function signPath(cam, S, run, s) {
     if (s.arrow) {
@@ -2757,6 +2767,7 @@
       return [...Array(17)].map((_, i) => cam.p(add(add(c, o), spinBy(r, ax, ((s.start ?? 0) + (s.by * i) / 16) * deg))));
     }
     if (s.way) return [...wayTo(run, s, S.t), spotOf(S, s.way)].map(cam.p);
+    if (s.stand) { const { foot, line, high } = standOf(S); return [foot, add(foot, mul(line, high))].map(cam.p); }
     if (s.line) { const [a, b] = s.line.map((p) => spotOf(S, p)), u = norm(sub(b, a)), e = s.over ?? 24; return [sub(a, mul(u, e)), add(b, mul(u, e))].map(cam.p); }
     if (s.gap) return s.gap.map((p) => cam.p(spotOf(S, p)));
     return ringAt(s.ring, S.t).map((n) => cam.p(placeOf(S, n)[0]));
@@ -2766,6 +2777,7 @@
   function signSvg(cam, S, run, s, g, k, bad) {
     const col = (s.bad ?? bad) ? SIGN_RED : LIME;
     if (s.ring) return `<g opacity="${g.toFixed(2)}">${ringSvg(cam, S, ringAt(s.ring, S.t), k, col, (s.wide ?? 1) * lerp(1.3, 1, g))}</g>`;
+    if (s.stand) return `<g class="why-stand" opacity="${clamp01(g * 2.5).toFixed(2)}">${standSvg(cam, S, k, s.bad ?? bad, g)}</g>`;
     const ps = signPath(cam, S, run, s);
     if (s.line) { const cut = partWay(ps, g); return line2(cut, "#fff", 6 * k, 'opacity=".9"') + line2(cut, SIGN_RED, 3 * k, `stroke-dasharray="${[11, 5, 2, 5].map((n) => f1(n * k)).join(" ")}"`); }
     if (s.gap) { const [a, b] = ps, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (-(b[1] - a[1]) / l) * 7 * k, y = ((b[0] - a[0]) / l) * 7 * k; return `<g opacity="${g.toFixed(2)}">${[[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => [[a, b], [[a[0] - x, a[1] - y], [a[0] + x, a[1] + y]], [[b[0] - x, b[1] - y], [b[0] + x, b[1] + y]]].map((q) => line2(q, c, w * k)).join("")).join("")}</g>`; }

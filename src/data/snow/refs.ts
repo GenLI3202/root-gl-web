@@ -270,6 +270,11 @@ export const SNOW_REFS: Record<string, SnowRef> = {
     text: "DeGoede KM, Ashton-Miller JA. Fall arrest strategy affects peak hand impact force in a forward fall. J Biomech. 2002;35(6):843-848.",
     url: doi("10.1016/S0021-9290(02)00011-8"),
   },
+  /* a coach's own video, not an association's manual: the shin tap, and leaning back or flinging the shoulders as its reasons */
+  "moore-tap": {
+    text: "Moore M. Keep Your Weight Forward on Steep Slopes – Knee Tap Drill. YouTube. 2026.",
+    url: "https://www.youtube.com/watch?v=lsCpGidUlek",
+  },
   "selector-edge": {
     text: "Gibson G. How To Not Catch An Edge Snowboarding! Snowboard Selector. 2021.",
     url: "https://snowboardselector.com/stop-catching-an-edge-snowboarding/",

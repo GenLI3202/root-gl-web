@@ -552,7 +552,7 @@
   function figure(o) {
     const P = { pel: o.pel, sc: o.sc, head: o.head, gaze: o.gaze, headUp: o.headUp };
     for (const [k, sg] of [["L", -1], ["R", 1]]) {
-      const b = o[k].boot, hip = add(o.pel, mul(o.hipLat, sg * D.hipW)), sh = add(o.sc, mul(o.shLat, sg * D.shW));
+      const b = o[k].boot, hip = add(o.pel, mul(o.hipLat, sg * D.hipW)), sh = add(add(o.sc, mul(o.shLat, sg * D.shW)), o[k].slide || V(0, 0, 0));
       const lg = ik(hip, b.ankle, D.thigh, D.shank, o[k].kp), arm = ik(sh, o[k].hand, D.uarm, D.farm, o[k].ep);
       P[k] = { hip, knee: lg.mid, ankle: b.ankle, toe: b.toe, heel: b.heel, sh, elbow: arm.mid, hand: arm.end, boot: b, off: len(sub(lg.end, b.ankle)) };
     }
@@ -578,15 +578,30 @@
        hips, sh   how far hips and shoulders open toward the nose, from facing the toe edge
        look   where the eyes go on the snow (an angle from the fall line)      down  how far they drop below the snow's plane
        off    pushes the centre of mass off that line on purpose, for the mistakes: [toward the toes, toward the nose]
+       square 1: seen along the board the trunk stands square to it, whatever the slope, and `side` counts from there; 0: from
+              the push of the snow
+       touch  the front hand goes down to the front leg, just under the knee: 1 it lies on the front of the shin, −1 round
+              behind on the top of the calf, 0 it is where the arms have it
        arms   the hands from the shoulders: {out, fwd, down}, `front` and `rear` may differ */
-  const REST = { w: 0.5, knee: 62, lean: 14, side: 0, hips: 8, sh: 12, look: null, down: 6, off: [0, 0], chin: 0 };
+  const REST = { w: 0.5, knee: 62, lean: 14, side: 0, hips: 8, sh: 12, look: null, down: 6, off: [0, 0], chin: 0, square: 0, touch: 0 };
+  /* where on the shin a hand lies: how high, as a share of the way from ankle to knee, and how far round to the outside of the leg, in
+     degrees from straight in front or straight behind (behind a bent knee the thigh is in the way); and how far its middle is from the
+     middle of the leg: as thick as both are drawn (coat.js), a little pressed in. slide: the shoulder blade goes along with an arm that
+     reaches far, so many centimetres */
+  const ON_SHIN = { front: [0.84, 30], back: [0.62, 16], apart: 9.5, slide: 8 };
+  /* the way of the hand there, k of it done: from beside the body round the outside of the leg, never through it. side: 1 front, −1 back */
+  function handToShin(from, leg, boot, b, side, k) {
+    const [high, round] = side > 0 ? ON_SHIN.front : ON_SHIN.back, u = norm(sub(leg.mid, boot.ankle)), at = lv(boot.ankle, leg.mid, high), ahead = flat(boot.d, u), out = flat(add(b.f, mul(ahead, -dot(b.f, ahead))), u);
+    const way = add(mul(ahead, side * Math.cos(round * deg)), mul(out, Math.sin(round * deg))), goal = add(at, mul(way, ON_SHIN.apart)), by = add(add(at, mul(out, 26)), add(mul(ahead, side * 8), mul(u, 8)));
+    return lv(lv(from, by, k), lv(by, goal, k), k);
+  }
   function ride(sl, b, push, o, boots = {}) {
     const p = { ...REST, ...o }, e = norm(push), bite = Math.sin(Math.min(1, Math.abs(b.phi) / 7) * 90 * deg) * Math.sign(b.phi);
     const base = b.at(lerp(-BOARD.foot, BOARD.foot, p.w), bite * BOARD.waist, 0);
     const foot = add(base, add(mul(b.t0, p.off[0]), mul(b.f0, p.off[1])));
     const F = boots.F || bootOn(b, 1), Rr = boots.R || bootOn(b, -1);
     const fw = flat(b.f, e), tw = flat(b.t0, e);
-    const T = norm(add(mul(e, Math.cos(p.lean * deg)), add(mul(tw, Math.sin(p.lean * deg)), mul(fw, Math.sin(p.side * deg)))));
+    const T0 = add(mul(e, Math.cos(p.lean * deg)), mul(tw, Math.sin(p.lean * deg))), T = norm(add(T0, mul(fw, Math.sin(p.side * deg) - (p.square * dot(T0, b.f)) / dot(fw, b.f))));
     const chest = (y) => { const c = Math.cos(y * deg), s = Math.sin(y * deg); return flat(add(mul(b.t0, c), mul(b.f, s)), T); };
     const latOf = (y) => cross(chest(y), T), hipLat = latOf(p.hips), shLat = latOf(p.sh), front = chest(p.sh);
     /* a neck turns so far and no further: beyond about a right angle from the chest the eyes stay behind */
@@ -598,8 +613,11 @@
     for (let i = 0, reach = 0; i < 14 + reach; i++) {
       const sc = add(pel, mul(T, D.torso)), hand = (sg, a) => add(add(sc, mul(shLat, sg * (D.shW + a.out))), add(mul(front, a.fwd), mul(T, -a.down)));
       const headDir = norm(add(add(T, mul(front, Math.sin(p.chin * deg))), mul(sl.N, 0.15)));
+      const there = Math.abs(p.touch), kL = add(F.d, mul(e, 0.15)), rest = hand(-1, af), free = add(mul(front, -0.7), mul(T, -1));
+      const down = there ? handToShin(rest, ik(add(pel, mul(hipLat, -D.hipW)), F.ankle, D.thigh, D.shank, kL), F, b, Math.sign(p.touch), there) : rest;
+      const from = add(sc, mul(shLat, -D.shW)), slide = there ? mul(norm(sub(down, from)), ON_SHIN.slide * clamp01((len(sub(down, from)) - 40) / 20)) : null;
       P = figure({ pel, sc, head: add(sc, mul(headDir, 19)), gaze, headUp: headDir, hipLat, shLat,
-        L: { boot: F, kp: add(F.d, mul(e, 0.15)), hand: hand(-1, af), ep: add(mul(front, -0.7), mul(T, -1)) },
+        L: { boot: F, kp: kL, hand: down, slide, ep: there ? lv(free, add(mul(b.f0, 1), mul(front, -0.25)), there) : free },
         R: { boot: Rr, kp: add(Rr.d, mul(e, 0.15)), hand: hand(1, ar), ep: add(mul(front, -0.7), mul(T, -1)) } });
       const m = sub(massOf(P), foot), miss = sub(m, mul(e, dot(m, e)));
       const both = [P.L, P.R], on = both.filter((s) => s.boot.on), legs = (on.length ? on : both).map((s) => len(sub(s.hip, s.ankle))), got = legs.reduce((x, y) => x + y, 0) / legs.length;
@@ -888,28 +906,29 @@
   };
   SCENES.turn_toe = {
     ...BESIDE, slope: 9, dur: 9.8, loop: false, thumb: 5.4,
-    keys: { ...TO_TOE, knee: wait([[0, 68], [2, 60], [3.3, 46], [4.6, 56], [6.2, 66], [8.6, 58]]), lean: wait([[0, 17], [2.4, 15], [4.4, 6], [8.6, 4]]),
+    keys: { ...TO_TOE, square: 1, knee: wait([[0, 68], [2, 60], [3.3, 46], [4.6, 56], [6.2, 66], [8.6, 58]]), lean: wait([[0, 17], [2.4, 15], [4.4, 6], [8.6, 4]]),
       look: [[0, -72], [0.7, -76], [1.3, -138], [1.9, -138], [2.7, -40], [3.1, -8], [4.2, 34], [5.6, 66], [7.2, 88], [8.4, 110], [9.4, 150]], sh: [[0, 10], [0.7, 12], [1.3, 38], [1.9, 38], [2.8, 20], [3.8, 24], [5.8, 22], [7.8, 10], [9.4, 4]], hips: [[0, 6], [1.3, 16], [1.9, 16], [3.8, 14], [5.8, 12], [7.8, 4]], down: 4 },
     beats: [{ t: 0, id: "cross", still: 0.5 }, { t: 0.8, id: "look", still: 1.6 }, { t: 3.3, id: "flat", still: 4 }, { t: 4.3, id: "wait", still: 4.7 }, { t: 5.1, id: "edge", still: 5.8 }, { t: 6.8, id: "finish", still: 7.6 }],
     mistakes: {
       rush: { wide: 258, sway: [[0, 0], [1.6, 0], [3.4, -22]], dur: 6, loop: false, keys: { phi: [[0, -17], [1.4, -12], [2.1, -4], [2.45, 6]], v: [[0, 70], [1.2, 105], [2.45, 150], [2.7, 100], [3.2, 20], [3.8, 0]], psi: [[0, -84], [1.2, -80], [2.45, -62], [6, -58]], look: -60, sh: [[0, 10], [2.4, 40]] },
         hand: [{ from: 2.45, hold: true, keys: FALLS.front(2.45) }], alert: [{ t: 2.45, at: ["foot"] }] },
-      back: { dur: 7, loop: false, keys: { w: [[0, 0.46], [1.6, 0.26], [7, 0.2]], psi: [[0, -84], [1.4, -78], [3, -44], [4.4, -18], [7, -8]], go: [[0, -58], [1.4, -62], [3, -40], [4.4, -18], [7, -8]], phi: [[0, -16], [2, -9], [4, -5], [7, -4]], v: [[0, 70], [1.4, 110], [3, 220], [4.4, 360], [7, 520]], side: [[0, 0], [1.6, -20], [7, -26]], knee: [[0, 60], [2, 34], [7, 30]], th: [[0, 0], [2, 3], [7, 5]], look: -20, sh: 6 } },
+      back: { dur: 7, loop: false, keys: { w: [[0, 0.46], [1.6, 0.26], [7, 0.2]], psi: [[0, -84], [1.4, -78], [3, -44], [4.4, -18], [7, -8]], go: [[0, -58], [1.4, -62], [3, -40], [4.4, -18], [7, -8]], phi: [[0, -16], [2, -9], [4, -5], [7, -4]], v: [[0, 70], [1.4, 110], [3, 220], [4.4, 360], [7, 520]], side: [[0, 0], [1.6, -27], [7, -33]], knee: [[0, 60], [2, 34], [7, 30]], th: [[0, 0], [2, 3], [7, 5]], look: -20, sh: 6 } },
       /* folded at the hips with the legs long, eyes on the snow: the chest goes down for the edge, the knees do not */
       waist: { sway: [[0, 0], [5.8, 0], [7.8, -10], [9.4, -10], [10.6, 0]], keys: { phi: wait([[0, -17], [1.4, -13], [2.4, -8], [3.15, 0], [3.8, 2], [4.4, 6], [5.2, 8], [6.2, 10], [7.4, 11], [8.6, 10]]), v: wait([[0, 70], [1.2, 105], [2.3, 140], [3.2, 200], [3.9, 245], [4.9, 250], [6, 215], [7.2, 140], [8.6, 90]]),
         lean: wait([[0, 17], [2.4, 15], [3.6, 24], [5, 58], [8.6, 62]]), knee: wait([[0, 68], [2, 60], [3.3, 42], [4.8, 18], [8.6, 12]]), down: wait([[0, 4], [3.6, 12], [4.8, 52], [8.6, 58]]), chin: wait([[0, 0], [3.6, 4], [4.8, 30], [8.6, 34]]), offT: wait([[0, 0], [3.6, 0], [5, -10], [8.6, -12]]) } },
-      twist: { dur: 7.5, loop: false, pan: 0.38, keys: { sh: [[0, 0], [1.4, -30], [2, 78], [3.4, 84], [4.4, 30], [7.5, 0]], hips: [[0, 0], [2, 30], [3.4, 36], [7.5, 0]], psi: [[0, -84], [2, -80], [2.9, -70], [3.6, 30], [4.4, 96], [7.5, 92]], go: [[0, -58], [2, -56], [3.4, -30], [4.4, -4], [7.5, 0]], phi: [[0, -16], [2.4, -12], [3.1, 0], [3.8, 14], [4.6, 26], [7.5, 24]], v: [[0, 70], [2, 130], [3.4, 190], [4.6, 130], [6, 10], [7.5, 0]], look: [[0, -70], [2, 10], [4, 60], [7.5, 120]] } },
+      /* he only sinks, his hips stay behind over the old edge; the board does not come round, so the shoulders are to do it */
+      twist: { dur: 7.5, still: 1.7, loop: false, pan: 0.38, beats: [{ t: 0 }, { t: 0.9, spot: "hips" }, { t: 2.1, spot: null }], keys: { knee: [[0, 68], [1, 104], [2.3, 100], [3.2, 62], [4.6, 54], [7.5, 56]], lean: [[0, 17], [1, 16], [2.6, 14], [4.4, 6], [7.5, 4]], offT: [[0, 0], [1, -6], [2.5, -6], [3.2, 0], [7.5, 0]], w: [[0, 0.5], [1, 0.44], [2.6, 0.44], [3.8, 0.52]], sh: [[0, 0], [1.4, -30], [2, 78], [3.4, 84], [4.4, 30], [7.5, 0]], hips: [[0, 0], [2, 30], [3.4, 36], [7.5, 0]], psi: [[0, -84], [2, -80], [2.9, -70], [3.6, 30], [4.4, 96], [7.5, 92]], go: [[0, -58], [2, -56], [3.4, -30], [4.4, -4], [7.5, 0]], phi: [[0, -16], [2.4, -12], [3.1, 0], [3.8, 14], [4.6, 26], [7.5, 24]], v: [[0, 70], [2, 130], [3.4, 190], [4.6, 130], [6, 10], [7.5, 0]], look: [[0, -70], [2, 10], [4, 60], [7.5, 120]] } },
     },
   };
   SCENES.turn_heel = {
     ...BESIDE, slope: 9, dur: 9.8, loop: false, thumb: 5.6,
-    keys: { ...neg(TO_TOE, ["psi", "go", "phi"]), knee: wait([[0, 58], [2, 52], [3.3, 42], [4.6, 60], [6.2, 78], [8.6, 70]]), lean: wait([[0, 4], [2.4, 6], [4.4, 13], [6, 17]]),
+    keys: { ...neg(TO_TOE, ["psi", "go", "phi"]), square: 1, knee: wait([[0, 58], [2, 52], [3.3, 42], [4.6, 60], [6.2, 78], [8.6, 70]]), lean: wait([[0, 4], [2.4, 6], [4.4, 13], [6, 17]]),
       look: [[0, 100], [0.7, 104], [1.3, 176], [1.9, 176], [2.7, 92], [3.1, 56], [4, 6], [4.8, -28], [5.6, -58], [7.2, -76], [8.4, -50], [9.4, -20]], sh: [[0, 24], [0.7, 22], [1.3, 6], [1.9, 6], [2.8, 34], [3.8, 34], [5.8, 20], [7.8, 8], [9.4, 4]], hips: wait([[0, 8], [2.6, 18], [5, 10], [7, 4]]), down: 4 },
     beats: SCENES.turn_toe.beats,
     mistakes: {
       rush: { wide: 266, dur: 6, loop: false, keys: { phi: [[0, 17], [1.4, 12], [2.1, 4], [2.45, -6]], v: [[0, 70], [1.2, 105], [2.45, 150], [2.7, 100], [3.2, 20], [3.8, 0]], psi: [[0, 84], [1.2, 80], [2.45, 62], [6, 58]], look: 80, sh: 20 },
         hand: [{ from: 2.45, hold: true, keys: FALLS.slam(2.45) }], alert: [{ t: 2.45, at: ["foot"] }, { t: 2.93, at: ["head"] }] },
-      back: { dur: 7, loop: false, keys: { w: [[0, 0.46], [1.6, 0.26], [7, 0.2]], psi: [[0, 84], [1.4, 78], [3, 44], [4.4, 18], [7, 8]], go: [[0, 58], [1.4, 62], [3, 40], [4.4, 18], [7, 8]], phi: [[0, 16], [2, 9], [4, 5], [7, 4]], v: [[0, 70], [1.4, 110], [3, 220], [4.4, 360], [7, 520]], side: [[0, 0], [1.6, -20], [7, -26]], knee: [[0, 52], [2, 30], [7, 26]], th: [[0, 0], [2, 3], [7, 5]], look: [[0, 88], [2, 60], [3.6, 24], [7, 14]], sh: 20 } },
+      back: { dur: 7, loop: false, keys: { w: [[0, 0.46], [1.6, 0.26], [7, 0.2]], psi: [[0, 84], [1.4, 78], [3, 44], [4.4, 18], [7, 8]], go: [[0, 58], [1.4, 62], [3, 40], [4.4, 18], [7, 8]], phi: [[0, 16], [2, 9], [4, 5], [7, 4]], v: [[0, 70], [1.4, 110], [3, 220], [4.4, 360], [7, 520]], side: [[0, 0], [1.6, -27], [7, -33]], knee: [[0, 52], [2, 30], [7, 26]], th: [[0, 0], [2, 3], [7, 5]], look: [[0, 88], [2, 60], [3.6, 24], [7, 14]], sh: 20 } },
       waist: { keys: { lean: wait([[0, 6], [3.4, 20], [4.8, 52], [8.6, 56]]), knee: wait([[0, 52], [3.3, 36], [4.8, 22], [8.6, 16]]), down: wait([[0, 4], [3.6, 10], [4.8, 50], [8.6, 58]]) } },
     },
   };
@@ -949,11 +968,46 @@
   SCENES.steep = { ...BESIDE, slope: 18, dur: 7.2, loop: true, thumb: 5.6, wide: 214,
     keys: { psi: [[0, -90], [0.8, -76], [1.7, 0], [2.6, 74], [3.6, 90], [4.4, 76], [5.3, 0], [6.2, -74]], go: [[0, -48], [0.8, -62], [1.7, -14], [2.6, 34], [3.6, 48], [4.4, 62], [5.3, 14], [6.2, -34]], v: [[0, 110], [1.7, 230], [2.6, 212], [3.6, 110], [5.3, 230], [6.2, 212]],
       phi: [[0, -36], [0.7, -20], [1.15, 0], [1.75, 2], [2.25, 14], [2.85, 32], [3.6, 36], [4.3, 20], [4.75, 0], [5.35, -2], [5.85, -14], [6.45, -32]], w: [[0, 0.5], [1.2, 0.62], [2.4, 0.54], [3.6, 0.5], [4.8, 0.62], [6, 0.54]],
-      knee: [[0, 96], [1.2, 48], [2.2, 46], [3, 70], [3.6, 78], [4.8, 50], [6.45, 96]], lean: [[0, 20], [1.2, 12], [2.1, 10], [3, 5], [3.6, 4], [4.8, 10], [6, 18]], look: [[0, -40], [0.8, 0], [1.8, 50], [2.8, 80], [3.8, 66], [4.4, 36], [5.2, -14], [6.4, -76]], sh: [[0, 10], [1.4, 22], [3, 22], [4.6, 34], [5.6, 24], [6.6, 10]], hips: 12, down: 8 },
+      square: 1, knee: [[0, 82], [0.75, 102], [1.15, 98], [1.6, 74], [2, 54], [2.9, 56], [3.6, 64], [4.4, 94], [5, 102], [5.9, 86], [6.5, 76]], lean: [[0, 19], [1.1, 22], [2.1, 14], [2.9, 5], [3.6, 5], [4.7, 18], [5.6, 20], [6.4, 19]], look: [[0, -40], [0.8, 0], [1.8, 50], [2.8, 80], [3.8, 66], [4.4, 36], [5.2, -14], [6.4, -76]], sh: [[0, 10], [1.4, 22], [3, 22], [4.6, 34], [5.6, 24], [6.6, 10]], hips: 12, down: 8 },
     beats: [{ t: 0, id: "slow", still: 0.2 }, { t: 0.8, id: "commit", still: 1.5 }, { t: 1.75, id: "brake", still: 3 }, { t: 3.8, id: "again", still: 4.8 }],
     /* leaning back up the hill: the board will not come round and runs straight down */
-    mistakes: { back: { dur: 5.4, loop: false, keys: { w: [[0, 0.44], [0.8, 0.26], [5.4, 0.18]], side: [[0, 0], [0.9, -22], [5.4, -30]], knee: [[0, 74], [1.2, 34], [5.4, 26]], th: [[0, 0], [1.6, 3], [5.4, 6]], psi: [[0, -90], [0.8, -78], [2, -34], [3, -14], [5.4, -6]], go: [[0, -48], [0.8, -60], [2, -30], [3, -13], [5.4, -6]],
+    mistakes: { back: { dur: 5.4, loop: false, keys: { w: [[0, 0.44], [0.8, 0.26], [5.4, 0.18]], side: [[0, 0], [0.9, -30], [5.4, -36]], knee: [[0, 74], [1.2, 34], [5.4, 26]], th: [[0, 0], [1.6, 3], [5.4, 6]], psi: [[0, -90], [0.8, -78], [2, -34], [3, -14], [5.4, -6]], go: [[0, -48], [0.8, -60], [2, -30], [3, -13], [5.4, -6]],
       phi: [[0, -34], [0.9, -14], [2, -5], [5.4, -4]], v: [[0, 110], [0.8, 150], [2, 320], [5.4, 760]], look: [[0, -40], [2, -14]], sh: 8, lean: [[0, 18], [2, 8]] } } } };
+  /* ── the shin tap ──
+     A drill for steeper ground: low at the edge change, the legs grow long again in the turn. Going onto the toes the front hand lies
+     on the front of the front shin, going onto the heels it reaches round to the top of the calf; the third change shows why it works,
+     with the way of the force from the shin to the edge; the fourth is small, the hand no longer goes all the way. One turn is TAP_ONE
+     seconds, and every other one is the first in a mirror. */
+  const TAP_ONE = 4.2, chain = (...turns) => turns.flatMap((keys, n) => keys.filter((_, i) => i || !n).map(([t, v]) => [t + n * TAP_ONE, v]));
+  const TAP_TO_TOE = {
+    psi: [[0, -84], [0.6, -80], [1.5, -58], [2.5, 0], [3.4, 60], [4.2, 84]], go: [[0, -56], [0.6, -62], [1.5, -48], [2.5, -14], [3.4, 26], [4.2, 56]],
+    phi: [[0, -26], [0.6, -22], [1.4, -8], [1.95, 0], [2.5, 2], [2.9, 9], [3.5, 22], [4.2, 26]], v: [[0, 110], [0.6, 120], [1.5, 185], [2.5, 235], [3.4, 205], [4.2, 110]],
+  };
+  const TAP_TO_HEEL = neg(TAP_TO_TOE, ["psi", "go", "phi"]), tapped = (k) => chain(TAP_TO_TOE[k], TAP_TO_HEEL[k], TAP_TO_TOE[k], TAP_TO_HEEL[k]);
+  const TAP_KNEE = [[0, 62], [0.5, 66], [1.5, 118], [2.2, 115], [2.45, 101], [2.75, 82], [3.5, 64], [4.2, 56]], TAP_LEAN = [[0, 17], [0.5, 18], [1.5, 26], [2.6, 26], [3.5, 9], [4.2, 4]], TAP_SIDE = [[0, 0], [0.5, 0], [1.5, 30], [2.3, 30], [3.5, 0], [4.2, 0]], TAP_W = [[0, 0.5], [0.9, 0.58], [1.6, 0.67], [2.5, 0.66], [3.4, 0.56], [4.2, 0.5]];
+  SCENES.tap = {
+    ...BESIDE, corner: "leg", slope: 14, dur: 4 * TAP_ONE, loop: false, thumb: 2.05, tall: 280,
+    keys: { psi: tapped("psi"), go: tapped("go"), phi: tapped("phi"), v: tapped("v"), square: 1,
+      w: chain(TAP_W, TAP_W, TAP_W, [[0, 0.5], [1.6, 0.62], [2.5, 0.62], [4.2, 0.5]]),
+      knee: chain(TAP_KNEE, [[0, 56], [0.5, 60], [1.5, 114], [2.6, 112], [3.6, 78], [4.2, 64]], TAP_KNEE, [[0, 56], [0.5, 60], [1.5, 84], [2.4, 82], [3.5, 70], [4.2, 64]]),
+      lean: chain(TAP_LEAN, [[0, 4], [0.5, 5], [1.5, 22], [2.6, 21], [3.5, 18], [4.2, 17]], TAP_LEAN, [[0, 4], [1.5, 13], [2.5, 15], [4.2, 17]]),
+      side: chain(TAP_SIDE, [[0, 0], [0.5, 0], [1.5, 24], [2.6, 21], [3.5, 0], [4.2, 0]], TAP_SIDE, [[0, 0], [1.5, 6], [2.5, 4], [3.5, 0], [4.2, 0]]),
+      offT: [[0, 0], [1, 0], [1.7, 6], [2.4, 0], [5.2, 0], [5.9, -6], [6.8, -8], [7.6, 0], [9.4, 0], [10.1, 6], [10.8, 0], [16.8, 0]],
+      touch: [[0, 0], [0.6, 0], [1.6, 1], [2.25, 1], [3.3, 0], [4.8, 0], [5.85, -1], [6.8, -1], [7.7, 0], [9, 0], [10, 1], [10.65, 1], [11.7, 0], [13.4, 0], [14.1, -0.3], [15.1, -0.3], [15.9, 0]],
+      look: [[0, -60], [0.8, -30], [1.6, 10], [2.5, 46], [3.4, 74], [4.2, 84], [5, 30], [5.8, -10], [6.7, -46], [7.6, -74], [8.4, -60], [9.2, -30], [10, 10], [10.9, 46], [11.8, 74], [12.6, 84], [13.4, 30], [14.2, -10], [15.1, -46], [16, -74], [16.8, -60]],
+      sh: [[0, 10], [1.5, 20], [2.5, 20], [4.2, 16], [5.7, 24], [6.7, 20], [8.4, 10], [9.9, 20], [10.9, 20], [12.6, 16], [14.1, 22], [15.1, 18], [16.8, 10]], hips: 10, down: 6 },
+    beats: [{ t: 0, id: "front", still: 2.05, spot: "shin" }, { t: 2.8, id: "rise", still: 3.9, spot: null }, { t: 4.7, id: "back", still: 6.3, spot: "shin" }, { t: 8.5, id: "works", still: 11.3, spot: null }, { t: 12.3, id: "small", still: 14.8, spot: null }],
+    /* the force goes its way while the third turn begins: down the shin, through the boot to the toe edge, along it to the nose */
+    marks: (cam, S, t) => { const u = t - 2 * TAP_ONE; return u < 1.7 || u > 3.9 ? "" : forceSvg(cam, [lv(S.P.L.ankle, S.P.L.knee, 0.92), lv(S.P.L.ankle, S.P.L.knee, 0.3), S.b.at(BOARD.foot, BOARD.waist, 1), S.b.at(BOARD.eff + 6, BOARD.tip, 2)], clamp01((u - 1.7) / 0.9), SNOW.toe); },
+    mistakes: {
+      /* the hand is there, the hips are not: they stay behind the heel edge, and the board slides on across */
+      squat: { dur: 5.2, beats: [{ t: 0 }, { t: 1.4, spot: "hips" }], keys: { psi: [[0, -84], [0.6, -80], [1.6, -64], [2.6, -58], [3.8, -62], [5.2, -70]], go: [[0, -56], [0.6, -60], [1.6, -44], [2.6, -30], [5.2, -20]], phi: [[0, -26], [0.6, -22], [1.6, -11], [3.8, -12], [5.2, -16]], v: [[0, 110], [1.6, 160], [3, 170], [5.2, 120]],
+        w: [[0, 0.5], [1.6, 0.42], [5.2, 0.42]], knee: [[0, 62], [0.5, 66], [1.5, 122], [5.2, 122]], lean: [[0, 17], [1.5, 11], [5.2, 11]], side: [[0, 0], [0.5, 0], [1.5, 10], [5.2, 10]], offT: [[0, 0], [1.5, -6], [5.2, -6]], touch: [[0, 0], [0.6, 0], [1.6, 1], [5.2, 1]], look: [[0, -60], [1.6, -20], [5.2, -20]], sh: [[0, 10], [1.6, 14]], hips: 8 } },
+      /* legs straight, only the trunk tips toward the nose: the hips go back to make up for it, and the front foot has no more to carry */
+      fold: { dur: 5, tall: 290, beats: [{ t: 0 }, { t: 1.4, spot: "hips" }], keys: { psi: [[0, -84], [0.6, -80], [1.6, -52], [2.6, -24], [3.8, -13], [5, -9]], go: [[0, -56], [0.6, -60], [1.6, -44], [2.6, -22], [3.8, -12], [5, -9]], phi: [[0, -26], [0.6, -20], [1.6, -6], [2.6, -4], [5, -4]], v: [[0, 110], [1.6, 190], [2.6, 280], [5, 520]],
+        w: [[0, 0.5], [1.5, 0.3], [5, 0.3]], knee: [[0, 62], [0.5, 60], [1.5, 20], [5, 18]], lean: [[0, 17], [1.5, 20], [5, 20]], side: [[0, 0], [0.5, 0], [1.5, 66], [5, 66]], offT: 0, touch: [[0, 0], [0.5, 0], [1.6, 1], [5, 1]], look: [[0, -60], [1.6, -10], [5, 0]], sh: [[0, 10], [1.6, 14]], hips: 8 } },
+    },
+  };
   /* switch: the same turns with the tail leading */
   const tail = (keys) => keys.map(([t, v]) => [t, v + 180]);
   SCENES.switch_link = { ...BESIDE, cam: [180, 25], patch: { ...BESIDE.patch, left: BESIDE.patch.right, right: BESIDE.patch.left }, slope: 8, tailFirst: true, dur: 8, loop: true, thumb: 2.8,
@@ -1215,7 +1269,8 @@
                   the stretch is `fresh`; a key {t, ride: 1} goes back to riding
        glance     seconds in which the rider looks round, shoulders and all: no measure of the posture (tests/snow_rules.mjs)
        snow       what the hill is made of when it is not groomed: "ice", "slush" or "fresh" (see snow.js, types.js)
-       corner     what the little window shows: the map from above when left out, "feet" (feetSvg in draw.js), or null
+       corner     what the little window shows: the map from above when left out, "feet" or "leg" (feetSvg and
+                  legSvg in draw.js), or null
        named      the nose of the board has its name beside it      tailFirst   the tail leads: the front foot is the other one
        rear(t, b, sl, o)   the rear boot when it is out of its binding      front   the same for the front boot
        cam        [yaw, pitch], where the eye stands      pan   how much of the board's turning the eye goes along with
@@ -1304,7 +1359,7 @@
      On a phone the little window takes a corner: the rider keeps a little to the other side */
   function frameOf(run, t, eye, w, h, corner) {
     const tall = run.x.tall || 258, H = Math.max(typeof tall === "function" ? tall(run.loop ? t % run.T : t) : tall, (run.x.wide || 190) * (h / w)), W = (H * w) / h;
-    return [eye[0] - W * (w > 210 && w < 480 && corner ? 0.455 : 0.5), eye[1] - H * 0.48, W, H];
+    return [eye[0] - W * (w > 210 && w < 480 && corner ? (corner === "leg" ? 0.44 : 0.455) : 0.5), eye[1] - H * 0.48, W, H];
   }
 
   /* the board: a base, a top sheet a finger above it, turned-up ends, a dark nose so it is plain which end leads */
@@ -1491,7 +1546,7 @@
   const SPOTS = {
     boots: (S) => [[S.P.L.ankle, 15], [S.P.R.ankle, 15]], binding: (S) => [[S.b.at(BOARD.foot, 0, 9), 18], [S.b.at(-BOARD.foot, 0, 9), 18]], board: (S) => [[S.b.at(66, 0, 3), 15], [S.b.at(-66, 0, 3), 15]],
     helmet: (S) => [[add(S.P.head, V(0, 3, 0)), 18]], goggles: (S) => [[add(S.P.head, mul(S.P.gaze, 9)), 12]], wrists: (S) => [[lv(S.P.L.hand, S.P.L.elbow, 0.2), 11], [lv(S.P.R.hand, S.P.R.elbow, 0.2), 11]],
-    hips: (S) => [[add(S.P.pel, mul(S.P.chest, -4)), 19]], knees: (S) => [[S.P.L.knee, 13], [S.P.R.knee, 13]],
+    hips: (S) => [[add(S.P.pel, mul(S.P.chest, -4)), 19]], shin: (S) => [[lv(S.P.L.ankle, S.P.L.knee, 0.8), 15]], knees: (S) => [[S.P.L.knee, 13], [S.P.R.knee, 13]],
   };
   function spotSvg(cam, S, name, t) {
     const k = 1 + 0.07 * Math.sin(t * 5);
@@ -1524,7 +1579,7 @@
       const low = (p) => !p.key && p.z !== 0.2 && (!p.side || cam.d(p.caps[0][0]) < cam.d(eye)), boot = (p) => (/boot$/.test(p.key || "") ? bootTop(run, S.P[p.key[0]], p.key) : p);
       s += paint(cam, parts.filter(low)) + lipSvg(cam, run, S) + paint(cam, parts.filter((p) => !low(p)).map(boot));
     } else s += paint(cam, parts);
-    const beat = (run.x.beats || []).filter((b) => b.spot && b.t <= S.u + 1e-3).pop(); if (beat) s += spotSvg(cam, S, beat.spot, t); if (run.x.marks) s += run.x.marks(cam, S, t);
+    const beat = (run.x.beats || []).filter((b) => b.spot !== undefined && b.t <= S.u + 1e-3).pop(); if (beat?.spot) s += spotSvg(cam, S, beat.spot, t); if (run.x.marks) s += run.x.marks(cam, S, t);
     if (run.x.plain) return { svg: s, S, eye: cam.p(eye) };
     if (nose) s += nose.word;
     if (L.edge) s += edgeSvg(cam, S, buried(run, S));
@@ -1550,6 +1605,27 @@
     if (sl.alpha) { const e = edge(down), gap = sl.high(e), ok = gap > 1.6, col = ok ? "#1f8a55" : "#d92d4a", [p, q] = [at(e), at(snow(e))];
       s += ok ? line2([p, q], col, 3.4) + `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" fill="${col}"/><circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="3.6" fill="${col}"/>` : `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="9" fill="none" stroke="${col}" stroke-width="3.6"/>`; }
     return s;
+  }
+  /* the way a force takes through the body into the board: one line from place to place with an arrow's head, `g` of it there */
+  function forceSvg(cam, places, g, col) {
+    const ps = places.map(cam.p), long = ps.slice(1).map((p, i) => Math.hypot(p[0] - ps[i][0], p[1] - ps[i][1])); let left = g * long.reduce((a, b) => a + b, 0); const on = [ps[0]];
+    for (let i = 0; i < long.length && left > 0; i++) { on.push(lerp2(ps[i], ps[i + 1], Math.min(1, left / (long[i] || 1)))); left -= long[i]; } if (on.length < 2) return "";
+    const e = on[on.length - 1], d = on[on.length - 2], l = Math.hypot(e[0] - d[0], e[1] - d[1]) || 1, x = (e[0] - d[0]) / l, y = (e[1] - d[1]) / l, head = [[e[0] - x * 11 - y * 8, e[1] - y * 11 + x * 8], e, [e[0] - x * 11 + y * 8, e[1] - y * 11 - x * 8]];
+    return [[INK, 7.8], ["#fff", 5.4], [col, 3.6]].map(([c, w]) => line2(on, c, w) + (l > 6 ? line2(head, c, w) : "")).join("");
+  }
+  /* the front leg from close by, seen from the nose along the board: which side of the shin the hand touches, and where the leg then
+     presses in the boot, on its tongue or on the highback, once the old edge is off. While the hand lies there a ring stands round it */
+  const LEG_BOX = { w: 80, h: 100, up: 33 };
+  function legSvg(run, t, o = {}) {
+    const S = run.at(t), { P, b, sl } = S, yaw = Math.atan2(b.f0.x, b.f0.z) / deg, pitch = Math.asin(b.f0.y) / deg + 9, cam = o.goofy ? mirrored(camera(180 - yaw, pitch)) : camera(yaw, pitch);
+    const c = cam.p(add(b.at(BOARD.foot, 0), mul(b.n, LEG_BOX.up))), k = 120 / LEG_BOX.w, lay = (f, w) => cam.p(sl.at(dot(b.c, sl.A) + b.f0.x * f / Math.cos(sl.alpha * deg) + dot(b.t0, sl.A) * w, b.c.z + b.f0.z * f + b.t0.z * w));
+    const boots = { L: P.L.boot, R: P.R.boot }, parts = [boardPart(b), ...bindingParts(b, 1, boots.L), ...bindingParts(b, -1, boots.R), ...riderParts(P)], on = clamp01((Math.abs(S.o.touch || 0) - 0.85) / 0.12), side = Math.sign(S.o.touch || 0);
+    let s = `<path d="${path2([lay(-400, -400), lay(-400, 400), lay(300, 400), lay(300, -400)])}" fill="#fff" stroke="${SNOW.deep}" stroke-width="1.6"/>` + paint(cam, parts);
+    if (on) {
+      const s1 = P.L, up = norm(sub(s1.knee, s1.ankle)), cuff = add(s1.ankle, mul(up, 15)), ahead = mul(flat(s1.boot.d, up), side), [x, y] = cam.p(s1.hand), press = [add(cuff, mul(ahead, -19)), add(cuff, mul(ahead, 1))].map(cam.p);
+      s += `<g opacity="${on.toFixed(2)}">${[["#fff", 6.4], [SNOW.toe, 3.6]].map(([col, w]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="10.5" fill="none" stroke="${col}" stroke-width="${w}"/>`).join("")}${S.edge && S.edge !== side ? "" : [[INK, 7], ["#fff", 4.8], [EDGE(side), 3.2]].map(([col, w]) => line2(press, col, w) + line2(headOf(press, 0.8), col, w)).join("")}</g>`;
+    }
+    return `<svg x="0" y="0" width="120" height="150" viewBox="${[c[0] - LEG_BOX.w / 2, c[1] - LEG_BOX.h / 2, LEG_BOX.w, LEG_BOX.h].map(f1).join(" ")}">${s}</svg>`;
   }
   /* the map: the same moment from straight above, uphill at the top. Edges in their colours, the way ahead dotted. */
   function mapSvg(run, t, o) {
@@ -1775,14 +1851,14 @@
     tbar: { sit: { beat: "pull", from: 2.4, to: 4.8, ring: "knees" } },
     turn_heel: {
       rush: { beat: "wait", from: 3.3, to: 6, ring: [[0, "L.foot"], [5.1, "pel"]] },
-      back: { beat: "wait", from: 2.6, to: 4.9, ring: ["L.foot", "chest"] },
+      back: { beat: "wait", from: 2.6, to: 4.7, ring: "L.foot", sign: { stand: 1 } },
       waist: { beat: "finish", from: 5.1, to: 7.6, ring: [[0, "chest"], [6.4, "knees"]] },
     },
     turn_toe: {
       rush: { beat: "wait", from: 3.3, to: 6, ring: "L.foot" },
       back: { beat: "flat", from: 1.4, to: 4.4, ring: "pel" },
       waist: { beat: "edge", from: 5.1, to: 7.6, ring: [[0, "knees"], [6.4, "chest"]] },
-      twist: { beat: "edge", from: 3.6, to: 6.2, ring: [[0, "hands"], [5.1, "L.knee"]] },
+      twist: { beat: "edge", from: 3.2, to: 6, ring: [[0, "L.knee"], [4.4, "pel"]] },
     },
     link: {
       straight: { beat: "heel", from: 5.9, to: 7.7, ring: "nose" },
@@ -1790,7 +1866,12 @@
       twist: { beat: "toe", from: 1.2, to: 3.7, ring: "hands" },
     },
     round: { straight: { beat: "close", from: 2.5, to: 5, ring: "nose" } },
-    steep: { back: { beat: "commit", from: 0.6, to: 1.7, rate: 0.6, ring: ["L.hand", "shoulders"] } },
+    steep: { back: { beat: "commit", from: 0.7, to: 1.6, rate: 0.6, ring: "L.knee", sign: { stand: 1 } } },
+    /* without the scene's own ring round the shin */
+    tap: {
+      squat: { beat: "front", from: 1, to: 2.9, ring: "pel", make: { beats: [{ t: 0 }] } },
+      fold: { beat: "front", from: 0.6, to: 2.05, ring: [[0, "pel"], [1.5, "L.foot"]], make: { beats: [{ t: 0 }] } },
+    },
     snow_ice: { edge: { beat: "grip", from: 1, to: 3.7, ring: "feet" } },
     snow_slush: { slow: { beat: "bumps", from: 3.3, to: 5, ring: "knees" } },
     snow_fresh: { front: { beat: "calm", from: 3, to: 4.7, ring: ["pel", "R.knee"] } },
@@ -1805,19 +1886,20 @@
        from, to   the stretch that is played, to end where the difference is plainest; left out: from the step to its own best moment
        ring       what the words speak of: names of places, "L.hand", "pel", "hands", "hold:x", "nose" (of the board), …, or keys [[second, names], …]
                   when it goes from one to the next
+       sign       one of the signs of tale.js beside the ring, for what a ring cannot say
        rate       played this much faster or slower, for a stretch that is long or short
        make       values of the scene put otherwise: with a `dur` of its own it is a short picture drawn for this cure, played whole
        size       how much of the scene is seen, when it is not what the mistake shows
      A lesson that tells the same mistake with another cure asks for it by its name (the page's "cures", {mistake: name}). */
   const LIMB_ENDS = { hands: ["L.hand", "R.hand"], feet: ["L.foot", "R.foot"], knees: ["L.knee", "R.knee"], elbows: ["L.elbow", "R.elbow"], shoulders: ["L.sh", "R.sh"], forearms: ["L.fore", "R.fore"] };
-  const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12 };
+  const RING_WIDE = { hand: 11, foot: 12, knee: 13, elbow: 11, sh: 11, hip: 14, head: 15, pel: 19, chest: 17, mass: 12, shin: 12, cuff: 12 };
   /* a place on the body or on the wall: [where, how wide a ring goes round it] */
   function placeOf(S, name) {
     if (name.startsWith("hold:")) { const h = S.holds[name.slice(5)]; return [h.c, Math.max(h.k.w, h.k.d) * h.big * 0.5 + 5]; }
     if (name === "nose" || name === "tail") return [S.b.at((name === "nose" ? 1 : -1) * (BOARD.half - 4), 0), 13];
     if (name === "toeedge" || name === "heeledge") return [S.b.at(0, (name === "toeedge" ? 1 : -1) * BOARD.waist), 11];
     const { P } = S, [side, joint] = name.includes(".") ? name.split(".") : [null, name], limb = side && P[side], r = RING_WIDE[joint];
-    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r];
+    if (joint === "hand") return [limb.H ? mitt(limb.H) : limb.hand, r]; if (joint === "foot") return [lv(limb.ankle, limb.toe, 0.62), r]; if (joint === "fore") return [lv(limb.elbow, limb.hand, 0.45), 13]; if (joint === "chest") return [lv(P.sc, P.pel, 0.3), r]; if (joint === "shin") return [lv(limb.ankle, limb.knee, 0.8), r]; if (joint === "cuff") return [lv(limb.ankle, limb.knee, 0.38), r];
     return [limb ? limb[joint] : P[joint], r];
   }
   const ringAt = (ring, t) => { const now = !ring ? [] : !Array.isArray(ring) ? [ring] : Array.isArray(ring[0]) ? [ring.filter((k) => k[0] <= t + 1e-6).pop()?.[1] || []].flat() : ring; return now.flatMap((n) => LIMB_ENDS[n] || [n]).filter((n) => n !== "read"); };
@@ -1860,7 +1942,7 @@
     /* from where the mistake is seen in its last picture, and as large */
     const last = (v) => (Array.isArray(v) ? v[v.length - 1][1] : v), seen = Object.fromEntries(["tall", "wide", "cam", "sway", "rise"].filter((k) => m[k] != null).map((k) => [k, k === "sway" || k === "rise" ? last(m[k]) : m[k]]));
     const x = { ...seen, ...c.make, ...(c.size && { tall: c.size }) }, tall = x.tall ?? scene.tall, thin = Math.min(1, (typeof tall === "number" ? tall : 262) / 230);
-    const over = (cam, S) => { const names = ringAt(c.ring, S.u ?? S.t); return names.length ? ringSvg(cam, S, names, thin) : ""; }, run = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) });
+    const over = (cam, S) => { const names = ringAt(c.ring, S.u ?? S.t); return (c.sign ? signSvg(cam, S, run, c.sign, 1, thin, false) : "") + (names.length ? ringSvg(cam, S, names, thin) : ""); }, run = makeRun(scene, { ...x, ...ABOVE(over, x.props ?? scene.props) });
     const from = c.from ?? (own ? 0 : step.t), to = c.to ?? (own ? run.T : step.still ?? lerp(step.t, bs[i + 1]?.t ?? run.T, 0.55));
     return { run, from, to, rate: c.rate || 1, ring: c.ring, own, beat: c.beat || null };
   }
@@ -1965,17 +2047,17 @@
     ],
     "turn-heel": [
       { scene: "turn_heel", from: 0.6, to: 2.2, signs: [{ turn: "nose", about: "board", by: 76, wide: 1.12 }] },
-      { scene: "turn_heel", mistake: "back", from: 1, to: 2.7, bad: 1, near: ["L.foot", 130], signs: [{ ring: "L.foot", at: 1.6 }] },
-      { to: 4.7, bad: 1, near: [["pel", "nose"], 262], signs: [{ arrow: "nose", to: "fall", long: 60, skip: 14 }] },
-      { scene: "turn_heel", from: 2.8, to: 4.3, good: 1, near: ["L.foot", 170], signs: [{ ring: "L.foot" }, { arrow: "L.foot", to: "down", into: 1, long: 34, skip: 16 }] },
-      { to: 8.2, rate: 1.7, good: 1, signs: [{ way: "nose", since: 4.3 }] },
+      { scene: "turn_heel", mistake: "back", from: 1, to: 3.2, rate: 1.1, bad: 1, signs: [{ stand: 1, at: 2.1 }] },
+      { to: 5, bad: 1, near: [["pel", "nose"], 262], signs: [{ arrow: "nose", to: "fall", long: 60, skip: 14 }] },
+      { scene: "turn_heel", from: 2.8, to: 4.6, good: 1, signs: [{ stand: 1, at: 3.6 }] },
+      { to: 7.2, rate: 1.4, good: 1, near: ["L.knee", 150], signs: [{ ring: "L.cuff", at: 5.6 }, { arrow: "L.cuff", to: "heels", into: 1, long: 30, skip: 14, at: 6 }] },
     ],
     "turn-toe": [
-      { scene: "turn_toe", mistake: "twist", from: 0, to: 1.2, signs: [{ turn: "nose", about: "board", by: -72, wide: 1.12 }] },
-      { to: 2.4, bad: 1, signs: [{ ring: "chest" }] },
-      { to: 4.4, bad: 1, signs: [{ way: "nose", since: 2.6 }] },
-      { scene: "turn_toe", from: 3.4, to: 5.6, good: 1, signs: [{ ring: "L.knee" }] },
-      { to: 8.4, rate: 1.4, good: 1, signs: [{ way: "nose", since: 5.6 }] },
+      { scene: "turn_toe", from: 0.8, to: 2.4, signs: [{ arrow: "pel", to: "toes", long: 52, skip: 20 }] },
+      { scene: "turn_toe", mistake: "twist", from: 0, to: 1.8, bad: 1, signs: [{ ring: "pel", at: 1 }] },
+      { to: 4.4, bad: 1, signs: [{ ring: "shoulders", at: 2 }, { way: "nose", since: 2.6 }] },
+      { scene: "turn_toe", from: 3, to: 5.2, rate: 1.1, good: 1, signs: [{ ring: "L.knee" }, { way: "pel", since: 3 }] },
+      { to: 7.4, rate: 1.3, good: 1, near: ["L.knee", 150], signs: [{ ring: "L.cuff", at: 5.8 }, { arrow: "L.cuff", to: "toes", into: 1, long: 30, skip: 14, at: 6.2 }] },
     ],
     "edge-catch": [
       { scene: "slip_toe", mistake: "flat", from: 0.4, to: 1.7, signs: [{ arrow: "board", to: "fall", long: 44, skip: 20 }] },
@@ -1996,10 +2078,11 @@
       { to: 6.4, good: 1, signs: [{ ring: "nose" }] },
     ],
     steeper: [
-      { scene: "steep", from: 0, to: 0.7, signs: [{ arrow: "board", to: "fall", long: 50, skip: 20 }] },
-      { scene: "steep", mistake: "back", from: 0.4, to: 2.6, bad: 1, signs: [{ arrow: "chest", to: "uphill", long: 40, skip: 20, at: 1.2 }] },
-      { scene: "steep", from: 0.7, to: 1.8, rate: 0.7, good: 1, signs: [{ ring: "L.foot" }] },
-      { to: 3.7, good: 1, signs: [{ way: "nose", since: 1.8 }] },
+      { scene: "steep", from: 0, to: 0.9, signs: [{ arrow: "board", to: "fall", long: 50, skip: 20 }] },
+      { scene: "steep", mistake: "back", from: 0.4, to: 2.8, rate: 1.1, bad: 1, signs: [{ stand: 1, at: 1.4 }] },
+      { scene: "tap", from: 0.5, to: 2.05, good: 1, near: [["chest", "L.foot"], 190], signs: [{ ring: "L.hand", at: 1.5 }] },
+      { to: 3.3, good: 1, signs: [{ ring: "nose" }] },
+      { to: 4.2, good: 1, signs: [{ arrow: "pel", to: "up", long: 30, skip: 24 }] },
     ],
     snow: [
       { scene: "snow_ice", mistake: "edge", from: 0, to: 1 },
@@ -2046,8 +2129,10 @@
          {turn: name, about: name, by}      the bent way of a place round another, `by` degrees about `axis`
          {way: name, since}                 the way a place has gone since a second, with the arrow's head on it
          {line: [name, name]}               the axle through two places        {gap: [name, name]}   what is missing between them
+         {stand: 1}                         how the trunk stands to the board, seen along it: both lines and the right angle between them,
+                                            or the angle that is off (snow)
        bad: 1 on a sign makes it red, 0 not, also in a shot that is bad.
-     A place is a name of cure.js, "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
+     A place is a name of cure.js ("L.shin" under the knee, "L.cuff" where the leg meets the top of the boot, …), "tail" or "board" (snow), {mid: [names]}, {at: [u, v, h]} on the wall, {by: name, off: [right, up, out]}.
      A way is "down", "up", "left", "right", "in", "out" (the wall), "fall", "uphill", "nose", "toes", "heels" (the hill and the board). */
   const SIGN_RED = "#e02b4c", SIGN_IN = 0.35, NEAR_IN = 0.75;
   function spotOf(S, p) {
@@ -2076,6 +2161,13 @@
   /* where a place has been since a second, up to now: looked up at fixed moments, each once for a run, since a posture takes a while to work out */
   const WAY_STEP = 0.1;
   function wayTo(run, s, now) { const a = s.since ?? 0, seen = ((run.ways ||= {})[`${JSON.stringify(s.way)} ${a}`] ||= []), out = []; for (let i = 0; a + i * WAY_STEP < now - WAY_STEP / 4; i++) out.push((seen[i] ||= spotOf(run.at(a + i * WAY_STEP), s.way))); return out.length ? out : [spotOf(run.at(a), s.way)]; }
+  /* the trunk against the board, without its lean toward toes or heels: where its line meets the board, both directions and the angle that is off */
+  function standOf(S) { const { P, b } = S, T = norm(sub(P.sc, P.pel)), off = Math.atan2(dot(T, b.f), dot(T, b.n)), m = sub(lv(P.pel, P.sc, 0.5), b.c), h = dot(m, b.n); return { foot: b.at(dot(m, b.f) - h * Math.tan(off), 0, 3), line: add(mul(b.f, Math.sin(off)), mul(b.n, Math.cos(off))), off, high: h + 30 }; }
+  function standSvg(cam, S, k, bad, g) {
+    const { foot, line, off, high } = standOf(S), { b } = S, col = bad ? SIGN_RED : LIME, on = (f, n) => cam.p(add(foot, add(mul(b.f, f), mul(b.n, n)))), top = cam.p(add(foot, mul(line, high))), deck = [b.at(-BOARD.eff, 0, 3), b.at(BOARD.eff, 0, 3)].map(cam.p), side = off > 0 ? -1 : 1;
+    const wide = Math.abs(off) > 6 * deg, arc = [...Array(9)].map((_, i) => cam.p(add(foot, mul(add(mul(b.f, Math.sin((off * i) / 8)), mul(b.n, Math.cos((off * i) / 8))), high * 0.62)))), cut = partWay([cam.p(foot), top], Math.max(0.05, g));
+    return strokes(deck, col, k) + (wide ? line2([on(0, 0), on(0, high * 1.15)], "#fff", 5 * k) + line2([on(0, 0), on(0, high * 1.15)], INK, 2.2 * k, `stroke-dasharray="${f1(7 * k)} ${f1(6 * k)}"`) : strokes([on(side * 17, 0), on(side * 17, 17), on(0, 17)], col, k * 0.8)) + strokes(cut, col, k) + (wide && g > 0.9 ? strokes(arc, col, k * 0.8) : "");
+  }
   /* the points of a sign in the picture, for the drawing and for the rules it is tested by. run: for the way a place has gone */
   function signPath(cam, S, run, s) {
     if (s.arrow) {
@@ -2087,6 +2179,7 @@
       return [...Array(17)].map((_, i) => cam.p(add(add(c, o), spinBy(r, ax, ((s.start ?? 0) + (s.by * i) / 16) * deg))));
     }
     if (s.way) return [...wayTo(run, s, S.t), spotOf(S, s.way)].map(cam.p);
+    if (s.stand) { const { foot, line, high } = standOf(S); return [foot, add(foot, mul(line, high))].map(cam.p); }
     if (s.line) { const [a, b] = s.line.map((p) => spotOf(S, p)), u = norm(sub(b, a)), e = s.over ?? 24; return [sub(a, mul(u, e)), add(b, mul(u, e))].map(cam.p); }
     if (s.gap) return s.gap.map((p) => cam.p(spotOf(S, p)));
     return ringAt(s.ring, S.t).map((n) => cam.p(placeOf(S, n)[0]));
@@ -2096,6 +2189,7 @@
   function signSvg(cam, S, run, s, g, k, bad) {
     const col = (s.bad ?? bad) ? SIGN_RED : LIME;
     if (s.ring) return `<g opacity="${g.toFixed(2)}">${ringSvg(cam, S, ringAt(s.ring, S.t), k, col, (s.wide ?? 1) * lerp(1.3, 1, g))}</g>`;
+    if (s.stand) return `<g class="why-stand" opacity="${clamp01(g * 2.5).toFixed(2)}">${standSvg(cam, S, k, s.bad ?? bad, g)}</g>`;
     const ps = signPath(cam, S, run, s);
     if (s.line) { const cut = partWay(ps, g); return line2(cut, "#fff", 6 * k, 'opacity=".9"') + line2(cut, SIGN_RED, 3 * k, `stroke-dasharray="${[11, 5, 2, 5].map((n) => f1(n * k)).join(" ")}"`); }
     if (s.gap) { const [a, b] = ps, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (-(b[1] - a[1]) / l) * 7 * k, y = ((b[0] - a[0]) / l) * 7 * k; return `<g opacity="${g.toFixed(2)}">${[[INK, 7.4], ["#fff", 5], [col, 3.4]].map(([c, w]) => [[a, b], [[a[0] - x, a[1] - y], [a[0] + x, a[1] + y]], [[b[0] - x, b[1] - y], [b[0] + x, b[1] + y]]].map((q) => line2(q, c, w * k)).join("")).join("")}</g>`; }
@@ -2121,10 +2215,10 @@
   function nearOf(cam, S, [names, tall], area) { const at = [names].flat().map((p) => cam.p(spotOf(S, p))), n = at.length, h = tall * Math.max(1, area[3] / area[2]); return [at.reduce((a, p) => a + p[0], 0) / n, at.reduce((a, p) => a + p[1], 0) / n, h]; }
   /* ── the snow school on the lesson player (docs/app/lesson/player.js): the hill, the edge, the weight, the map ──
      In a text, {a|b} is a for a regular and b for a goofy rider. The rider rides with the page's front foot
-     (html[data-stance], event "snow-stance"). A scene may be `plain` (no signs), have a `corner` ("feet" or null in place of
+     (html[data-stance], event "snow-stance"). A scene may be `plain` (no signs), have a `corner` ("feet", "leg" or null in place of
      the map) and say what is `good` about it; a mistake may `begin` later than its scene. */
   const COURSE = {
-    name: "snow", css: "sn", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"nextStep":["下一步","Next step","Nächster Schritt"],"again":["再看一遍","Play again","Noch einmal ansehen"],"fix":["改法","Fix","So geht’s"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]}, layers: ["edge", "mass", "look", "trail", "map"], speeds: "bar",
+    name: "snow", css: "sn", words: {"play":["播放","Play","Abspielen"],"pause":["暂停","Pause","Pause"],"back":["退一格","Back a frame","Ein Bild zurück"],"next":["进一格","Forward a frame","Ein Bild vor"],"speed":["速度","Speed","Tempo"],"time":["进度","Position","Position"],"iso":["斜前方","Angle","Schräg"],"behind":["背后","Behind","Hinten"],"side":["侧面","Side","Seite"],"top":["俯视","Above","Oben"],"face":["正面","Front","Vorne"],"free":["自由视角","Free view","Freie Ansicht"],"views":["视角","View","Ansicht"],"layers":["标注","Overlays","Einblendungen"],"edge":["刃","Edge","Kante"],"mass":["重心","Balance","Schwerpunkt"],"look":["视线和肩","Eyes & shoulders","Blick & Schultern"],"trail":["走线","Track","Spur"],"map":["小地图","Map","Karte"],"feet":["脚下特写","Close-up of the foot","Fuß von nahem"],"leg":["前腿特写","Close-up of the front leg","Vorderes Bein von nahem"],"nose":["板头","Nose","Nose"],"steps":["分解图","Stills","Einzelbilder"],"heel":["后刃","Heel edge","Fersenkante"],"toe":["前刃","Toe edge","Zehenkante"],"flat":["板放平","Flat base","Belag flach"],"air":["板离雪","Board off snow","Brett in der Luft"],"front":["前脚","Front","Vorne"],"rear":["后脚","Rear","Hinten"],"fall":["滚落线","Fall line","Falllinie"],"right":["正确动作","Done right","So ist es richtig"],"wrong":["错误示范","Mistake","Fehler"],"tries":["看看错的样子","See it go wrong","So sieht der Fehler aus"],"nextStep":["下一步","Next step","Nächster Schritt"],"again":["再看一遍","Play again","Noch einmal ansehen"],"fix":["改法","Fix","So geht’s"],"drag":["↔ 在画面上左右拖动，可以转着看","↔ Drag the picture sideways to look around","↔ Bild seitlich ziehen, um von allen Seiten zu schauen"],"goodFall":["该这样摔","Fall like this","So fällst du richtig"],"goodRise":["这样起来","Get up like this","So stehst du auf"],"stage":["动画：可以左右拖动换角度，方向键也行，空格播放或暂停","Animation: drag or use the arrow keys to turn it, space to play or pause","Animation: ziehen oder Pfeiltasten zum Drehen, Leertaste für Start und Pause"],"slope":["坡度","Slope","Neigung"],"uphill":["山上","uphill","bergauf"],"downhill":["山下","downhill","bergab"]}, layers: ["edge", "mass", "look", "trail", "map"], speeds: "bar",
     times: { step: 1.6, seam: 0.01, rest: [0.7, 1.3], stills: [0.245, 0.49, 0.735, 0.98] },
     views: (scene) => ({ behind: { yaw: 270, pitch: 26 }, side: { yaw: scene.sideYaw ?? 0, pitch: 5 }, top: { yaw: 90, pitch: 87 } }),
     stage: [`<div class="pl-sky" aria-hidden="true"></div>`, `
@@ -2156,7 +2250,7 @@
         draw() {
           const { run, scene, look } = p, t = now(), cam = camOf({ yaw: look.yaw + moved().yaw, pitch: look.pitch + moved().pitch }), box = picture(cam), { svg, S, eye } = sceneSvg(run, t, { cam, goofy: goofy(), words: { fall: say(p.shot ? "downhill" : "fall"), nose: say("nose") }, layers: layers(), area: box, over: (a) => [...wordsOn(a), ...signBoxes(goofy() ? mirrored(cam) : cam, run, t)] });
           p.svg.setAttribute("viewBox", box(eye).map(f1).join(" ")); p.svg.innerHTML = svg;
-          const m = q("map"), map = cornerOf(); m.style.display = map ? "" : "none"; if (map) m.innerHTML = (map === "feet" ? feetSvg : mapSvg)(run, t, { goofy: goofy() });
+          const m = q("map"), map = cornerOf(); m.style.display = map ? "" : "none"; m.classList.toggle("big", map === "leg"); if (map) m.innerHTML = ({ feet: feetSvg, leg: legSvg }[map] || mapSvg)(run, t, { goofy: goofy() });
           const e = q("edge"), key = S.b.phi && S.by === "hand" && !S.edge ? "air" : S.edge > 0 ? "toe" : S.edge < 0 ? "heel" : "flat"; e.dataset.edge = key; e.textContent = say(key) + (S.edge ? ` ${Math.round(Math.abs(S.b.phi))}°` : "");
           const w = q("weight"), share = Math.round((S.o.w ?? 0.5) * 100), f = scene.tailFirst ? 100 - share : share; w.hidden = !!(p.shot || scene.noWeight || scene.plain); w.style.visibility = S.by === "ride" ? "" : "hidden"; w.children[0].textContent = `${say("front")} ${f}`; w.children[2].textContent = `${100 - f} ${say("rear")}`; w.querySelector("u").style.width = f + "%";
           q("sky").style.setProperty("--pan", `${f1((goofy() ? -1 : 1) * look.yaw * -2.2)}px`); q("sky").style.setProperty("--drop", `${f1(look.pitch * 1.6)}px`);
@@ -2167,7 +2261,7 @@
         marks() {
           const { scene } = p, tag = q("tag"), good = !p.wrong && !p.shot && scene.good; tag.classList.toggle("good", !!good); if (good) { tag.hidden = false; tag.textContent = `✓ ${say(good)}`; }
           q("slope").innerHTML = scene.slope ? `<svg viewBox="0 0 22 12"><path d="M1 1.5L21 11H1z"/></svg>${say("slope")} ${scene.slope}°` : "";
-          const map = q("[data-layer='map']"); map.hidden = scene.corner === null; if (scene.corner === "feet") map.textContent = say("feet");
+          const map = q("[data-layer='map']"); map.hidden = scene.corner === null; if (scene.corner) map.textContent = say(scene.corner);
           q("[data-do='layers']").hidden = !!scene.plain; q("marks").hidden = !!(p.shot || scene.plain); if (scene.plain) q("layers").hidden = true;
         },
         measure() { const o = stage.getBoundingClientRect(); over = all(".pl-marks, .pl-map, .pl-tag").map((e) => e.getBoundingClientRect()).filter((e) => e.width).map((e) => [e.left - o.left, e.top - o.top, e.right - o.left, e.bottom - o.top]); },

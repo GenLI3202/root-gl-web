@@ -53,15 +53,16 @@ export const NEXT_STORY: Record<string, LessonStory<SnowKindId>> = {
       kind: "speed",
       works: { scene: "steep", beat: "brake" },
       text: t(
-        "坡一陡，人就想往山上靠，前脚一轻，板反而直冲下去。先用落叶飘试试坡，再转小弯。",
-        "On steeper ground you lean uphill, and the board shoots off. Dare to go onto your front foot.",
-        "Wird es steiler, lehnst du dich zum Berg, und das Brett schießt los. Trau dich auf den vorderen Fuß.",
+        "坡一陡就往后靠，前脚轻了，板直冲下去。换刃时屈膝蹲低，前手碰一下小腿，人就跟过去。",
+        "On steep ground you lean back, and the board shoots off. Go low at the edge change and tap your leg.",
+        "In Rücklage schießt das Brett los. Geh beim Kantenwechsel tief und tipp vorn ans Bein.",
       ),
       told: [
-        t("同样的弯，坡陡了一点", "The same turn, on steeper ground", "Dieselbe Kurve, nur etwas steiler"),
-        t("一怕往山上靠，板直冲下去", "You lean uphill, and the board shoots off", "Du lehnst dich zum Berg: Es schießt los"),
-        t("{左|右}脚踩实，膝盖往山下送", "{Left|Right} foot firm, knee down the hill", "{Linker|Rechter} Fuß fest, Knie talwärts"),
-        t("立稳刃，把板转横，慢下来", "Hold the edge, come across, slow down", "Kante halten, quer kommen, langsamer werden"),
+        t("坡一陡，心里就发慌", "It gets steeper, and you get scared", "Es wird steiler, und du bekommst Angst"),
+        t("往后一靠，前脚轻，板直冲", "You lean back and shoot straight down", "In Rücklage schießt das Brett geradeaus"),
+        t("换刃时蹲低，前手碰小腿", "Go low to change edges, tap your shin", "Kantenwechsel: tief, Hand ans Schienbein"),
+        t("踩实{左|右}脚，板头咬雪转过来", "{Left|Right} foot firm: the nose grips", "{Linker|Rechter} Fuß fest: Die Nose greift"),
+        t("弯里再慢慢伸腿", "Slowly extend your legs in the turn", "In der Kurve langsam die Beine strecken"),
       ],
       sure: t("更陡的一段，每个弯完了都停得住。", "On a steeper stretch you can stop after every turn.", "Auf einem steileren Stück kannst du nach jeder Kurve anhalten."),
       helps: t("一段比平时陡的坡", "a stretch steeper than usual", "ein Stück steiler als sonst"),
@@ -74,20 +75,39 @@ export const NEXT_STORY: Record<string, LessonStory<SnowKindId>> = {
         lesson: "shape",
         text: t("弯转得圆就能管速度。坡一陡，人不自觉往山上躲，弯就起不来。", "Round turns control your speed. But on steep ground you shy back into the hill without noticing, and the turn will not start: first you have to dare to go downhill.", "Runde Kurven halten das Tempo. Im Steilen weichst du aber unbewusst zum Berg zurück, und die Kurve beginnt nicht: Erst musst du dich talwärts trauen."),
       },
-      care: t("摔了先抬板，转身让板横在下方", "Fallen? Board up, get it below you", "Gestürzt? Brett hoch, nach unten drehen"),
+      care: t("连弯稳了再练；摔了先抬板，转身横过来", "Steady turns first. Fallen? Board up, get it below you", "Erst sichere Kurven. Gestürzt? Brett hoch, nach unten drehen"),
     },
     captions: {
       steep: {
         steps: {
           slow: t("刃再立一点，膝再弯一点，快停时起弯。", "Nearly stop before you turn, and bend your legs more.", "Vor der Kurve fast anhalten und die Beine stärker beugen."),
-          commit: t("把{左|右}髋和{左|右}膝送向山下。", "Send your {left|right} hip and {left|right} knee down the hill.", "Schick {linke|rechte} Hüfte und {linkes|rechtes} Knie talwärts."),
-          brake: t("过了滚落线就立刃、蹲低，把板转横。", "Past the fall line, edge firmly and come straight across.", "Nach der Falllinie fest kanten und sofort quer drehen."),
+          commit: t("换刃蹲低，把{左|右}髋和{左|右}膝送向山下。", "Go low, send your {left|right} hip and knee down the hill.", "Tief, {linke|rechte} Hüfte und {linkes|rechtes} Knie talwärts."),
+          brake: t("过滚落线立稳刃，慢慢伸腿，板转横。", "Past the fall line, set the edge, extend slowly, turn across.", "Nach der Falllinie aufkanten, langsam strecken, quer drehen."),
           again: t("两个弯之间，可以先横着滑一小段。", "Cross for a moment, breathe, then the next one.", "Kurz queren, durchatmen, dann die nächste."),
         },
         slips: {
           back: [
-            t("重心留在后脚，板头翘着，弯起不来。", "Weight on the rear foot, nose up: the turn will not start.", "Gewicht hinten, Nose oben: Die Kurve beginnt nicht."),
-            t("两肩和坡面平行，前手指向山下。", "Shoulders in line with the slope, front hand downhill.", "Schultern parallel zum Hang, vordere Hand talwärts."),
+            t("重心留在后脚，板头咬不住，弯起不来。", "Too much weight on the rear foot: the turn will not start.", "In Rücklage greift die Nose nicht, das Brett dreht nicht."),
+            t("蹲低。顺着板长看，人和板垂直。", "Go low. Seen along the board, stay at 90° to it.", "Geh tief. Bleib in Längsrichtung senkrecht zum Brett."),
+          ],
+        },
+      },
+      tap: {
+        steps: {
+          front: t("换刃一开始蹲低，{左|右}手碰{左|右}小腿正面。", "As the change begins, go low: {left|right} hand to {left|right} shin.", "Zu Beginn tief gehen, {linke|rechte} Hand ans {linke|rechte} Schienbein."),
+          rise: t("过滚落线慢慢伸腿，手放松，重心回中。", "Past the fall line extend slowly, hand loose, weight centred.", "Nach der Falllinie langsam strecken, Hand locker, zur Mitte."),
+          back: t("下次换刃，手绕到腿后碰小腿肚上端。", "Next change: reach round the outside, tap your upper calf.", "Nächster Wechsel: außen herum oben an die Wade tippen."),
+          works: t("小腿压鞋舌，前刃咬雪，板就转过来。", "Shin presses the tongue, the toe edge bites, the board turns.", "Schienbein drückt die Zunge, Kante greift, das Brett dreht."),
+          small: t("只是练习：找到感觉就放小，照样蹲低。", "Only a drill: once you feel it, reach less but still go low.", "Nur eine Übung. Sitzt es, weniger greifen, aber tief gehen."),
+        },
+        slips: {
+          squat: [
+            t("碰到了，髋还在后刃这边，板不转。", "You reach your shin but stay over the heel edge. No turn.", "Trotz Antippen bleibt die Hüfte hinten: Es dreht nicht."),
+            t("{左|右}膝先往脚尖移，髋跟着过板。", "{Left|Right} knee toward your toes first, and the hips follow.", "{Linkes|Rechtes} Knie zu den Zehen, dann folgt die Hüfte."),
+          ],
+          fold: [
+            t("腿没弯，上身歪向板头，髋退到后脚。", "Legs straight, body tipping to the nose, hips back.", "Beine steif, Oberkörper zur Nose, Hüfte überm hinteren Fuß."),
+            t("起弯时屈膝屈踝，重心移到{左|右}脚。", "Bend knees and ankles, start with weight on your {left|right} foot.", "Knie und Sprunggelenke beugen, zuerst {links|rechts} belasten."),
           ],
         },
       },

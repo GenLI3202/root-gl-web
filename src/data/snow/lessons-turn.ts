@@ -112,7 +112,11 @@ export const TURN_LESSONS: SnowLesson[] = [
         title: t("为什么值得多练", "Why it is worth the time", "Warum sich das Üben lohnt"),
         rows: [
           {
-            head: t("换刃的中间就是它", "It is the middle of every turn", "Es ist die Mitte jeder Kurve"),
+            head: t(
+              "换刃的中间就是它",
+              "It is the middle of every turn",
+              "Es ist die Mitte jeder Kurve",
+            ),
             body: t(
               "从一条刃到另一条刃，板都要先放平，朝山下滑一小段。这一小段站不稳，人就会急着立刃，弯也就乱了。",
               "Between one edge and the other the board lies flat and runs downhill for a moment. If you cannot stand still in that moment, you rush the new edge and the turn falls apart.",
@@ -128,7 +132,11 @@ export const TURN_LESSONS: SnowLesson[] = [
             ),
           },
           {
-            head: t("不再怕板头朝下", "The fall line stops being scary", "Die Falllinie verliert ihren Schrecken"),
+            head: t(
+              "不再怕板头朝下",
+              "The fall line stops being scary",
+              "Die Falllinie verliert ihren Schrecken",
+            ),
             body: t(
               "朝山下的距离一次加长一点，慢慢就习惯了，不会一朝下就往后躲。",
               "Make the stretch downhill a little longer each time. You get used to it and no longer lean away as soon as the nose drops.",
@@ -281,27 +289,27 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "wait",
             name: t("等一下", "Wait", "Abwarten"),
             text: t(
-              "板直直朝山下的这一秒最想逃，别逃，站在{左|右}脚上，等板头过了滚落线。",
-              "This one second straight downhill is when you want to bail out. Don't. Stand on your {left|right} foot and wait for the nose to pass the fall line.",
-              "In dieser einen Sekunde geradeaus willst du abbrechen. Tu es nicht. Bleib auf dem {linken|rechten} Fuß, bis die Nose über die Falllinie ist.",
+              "板直直朝山下的这一秒，最容易往后靠。顺着板长看，人和板垂直：板头往下倾，人也跟着倾。踩实{左|右}脚，等板头过了滚落线。",
+              "In this one second straight downhill it is tempting to lean back. Seen along the board, stay at 90° to it: as the nose tips down, tip with it. Keep your weight on your {left|right} foot and wait until the nose has passed the fall line.",
+              "In dieser einen Sekunde geradeaus lehnt man sich leicht zurück. Bleib in Längsrichtung senkrecht zum Brett: Neigt sich die Nose, neigst du dich mit. Belaste den {linken|rechten} Fuß, bis die Nose die Falllinie passiert hat.",
             ),
           },
           {
             id: "edge",
             name: t("坐到后刃上", "Sit onto the heel edge", "Auf die Fersenkante setzen"),
             text: t(
-              "过了滚落线再立刃：先勾{左|右}脚尖，再勾{右|左}脚尖，屁股往后坐，像坐高脚凳。",
-              "Only past the fall line do you tip the board: {left|right} toes up, then {right|left} toes up, and sit back as if onto a bar stool.",
-              "Erst nach der Falllinie aufkanten: {linke|rechte} Zehen hoch, dann {rechte|linke} Zehen hoch, und hinsetzen wie auf einen Barhocker.",
+              "过了滚落线再立刃：先勾{左|右}脚尖，再勾{右|左}脚尖，屁股往后坐，像坐高脚凳。小腿肚靠上高背，后刃就压进雪里。",
+              "Only past the fall line do you tip the board: {left|right} toes up, then {right|left} toes up, and sit back as if onto a bar stool. Your calves lean into the highbacks, and that presses the heel edge into the snow.",
+              "Erst nach der Falllinie aufkanten: {linke|rechte} Zehen hoch, dann {rechte|linke} Zehen hoch, und hinsetzen wie auf einen Barhocker. Die Waden lehnen an den Highbacks und drücken so die Fersenkante in den Schnee.",
             ),
           },
           {
             id: "finish",
             name: t("横过来，停", "Across the hill, stop", "Quer stellen, anhalten"),
             text: t(
-              "眼睛看板头要去的方向，让板一直转到横在坡上，变成后刃推坡，停住。",
-              "Look where the nose is going and let the board come all the way across the hill until you are in a heel-edge sideslip. Stop.",
-              "Dorthin schauen, wohin die Nose fährt, und das Brett ganz quer kommen lassen, bis du auf der Fersenkante rutschst. Anhalten.",
+              "眼睛看板头要去的方向，重心回到两脚之间，让板一直转到横在坡上，变成后刃推坡，停住。",
+              "Look where the nose is going, bring your weight back between both feet and let the board come all the way across the hill until you are in a heel-edge sideslip. Stop.",
+              "Dorthin schauen, wohin die Nose fährt, das Gewicht zurück zwischen beide Füße, und das Brett ganz quer kommen lassen, bis du auf der Fersenkante rutschst. Anhalten.",
             ),
           },
         ],
@@ -324,14 +332,14 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "back",
             name: t("重心靠后", "Leaning back", "Rücklage"),
             look: t(
-              "一害怕就往后脚躲，板头翘起来，板不转弯，直直冲下去，越来越快。",
-              "Fear pulls you onto the back foot. The nose lifts, the board will not turn and runs straight down, faster and faster.",
-              "Aus Angst gehst du auf den hinteren Fuß. Die Nose hebt sich, das Brett dreht nicht und fährt immer schneller geradeaus.",
+              "板头往下掉，心里一怕，人就往后靠。前脚轻了，板头咬不住雪，板不转，直直冲下去，越来越快。",
+              "The nose drops, you get scared and lean back. The front foot goes light, the nose has no grip, and the board runs straight down, faster and faster.",
+              "Die Nose sinkt, du bekommst Angst und lehnst dich zurück. Der vordere Fuß wird leicht, die Nose greift nicht, und das Brett fährt immer schneller geradeaus.",
             ),
             fix: t(
-              "前手往板头上方伸，胸口对着前膝。越怕越要站在前脚上。",
-              "Reach your front hand out over the nose, chest above your front knee. The more it scares you, the more you stand on the front foot.",
-              "Vordere Hand über die Nose strecken, Brust über das vordere Knie. Je mehr Angst, desto mehr auf den vorderen Fuß.",
+              "不用使劲往前压。顺着板长看，人和板垂直：板头往下倾多少，人就跟着倾多少。",
+              "You don't need to force your weight forward. Seen along the board, stay at 90° to it: as the nose tips down, tip with it.",
+              "Du musst dich nicht nach vorn werfen. Bleib in Längsrichtung senkrecht zum Brett und folge der Neigung der Nose.",
             ),
           },
           {
@@ -362,14 +370,14 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Die Reihenfolge: schauen, flach, warten, kanten, fertig drehen.",
       ),
       t(
-        "新刃要在板头过了滚落线以后才立。这一条能避开换刃时最典型的那种反刃。",
-        "Set the new edge only after the nose has passed the fall line. This rule prevents the typical caught edge in a turn.",
-        "Die neue Kante erst setzen, wenn die Nose über die Falllinie ist. Diese Regel verhindert den typischen Verkanter beim Kurvenfahren.",
+        "初学时，等板头过了滚落线再立新刃。换刃时最典型的那种反刃，多半就是立早了。",
+        "While you are learning, set the new edge only after the nose has passed the fall line. The typical caught edge in a turn comes from setting it too early.",
+        "Am Anfang die neue Kante erst setzen, wenn die Nose über die Falllinie ist. Der typische Verkanter in der Kurve kommt vom zu frühen Aufkanten.",
       ),
       t(
-        "前脚先动，后脚跟着。",
-        "The front foot moves first, the rear foot follows.",
-        "Der vordere Fuß arbeitet zuerst, der hintere folgt.",
+        "起弯时前脚先动，也多踩一点。弯过了一半，重心回到两脚之间。",
+        "Start the turn with your front foot and put a little more weight on it. From halfway through, bring your weight back between both feet.",
+        "Leite die Kurve mit dem vorderen Fuß ein und belaste ihn etwas stärker. Ab der Kurvenmitte kommt das Gewicht zurück zwischen beide Füße.",
       ),
       t(
         "转的是膝盖和髋，肩膀只跟着走一点。",
@@ -423,7 +431,7 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Unter dir sollte viel freier Platz oder ein flacher Auslauf sein.",
       ),
     ],
-    src: ["CASI", "NZSIA-cturn", "DSLV-blue", "nakaguchi-2002"],
+    src: ["CASI", "NZSIA-cturn", "DSLV-blue", "nakaguchi-2002", "moore-tap"],
   },
   {
     id: "turn-toe",
@@ -453,7 +461,11 @@ export const TURN_LESSONS: SnowLesson[] = [
           },
           {
             id: "look",
-            name: t("先看山上，再看弯里", "Look uphill, then into the turn", "Erst bergauf, dann in die Kurve"),
+            name: t(
+              "先看山上，再看弯里",
+              "Look uphill, then into the turn",
+              "Erst bergauf, dann in die Kurve",
+            ),
             text: t(
               "回头看一眼山上，没人下来，再把头转向山下，看要转去的那一边。重心移到{左|右}脚。",
               "Look back up the hill: nobody coming? Then look down the hill and on to the side you will turn to. Move onto your {left|right} foot.",
@@ -482,9 +494,9 @@ export const TURN_LESSONS: SnowLesson[] = [
             id: "edge",
             name: t("膝盖压向前刃", "Press onto the toe edge", "Auf die Zehenkante drücken"),
             text: t(
-              "先{左|右}膝，再{右|左}膝，往脚尖方向压，小腿顶住鞋舌，髋往前送。",
-              "{Left|Right} knee first, then the {right|left}: press them over your toes, shins into the tongues, hips forward.",
-              "Erst das {linke|rechte}, dann das {rechte|linke} Knie über die Zehen drücken, Schienbeine an die Zunge, Hüfte nach vorn.",
+              "先{左|右}膝，再{右|左}膝，往脚尖方向压，小腿顶住鞋舌，髋跟着过到脚尖这一侧。只蹲下去、髋还留在后刃这边，不算换刃。",
+              "{Left|Right} knee first, then the {right|left}: press them over your toes, shins into the tongues, and let your hips follow across to the toe side. Squatting with your hips still over the heel edge is not an edge change.",
+              "Erst das {linke|rechte}, dann das {rechte|linke} Knie über die Zehen drücken, Schienbeine an die Zunge, und die Hüfte kommt mit auf die Zehenseite. In die Hocke gehen und die Hüfte über der Fersenkante lassen ist kein Kantenwechsel.",
             ),
           },
           {
@@ -542,16 +554,20 @@ export const TURN_LESSONS: SnowLesson[] = [
           },
           {
             id: "twist",
-            name: t("扭上身硬拧", "Wrenching with the shoulders", "Mit dem Oberkörper reißen"),
+            name: t(
+              "髋没过去，甩肩来凑",
+              "Turning with your shoulders",
+              "Mit den Schultern drehen",
+            ),
             look: t(
-              "先往反方向蓄力，再把肩膀甩过去。板先不动，然后一下子甩过头，刹不住。",
-              "You wind up the wrong way and fling your shoulders round. Nothing happens, then the board whips too far and skids out.",
-              "Du holst zur falschen Seite aus und schleuderst die Schultern herum. Erst passiert nichts, dann schlägt das Brett zu weit herum.",
+              "只蹲下去，髋还在后刃这边，重心没过板，这是甩肩的常见原因之一。板迟迟不转，就先往反方向拧肩，再猛地甩回来，板一下转过头，刹不住。",
+              "Squatting while your hips stay over the heel edge is one common reason for flinging your shoulders. The board is slow to turn, so you wind up the other way and swing round. The board turns too far and you struggle to stop.",
+              "Ein häufiger Grund fürs Herumreißen der Schultern: Du gehst tief, aber die Hüfte bleibt über der Fersenkante. Das Brett dreht kaum, also holst du in die Gegenrichtung aus und reißt die Schultern herum. Das Brett überdreht, und du kannst kaum noch bremsen.",
             ),
             fix: t(
-              "手放在板头板尾上方别动，用前膝去带。慢慢转，数三下。",
-              "Keep your hands still over nose and tail and lead with your front knee. Turn slowly: count to three.",
-              "Hände ruhig über Nose und Tail lassen, das vordere Knie führt. Langsam drehen und bis drei zählen.",
+              "{左|右}膝先往脚尖移，髋跟着过板，手稳在板的两头上方。慢慢转，数三下。",
+              "Lead with your {left|right} knee toward your toes, let your hips follow across the board and keep your hands still over nose and tail. Turn slowly: count to three.",
+              "Das {linke|rechte} Knie führt zu den Zehen, die Hüfte folgt übers Brett, die Hände bleiben ruhig über Nose und Tail. Langsam drehen und bis drei zählen.",
             ),
           },
         ],
@@ -610,16 +626,12 @@ export const TURN_LESSONS: SnowLesson[] = [
         "Eine Kurve braucht mehr Platz als das fallende Blatt. Prüf, ob beide Seiten und der Hang über dir frei sind.",
       ),
     ],
-    src: ["CASI", "NZSIA-cturn", "DSLV-blue"],
+    src: ["CASI", "NZSIA-cturn", "DSLV-blue", "moore-tap"],
   },
   {
     id: "edge-catch",
     level: "turn",
-    title: t(
-      "反刃：怎么躲开",
-      "Caught edges: how to avoid them",
-      "Verkanten vermeiden",
-    ),
+    title: t("反刃：怎么躲开", "Caught edges: how to avoid them", "Verkanten vermeiden"),
     lead: t(
       "反刃（卡刃，edge catch）不是运气不好，是一条能记住的规律。",
       "A caught edge is not bad luck. It follows one rule, and you can learn it.",
@@ -951,9 +963,9 @@ export const TURN_LESSONS: SnowLesson[] = [
     ],
     points: [
       t(
-        "节奏是高、低、高、低：换刃时站高，弯里面蹲低。",
-        "The rhythm is tall, low, tall, low: tall at the edge change, low in the turn.",
-        "Der Rhythmus ist hoch, tief, hoch, tief: hoch beim Kantenwechsel, tief in der Kurve.",
+        "节奏是高、低、高、低：换刃时站高，弯里面蹲低。这是刚学连弯的节奏；坡再陡些，也可以换刃时蹲低，见“陡一点的坡”。",
+        "The rhythm is tall, low, tall, low: tall at the edge change, low in the turn. That is the rhythm of your first linked turns; on steeper ground you can go low at the change instead, see “Steeper slopes”.",
+        "Der Rhythmus ist hoch, tief, hoch, tief: hoch beim Kantenwechsel, tief in der Kurve. Das ist der Rhythmus der ersten verbundenen Kurven; im Steileren kannst du beim Wechsel auch tief gehen, siehe „Steilere Hänge“.",
       ),
       t(
         "每个弯都转到横着，再开始下一个。",

@@ -125,13 +125,14 @@ export const NEXT_LESSONS: SnowLesson[] = [
     level: "next",
     title: t("陡一点的坡", "Steeper slopes", "Steilere Hänge"),
     lead: t(
-      "坡陡了，技术不变：先落叶飘摸底，再滑小而横的弯。",
-      "Steeper ground needs no new technique: test it with a falling leaf, then ride small, closed turns.",
-      "Steileres Gelände braucht keine neue Technik: erst mit dem fallenden Blatt testen, dann kleine, geschlossene Kurven.",
+      "先用落叶飘摸底，再滑小而横的弯。换刃时蹲低，人跟着板往山下走。",
+      "Test the slope with a falling leaf, then ride small, closed turns. Go low at the edge change and move down the hill with the board.",
+      "Erst mit dem fallenden Blatt testen, dann kleine, geschlossene Kurven. Beim Kantenwechsel tief gehen und mit dem Brett talwärts.",
     ),
     parts: [
       {
         scene: "steep",
+        name: t("小弯", "Small turns", "Kurven"),
         steps: [
           {
             id: "slow",
@@ -146,9 +147,9 @@ export const NEXT_LESSONS: SnowLesson[] = [
             id: "commit",
             name: t("往山下送过去", "Commit downhill", "Talwärts gehen"),
             text: t(
-              "坡越陡，人越想往山上靠。把{左|右}髋和{左|右}膝送向山下，弯才起得来。",
-              "The steeper it is, the more you want to lean into the hill. Send your {left|right} hip and knee downhill or the turn never starts.",
-              "Je steiler, desto mehr willst du dich an den Hang lehnen. Schieb {linke|rechte} Hüfte und {linkes|rechtes} Knie talwärts, sonst beginnt die Kurve nicht.",
+              "坡越陡，人越想往山上靠。换刃时屈膝屈踝蹲低，把{左|右}髋和{左|右}膝送向山下，板头才咬得住雪，弯才起得来。",
+              "The steeper it is, the more you want to lean into the hill. At the edge change bend your knees and ankles and send your {left|right} hip and knee downhill: then the nose grips and the turn starts.",
+              "Je steiler, desto mehr willst du dich an den Hang lehnen. Beim Kantenwechsel Knie und Sprunggelenke beugen, {linke|rechte} Hüfte und {linkes|rechtes} Knie talwärts schieben: Dann greift die Nose, und die Kurve beginnt.",
             ),
           },
           {
@@ -156,12 +157,12 @@ export const NEXT_LESSONS: SnowLesson[] = [
             name: t(
               "一过线就立刃，转到横",
               "Past the line, edge and finish across",
-              "Nach der Falllinie kanten, quer beenden",
+              "Kanten, quer beenden",
             ),
             text: t(
-              "过了滚落线就把刃立稳，蹲低，马上转到横着。",
-              "Past the fall line set a firm edge, sink, and bring the board straight across.",
-              "Nach der Falllinie klar aufkanten, tief gehen und das Brett zügig quer stellen.",
+              "过了滚落线就把刃立稳，慢慢伸腿，板刃一直压着雪，马上把板转横。",
+              "Past the fall line set a firm edge. Slowly extend your legs, keep pressure on the edge and bring the board straight across.",
+              "Nach der Falllinie klar aufkanten. Die Beine langsam strecken, den Kantendruck halten und das Brett zügig quer stellen.",
             ),
           },
           {
@@ -179,14 +180,95 @@ export const NEXT_LESSONS: SnowLesson[] = [
             id: "back",
             name: t("往山上靠", "Leaning into the hill", "Zum Berg lehnen"),
             look: t(
-              "重心留在后脚，板头翘着，起弯起不来，或者直冲下去。",
-              "Weight on the back foot, nose light: the turn will not start, or you shoot straight down.",
-              "Gewicht hinten, Nose leicht: Die Kurve beginnt nicht, oder du schießt geradeaus.",
+              "重心留在后脚，板头咬不住雪，弯起不来，或者直冲下去。",
+              "Weight on the back foot, no grip at the nose: the turn will not start, or you shoot straight down.",
+              "Gewicht hinten, die Nose greift nicht: Die Kurve beginnt nicht, oder du schießt geradeaus.",
             ),
             fix: t(
-              "肩膀的线和坡面平行，前手指向山下。",
-              "Keep your shoulders parallel to the slope and point your front hand downhill.",
-              "Schulterlinie parallel zum Hang, vordere Hand zeigt talwärts.",
+              "换刃时蹲低，两肩和坡面平行，人跟着板头往下倾。还是会往后靠，就练“碰小腿”。",
+              "Go low at the change, shoulders parallel to the slope, and tip down with the nose. Still leaning back? Practise the leg tap.",
+              "Beim Wechsel tief gehen, Schultern parallel zum Hang, mit der Nose talwärts neigen. Noch immer Rücklage? Dann üb „Antippen“.",
+            ),
+          },
+        ],
+      },
+      {
+        scene: "tap",
+        name: t("碰小腿", "Leg tap", "Antippen"),
+        steps: [
+          {
+            id: "front",
+            name: t("去前刃，碰前面", "Toe edge: tap the shin", "Zehen: ans Schienbein"),
+            text: t(
+              "换刃一开始就屈膝屈踝蹲低，{左|右}手下去碰{左|右}小腿正面、膝盖下面一点。髋一起过到脚尖那侧。头抬着，看弯里。",
+              "As the edge change begins, bend your knees and ankles. Tap the front of your {left|right} shin, just below the knee, with your {left|right} hand. Move your hips across to the toe side as you do. Head up, look into the turn.",
+              "Zu Beginn des Kantenwechsels Knie und Sprunggelenke beugen. Mit der {linken|rechten} Hand vorn ans {linke|rechte} Schienbein tippen, knapp unterm Knie. Die Hüfte kommt dabei mit auf die Zehenseite. Kopf hoch, Blick in die Kurve.",
+            ),
+          },
+          {
+            id: "rise",
+            name: t("慢慢伸腿", "Extend your legs", "Beine strecken"),
+            text: t(
+              "板头过了滚落线，前刃咬住雪，小腿顶着鞋舌。慢慢伸腿，手放松。弯过了一半，重心回到两脚之间。",
+              "Once the nose has passed the fall line, the toe edge grips and your shins press into the boot tongues. Slowly extend your legs and relax your hand. From halfway through the turn, bring your weight back between both feet.",
+              "Nach der Falllinie greift die Zehenkante, die Schienbeine drücken an die Zunge. Die Beine langsam strecken, die Hand lockern. Ab der Kurvenmitte kommt das Gewicht zurück zwischen beide Füße.",
+            ),
+          },
+          {
+            id: "back",
+            name: t("去后刃，绕后面", "Heel edge: tap the calf", "Fersen: an die Wade"),
+            text: t(
+              "下一次换刃也屈膝屈踝蹲低。{左|右}手从腿的外侧绕到后面，碰小腿肚上端。两肩还是顺着板，不跟着手转。过了滚落线，小腿肚压住高背。",
+              "At the next edge change bend your knees and ankles again. Reach round the outside of your leg with your {left|right} hand and tap the top of your calf. Your shoulders stay in line with the board and don't follow the hand. Past the fall line your calves press into the highbacks.",
+              "Beim nächsten Kantenwechsel wieder Knie und Sprunggelenke beugen. Mit der {linken|rechten} Hand außen ums Bein greifen und oben an die Wade tippen. Die Schultern bleiben parallel zum Brett und drehen nicht mit. Nach der Falllinie drücken die Waden an die Highbacks.",
+            ),
+          },
+          {
+            id: "works",
+            name: t("为什么管用", "Why it works", "Warum es hilft"),
+            text: t(
+              "手往下，人就到了前脚上方；小腿压住鞋舌，力经过鞋传到前刃；板头那边的侧切（板腰的弧）咬住雪，板就转过来。髋也跟着过了板，就不用甩肩来凑。去后刃一样，只是换成小腿肚压高背。",
+              "Your hand goes down, so your body is over your front foot. Your shin presses the tongue, and the boot passes that on to the toe edge. The sidecut, the curve of the board's waist, bites near the nose, and the board comes round. Your hips have crossed as well, so there is no need to fling your shoulders. On the heel side it is the calf against the highback.",
+              "Die Hand geht nach unten, also steht der Körper über dem vorderen Fuß. Das Schienbein drückt an die Zunge, der Schuh gibt das an die Zehenkante weiter. Vorn an der Nose greift die Taillierung, der Bogen an der Brettseite, und das Brett dreht. Auch die Hüfte ist schon drüben, du musst die Schultern nicht herumreißen. Auf der Fersenseite ist es die Wade am Highback.",
+            ),
+          },
+          {
+            id: "small",
+            name: t("动作放小", "Reach less", "Weniger weit greifen"),
+            text: t(
+              "碰小腿只是找感觉的练习，平时不用每个弯都碰。找到以后手不用再下去那么多，换刃时照样蹲低，人照样跟着板往山下走。",
+              "The tap is only a drill to find the feeling; you don't need it in every turn. Once you have it, reach less and less. You still go low at the edge change and move down the hill with the board.",
+              "Das Antippen ist nur eine Übung für das Gefühl, du brauchst es nicht in jeder Kurve. Sitzt es, greifst du immer weniger weit. Beim Kantenwechsel gehst du trotzdem tief und mit dem Brett talwärts.",
+            ),
+          },
+        ],
+        mistakes: [
+          {
+            id: "squat",
+            name: t("原地蹲马步", "Rooted to the spot", "Wie angewurzelt"),
+            look: t(
+              "手碰到了，髋还在后刃这边。重心没过去，旧刃还咬着，板横着往下搓，转不过来。去前刃时最容易这样；去后刃，髋本来就往回收，很少犯。",
+              "The hand gets there, but your hips are still over the heel edge. Your weight has not crossed, the old edge keeps biting and the board only slips sideways. It happens on the way to the toe edge; going to the heel edge your hips come back anyway, so you hardly ever see it there.",
+              "Die Hand kommt an, aber die Hüfte ist noch über der Fersenkante. Das Gewicht ist nicht drüben, die alte Kante greift weiter, und das Brett rutscht nur quer. Das passiert auf dem Weg zur Zehenkante; zur Fersenkante kommt die Hüfte ohnehin zurück, da sieht man es kaum.",
+            ),
+            fix: t(
+              "{左|右}膝先往脚尖移，髋跟着过板。手碰到小腿的时候，留意髋有没有跟过来：要紧的是髋，不是手。",
+              "Move your {left|right} knee toward your toes and let your hips follow across the board. As you tap, check that your hips have come along: they matter, not the hand.",
+              "Das {linke|rechte} Knie zu den Zehen schieben, die Hüfte folgt übers Brett. Achte beim Antippen darauf, dass die Hüfte mitkommt: Auf sie kommt es an, nicht auf die Hand.",
+            ),
+          },
+          {
+            id: "fold",
+            name: t("歪脖子树", "Bent like a desk lamp", "Krumm wie eine Tischlampe"),
+            look: t(
+              "腿直着，只有上身歪向板头，髋反而退到后脚上面。前脚没有多踩一点，板只会直着加速。",
+              "Your legs are straight, only your upper body tips toward the nose, and your hips move back over the rear foot. The front foot carries no more than before, and the board just speeds up straight ahead.",
+              "Die Beine sind steif, nur der Oberkörper kippt zur Nose, und die Hüfte wandert über den hinteren Fuß. Vorn lastet nicht mehr als vorher, das Brett wird nur geradeaus schneller.",
+            ),
+            fix: t(
+              "弯的是膝盖和脚踝。起弯时整个人挪到{左|右}脚上方，手自然就够得着。",
+              "Bend your knees and ankles. Start the turn with your whole body over your {left|right} foot, and the hand gets there by itself.",
+              "Beug Knie und Sprunggelenke. Bring zu Beginn der Kurve den ganzen Körper über den {linken|rechten} Fuß, dann kommt die Hand von selbst an.",
             ),
           },
         ],
@@ -204,9 +286,9 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "Üb an einem kurzen steileren Stück auf Grün oder Blau, nicht gleich auf Rot.",
       ),
       t(
-        "刃越立，膝盖要越弯。",
-        "More edge needs more bend in the knees.",
-        "Mehr Kante braucht mehr Kniebeugung.",
+        "刚学连弯时，换刃站高。坡陡一点，可以换刃时蹲低，弯里再慢慢伸腿。第一个弯，或者还没习惯的时候，站高换刃也行。",
+        "In your first linked turns you rise to change edges. On steeper slopes you can go low at the edge change and slowly extend your legs through the turn. For the first turn, or until you are used to it, rising is fine too.",
+        "Bei den ersten verbundenen Kurven richtest du dich zum Kantenwechsel auf. An steileren Hängen kannst du dabei tief gehen und die Beine in der Kurve langsam strecken. Für die erste Kurve, oder solange es ungewohnt ist, kannst du dich auch aufrichten.",
       ),
     ],
     drill: [
@@ -214,6 +296,11 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "一段陡坡：落叶飘一趟，单个弯停住一趟，连着滑一趟。",
         "On one steep section: one run of falling leaf, one of single turns with stops, one linked.",
         "Auf einem steilen Stück: einmal fallendes Blatt, einmal Einzelkurven mit Stopp, einmal verbunden.",
+      ),
+      t(
+        "碰小腿（单板教练 Malcolm Moore 的练习）：先在平地站着做，再到熟悉的缓坡，每次换刃碰一下，最后才上短短一段陡的。",
+        "The leg tap, a drill by snowboard coach Malcolm Moore: first standing still on the flat, then on a gentle slope you know, one tap at every edge change, and only then on a short steep stretch.",
+        "Das Antippen, eine Übung des Snowboardtrainers Malcolm Moore: erst im Stand auf ebenem Schnee, dann am vertrauten sanften Hang bei jedem Kantenwechsel, und erst danach auf einem kurzen steilen Stück.",
       ),
     ],
     pass: [
@@ -234,8 +321,13 @@ export const NEXT_LESSONS: SnowLesson[] = [
         "On steep ground a fall keeps sliding. Keep the board up, swing round until it is below you and across the slope, then ease the uphill edge in.",
         "Am steilen Hang rutscht man nach dem Sturz weiter. Brett hoch, so drehen, dass es unter dir quer zum Hang liegt, dann die bergseitige Kante sanft einsetzen.",
       ),
+      t(
+        "碰小腿要等连着转弯稳了、随时停得住再练。选宽一点、下面会缓下来的坡；冰面、窄道、第一次上的陡坡都不练。每次出发前先看山上。",
+        "Practise the leg tap only once your linked turns are steady and you can stop at any time. Choose a wide slope that eases off below; not ice, not a narrow run, not a steep slope that is new to you. Look uphill before every start.",
+        "Das Antippen erst üben, wenn deine Kurvenfolge sicher ist und du jederzeit anhalten kannst. Nimm einen breiten Hang, der unten flacher wird; kein Eis, keine schmale Piste, keinen steilen Hang, den du noch nicht kennst. Vor jedem Start bergauf schauen.",
+      ),
     ],
-    src: ["CASI", "NZSIA-link", "DSLV-green"],
+    src: ["CASI", "NZSIA-link", "DSLV-green", "moore-tap"],
   },
   {
     id: "snow",
