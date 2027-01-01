@@ -1,7 +1,7 @@
 ---
 import ClimbText from "@/components/climb/ClimbText.astro";
 import { CLIMB_DRAFTS, CLIMB_IDS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
-import { CLIMB_AFTER, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
+import { CLIMB_AFTER, CLIMB_BOARDS, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
 
 /**
@@ -87,7 +87,7 @@ let side = 0;
     ))
   }
   <div class="aside" data-after data-pin>
-    <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={CLIMB_AFTER.text} /> →</a></p>
+    <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={CLIMB_AFTER.text} /> →</a><a href={CLIMB_BOARDS.href}><ClimbText text={CLIMB_BOARDS.text} /> →</a></p>
   </div>
 </div>
 

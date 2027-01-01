@@ -1,15 +1,16 @@
 ---
 import ClimbText from "@/components/climb/ClimbText.astro";
-import { CLIMB_AFTER, CLIMB_WARMUP } from "@/data/climb/route";
+import { CLIMB_AFTER, CLIMB_BOARDS, CLIMB_WARMUP } from "@/data/climb/route";
 
 /**
- * What goes with the course, a line each below the skill tree: the two follow-along sessions. On the
- * standing wall they have places of their own (ClimbMap.astro). The one for afterwards lies where
- * the wall ends: `data-place` is what the route calls that.
+ * What goes with the course, a line each below the skill tree: the two follow-along sessions and the
+ * training boards. On the standing wall they have places of their own (ClimbMap.astro). The one for
+ * afterwards and the boards lie where the wall ends: `data-place` is what the route calls that.
  */
 const sides = [
   { place: undefined, ...CLIMB_WARMUP },
   { place: "top", ...CLIMB_AFTER },
+  { place: undefined, ...CLIMB_BOARDS },
 ];
 ---
 

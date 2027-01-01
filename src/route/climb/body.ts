@@ -114,6 +114,8 @@ const WAIST_FROM = CORNERS_FROM + 12;
 export interface Ground {
   normal: Vector3;
   sun: Vector3;
+  /** has the last word on where the shadow's points lie: on a plane that ends somewhere */
+  within?(points: Float32Array): void;
 }
 
 export interface Body {
@@ -280,6 +282,7 @@ export function makeBody({ inks, rim, shade }: BodyPaint, ground: Ground | null)
         d[i + 1] = p[i + 1] - sun.y * h;
         d[i + 2] = p[i + 2] - sun.z * h;
       }
+      ground.within?.(d);
       dark.needsUpdate = true;
     },
     dispose() {

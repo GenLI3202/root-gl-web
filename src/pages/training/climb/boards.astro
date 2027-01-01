@@ -1,0 +1,20 @@
+---
+import BoardsAbout from "@/components/boards/BoardsAbout.astro";
+import BoardsPrinted from "@/components/boards/BoardsPrinted.astro";
+import BoardsStage from "@/components/boards/BoardsStage.astro";
+import ClimbPage from "@/components/climb/ClimbPage.astro";
+import { t } from "@/data/climb/text";
+
+/** Three training boards and a few problems on each (docs/training-boards.md) */
+---
+
+<ClimbPage
+  title={t("训练板 · 攀岩入门", "Training boards · Climbing from zero", "Trainingsboards · Klettern von null an")}
+  back={{ href: "/training/climb/", text: t("岩壁", "The wall", "Die Wand") }}
+>
+  <main>
+    <BoardsStage />
+    <BoardsPrinted />
+    <BoardsAbout />
+  </main>
+</ClimbPage>

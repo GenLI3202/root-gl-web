@@ -70,6 +70,11 @@ export const CLIMB_WARMUP = {
     `Vor jedem Klettern: ${prep.minutes} min Aufwärmen`,
   ),
 };
+/** The three training boards (docs/training-boards.md) */
+export const CLIMB_BOARDS = {
+  href: "/training/climb/boards/",
+  text: t("三块训练板：选一条线，看小人爬", "Three training boards: pick a problem, watch it climbed", "Drei Trainingsboards: Boulder wählen, zuschauen"),
+};
 export const CLIMB_AFTER = {
   href: stretch.href,
   text: t(

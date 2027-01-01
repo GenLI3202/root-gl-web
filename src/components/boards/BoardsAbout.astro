@@ -1,0 +1,149 @@
+---
+import Bi from "@/components/Bi.astro";
+import { BOARDS } from "@/data/boards/boards";
+import { t } from "@/data/boards/say";
+import { lessonHref } from "@/data/climb/course";
+import { CLIMB_WARMUP } from "@/data/climb/route";
+
+/** Below the three walls: why there are such boards, how they differ, when to get on one */
+const ready = [
+  { href: CLIMB_WARMUP.href, text: t("上去之前，先热身", "Warm up before you get on", "Vorher aufwärmen") },
+  { href: lessonHref("steep-angle"), text: t("墙一斜，为什么手就累", "Why steeper is harder on the hands", "Warum der Überhang die Hände müde macht") },
+  { href: lessonHref("top-fingerboard"), text: t("练指力板之前的四个条件", "Four checks before any fingerboard", "Vier Bedingungen vor dem Griffbrett") },
+  { href: lessonHref("top-recovery"), text: t("爬完隔多久再来", "How long to rest before the next time", "Wie lange Pause bis zum nächsten Mal") },
+];
+---
+
+<div class="about">
+  <section>
+    <h2><Bi text={t("为什么有这种板", "Why train on a board?", "Warum am Board trainieren?")} /></h2>
+    <p><Bi text={t("岩馆的线隔几周就换，想再爬同一条就难了。训练板的点不动，手机上选一条线，要用的点就亮起来。隔几个月再爬，同样的动作轻松了没有，一试就知道。", "Gyms reset their problems every few weeks, so the same one rarely comes back. On a training board the holds stay put: pick a problem on the phone and its holds light up. Climb it again months later and you feel which moves have become easier.", "In der Halle werden die Boulder alle paar Wochen umgeschraubt, denselben gibt es dann nicht mehr. Am Board bleiben die Griffe an ihrem Platz: Am Handy einen Boulder wählen, schon leuchten seine Griffe. Monate später zeigt derselbe Boulder, welche Züge leichter geworden sind.")} /></p>
+    <p><Bi text={t("它们是三家公司的产品，不是官方的国际标准。", "They are the products of three companies, not an official international standard.", "Es sind Produkte von drei Firmen, kein offizieller internationaler Standard.")} /></p>
+  </section>
+
+  <section>
+    <h2><Bi text={t("三块板差在哪", "How the three differ", "Worin sie sich unterscheiden")} /></h2>
+    <ul class="three">
+      {BOARDS.map((b) => (
+        <li class={b.id}>
+          <h3>{b.name}</h3>
+          <p><Bi text={b.feel} /></p>
+          <p><Bi text={b.skin} /></p>
+          <p><Bi text={b.lean} /></p>
+          <p class="since"><Bi text={b.since} /></p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section>
+    <h2><Bi text={t("什么时候上", "When to start", "Wann ans Board?")} /></h2>
+    <p><Bi text={t("刚学攀岩，先爬普通的岩壁。板越陡、点越小，手指越吃力。手指疼就停。", "New to climbing? Start on the ordinary gym walls. The steeper the board and the smaller the holds, the more your fingers have to do. Stop if they hurt.", "Am Anfang lieber an der normalen Boulderwand klettern. Je steiler das Board und je kleiner die Griffe, desto mehr müssen die Finger leisten. Bei Schmerzen aufhören.")} /></p>
+    <ul class="ready">
+      {ready.map(({ href, text }) => <li><a href={href}><Bi text={text} /><span aria-hidden="true">→</span></a></li>)}
+    </ul>
+  </section>
+
+  <p class="credit"><Bi text={t("画面是本站自己画的。每个点的型号、朝向和轮廓照三家公开的安装资料，厚度按照片估。线路、难度和定线人来自公开的视频和文章，每条线旁边有出处。小人只演示一种爬法。本站和这三家公司没有关系。", "Our own drawings. Which hold sits where, which way it is turned and its outline follow the three makers' public installation guides; how thick it is, is judged from photographs. Problems, grades and setters come from public films and articles, linked beside each problem. The climber shows only one way up. This site has no connection with the three companies.", "Eigene Zeichnungen. Welcher Griff wo sitzt, wie er gedreht ist und sein Umriss folgen den öffentlichen Montageanleitungen der drei Hersteller, die Dicke ist nach Fotos geschätzt. Boulder, Grade und Schrauber stammen aus öffentlichen Videos und Artikeln, verlinkt bei jedem Boulder. Die Figur zeigt nur einen möglichen Weg. Diese Seite hat keine Verbindung zu den drei Firmen.")} /></p>
+</div>
+
+<style>
+  .about {
+    display: grid;
+    gap: 1.8rem;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.6rem max(16px, env(safe-area-inset-right, 0px)) 3rem max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  section {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  h2,
+  h3,
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  h2 {
+    font-size: 1.45rem;
+    line-height: 1.25;
+  }
+
+  section > p {
+    max-width: 44em;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+  }
+
+  .three li {
+    padding: 0.6rem 1rem 0.7rem;
+    border: 3px solid var(--climb-line);
+    border-left: 12px solid var(--side);
+    border-radius: 18px;
+    background: var(--climb-card);
+    line-height: 1.5;
+  }
+
+  .three .kilter {
+    --side: #f3b27e;
+  }
+
+  .three .tension {
+    --side: #b9a4f4;
+  }
+
+  .three .moon {
+    --side: #8fc6ee;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  .since,
+  .credit {
+    color: var(--climb-muted);
+    font-size: 0.9rem;
+  }
+
+  .ready a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    box-sizing: border-box;
+    min-height: 50px;
+    height: 100%;
+    padding: 0.4rem 0.9rem;
+    border: 3px solid var(--climb-line);
+    border-radius: 18px;
+    background: var(--climb-card);
+    color: var(--climb-ink);
+    font-weight: 800;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .ready a:hover {
+    background: var(--climb-soft);
+  }
+
+  @media (min-width: 760px) {
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .ready {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

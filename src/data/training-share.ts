@@ -252,6 +252,17 @@ function allShares(): Map<string, TrainingShare> {
     ["/training/snow/", place(SNOW_DOOR.title, SNOW_LEAD, SNOW_DOOR)],
     ["/training/climb/", place(CLIMB_DOOR.title, CLIMB_LEAD, CLIMB_DOOR)],
     [
+      "/training/climb/boards/",
+      place(
+        { zh: "训练板", en: "Training boards" },
+        {
+          zh: "Kilter、Tension、MoonBoard：选一条线，看小人一步一步爬上去。",
+          en: "Kilter, Tension, MoonBoard: pick a problem and watch it climbed move by move.",
+        },
+        CLIMB_DOOR,
+      ),
+    ],
+    [
       "/training/snow/game/",
       place(
         GAME.title,

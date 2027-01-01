@@ -1,0 +1,45 @@
+---
+import Bi from "@/components/Bi.astro";
+import { climbOf, problemsOf, restAt } from "@/boards/climb";
+import { flatBox, flatSvg, plank } from "@/boards/flat";
+import { BOARDS, MIRRORED } from "@/data/boards/boards";
+import { GRIDS } from "@/data/boards/geometry";
+
+/** Without a script: every problem as a printed page, its flat picture and the way up in words */
+const boards = BOARDS.map((b) => ({ ...b, climbs: problemsOf(b.id).map((p) => climbOf(p.id)) }));
+---
+
+<noscript>
+  <style is:inline>
+    .bw { display: none !important; }
+    .bw-flat { max-width: 1120px; margin: 0 auto; padding: 1rem 16px; }
+    .bw-flat article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 1.5rem; margin-bottom: 2rem; }
+    .bw-flat article :is(h3, p) { grid-column: 1 / -1; margin: 0; }
+    /* what a <use> copies does not know where it stands: these go without .bw-flat */
+    .wood, .strip { fill: #fff0d9; stroke: #1b1330; stroke-width: 2.2; }
+    .strip { fill: #f4dfbe; }
+    .dots { stroke: #8d7a86; stroke-width: 2.4; stroke-linecap: round; }
+    .bw-flat ol { margin: 0.6rem 0; padding-left: 1.6rem; }
+  </style>
+  <div class="bw-flat">
+    <svg width="0" height="0" aria-hidden="true">
+      {BOARDS.map(({ id }) => <symbol id={`plank-${id}`} overflow="visible" set:html={plank(GRIDS[id])} />)}
+    </svg>
+    {boards.map(({ id, name, climbs }) => (
+      <section>
+        <h2>{name}</h2>
+        {climbs.map((climb) => (
+          <article>
+            <h3>{climb.problem.name}{climb.problem.id.endsWith("-mirror") && <Bi text={MIRRORED} />} <small>{[climb.problem.grade.font, climb.problem.grade.v].filter(Boolean).join(" · ")}</small></h3>
+            <p><Bi text={climb.problem.trains} /></p>
+            <svg viewBox={flatBox(climb.grid)} aria-hidden="true">
+              <use href={`#plank-${id}`} />
+              <Fragment set:html={flatSvg(climb, { wood: false, now: { t: restAt(climb, 0), step: 0, running: false, over: false } })} />
+            </svg>
+            <ol>{climb.beta.steps.map((s) => <li><Bi text={s.say} /></li>)}</ol>
+          </article>
+        ))}
+      </section>
+    ))}
+  </div>
+</noscript>
