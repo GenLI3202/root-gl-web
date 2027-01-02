@@ -9,7 +9,8 @@ import SnowSides from "@/components/snow/SnowSides.astro";
 import SnowText from "@/components/snow/SnowText.astro";
 import SnowTree from "@/components/snow/SnowTree.astro";
 import TreeCredit from "@/components/tree/TreeCredit.astro";
-import { SNOW_LESSONS } from "@/data/snow/course";
+import { writeIds } from "@/data/lessons/ids";
+import { SNOW_LESSONS, SNOW_WAY } from "@/data/snow/course";
 import { SNOW_LEAD, SNOW_VALLEY } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 import { SNOW_TREE } from "@/data/tree/snow";
@@ -26,6 +27,7 @@ const names = SNOW_LESSONS.map(({ id, title }) => {
   return { id, title, short: t(plainName(zh), plainName(en), plainName(de)) };
 });
 const count = SNOW_LESSONS.length;
+const locked = SNOW_TREE.skills.length > count;
 ---
 
 <SnowPage
@@ -33,7 +35,7 @@ const count = SNOW_LESSONS.length;
   back={{ href: "/training/", text: t("训练室", "Training room", "Trainingsraum") }}
   valley={SNOW_VALLEY.open ? SNOW_VALLEY.back : undefined}
 >
-  <main class="school" data-school>
+  <main class="school" data-school data-course-ids={writeIds(SNOW_WAY.groups)}>
     <SnowStand />
     <header>
       <h1 id="door" data-plaque data-pin><SnowText text={t("雪场", "Snow school", "Snowboardschule")} /></h1>
@@ -42,7 +44,7 @@ const count = SNOW_LESSONS.length;
           <SnowText text={SNOW_LEAD} />
         </p>
         <p class="say">
-          <SnowText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><SnowText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><SnowText text={t(" 课", " learned", " geschafft")} /></span><SnowText text={t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.")} />
+          <SnowText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><SnowText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><SnowText text={t(" 课", " learned", " geschafft")} /></span><SnowText text={locked ? t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.") : t("。", ".", ".")} />
         </p>
         <p class="all-done" data-all hidden>
           <SnowText text={t("开着的课都会了。", "You have learned every open lesson.", "Alle offenen Lektionen sind geschafft.")} />
@@ -86,14 +88,16 @@ const count = SNOW_LESSONS.length;
 </SnowPage>
 
 <script>
-  import { lessonHref, SNOW_IDS } from "@/data/snow/ids";
+  import { pageIds } from "@/data/lessons/ids";
+  import { lessonHref } from "@/data/snow/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
 
+  const course = pageIds();
   const go = document.querySelector<HTMLAnchorElement>("[data-go]");
   function paint(): void {
     if (!go) return;
-    const p = readProgress(SNOW_IDS);
-    const next = nextLesson(p, SNOW_IDS);
+    const p = readProgress(course.flat());
+    const next = nextLesson(p, course);
     go.hidden = !next;
     document.querySelector<HTMLElement>("[data-all]")!.hidden = !!next;
     document.querySelector<HTMLElement>("[data-learned]")!.hidden = p.done.length === 0;

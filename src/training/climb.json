@@ -1,7 +1,98 @@
 {
  "runtime": {
-  "js": "/training/runtime/climb-6646533470.js",
-  "css": "/training/runtime/climb-a4a054e731.css"
+  "js": "/training/runtime/climb-b19826d733.js",
+  "css": "/training/runtime/climb-6aac5b6059.css"
+ },
+ "packs": {
+  "beyond": {
+   "js": "/training/runtime/climb-pack-beyond-5d29504e71.js",
+   "scenes": [
+    "outdoor",
+    "project",
+    "spot"
+   ],
+   "whys": [
+    "top-outdoor",
+    "top-project",
+    "ground-spot"
+   ]
+  },
+  "cross": {
+   "js": "/training/runtime/climb-pack-cross-713affb009.js",
+   "scenes": [
+    "cross"
+   ],
+   "whys": [
+    "holds-cross"
+   ]
+  },
+  "dynamic": {
+   "js": "/training/runtime/climb-pack-dynamic-dcca200c74.js",
+   "scenes": [
+    "runjump"
+   ],
+   "whys": [
+    "top-coordination"
+   ]
+  },
+  "layback": {
+   "js": "/training/runtime/climb-pack-layback-450bb88bca.js",
+   "scenes": [
+    "layback"
+   ],
+   "whys": [
+    "balance-layback"
+   ]
+  },
+  "match": {
+   "js": "/training/runtime/climb-pack-match-35d7d12493.js",
+   "scenes": [
+    "match"
+   ],
+   "whys": [
+    "holds-match"
+   ]
+  },
+  "pockets": {
+   "js": "/training/runtime/climb-pack-pockets-badbb52a31.js",
+   "scenes": [
+    "pockets"
+   ],
+   "whys": [
+    "holds-pockets"
+   ]
+  },
+  "smear": {
+   "js": "/training/runtime/climb-pack-smear-5d89de71e3.js",
+   "scenes": [
+    "smear"
+   ],
+   "whys": [
+    "balance-smear"
+   ]
+  },
+  "steep": {
+   "js": "/training/runtime/climb-pack-steep-8d3eb9c52b.js",
+   "scenes": [
+    "squeeze",
+    "kneebar",
+    "roof"
+   ],
+   "whys": [
+    "steep-compression",
+    "steep-kneebar",
+    "steep-roof"
+   ]
+  },
+  "stem": {
+   "js": "/training/runtime/climb-pack-stem-5754ffff6b.js",
+   "scenes": [
+    "stem"
+   ],
+   "whys": [
+    "balance-stem"
+   ]
+  }
  },
  "pictures": {
   "hips": "/training/runtime/climb-hips-1264b241a7.svg",
@@ -28,7 +119,20 @@
   "gear": "/training/runtime/climb-gear-0630569dbb.svg",
   "recovery": "/training/runtime/climb-recovery-6186db8d07.svg",
   "board": "/training/runtime/climb-board-43ecd27a39.svg",
-  "dyno": "/training/runtime/climb-dyno-194425ee87.svg"
+  "dyno": "/training/runtime/climb-dyno-194425ee87.svg",
+  "outdoor": "/training/runtime/climb-outdoor-69a1e33a94.svg",
+  "project": "/training/runtime/climb-project-e3b622c2bb.svg",
+  "spot": "/training/runtime/climb-spot-e7350f3ce2.svg",
+  "cross": "/training/runtime/climb-cross-2e0e6e0609.svg",
+  "runjump": "/training/runtime/climb-runjump-63b217a416.svg",
+  "layback": "/training/runtime/climb-layback-e5199abe5c.svg",
+  "match": "/training/runtime/climb-match-6c509788a8.svg",
+  "pockets": "/training/runtime/climb-pockets-c474dcfafe.svg",
+  "smear": "/training/runtime/climb-smear-a8f7aa0d95.svg",
+  "squeeze": "/training/runtime/climb-squeeze-58eae27b53.svg",
+  "kneebar": "/training/runtime/climb-kneebar-0763c4a257.svg",
+  "roof": "/training/runtime/climb-roof-2652b9334f.svg",
+  "stem": "/training/runtime/climb-stem-f9d60ddf94.svg"
  },
  "whys": {
   "ground-gear": "1.8 2.8 1.6 2.2 2.07",
@@ -54,6 +158,19 @@
   "top-dyno": "1.4 2.04 1.14 1.73 1.6",
   "top-mantle": "1.6 2.31 2.09 2.12 2.08",
   "top-recovery": "1.8 2.24 1.86 2.37 2.27",
-  "top-fingerboard": "1.3 2.3 2.2 1.86 2.33"
+  "top-fingerboard": "1.3 2.3 2.2 1.86 2.33",
+  "top-outdoor": "1.47 1.96 2.79 1.45 2.85",
+  "top-project": "2.32 1.76 2.22 1.85 3.25",
+  "ground-spot": "1.8 2.48 2.1 1.64 1.71",
+  "holds-cross": "1.6 2.91 2.85 1.8 2",
+  "top-coordination": "1.7 2.79 1.43 0.61 1.85",
+  "balance-layback": "1.9 2.73 2 1.8 2.46",
+  "holds-match": "1.8 3 1.7 1.8 1.6",
+  "holds-pockets": "1.8 1.8 1.6 2.8 2.5",
+  "balance-smear": "1.7 1.4 1.9 1.6 3.12",
+  "steep-compression": "1.1 2.02 1.5 2.15 1.6",
+  "steep-kneebar": "1.9 2.1 2 2.1 2.71",
+  "steep-roof": "1.15 1.18 1.8 2.18 2",
+  "balance-stem": "0.9 2.67 2 1.3 2.69"
  }
 }

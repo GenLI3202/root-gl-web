@@ -33,6 +33,7 @@ export async function standClimb({ page, canvas, screen, corner, onBuilt, onRead
     rooms,
     warmup: one("[data-warmup]"),
     after: one("[data-after]"),
+    more: one("[data-more]"),
     stops: new Map([...page.querySelectorAll<HTMLElement>("[data-stop]")].map((el) => [el.dataset.stop ?? "", el])),
     gates: new Map(sections.map((el) => [el.dataset.levelId ?? "", el.querySelector<HTMLElement>("[data-gate]") ?? el])),
   };

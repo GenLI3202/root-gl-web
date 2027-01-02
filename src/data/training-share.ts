@@ -4,9 +4,9 @@
  * page's own drawing, drawn at build time (src/pages/og/training/). TrainingLayout.astro looks a
  * page up by its address. The words are the ones the pages already say.
  */
-import { SNOW_LESSONS } from "@/data/snow/course";
+import { SNOW_LESSONS, SNOW_WAY } from "@/data/snow/course";
 import { SNOW_LEAD } from "@/data/snow/doors";
-import { CLIMB_LESSONS } from "@/data/climb/course";
+import { CLIMB_LESSONS, CLIMB_WAY } from "@/data/climb/course";
 import { CLIMB_LEAD } from "@/data/climb/route";
 import { TRAINING_MANIFEST } from "@/data/training-manifest";
 import { TRAINING_MOVES } from "@/data/training-moves";
@@ -170,25 +170,30 @@ function lessonShares(): [string, TrainingShare][] {
     address,
     { title, line, type: "article", card: { ...card, title } },
   ];
+  /* a lesson of the main way by its number, one of a branch by the branch */
+  const where = ({ main, place, section }: { main: boolean; place: [number, number]; section: { name: ShareText } }): ShareText =>
+    main ? { zh: `第 ${place[0]} 课`, en: `Lesson ${place[0]}` } : pair(section.name);
   return [
-    ...SNOW_LESSONS.map((l, i) => {
+    ...SNOW_LESSONS.map((l) => {
+      const at = where(SNOW_WAY.at(l.id));
       const scene = l.why.works?.scene ?? l.parts?.[0].scene;
       return lesson(`/training/snow/${l.id}/`, regular(l.title), regular(l.why.text), {
         slug: `snow/${l.id}`,
-        course: { zh: `雪场 · 第 ${i + 1} 课`, en: `Snow school · Lesson ${i + 1}` },
+        course: { zh: `雪场 · ${at.zh}`, en: `Snow school · ${at.en}` },
         ground: "snow",
         /* a lesson with nothing to play shows the course's own door */
         art: scene ? still(stills, scene, l.id) : { ...DOOR, framed: true },
       });
     }),
-    ...CLIMB_LESSONS.map((l, i) =>
-      lesson(`/training/climb/${l.id}/`, pair(l.title), pair(l.why.text), {
+    ...CLIMB_LESSONS.map((l) => {
+      const at = where(CLIMB_WAY.at(l.id));
+      return lesson(`/training/climb/${l.id}/`, pair(l.title), pair(l.why.text), {
         slug: `climb/${l.id}`,
-        course: { zh: `岩壁 · 第 ${i + 1} 课`, en: `The wall · Lesson ${i + 1}` },
+        course: { zh: `岩壁 · ${at.zh}`, en: `The wall · ${at.en}` },
         ground: "climb",
         art: still(walls, l.why.works?.scene ?? l.parts[0].scene, l.id),
-      }),
-    ),
+      });
+    }),
   ];
 }
 

@@ -1,12 +1,14 @@
 ---
 import { captionsOf } from "@/data/lessons/told";
+import { packsOf } from "@/data/lessons/player";
+import { SNOW_PLAYER } from "@/data/snow/course";
 import type { SnowTold } from "@/data/snow/types";
-import SNOW from "@/training/snow.json";
 
 /**
  * A lesson's animation. The player is built in the engine repo (docs/app/lesson/, the same for both
  * courses, copied here by its pack.py) and mounts itself on [data-snow]; this passes it what the
- * lesson's steps and mistakes are called and its captions. It sends
+ * lesson's steps and mistakes are called and its captions. A lesson whose animations are in a pack
+ * brings that as a second script, and the player waits for it. It sends
  * "snow-beat" when a step comes up and takes "snow-show" (see player.js).
  */
 interface Props {
@@ -22,13 +24,16 @@ const data = (lesson.parts ?? []).map((p, i) => ({
   mistakes: Object.fromEntries(p.mistakes.filter((m) => m.id).map((m) => [m.id, name(m.name)])),
   ...captionsOf(lesson, p.scene, i === 0),
 }));
+const { runtime, packs } = SNOW_PLAYER;
+const own = packsOf(SNOW_PLAYER, lesson);
 ---
 
-<link rel="stylesheet" href={SNOW.runtime.css} />
-<div class="snow-player" data-snow>
+<link rel="stylesheet" href={runtime.css} />
+<div class="snow-player" data-snow data-packs={own.join(" ") || undefined}>
   <script is:inline type="application/json" set:html={JSON.stringify(data).replace(/</g, "\\u003c")} />
 </div>
-<script is:inline src={SNOW.runtime.js} defer></script>
+<script is:inline src={runtime.js} defer></script>
+{own.map((name) => <script is:inline src={packs[name].js} defer></script>)}
 
 <style>
   /* room for the picture and its controls before the script draws them, so the page does not jump */

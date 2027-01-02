@@ -32,6 +32,7 @@ export async function standSnow({ page, canvas, screen, done, corner, onBuilt, o
     stretch: one("[data-stretch]"),
     hut: one("[data-hut]"),
     game: one("[data-game]"),
+    more: one("[data-more]"),
     stops: new Map([...page.querySelectorAll<HTMLElement>("[data-stop]")].map((el) => [el.dataset.stop ?? "", el])),
     gates: new Map(sections.map((el) => [el.dataset.levelId ?? "", el.querySelector<HTMLElement>("[data-gate]") ?? el])),
   };

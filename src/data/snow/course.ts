@@ -1,13 +1,22 @@
-import { NEXT_LESSONS } from "./lessons-next";
-import { TURN_LESSONS } from "./lessons-turn";
-import type { SnowKindId, SnowTold, SnowLevel, SnowText } from "./types";
-import { t } from "./text";
+import { lacks, type Player } from "@/data/lessons/player";
+import { SNOW_TREE } from "@/data/tree/snow";
+import { wayOf, type Section } from "@/lib/tree/way";
+import SNOW from "@/training/snow.json" with { type: "json" };
+import { CARVE_LESSONS } from "./lessons-carve";
 import { FLAT_LESSONS } from "./lessons-flat";
 import { GENTLE_LESSONS } from "./lessons-gentle";
 import { LEAF_LESSONS } from "./lessons-leaf";
 import { LIFT_LESSONS } from "./lessons-lift";
 import { LODGE_LESSONS } from "./lessons-lodge";
+import { NEXT_LESSONS } from "./lessons-next";
+import { PARK_LESSONS } from "./lessons-park";
+import { POWDER_LESSONS } from "./lessons-powder";
+import { SLOPES_LESSONS } from "./lessons-slopes";
+import { TRICKS_LESSONS } from "./lessons-tricks";
+import { TURN_LESSONS } from "./lessons-turn";
 import { SNOW_STORY } from "./story";
+import { t } from "./text";
+import type { SnowBranchId, SnowKindId, SnowLesson, SnowLevel, SnowText, SnowTold } from "./types";
 
 /** The levels, from the lift station down the run. `gate` is what opens the next one. */
 export const SNOW_LEVELS: SnowLevel[] = [
@@ -76,6 +85,15 @@ export const SNOW_LEVELS: SnowLevel[] = [
   },
 ];
 
+/** Where the way parts after the run: short ways of their own, reached from the skill tree */
+export const SNOW_BRANCHES: (Section & { id: SnowBranchId })[] = [
+  { id: "carve", name: t("刻滑", "Carving", "Carven") },
+  { id: "slopes", name: t("全山", "Slopes", "Hänge") },
+  { id: "tricks", name: t("平地花式", "Flat tricks", "Flat-Tricks") },
+  { id: "park", name: t("公园", "Park", "Park") },
+  { id: "powder", name: t("野雪", "Powder", "Powder") },
+];
+
 /** What a lesson is good for: five things, in a rider's own words */
 export const SNOW_KINDS: Record<SnowKindId, SnowText> = {
   safe: t("安全", "Safety", "Sicherheit"),
@@ -85,8 +103,10 @@ export const SNOW_KINDS: Record<SnowKindId, SnowText> = {
   around: t("平路和缆车", "Flats and lifts", "Flachstücke und Lifte"),
 };
 
-/** Every lesson, in the order of the run */
-export const SNOW_LESSONS: SnowTold[] = [
+export const SNOW_PLAYER: Player = SNOW;
+
+/** Every lesson there is a text for: the run, then branch by branch. Each level and each branch has a file of its own. */
+export const SNOW_DRAFTS: SnowLesson[] = [
   ...LODGE_LESSONS,
   ...FLAT_LESSONS,
   ...GENTLE_LESSONS,
@@ -94,6 +114,27 @@ export const SNOW_LESSONS: SnowTold[] = [
   ...LIFT_LESSONS,
   ...TURN_LESSONS,
   ...NEXT_LESSONS,
-].map((lesson) => ({ ...lesson, ...SNOW_STORY[lesson.id] }));
+  ...CARVE_LESSONS,
+  ...SLOPES_LESSONS,
+  ...TRICKS_LESSONS,
+  ...PARK_LESSONS,
+  ...POWDER_LESSONS,
+];
+
+/** The lessons one can open: a lesson appears by itself once it has its story and the player has its animations */
+export const SNOW_LESSONS: SnowTold[] = SNOW_DRAFTS.filter((l) => !lacks(l, SNOW_STORY[l.id], SNOW_PLAYER).length).map((l) => ({ ...l, ...SNOW_STORY[l.id] }));
+
+export const SNOW_IDS: string[] = SNOW_LESSONS.map((l) => l.id);
+
+/** The picture on a lesson's sign: its first animation, or what it draws itself */
+export function signOf({ id, parts, sign }: SnowLesson): string {
+  const still = SNOW_PLAYER.pictures[parts?.[0]?.scene ?? ""];
+  if (still) return still;
+  if (!sign) throw new Error(`${id}: no picture for its sign on the tree`);
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#d3e7fc"/><g stroke="#13264a" stroke-width="7" stroke-linecap="round" fill="none">${sign}</g></svg>`)}`;
+}
+
+/** How one goes through them: down the run, and along a branch */
+export const SNOW_WAY = wayOf(SNOW_LEVELS, SNOW_BRANCHES, SNOW_LESSONS, SNOW_TREE);
 
 export { lessonHref } from "./ids";

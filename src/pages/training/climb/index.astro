@@ -7,7 +7,8 @@ import ClimbStand from "@/components/climb/ClimbStand.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
 import ClimbTree from "@/components/climb/ClimbTree.astro";
 import TreeCredit from "@/components/tree/TreeCredit.astro";
-import { CLIMB_LESSONS, lessonHref } from "@/data/climb/course";
+import { writeIds } from "@/data/lessons/ids";
+import { CLIMB_LESSONS, CLIMB_WAY, lessonHref } from "@/data/climb/course";
 import { CLIMB_CARE, CLIMB_LEAD, CLIMB_VALLEY } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
 import { CLIMB_TREE } from "@/data/tree/climb";
@@ -24,6 +25,7 @@ const names = CLIMB_LESSONS.map(({ id, title }) => {
   return { id, title, short: t(plainName(zh), plainName(en), plainName(de)) };
 });
 const count = CLIMB_LESSONS.length;
+const locked = CLIMB_TREE.skills.length > count;
 ---
 
 <ClimbPage
@@ -31,7 +33,7 @@ const count = CLIMB_LESSONS.length;
   back={{ href: "/training/", text: t("训练室", "Training room", "Trainingsraum") }}
   valley={CLIMB_VALLEY.open ? CLIMB_VALLEY.back : undefined}
 >
-  <main class="course" data-course>
+  <main class="course" data-course data-course-ids={writeIds(CLIMB_WAY.groups)}>
     <ClimbStand />
     <header>
       <h1 data-title>
@@ -43,7 +45,7 @@ const count = CLIMB_LESSONS.length;
           <ClimbText text={CLIMB_LEAD} />
         </p>
         <p class="say">
-          <ClimbText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><ClimbText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><ClimbText text={t(" 课", " learned", " geschafft")} /></span><ClimbText text={t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.")} />
+          <ClimbText text={t(`${count} 课开着`, `${count} lessons open`, `${count} Lektionen offen`)} /><span data-learned hidden><ClimbText text={t("，会了 ", ", ", ", ")} /><span data-learned-n>0</span><ClimbText text={t(" 课", " learned", " geschafft")} /></span><ClimbText text={locked ? t("。挂着锁的还没开课。", ". Those with a lock are not written yet.", ". Die mit Schloss gibt es noch nicht.") : t("。", ".", ".")} />
         </p>
         <p class="all-done" data-all hidden>
           <ClimbText text={t("开着的课都会了。", "You have learned every open lesson.", "Alle offenen Lektionen sind geschafft.")} />
@@ -73,15 +75,17 @@ const count = CLIMB_LESSONS.length;
 </ClimbPage>
 
 <script>
-  import { CLIMB_IDS, lessonHref } from "@/data/climb/course";
+  import { lessonHref } from "@/data/climb/ids";
   import { readProgress } from "@/data/climb/progress";
+  import { pageIds } from "@/data/lessons/ids";
   import { nextLesson } from "@/data/snow/progress";
 
+  const course = pageIds();
   const go = document.querySelector<HTMLAnchorElement>("[data-go]");
   function paint(): void {
     if (!go) return;
-    const p = readProgress(CLIMB_IDS);
-    const next = nextLesson(p, CLIMB_IDS);
+    const p = readProgress(course.flat());
+    const next = nextLesson(p, course);
     go.hidden = !next;
     document.querySelector<HTMLElement>("[data-all]")!.hidden = !!next;
     document.querySelector<HTMLElement>("[data-learned]")!.hidden = p.done.length === 0;

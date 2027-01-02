@@ -4,11 +4,11 @@ import ClimbPlayer from "@/components/climb/ClimbPlayer.astro";
 import ClimbText from "@/components/climb/ClimbText.astro";
 import LessonActs from "@/components/lesson/LessonActs.astro";
 import AfterThis from "@/components/tree/AfterThis.astro";
-import { CLIMB_IDS, CLIMB_KINDS, CLIMB_LESSONS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
+import { CLIMB_IDS, CLIMB_KINDS, CLIMB_LESSONS, CLIMB_WAY, lessonHref } from "@/data/climb/course";
 import { CLIMB_REFS } from "@/data/climb/refs";
 import { ORIGINS, t } from "@/data/climb/text";
 import type { ClimbTold } from "@/data/climb/types";
-import { ALL_SESSIONS } from "@/data/training-sessions";
+import { ALL_SESSIONS, type TrainingText } from "@/data/training-sessions";
 import { CLIMB_TREE } from "@/data/tree/climb";
 import CLIMB from "@/training/climb.json";
 import "@/styles/tree-climb.css";
@@ -18,18 +18,15 @@ import "@/styles/tree-climb.css";
  * sessions that prepare for it and where its numbers come from.
  */
 export function getStaticPaths() {
-  return CLIMB_LESSONS.map((lesson, i) => ({ params: { lesson: lesson.id }, props: { lesson, i } }));
+  return CLIMB_LESSONS.map((lesson) => ({ params: { lesson: lesson.id }, props: { lesson } }));
 }
 
 interface Props {
   lesson: ClimbTold;
-  i: number;
 }
 
-const { lesson, i } = Astro.props;
-const level = CLIMB_LEVELS.find((l) => l.id === lesson.level)!;
-const prev = CLIMB_LESSONS[i - 1];
-const next = CLIMB_LESSONS[i + 1];
+const { lesson } = Astro.props;
+const { section, beside, place, prev, next, opens } = CLIMB_WAY.at(lesson.id);
 const refs = lesson.src.map((id) => {
   const ref = CLIMB_REFS[id];
   if (!ref) throw new Error(`${lesson.id}: no source ${id} in refs.ts`);
@@ -41,14 +38,13 @@ const strength = (lesson.strength ?? []).map((id) => {
   return session;
 });
 const named = (l: ClimbTold) => ({ href: lessonHref(l.id), name: l.title });
-/** the lessons of this one's section, with their numbers in the course */
-const section = CLIMB_LESSONS.flatMap((l, k) => (l.level === lesson.level ? [{ id: l.id, n: k + 1, ...named(l) }] : []));
-/** after the last lesson of a section comes the first of the next, which says so */
-const opens = next && next.level !== lesson.level ? CLIMB_LEVELS.find((l) => l.id === next.level) : undefined;
-const onward = next && { ...named(next), name: opens ? t(`${opens.name.zh}：${next.title.zh}`, `${opens.name.en}: ${next.title.en}`, `${opens.name.de}: ${next.title.de}`) : next.title };
-/** the lesson this one builds on */
-const base = CLIMB_LESSONS.findIndex((l) => l.id === lesson.why.after?.lesson);
-if (lesson.why.after && base < 0) throw new Error(`${lesson.id}: no lesson ${lesson.why.after.lesson} to build on`);
+const within = (section: TrainingText, title: TrainingText): TrainingText => t(`${section.zh}：${title.zh}`, `${section.en}: ${title.en}`, `${section.de}: ${title.de}`);
+/** the next lesson, which says so when it opens another section */
+const onward = next && { ...named(next), name: opens ? within(opens.name, next.title) : next.title };
+/** the lesson this one builds on, once one can open it */
+const built = lesson.why.after?.lesson;
+const base = built && CLIMB_IDS.includes(built) ? CLIMB_WAY.at(built) : undefined;
+const baseName = base && (base.main ? within(t(`第 ${base.place[0]} 课`, `Lesson ${base.place[0]}`, `Lektion ${base.place[0]}`), base.lesson.title) : within(base.section.name, base.lesson.title));
 const pictures: Record<string, string> = CLIMB.pictures;
 const pictureOf = (id: string): string | undefined => pictures[CLIMB_LESSONS.find((l) => l.id === id)?.parts?.[0]?.scene ?? ""];
 const coach = t(
@@ -69,10 +65,10 @@ const title = {
     lesson={lesson}
     Words={ClimbText}
     kind={CLIMB_KINDS[lesson.why.kind]}
-    level={level.name}
-    place={[i + 1, CLIMB_LESSONS.length]}
-    section={section}
-    after={base < 0 ? undefined : { href: lessonHref(CLIMB_LESSONS[base].id), name: t(`第 ${base + 1} 课：${CLIMB_LESSONS[base].title.zh}`, `Lesson ${base + 1}: ${CLIMB_LESSONS[base].title.en}`, `Lektion ${base + 1}: ${CLIMB_LESSONS[base].title.de}`) }}
+    level={section.name}
+    place={place}
+    section={beside.map(({ lesson: l, n }) => ({ id: l.id, n, ...named(l) }))}
+    after={base && baseName && { href: lessonHref(base.lesson.id), name: baseName }}
     prev={prev && named(prev)}
     next={onward}
     coach={coach}
@@ -80,7 +76,7 @@ const title = {
     ids={CLIMB_IDS}
   >
     <ClimbPlayer slot="player" lesson={lesson} />
-    <AfterThis slot="after" tree={CLIMB_TREE} id={lesson.id} course={CLIMB_IDS} pictureOf={pictureOf} Words={ClimbText} />
+    <AfterThis slot="after" tree={CLIMB_TREE} id={lesson.id} next={next?.id} course={CLIMB_IDS} pictureOf={pictureOf} Words={ClimbText} />
     <Fragment slot="practice">
       {strength.map((session) => (
         <p class="strength-line">

@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { createHash } from "node:crypto";
-import { lessonHref, SNOW_LESSONS } from "@/data/snow/course";
 import { STRETCH, WARMUP } from "@/data/snow/body";
+import { SNOW_LESSONS } from "@/data/snow/course";
+import { BRANCHES_OFFLINE, branchMark, RUN_OFFLINE } from "@/data/snow/offline";
 import { TRAINING_MANIFEST } from "@/data/training-manifest";
 import SNOW from "@/training/snow.json";
 
@@ -11,23 +12,27 @@ import SNOW from "@/training/snow.json";
  * nothing else. It keeps the course's pages and what they load; pages come from the network when
  * there is one, files with a hash in their name from the store, and so does the voice, which is
  * then asked for again behind. Its cache is named after the course's content, so a new version
- * replaces the old one; removing it deletes both.
+ * replaces the old one; removing it deletes both. The first time it keeps the run; each branch of the
+ * tree is kept when the page asks for it, and again with every new version.
  *
  * A page that was not saved answers with a small saved one that says so. The worker only hears of
  * pages inside the course, so the course's pages get a few lines from it that ask, before they lead
  * out of the course, whether there is a line at all.
  */
 const NO_SIGNAL = "/training/snow/no-signal/";
-const PAGES = ["/training/snow/", NO_SIGNAL, WARMUP.href, STRETCH.href, ...SNOW_LESSONS.map((l) => lessonHref(l.id))];
+const PAGES = ["/training/snow/", NO_SIGNAL, WARMUP.href, STRETCH.href, ...RUN_OFFLINE.pages];
 /* the front door, which stands there before the hill is drawn */
 const DOORS = ["wide", "wide-night", "tall", "tall-night"].map((k) => `/models/route-snow-door-${k}.webp`);
 /* the player's sound effects sit beside its script, which names them itself */
-const FILES = [SNOW.runtime.js, SNOW.runtime.css, ...Object.values(SNOW.pictures), TRAINING_MANIFEST.runtime.js, TRAINING_MANIFEST.runtime.css, ...DOORS, "/favicon.svg"];
+const FILES = [...RUN_OFFLINE.files, TRAINING_MANIFEST.runtime.js, TRAINING_MANIFEST.runtime.css, ...DOORS, "/favicon.svg"];
 
 const worker = (version: string): string => `/* snow school, offline copy ${version} */
 const NAME = "snow-${version}";
 const PAGES = ${JSON.stringify(PAGES)};
 const FILES = ${JSON.stringify(FILES)};
+/* by branch: its pages and what they load. Its mark goes into the store last and says that it is all there */
+const BRANCHES = ${JSON.stringify(Object.fromEntries(BRANCHES_OFFLINE.map((b) => [b.id, [...b.pages, ...b.files]])))};
+const MARK = ${JSON.stringify(branchMark(""))};
 const SCOPE = "/training/snow/";
 const NO_SIGNAL = ${JSON.stringify(NO_SIGNAL)};
 /* one file is one file, whoever asks for it: a server's Vary header must not hide a stored script from the page */
@@ -54,12 +59,21 @@ async function keep(cache, url, seen) {
   await Promise.all(found.map((f) => keep(cache, f, seen)));
 }
 
+/* in the store of this version or of the one before */
+const hasBranch = (id) => caches.match(MARK + id);
+async function keepBranch(cache, id, seen) {
+  await Promise.all(BRANCHES[id].map((url) => keep(cache, url, seen)));
+  await cache.put(MARK + id, new Response("saved"));
+}
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
+      const before = [];
+      for (const id of Object.keys(BRANCHES)) if (await hasBranch(id)) before.push(id);
       const cache = await caches.open(NAME);
       const seen = new Set();
       await Promise.all([...PAGES, ...FILES, ...VOICE].map((url) => keep(cache, url, seen)));
+      for (const id of before) await keepBranch(cache, id, seen);
       await self.skipWaiting();
     })(),
   );
@@ -174,6 +188,16 @@ self.addEventListener("fetch", (event) => {
       if (res.ok) (await caches.open(NAME)).put(request, res.clone());
       return res;
     })(),
+  );
+});
+
+/* a branch the page asks for. The answer goes back on the port */
+self.addEventListener("message", (event) => {
+  const { branch } = event.data || {};
+  if (!Object.hasOwn(BRANCHES, branch || "")) return;
+  const answer = (ok) => event.ports[0] && event.ports[0].postMessage(ok);
+  event.waitUntil(
+    caches.open(NAME).then((cache) => keepBranch(cache, branch, new Set())).then(() => answer(true), () => answer(false)),
   );
 });
 

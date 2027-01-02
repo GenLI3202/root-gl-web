@@ -1,3 +1,9 @@
+import { CARVE_REFS } from "./lessons-carve";
+import { PARK_REFS } from "./lessons-park";
+import { POWDER_REFS } from "./lessons-powder";
+import { SLOPES_REFS } from "./lessons-slopes";
+import { TRICKS_REFS } from "./lessons-tricks";
+
 /**
  * The course's sources. Teaching points follow the published manuals of instructor associations,
  * in our own words; safety and injury statements cite studies, each checked against Crossref.
@@ -279,4 +285,9 @@ export const SNOW_REFS: Record<string, SnowRef> = {
     text: "Gibson G. How To Not Catch An Edge Snowboarding! Snowboard Selector. 2021.",
     url: "https://snowboardselector.com/stop-catching-an-edge-snowboarding/",
   },
+  ...CARVE_REFS,
+  ...SLOPES_REFS,
+  ...TRICKS_REFS,
+  ...PARK_REFS,
+  ...POWDER_REFS,
 };

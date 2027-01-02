@@ -9,10 +9,9 @@ export interface AfterLesson {
   besides: boolean;
 }
 
-/** `course`: the lessons that are written, in their order; the button leads to the one after `id` */
-export function afterLesson(id: string, tree: SkillTree, course: readonly string[]): AfterLesson {
+/** `course`: the lessons that are written; `next`: the one the button leads to */
+export function afterLesson(id: string, tree: SkillTree, course: readonly string[], next?: string): AfterLesson {
   if (!tree.skills.some((s) => s.id === id)) throw new Error(`${id}: not on the ${tree.course} tree`);
-  const next = course[course.indexOf(id) + 1];
   const all = opensNext(id, tree.skills);
   return {
     ways: all.filter((s) => s.id !== next).map((skill) => ({ skill, written: course.includes(skill.id) })),

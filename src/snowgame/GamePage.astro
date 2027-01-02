@@ -2,6 +2,8 @@
 import TrainingLayout from "@/layouts/TrainingLayout.astro";
 import ArrivalVeil from "@/components/ArrivalVeil.astro";
 import SnowText from "@/components/snow/SnowText.astro";
+import { writeIds } from "@/data/lessons/ids";
+import { SNOW_WAY } from "@/data/snow/course";
 import { SNOW_VALLEY, STAR_GAME } from "@/data/snow/doors";
 import { t } from "@/data/snow/text";
 import CaveLayer from "@/snowgame/page/CaveLayer.astro";
@@ -42,7 +44,7 @@ const FIRST = [
   look={{ body: "snow-game", colour: "#dcedff" }}
 >
   <ArrivalVeil slot="head" until="[data-game]" />
-  <main class="stage" data-game data-phase="loading" data-caves={STAR_GAME.open ? "" : undefined}>
+  <main class="stage" data-game data-course-ids={writeIds(SNOW_WAY.groups)} data-phase="loading" data-caves={STAR_GAME.open ? "" : undefined}>
     <script is:inline>
       // Whoever just opens the game begins at its title; other ways in begin elsewhere on the mountain
       document.currentScript.parentElement.toggleAttribute("data-opens", /^(\?from=valley)?$/.test(location.search));

@@ -3,6 +3,8 @@ import ClimbText from "@/components/climb/ClimbText.astro";
 import { CLIMB_DRAFTS, CLIMB_IDS, CLIMB_LEVELS, lessonHref } from "@/data/climb/course";
 import { CLIMB_AFTER, CLIMB_BOARDS, CLIMB_CARE, CLIMB_GATES, CLIMB_WARMUP } from "@/data/climb/route";
 import { t } from "@/data/climb/text";
+import { CLIMB_TREE } from "@/data/tree/climb";
+import { forkHref } from "@/lib/tree/way";
 
 /**
  * The course as a route up the wall, part after part in the order one climbs them: the signs, lines
@@ -30,6 +32,7 @@ const words = {
   soon: t("快来了", "Coming soon", "Kommt bald"),
   gate: t("往上之前", "Before you go on", "Bevor es weitergeht"),
   last: t("学完这门课", "At the end of the course", "Am Ende des Kurses"),
+  more: t("更多的路在树上", "More on the skill tree", "Mehr im Technikbaum"),
 };
 let side = 0;
 ---
@@ -86,19 +89,23 @@ let side = 0;
       </section>
     ))
   }
+  <div class="aside" data-more data-pin>
+    <p class="board" data-card><a href={forkHref(CLIMB_TREE)}><ClimbText text={words.more} /> →</a></p>
+  </div>
   <div class="aside" data-after data-pin>
     <p class="board" data-card><a href={CLIMB_AFTER.href}><ClimbText text={CLIMB_AFTER.text} /> →</a><a href={CLIMB_BOARDS.href}><ClimbText text={CLIMB_BOARDS.text} /> →</a></p>
   </div>
 </div>
 
 <script>
-  import { CLIMB_IDS } from "@/data/climb/course";
   import { readProgress } from "@/data/climb/progress";
+  import { pageIds } from "@/data/lessons/ids";
   import { nextLesson } from "@/data/snow/progress";
 
+  const course = pageIds();
   function paint(): void {
-    const p = readProgress(CLIMB_IDS);
-    const next = nextLesson(p, CLIMB_IDS);
+    const p = readProgress(course.flat());
+    const next = nextLesson(p, course);
     document.querySelectorAll<HTMLElement>("[data-stop]").forEach((el) => {
       const id = el.dataset.stop ?? "";
       el.classList.toggle("done", p.done.includes(id));

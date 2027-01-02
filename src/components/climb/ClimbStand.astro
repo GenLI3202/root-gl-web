@@ -25,11 +25,12 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
 </Stand>
 
 <script>
-  import { CLIMB_IDS } from "@/data/climb/course";
   import { readProgress } from "@/data/climb/progress";
+  import { pageIds } from "@/data/lessons/ids";
   import { nextLesson } from "@/data/snow/progress";
   import { standPage } from "@/route/page";
 
+  const course = pageIds();
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-course]"),
     store: "climb-view",
@@ -37,11 +38,11 @@ const way = makeWay(CLIMB_LEVELS.map((l) => ({ id: l.id, stops: CLIMB_DRAFTS.fil
     raise: async (parts) => (await import("@/route/climb/main")).standClimb(parts),
   });
 
-  /* the big button leads up the wall to the next lesson; there, its sign opens it */
+  /* the big button leads up the wall to the next lesson; there, its sign opens it. One off the wall opens at once */
   document.querySelector<HTMLAnchorElement>("[data-go]")?.addEventListener("click", (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const next = nextLesson(readProgress(CLIMB_IDS), CLIMB_IDS);
-    if (!next || !standing.goTo(next)) return;
+    const next = nextLesson(readProgress(course.flat()), course);
+    if (!next || !course[0].includes(next) || !standing.goTo(next)) return;
     e.preventDefault();
     /* whoever came by keyboard goes on from that lesson */
     document.querySelector<HTMLElement>(`[data-stop="${next}"] a`)?.focus({ preventScroll: true });

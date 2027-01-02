@@ -59,9 +59,11 @@ import { t } from "@/data/snow/text";
 </div>
 
 <script>
-  import { lessonHref, SNOW_IDS } from "@/data/snow/ids";
+  import { pageIds } from "@/data/lessons/ids";
+  import { lessonHref } from "@/data/snow/ids";
   import { readProgress } from "@/data/snow/progress";
 
+  const course = pageIds();
   const page = document.documentElement;
   const routes = [...document.querySelectorAll<HTMLElement>("[data-day]")];
   const lines = (route: HTMLElement): HTMLAnchorElement[] => [...route.querySelectorAll<HTMLAnchorElement>("[data-lessons]")];
@@ -84,7 +86,7 @@ import { t } from "@/data/snow/text";
   }
 
   function paint(): void {
-    const { done } = readProgress(SNOW_IDS);
+    const { done } = readProgress(course.flat());
     for (const a of routes.flatMap(lines)) {
       const ids = idsOf(a);
       const open = ids.find((id) => !done.includes(id));

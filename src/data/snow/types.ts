@@ -11,6 +11,9 @@ export type SnowText = TrainingText;
 
 export type SnowLevelId = "lodge" | "flat" | "gentle" | "leaf" | "turn" | "next" | "lift";
 
+/** Where the way parts after the run; each is a file of lessons and a story of its own */
+export type SnowBranchId = "carve" | "slopes" | "tricks" | "park" | "powder";
+
 /** What a lesson is good for, whichever part of the run it stands on */
 export type SnowKindId = "safe" | "stand" | "speed" | "steer" | "around";
 
@@ -58,13 +61,15 @@ export interface SnowPart {
 
 export interface SnowLesson {
   id: string;
-  level: SnowLevelId;
+  level: SnowLevelId | SnowBranchId;
   title: SnowText;
   /** what this lesson teaches, one sentence */
   lead: SnowText;
   /** what has to be done before the animation makes sense: opens above it */
   first?: SnowBlock;
   parts?: SnowPart[];
+  /** lines and shapes on its sign on the tree, in a square of 200: for a lesson with nothing to play */
+  sign?: string;
   points: SnowText[];
   blocks?: SnowBlock[];
   /** how to practise, and how many times */

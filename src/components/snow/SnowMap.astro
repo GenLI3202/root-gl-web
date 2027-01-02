@@ -1,10 +1,12 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
-import { lessonHref, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { lessonHref, SNOW_LEVELS, SNOW_WAY } from "@/data/snow/course";
 import { t } from "@/data/snow/text";
 import type { SnowText as Text } from "@/data/snow/types";
 import { STRETCH, WARMUP } from "@/data/snow/body";
 import { SNOW_GAME } from "@/data/snow/doors";
+import { SNOW_TREE } from "@/data/tree/snow";
+import { forkHref } from "@/lib/tree/way";
 
 /**
  * The course as a run down the mountain, part after part: the signs, gates and links that
@@ -15,13 +17,14 @@ import { SNOW_GAME } from "@/data/snow/doors";
  */
 const groups = SNOW_LEVELS.map((level) => ({
   level,
-  lessons: SNOW_LESSONS.map((lesson, i) => ({ lesson, i })).filter((x) => x.lesson.level === level.id),
+  lessons: SNOW_WAY.main.map((lesson, i) => ({ lesson, i })).filter((x) => x.lesson.level === level.id),
 })).filter((g) => g.lessons.length > 0);
 
 const words: Record<string, Text> = {
   hut: t("山下小屋", "The hut", "Die Hütte"),
   here: t("你在这里", "You are here", "Du bist hier"),
   gate: t("下一段之前", "Before the next part", "Vor dem nächsten Abschnitt"),
+  more: t("更多的路在树上", "More on the skill tree", "Mehr im Technikbaum"),
 };
 ---
 
@@ -79,6 +82,11 @@ const words: Record<string, Text> = {
       <a class="body" href={STRETCH.href} data-card><SnowText text={STRETCH.text} /> →</a>
     </span>
   </div>
+  <div class="again">
+    <span class="pin" data-more data-pin>
+      <a class="body" href={forkHref(SNOW_TREE)} data-card><SnowText text={words.more} /> →</a>
+    </span>
+  </div>
   <div class="end" id="valley" data-hut data-pin>
     <b><SnowText text={words.hut} /></b>
   </div>
@@ -92,12 +100,13 @@ const words: Record<string, Text> = {
 </div>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/ids";
+  import { pageIds } from "@/data/lessons/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
 
+  const course = pageIds();
   function paint(): void {
-    const p = readProgress(SNOW_IDS);
-    const next = nextLesson(p, SNOW_IDS);
+    const p = readProgress(course.flat());
+    const next = nextLesson(p, course);
     document.querySelectorAll<HTMLElement>("[data-stop]").forEach((el) => {
       const id = el.dataset.stop ?? "";
       el.classList.toggle("done", p.done.includes(id));

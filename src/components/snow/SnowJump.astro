@@ -1,6 +1,6 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
-import { SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { SNOW_LEVELS, SNOW_WAY } from "@/data/snow/course";
 import { t } from "@/data/snow/text";
 
 /**
@@ -11,7 +11,7 @@ import { t } from "@/data/snow/text";
  */
 const levels = SNOW_LEVELS.map((level) => ({
   name: level.name,
-  ids: SNOW_LESSONS.filter((l) => l.level === level.id).map((l) => l.id),
+  ids: SNOW_WAY.main.filter((l) => l.level === level.id).map((l) => l.id),
 }));
 ---
 
@@ -36,9 +36,10 @@ const levels = SNOW_LEVELS.map((level) => ({
 </nav>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/ids";
+  import { pageIds } from "@/data/lessons/ids";
   import { readProgress } from "@/data/snow/progress";
 
+  const course = pageIds();
   const list = document.querySelector<HTMLElement>("[data-jump]");
   const openers = [...document.querySelectorAll<HTMLButtonElement>("[data-jump-open]")];
   let from: HTMLButtonElement | null = null;
@@ -54,7 +55,7 @@ const levels = SNOW_LEVELS.map((level) => ({
     openers.forEach((b) => b.setAttribute("aria-expanded", String(b === opener)));
     if (!opener) return;
     from = opener;
-    const { done } = readProgress(SNOW_IDS);
+    const { done } = readProgress(course.flat());
     list.querySelectorAll<HTMLAnchorElement>("[data-ids]").forEach((a) => {
       const ids = (a.dataset.ids ?? "").split(" ");
       a.hash = ids.find((id) => !done.includes(id)) ?? ids[0];

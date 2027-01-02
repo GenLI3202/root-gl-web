@@ -1,3 +1,9 @@
+import { BALANCE_MORE_REFS } from "./lessons-balance-more";
+import { BEYOND_REFS } from "./lessons-beyond";
+import { DYNAMIC_REFS } from "./lessons-dynamic";
+import { HOLDS_MORE_REFS } from "./lessons-holds-more";
+import { STEEP_MORE_REFS } from "./lessons-steep-more";
+
 /** The course's sources, from docs/climb-sources.json: those the lessons cite. */
 export interface ClimbRef {
   text: string;
@@ -263,4 +269,9 @@ export const CLIMB_REFS: Record<string, ClimbRef> = {
     text: "Deutscher Alpenverein. Kletterlexikon. 2020.",
     url: "https://www.alpenverein.de/artikel/kletterlexikon_9a9773e0-caf1-4a5e-be25-8e11cc6e980c",
   },
+  ...HOLDS_MORE_REFS,
+  ...BALANCE_MORE_REFS,
+  ...STEEP_MORE_REFS,
+  ...DYNAMIC_REFS,
+  ...BEYOND_REFS,
 };

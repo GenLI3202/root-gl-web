@@ -36,9 +36,10 @@ const levels = CLIMB_LEVELS.map((level) => ({
 </nav>
 
 <script>
-  import { CLIMB_IDS } from "@/data/climb/course";
+  import { pageIds } from "@/data/lessons/ids";
   import { readProgress } from "@/data/climb/progress";
 
+  const course = pageIds();
   const list = document.querySelector<HTMLElement>("[data-jump]");
   const openers = [...document.querySelectorAll<HTMLButtonElement>("[data-jump-open]")];
   let from: HTMLButtonElement | null = null;
@@ -49,7 +50,7 @@ const levels = CLIMB_LEVELS.map((level) => ({
     openers.forEach((b) => b.setAttribute("aria-expanded", String(b === opener)));
     if (!opener) return;
     from = opener;
-    const { done } = readProgress(CLIMB_IDS);
+    const { done } = readProgress(course.flat());
     list.querySelectorAll<HTMLAnchorElement>("[data-ids]").forEach((a) => {
       const ids = (a.dataset.ids ?? "").split(" ");
       a.hash = ids.find((id) => !done.includes(id)) ?? ids[0];

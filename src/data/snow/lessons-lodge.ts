@@ -356,6 +356,7 @@ export const LODGE_LESSONS: SnowLesson[] = [
   },
   {
     id: "rules",
+    sign: '<path d="M34 176V92M100 176V58M166 176V24"/><circle cx="34" cy="86" r="24" fill="#1f6bff"/><circle cx="100" cy="62" r="24" fill="#d8232f"/><circle cx="166" cy="38" r="24" fill="#1b1b22"/>',
     level: "lodge",
     title: t(
       "雪道颜色和十条规则",
@@ -659,6 +660,8 @@ export const LODGE_LESSONS: SnowLesson[] = [
   },
   {
     id: "emergency",
+    sign:
+      '<rect x="62" y="28" width="76" height="144" rx="14" fill="#fff"/><path d="M90 152H110M84 66H116M84 86H116M84 106H104"/><path stroke="#ff6a1f" d="M156 62C170 82 170 118 156 138M44 62C30 82 30 118 44 138"/>',
     level: "lodge",
     title: t(
       "受伤了怎么办，什么时候该停",
@@ -740,9 +743,9 @@ export const LODGE_LESSONS: SnowLesson[] = [
           {
             head: t("瑞士", "Switzerland", "Schweiz"),
             body: t(
-              "空中救援 1414（外国手机卡打 +41 333 333 333），救护车 144",
-              "Air rescue 1414 (foreign SIM: +41 333 333 333), ambulance 144",
-              "Rega 1414 (mit ausländischer SIM: +41 333 333 333), Sanität 144",
+              "在瑞士境内：空中救援 1414，救护车 144，112 也行",
+              "Inside Switzerland: air rescue 1414, ambulance 144, or 112",
+              "In der Schweiz: Rega 1414, Sanität 144, oder 112",
             ),
           },
           {

@@ -30,6 +30,8 @@ export interface SnowElements {
   hut: HTMLElement | null;
   /** the way to the game, when it is there */
   game: HTMLElement | null;
+  /** the way to the skill tree, where the course goes on */
+  more: HTMLElement | null;
   /** by lesson */
   stops: ReadonlyMap<string, HTMLElement>;
   /** by level */
@@ -142,12 +144,13 @@ export async function makeSnowWorld(levels: readonly LevelStops[], els: SnowElem
       post(things, flat, land, ...signAt(p));
     }
   }
-  /* the last two signs stand elsewhere for an upright phone than for a wide window */
+  /* the last signs stand elsewhere for an upright phone than for a wide window */
   const shapeOf = ({ tall }: Frame): "tall" | "wide" => (tall ? "tall" : "wide");
   const lastPosts = (["wide", "tall"] as const).map((shape) => {
     const [posts, shadows] = [new Kit(inks), new Kit(inks)];
-    const { game, stretch } = valley.signs[shape];
+    const { game, more, stretch } = valley.signs[shape];
     post(posts, shadows, land, ...stretch);
+    if (els.more) post(posts, shadows, land, ...more);
     if (els.game) post(posts, shadows, land, ...game);
     const holder = new Group();
     holder.add(posts.build(), shadows.build(inks.lying));
@@ -244,8 +247,8 @@ export async function makeSnowWorld(levels: readonly LevelStops[], els: SnowElem
       const [x, z] = signAt(p);
       add(el, { spot: new Vector3(x, y + SIGN, z + 0.09), at: here, show: [Math.max(SIGNS_AT, here - 3.1), here + 0.62], kind: "tag" });
     }
-    const [gx, gz] = last.game;
-    add(els.game, { spot: new Vector3(gx, land.height(gx, gz) + 1.35, gz + 0.09), at: length, show: [length - 1.3, length + 1], kind: "tag" });
+    for (const [el, [sx, sz]] of [[els.game, last.game], [els.more, last.more]] as const)
+      add(el, { spot: new Vector3(sx, land.height(sx, sz) + 1.35, sz + 0.09), at: length, show: [length - 1.3, length + 1], kind: "tag" });
     add(els.hut, { spot: valley.sign, at: length, show: [length - 1.8, length + 1], kind: "sheet", wide: valley.signWide });
     return list;
   }

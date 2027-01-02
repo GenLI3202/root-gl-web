@@ -1,6 +1,6 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
-import { SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
+import { SNOW_LEVELS, SNOW_WAY } from "@/data/snow/course";
 import { t } from "@/data/snow/text";
 import { makeWay } from "@/route/snow/stops";
 import Stand from "@/route/Stand.astro";
@@ -13,7 +13,7 @@ import Stand from "@/route/Stand.astro";
  *
  * Until the hill can be drawn, a still of the front door stands in its place (scripts/route-door.mjs).
  */
-const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filter((x) => x.level === l.id).map((x) => x.id) })));
+const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_WAY.main.filter((x) => x.level === l.id).map((x) => x.id) })));
 ---
 
 <Stand store="snow-view" screens={way.length}>
@@ -22,22 +22,23 @@ const way = makeWay(SNOW_LEVELS.map((l) => ({ id: l.id, stops: SNOW_LESSONS.filt
 </Stand>
 
 <script>
-  import { SNOW_IDS } from "@/data/snow/ids";
+  import { pageIds } from "@/data/lessons/ids";
   import { nextLesson, readProgress } from "@/data/snow/progress";
   import { standPage } from "@/route/page";
 
+  const course = pageIds();
   const standing = standPage({
     page: document.querySelector<HTMLElement>("[data-school]"),
     store: "snow-view",
     places: "[data-place]",
-    raise: async (parts) => (await import("@/route/snow/main")).standSnow({ ...parts, done: () => readProgress(SNOW_IDS).done }),
+    raise: async (parts) => (await import("@/route/snow/main")).standSnow({ ...parts, done: () => readProgress(course.flat()).done }),
   });
 
-  /* the big button leads down the run to the next stop; there, its sign opens the lesson */
+  /* the big button leads down the run to the next stop; there, its sign opens the lesson. One off the run opens at once */
   document.querySelector<HTMLAnchorElement>("[data-go]")?.addEventListener("click", (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const next = nextLesson(readProgress(SNOW_IDS), SNOW_IDS);
-    if (next && standing.goTo(next)) e.preventDefault();
+    const next = nextLesson(readProgress(course.flat()), course);
+    if (next && course[0].includes(next) && standing.goTo(next)) e.preventDefault();
   });
 </script>
 

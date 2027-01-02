@@ -5,14 +5,13 @@ import SnowPage from "@/components/snow/SnowPage.astro";
 import SnowPlayer from "@/components/snow/SnowPlayer.astro";
 import SnowText from "@/components/snow/SnowText.astro";
 import AfterThis from "@/components/tree/AfterThis.astro";
-import { lessonHref, SNOW_KINDS, SNOW_LESSONS, SNOW_LEVELS } from "@/data/snow/course";
-import { SNOW_IDS } from "@/data/snow/ids";
+import { lessonHref, signOf, SNOW_IDS, SNOW_KINDS, SNOW_LESSONS, SNOW_WAY } from "@/data/snow/course";
 import { SNOW_REFS } from "@/data/snow/refs";
 import { t } from "@/data/snow/text";
 import type { SnowTold } from "@/data/snow/types";
+import type { TrainingText } from "@/data/training-sessions";
 import { SNOW_TREE } from "@/data/tree/snow";
 import { groundOf } from "@/snowgame/sim/skills";
-import SNOW from "@/training/snow.json";
 import "@/styles/tree-snow.css";
 
 /**
@@ -20,18 +19,15 @@ import "@/styles/tree-snow.css";
  * the picture mean, its training ground in the snow game and its sources.
  */
 export function getStaticPaths() {
-  return SNOW_LESSONS.map((lesson, i) => ({ params: { lesson: lesson.id }, props: { lesson, i } }));
+  return SNOW_LESSONS.map((lesson) => ({ params: { lesson: lesson.id }, props: { lesson } }));
 }
 
 interface Props {
   lesson: SnowTold;
-  i: number;
 }
 
-const { lesson, i } = Astro.props;
-const level = SNOW_LEVELS.find((l) => l.id === lesson.level)!;
-const prev = SNOW_LESSONS[i - 1];
-const next = SNOW_LESSONS[i + 1];
+const { lesson } = Astro.props;
+const { section, beside, place, prev, next, opens } = SNOW_WAY.at(lesson.id);
 /** the skill of the snow game that this lesson teaches, when it has a training ground there */
 const ground = groundOf(lesson.id);
 /** the lessons before the first slope are about things to know, not moves */
@@ -42,16 +38,17 @@ const refs = lesson.src.map((id) => {
   return ref;
 });
 const named = (l: SnowTold) => ({ href: lessonHref(l.id), name: l.title });
-/** the lessons of this one's section, with their numbers in the course */
-const section = SNOW_LESSONS.flatMap((l, k) => (l.level === lesson.level ? [{ id: l.id, n: k + 1, ...named(l) }] : []));
-/** after the last lesson of a section comes the first of the next, which says so */
-const opens = next && next.level !== lesson.level ? SNOW_LEVELS.find((l) => l.id === next.level) : undefined;
-const onward = next && { ...named(next), name: opens ? t(`${opens.name.zh}：${next.title.zh}`, `${opens.name.en}: ${next.title.en}`, `${opens.name.de}: ${next.title.de}`) : next.title };
-/** the lesson this one builds on */
-const base = SNOW_LESSONS.findIndex((l) => l.id === lesson.why.after?.lesson);
-if (lesson.why.after && base < 0) throw new Error(`${lesson.id}: no lesson ${lesson.why.after.lesson} to build on`);
-const pictures: Record<string, string> = SNOW.pictures;
-const pictureOf = (id: string): string | undefined => pictures[SNOW_LESSONS.find((l) => l.id === id)?.parts?.[0]?.scene ?? ""];
+const within = (section: TrainingText, title: TrainingText): TrainingText => t(`${section.zh}：${title.zh}`, `${section.en}: ${title.en}`, `${section.de}: ${title.de}`);
+/** the next lesson, which says so when it opens another section */
+const onward = next && { ...named(next), name: opens ? within(opens.name, next.title) : next.title };
+/** the lesson this one builds on, once one can open it */
+const built = lesson.why.after?.lesson;
+const base = built && SNOW_IDS.includes(built) ? SNOW_WAY.at(built) : undefined;
+const baseName = base && (base.main ? within(t(`第 ${base.place[0]} 课`, `Lesson ${base.place[0]}`, `Lektion ${base.place[0]}`), base.lesson.title) : within(base.section.name, base.lesson.title));
+const pictureOf = (id: string): string | undefined => {
+  const found = SNOW_LESSONS.find((l) => l.id === id);
+  return found && signOf(found);
+};
 const coach = t(
   "第一天最好请教练带。这个教程帮你听懂、记住和复习，不能代替教练。",
   "Take a lesson with an instructor on your first day. This course helps you understand, remember and review; it does not replace a coach.",
@@ -70,10 +67,10 @@ const title = {
     lesson={lesson}
     Words={SnowText}
     kind={SNOW_KINDS[lesson.why.kind]}
-    level={level.name}
-    place={[i + 1, SNOW_LESSONS.length]}
-    section={section}
-    after={base < 0 ? undefined : { href: lessonHref(SNOW_LESSONS[base].id), name: t(`第 ${base + 1} 课：${SNOW_LESSONS[base].title.zh}`, `Lesson ${base + 1}: ${SNOW_LESSONS[base].title.en}`, `Lektion ${base + 1}: ${SNOW_LESSONS[base].title.de}`) }}
+    level={section.name}
+    place={place}
+    section={beside.map(({ lesson: l, n }) => ({ id: l.id, n, ...named(l) }))}
+    after={base && baseName && { href: lessonHref(base.lesson.id), name: baseName }}
     prev={prev && named(prev)}
     next={onward}
     coach={coach}
@@ -103,7 +100,7 @@ const title = {
         </a>
       </p>
     )}
-    <AfterThis slot="after" tree={SNOW_TREE} id={lesson.id} course={SNOW_IDS} pictureOf={pictureOf} Words={SnowText} />
+    <AfterThis slot="after" tree={SNOW_TREE} id={lesson.id} next={next?.id} course={SNOW_IDS} pictureOf={pictureOf} Words={SnowText} />
     <ul slot="sources" class="refs">{refs.map((r) => <li><a href={r.url} target="_blank" rel="noopener">{r.text}</a></li>)}</ul>
   </LessonActs>
 </SnowPage>

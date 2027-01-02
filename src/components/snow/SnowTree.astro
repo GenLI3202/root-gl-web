@@ -1,26 +1,13 @@
 ---
 import SkillTree from "@/components/tree/SkillTree.astro";
-import { lessonHref, SNOW_LESSONS } from "@/data/snow/course";
+import { lessonHref, signOf, SNOW_LESSONS } from "@/data/snow/course";
 import { PROGRESS_KEY } from "@/data/snow/progress";
 import { SNOW_TREE } from "@/data/tree/snow";
 import { SNOW_LOOK } from "@/lib/tree/snow";
-import SNOW from "@/training/snow.json";
 import "@/styles/tree-snow.css";
 
 /** The snow school's skill tree: the front page while it lies flat (SnowMap.astro is the one that stands) */
-const pictures: Record<string, string> = SNOW.pictures;
-const drawn = (inside: string): string =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#d3e7fc"/><g stroke="#13264a" stroke-width="7" stroke-linecap="round" fill="none">${inside}</g></svg>`)}`;
-/** two lessons have no animation to take a picture from: the colours of the runs, and the call for help */
-const SKETCHES: Record<string, string> = {
-  rules: drawn('<path d="M34 176V92M100 176V58M166 176V24"/><circle cx="34" cy="86" r="24" fill="#1f6bff"/><circle cx="100" cy="62" r="24" fill="#d8232f"/><circle cx="166" cy="38" r="24" fill="#1b1b22"/>'),
-  emergency: drawn('<rect x="62" y="28" width="76" height="144" rx="14" fill="#fff"/><path d="M90 152H110M84 66H116M84 86H116M84 106H104"/><path stroke="#ff6a1f" d="M156 62C170 82 170 118 156 138M44 62C30 82 30 118 44 138"/>'),
-};
-const lessons = SNOW_LESSONS.map(({ id, title, parts }) => {
-  const picture = SKETCHES[id] ?? pictures[parts?.[0]?.scene ?? ""];
-  if (!picture) throw new Error(`${id}: no picture for its sign on the tree`);
-  return { id, title, href: lessonHref(id), picture };
-});
+const lessons = SNOW_LESSONS.map((l) => ({ id: l.id, title: l.title, href: lessonHref(l.id), picture: signOf(l) }));
 ---
 
 <SkillTree tree={SNOW_TREE} look={SNOW_LOOK} lessons={lessons} store={PROGRESS_KEY} />

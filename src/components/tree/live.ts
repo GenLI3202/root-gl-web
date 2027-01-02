@@ -1,3 +1,4 @@
+import { pageIds } from "@/data/lessons/ids";
 import { nextLesson, parseProgress, toggleDone, type SnowProgress } from "@/data/snow/progress";
 import { freshWays, opensNext, stateOf } from "@/lib/tree/state";
 
@@ -62,7 +63,7 @@ export function growTree(root: HTMLElement): void {
   function paint(): void {
     const progress = read();
     const { done } = progress;
-    const next = nextLesson(progress, course);
+    const next = nextLesson(progress, pageIds());
     for (const { id, el } of signs) {
       const state = stateOf(id, course, done, next);
       el.dataset.state = state;

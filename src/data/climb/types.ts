@@ -12,6 +12,9 @@ export type ClimbText = TrainingText;
 
 export type ClimbLevelId = "ground" | "feet" | "holds" | "balance" | "steep" | "top";
 
+/** Where the way parts beside the wall; each is a file of lessons and a story of its own */
+export type ClimbBranchId = "holds-more" | "balance-more" | "steep-more" | "dynamic" | "beyond";
+
 /** What a lesson is good for, whichever part of the wall it stands on */
 export type ClimbKindId = "safe" | "read" | "save" | "stay" | "reach";
 
@@ -50,7 +53,7 @@ export interface ClimbPart {
 
 export interface ClimbLesson {
   id: string;
-  level: ClimbLevelId;
+  level: ClimbLevelId | ClimbBranchId;
   title: ClimbText;
   /** the beginner's question this lesson answers */
   ask: ClimbText;

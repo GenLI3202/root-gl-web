@@ -17,8 +17,8 @@ export interface Valley {
   /** the middle of the board with the hut's name, over its door, and how wide that board is */
   sign: Vector3;
   signWide: number;
-  /** where the posts of the last two signs stand: beside the hut and the lift, or nearer to the eye on a phone */
-  signs: Readonly<Record<"wide" | "tall", { game: [number, number]; stretch: [number, number] }>>;
+  /** where the posts of the last signs stand: beside the hut and the lift, or nearer to the eye on a phone */
+  signs: Readonly<Record<"wide" | "tall", { game: [number, number]; stretch: [number, number]; more: [number, number] }>>;
   /** from high above, the hut is drawn larger than it is, so that one can see where the run leads */
   see(eye: Vector3): void;
 }
@@ -45,8 +45,8 @@ export function makeValley(inks: Inks, land: Land, game: boolean): Valley {
     sign: new Vector3(x, y + 3.52, z + 0.2),
     signWide: 2.5,
     signs: {
-      wide: { game: [x + 7.5, land.end + 0.4], stretch: [x - 4.9, land.end + 2.6] },
-      tall: { game: [x + 5, land.end + 13.5], stretch: [x - 1.7, land.end + 4.5] },
+      wide: { game: [x + 7.5, land.end + 0.4], stretch: [x - 4.9, land.end + 2.6], more: [x + 0.3, land.end + 6.4] },
+      tall: { game: [x + 5, land.end + 13.5], stretch: [x - 1.7, land.end + 4.5], more: [x + 0.9, land.end + 17] },
     },
     see(eye) {
       home.scale.setScalar(1 + 1.7 * MathUtils.smoothstep(eye.distanceTo(middle), 60, 400));

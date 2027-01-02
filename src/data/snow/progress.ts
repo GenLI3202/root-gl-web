@@ -29,14 +29,17 @@ export function toggleDone(p: SnowProgress, id: string, done: boolean): SnowProg
   return { ...p, done: done ? [...rest, id] : rest };
 }
 
-/** The lesson to do next: the first one after the furthest ticked lesson that is not ticked itself, else the first open one */
-export function nextLesson(p: SnowProgress, lessons: readonly string[]): string | null {
-  const furthest = Math.max(-1, ...p.done.map((id) => lessons.indexOf(id)));
-  return (
-    lessons.find((id, i) => i > furthest && !p.done.includes(id)) ??
-    lessons.find((id) => !p.done.includes(id)) ??
-    null
-  );
+/**
+ * The lesson to do next, in a course that branches (`groups`: the main way, then every branch). One
+ * goes on along the way one was on last, after the furthest lesson ticked there; where that ends, with
+ * the first lesson left out on the main way, and then with the branches one after the other.
+ */
+export function nextLesson(p: SnowProgress, groups: readonly (readonly string[])[]): string | null {
+  const left = (ids: readonly string[]): string | undefined => ids.find((id) => !p.done.includes(id));
+  const begun = groups.filter((ids) => ids.some((id) => p.done.includes(id)));
+  const way = begun.find((ids) => p.last && ids.includes(p.last)) ?? begun.at(-1) ?? [];
+  const furthest = way.findLastIndex((id) => p.done.includes(id));
+  return left(way.slice(furthest + 1)) ?? left(groups.flat()) ?? null;
 }
 
 export function readProgress(lessons: readonly string[]): SnowProgress {

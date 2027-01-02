@@ -24,6 +24,8 @@ import type { P3 } from "./wall";
 export interface ClimbElements {
   warmup: HTMLElement | null;
   after: HTMLElement | null;
+  /** the way to the skill tree, where the course goes on */
+  more: HTMLElement | null;
   /** by lesson */
   stops: ReadonlyMap<string, HTMLElement>;
   /** empty elements that keep other cards off the climber in front, by lesson */
@@ -210,6 +212,7 @@ export async function makeClimbWorld(levels: readonly LevelStops[], els: ClimbEl
       list.push({ el: els.warmup, spot: v(spot(x, tall ? 4.62 : 4.45, 0.1)), at, show: [at - 0.35, at + 0.35], kind: "sheet", over: els.gates.get("ground") });
     }
     if (els.after) list.push({ el: els.after, spot: v([0.3, TOP.y + (tall ? 3.3 : 2.9), TOP.z - 2]), at: way.length, show: [way.length - 0.42, way.length + 1], kind: "sheet" });
+    if (els.more) list.push({ el: els.more, spot: v(tall ? spot(-1.7, 0.1, 1) : spot(-6.6, 5, 0.3)), at: way.length, show: [way.length - 0.42, way.length + 1], kind: "sheet" });
     return list;
   }
 

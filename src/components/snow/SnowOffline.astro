@@ -1,10 +1,12 @@
 ---
 import SnowText from "@/components/snow/SnowText.astro";
+import { BRANCHES_OFFLINE, branchMark } from "@/data/snow/offline";
 import { t } from "@/data/snow/text";
 
 /**
  * Keeps the course, the warm-up and the stretching on this device for places without a signal
- * (sw.js.ts), with the voice of the current language, and takes them off again.
+ * (sw.js.ts), with the voice of the current language, and takes them off again. What branches off
+ * the run is kept branch by branch, once the run itself is.
  * Nothing is stored until the visitor asks for it.
  */
 ---
@@ -25,6 +27,20 @@ import { t } from "@/data/snow/text";
       )}
     />
   </p>
+  {BRANCHES_OFFLINE.length > 0 && (
+    <div class="branches" data-branches hidden>
+      <p id="offline-more"><SnowText text={t("树上的其他路，要哪条再存哪条：", "The other ways on the tree, one by one:", "Die anderen Wege im Baum, einzeln:")} /></p>
+      <ul aria-labelledby="offline-more">
+        {BRANCHES_OFFLINE.map(({ id, name }) => (
+          <li>
+            <button type="button" data-branch-save={id} data-mark={branchMark(id)}>
+              <span data-there hidden>✓ </span><SnowText text={name} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
   <p role="status">
     <span data-say="saving" hidden><SnowText text={t("正在存……", "Saving…", "Wird gespeichert…")} /></span>
     <span data-say="failed" hidden>
@@ -45,10 +61,44 @@ import { t } from "@/data/snow/text";
   const save = box?.querySelector<HTMLButtonElement>("[data-save]");
   const remove = box?.querySelector<HTMLButtonElement>("[data-remove]");
 
+  const branches = [...(box?.querySelectorAll<HTMLButtonElement>("[data-branch-save]") ?? [])];
+
+  /** a branch that is there has a tick, and nothing more to do */
+  async function tick(): Promise<void> {
+    for (const b of branches) {
+      const there = !!(await caches.match(b.dataset.mark ?? ""));
+      b.disabled = there;
+      b.querySelector<HTMLElement>("[data-there]")!.hidden = !there;
+    }
+  }
+
   function say(what: "saving" | "failed" | "saved" | "none"): void {
+    const more = box?.querySelector<HTMLElement>("[data-branches]");
+    if (more && what !== "failed") more.hidden = what === "none" || (what === "saving" && more.hidden);
     box?.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => (el.hidden = el.dataset.say !== what));
     if (save) save.hidden = what === "saved" || what === "saving";
     if (remove) remove.hidden = what !== "saved";
+    if (what === "saved") void tick();
+  }
+
+  async function keepBranch(button: HTMLButtonElement): Promise<void> {
+    const reg = await ours();
+    /* a new version on its way in takes the place of the one that is there, store and all: then both are asked, and its answer counts */
+    const [worker, old] = [reg?.installing, reg?.waiting, reg?.active].filter((w) => w != null);
+    if (!worker) return;
+    const note = (what: string): void => box?.querySelectorAll<HTMLElement>("[data-say]").forEach((el) => (el.hidden = el.dataset.say !== what));
+    const { port1, port2 } = new MessageChannel();
+    /* a worker of an older version, still there while the new one loads, does not answer */
+    const done = new Promise<boolean>((ok) => {
+      port1.onmessage = (e) => ok(e.data === true);
+      setTimeout(() => ok(false), 90_000);
+    });
+    branches.forEach((b) => (b.disabled = true));
+    note("saving");
+    worker.postMessage({ branch: button.dataset.branchSave }, [port2]);
+    old?.postMessage({ branch: button.dataset.branchSave });
+    note((await done) ? "" : "failed");
+    await tick();
   }
 
   const ours = async (): Promise<ServiceWorkerRegistration | undefined> =>
@@ -90,6 +140,7 @@ import { t } from "@/data/snow/text";
     void ours().then((reg) => say(reg?.active ? "saved" : "none"));
     save?.addEventListener("click", () => void keep());
     remove?.addEventListener("click", () => void drop());
+    branches.forEach((b) => b.addEventListener("click", () => void keepBranch(b)));
   }
 </script>
 
@@ -112,6 +163,35 @@ import { t } from "@/data/snow/text";
 
   .offline [hidden] {
     display: none;
+  }
+
+  .branches {
+    margin-top: 0.6rem;
+  }
+
+  /* the notice in the hut has no room for them: they are with the tree */
+  :global(html.stood) .branches {
+    display: none;
+  }
+
+  .branches ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .offline .branches button {
+    min-height: 44px;
+    border-style: solid;
+    border-radius: 99px;
+  }
+
+  .offline .branches button:disabled {
+    background: var(--snow-ice);
+    cursor: default;
   }
 
   .offline p {

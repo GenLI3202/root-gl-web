@@ -17,7 +17,9 @@ interface Props {
   tree: SkillTree;
   /** the lesson one is in */
   id: string;
-  /** the course's lessons in their order */
+  /** the lesson the button above leads to, if any */
+  next?: string;
+  /** the lessons one can open */
   course: readonly string[];
   /** the picture of a lesson's sign, by the lesson's id */
   pictureOf: (id: string) => string | undefined;
@@ -25,8 +27,8 @@ interface Props {
   Words: any;
 }
 
-const { tree, id, course, pictureOf, Words } = Astro.props;
-const { ways, besides } = afterLesson(id, tree, course);
+const { tree, id, next, course, pictureOf, Words } = Astro.props;
+const { ways, besides } = afterLesson(id, tree, course, next);
 const home = `/training/${tree.course}/`;
 const signs = ways.map(({ skill, written }) => {
   const picture = written ? pictureOf(skill.id) : undefined;

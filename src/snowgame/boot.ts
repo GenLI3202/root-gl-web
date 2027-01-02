@@ -1,5 +1,6 @@
 /** Starts the snow game on its page and joins the page's buttons to it. */
-import { SNOW_IDS } from "@/data/snow/ids";
+import { pageIds } from "@/data/lessons/ids";
+import { lessonHref } from "@/data/snow/ids";
 import type { Caption } from "./drawing/paper";
 import { LETTERING } from "./page/title/lettering";
 import { DRAWING, PENCILS } from "./render/tones";
@@ -325,7 +326,7 @@ function below(root: HTMLElement): void {
 function home(skill: Skill): string | null {
   const from = new URLSearchParams(location.search).get("lesson");
   const lesson = from && groundOf(from) === skill ? from : LESSON[skill];
-  return lesson && SNOW_IDS.includes(lesson) ? `/training/snow/${lesson}/` : null;
+  return lesson && pageIds().flat().includes(lesson) ? lessonHref(lesson) : null;
 }
 
 /** The end of an exercise. Whoever came for the ride that waits goes back to it first, everybody

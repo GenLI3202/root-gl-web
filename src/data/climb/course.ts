@@ -1,12 +1,20 @@
-import CLIMB from "@/training/climb.json";
+import { lacks, type Player } from "@/data/lessons/player";
+import { CLIMB_TREE } from "@/data/tree/climb";
+import { wayOf, type Section } from "@/lib/tree/way";
+import CLIMB from "@/training/climb.json" with { type: "json" };
 import { BALANCE_LESSONS } from "./lessons-balance";
+import { BALANCE_MORE_LESSONS } from "./lessons-balance-more";
+import { BEYOND_LESSONS } from "./lessons-beyond";
+import { DYNAMIC_LESSONS } from "./lessons-dynamic";
 import { FEET_LESSONS } from "./lessons-feet";
 import { GROUND_LESSONS } from "./lessons-ground";
 import { HOLDS_LESSONS } from "./lessons-holds";
+import { HOLDS_MORE_LESSONS } from "./lessons-holds-more";
 import { STEEP_LESSONS } from "./lessons-steep";
+import { STEEP_MORE_LESSONS } from "./lessons-steep-more";
 import { TOP_LESSONS } from "./lessons-top";
 import { t } from "./text";
-import type { ClimbKindId, ClimbTold, ClimbLevel, ClimbText } from "./types";
+import type { ClimbBranchId, ClimbKindId, ClimbLesson, ClimbLevel, ClimbText, ClimbTold } from "./types";
 import { CLIMB_STORY } from "./story";
 
 /** The levels, from the foot of the wall up */
@@ -19,6 +27,15 @@ export const CLIMB_LEVELS: ClimbLevel[] = [
   { id: "top", name: t("动态与登顶", "Dynamic moves and the top", "Dynamik und Ausstieg") },
 ];
 
+/** Where the way parts beside the wall: short ways of their own, reached from the skill tree */
+export const CLIMB_BRANCHES: (Section & { id: ClimbBranchId })[] = [
+  { id: "holds-more", name: t("手点", "Holds", "Griffe") },
+  { id: "balance-more", name: t("平衡", "Balance", "Balance") },
+  { id: "steep-more", name: t("仰角", "Overhang", "Überhang") },
+  { id: "dynamic", name: t("动态", "Dynamic", "Dynamik") },
+  { id: "beyond", name: t("训练和野外", "Training, rock", "Training, Fels") },
+];
+
 /** What a lesson is good for: five things, in a climber's own words */
 export const CLIMB_KINDS: Record<ClimbKindId, ClimbText> = {
   safe: t("安全", "Safety", "Sicherheit"),
@@ -28,25 +45,29 @@ export const CLIMB_KINDS: Record<ClimbKindId, ClimbText> = {
   reach: t("够得到", "Reach further", "Weiter greifen"),
 };
 
-/** Every lesson written, in the order of the course. Each level has a file of its own. */
-export const CLIMB_DRAFTS: ClimbTold[] = [
+export const CLIMB_PLAYER: Player = CLIMB;
+
+/** Every lesson there is a text for: up the wall, then branch by branch. Each level and each branch has a file of its own. */
+export const CLIMB_DRAFTS: ClimbLesson[] = [
   ...GROUND_LESSONS,
   ...FEET_LESSONS,
   ...HOLDS_LESSONS,
   ...BALANCE_LESSONS,
   ...STEEP_LESSONS,
   ...TOP_LESSONS,
-].map((lesson) => ({ ...lesson, ...CLIMB_STORY[lesson.id] }));
+  ...HOLDS_MORE_LESSONS,
+  ...BALANCE_MORE_LESSONS,
+  ...STEEP_MORE_LESSONS,
+  ...DYNAMIC_LESSONS,
+  ...BEYOND_LESSONS,
+];
 
-const PICTURES: string[] = Object.keys(CLIMB.pictures);
-
-/**
- * The lessons that are online. A lesson appears by itself once the player has every one of its animations,
- * that is, once each of its scenes is in the pictures of climb.json.
- */
-export const CLIMB_LESSONS: ClimbTold[] = CLIMB_DRAFTS.filter((lesson) =>
-  lesson.parts.every((part) => PICTURES.includes(part.scene)),
-);
+/** The lessons one can open: a lesson appears by itself once it has its story and the player has its animations */
+export const CLIMB_LESSONS: ClimbTold[] = CLIMB_DRAFTS.filter((l) => !lacks(l, CLIMB_STORY[l.id], CLIMB_PLAYER).length).map((l) => ({ ...l, ...CLIMB_STORY[l.id] }));
 
 export const CLIMB_IDS: string[] = CLIMB_LESSONS.map((l) => l.id);
-export const lessonHref = (id: string): string => `/training/climb/${id}/`;
+
+/** How one goes through them: up the wall, and along a branch */
+export const CLIMB_WAY = wayOf(CLIMB_LEVELS, CLIMB_BRANCHES, CLIMB_LESSONS, CLIMB_TREE);
+
+export { lessonHref } from "./ids";

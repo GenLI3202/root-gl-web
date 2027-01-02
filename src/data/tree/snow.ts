@@ -57,7 +57,7 @@ const skills: Skill[] = [
   /* not written yet */
   skill("carve-link", "carve", t("走刃大回转", "Long carves", "Lange Carves"), "carve", [0, 9.45]),
   skill("carve-size", "carve", t("走刃\n小回转", "Short\ncarves", "Kurze\nCarves"), "carve-link", [0, 10.48]),
-  skill("carve-low", "carve", t("贴雪刻滑", "Euro carve", "Body\u00ADcarve"), "carve-link", [0, 11.5]),
+  skill("carve-low", "carve", t("贴地刻滑", "Euro carve", "Body\u00ADcarve"), "carve-link", [0, 11.5]),
   skill("short-turns", "all", t("快速小弯", "Short turns", "Kurz\u00ADschwung"), "shape", [2, 9.4]),
   skill("black", "all", t("黑道", "Black runs", "Schwarze Piste"), "short-turns snow", [2, 10.4]),
   skill("bumps", "all", t("雪包", "Moguls", "Buckel\u00ADpiste"), "short-turns", [2.12, 11.4]),
@@ -69,7 +69,7 @@ const skills: Skill[] = [
   skill("park-rules", "park", t("公园规矩", "Park rules", "Park\u00ADregeln"), "link", [4, 7]),
   skill("box", "park", t("箱子直过", "Box 50-50", "Box 50-50"), "park-rules", [4, 8.05]),
   skill("box-side", "park", t("箱子横呲", "Board\u00ADslide", "Board\u00ADslide"), "box", [4, 9.1]),
-  skill("small-jump", "park", t("跳台直飞", "Straight air", "Straight Air"), "park-rules", [4, 10.1]),
+  skill("small-jump", "park", t("跳台直飞", "Straight air", "Straight Air"), "park-rules ollie", [4, 10.1], ["ollie"]),
   skill("air-half", "park", t("跳台 180", "Jump 180", "Kicker 180"), "small-jump hop-half", [3, 10.95]),
   skill("grab", "park", t("抓板", "Grabs", "Grabs"), "small-jump", [4, 11.2]),
   skill("side-powder", "powder", t("场内粉雪", "Resort powder", "Tief\u00ADschnee"), "snow", [1, 10.55]),
